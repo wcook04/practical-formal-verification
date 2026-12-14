@@ -34,7 +34,7 @@
 \title{Distinct running least common multiples}
 \subtitle{Affine tails and Erd\H{o}s Problem~\#269}
 \author{Will Cook}
-\date{July 2026; revised 6 October 2026}
+\date{July 2026; revised 13 December 2026}
 
 
 % A local PDF link uses its destination name directly. The shared web-style
@@ -51,8 +51,8 @@ common multiples of the $5$-smooth integers have an irrational sum.
 The spacing of powers of $5$ separates the affine tail images; rationality
 would then force periodicity, contrary to the frequency of powers of $3$.
 For the sum counted with multiplicity, the tails instead give an integer
-recurrence and an equivalent residue criterion for irrationality. Proving
-that criterion for the actual coefficients remains open here.
+recurrence and an equivalent residue criterion for irrationality.
+The latter follows from JenW1N's theorem for the sum with multiplicity.
 \end{abstract}
 
 \section{Two sums from running least common multiples}\label{sec:problem}
@@ -101,8 +101,11 @@ isolated interchange of jumps on a torus. That argument is retained there
 as an ordinary proof awaiting formalisation. The proof below is independent
 of that argument.
 
-Our arguments leave the repeated sum $\mathcal R_P$ unresolved for finite
-$P$ with $|P|\ge3$. For $P=\{p\}$ both sums equal $p/(p-1)$.
+JenW1N has proved irrationality of $\mathcal R_P$ for every finite $P$
+with $|P|\ge2$~\cite{jenw1n269}. The Lean proof approved by
+Conjectures.io on 12 December 2026 counts the empty prefix, so its
+series is $1+\mathcal R_P$. The extra $1$ preserves irrationality.
+The distinct-value result above requires a separate proof. For $P=\{p\}$ both sums equal $p/(p-1)$.
 
 After the five-map proof in Section~\ref{sec:distinct-235}, we retain the
 multiplicities. The bases remain the same, but the block coefficients and
@@ -593,8 +596,8 @@ even when $S$ is rational with a denominator not yet cleared at $\ell$.
 Increasing the length does not remove the need for starts beyond every
 cutoff. A finite failed search distinguishes neither case.
 
-The converse obtains $\delta>0$ from irrationality. Proving~\eqref{eq:escape}
-without that assumption is the remaining task. The upper-bound property of $K$
+The converse obtains $\delta>0$ from irrationality.
+It gives no explicit bound for the first successful length. The upper-bound property of $K$
 is essential: a zero bound would make every residue inequality automatic.
 The \longrecord{r3-residue}{companion's residue analysis} treats the fixed-start
 formula and smaller or more general bounds.
@@ -618,8 +621,8 @@ Prove~\eqref{eq:escape}.
 \end{minipage}
 
 The equivalence follows from \eqref{eq:prefix-lattice}, denominator
-clearing and Theorem~\ref{res:windowconsumer}; none of the three assertions
-is proved for $S$. The \longrecord{r3-open}{companion's discussion of the
+clearing and Theorem~\ref{res:windowconsumer}. Hence all three
+assertions follow from~\cite{jenw1n269}. The \longrecord{r3-open}{companion's discussion of the
 repeated sum} records finite calculations and the hypotheses missing
 from proposed finite-difference and function-theoretic arguments.
 
@@ -705,10 +708,10 @@ For larger prime sets, the sums over pure powers
 $E_p=\sum_{\alpha\ge0}\Lprefix(p^\alpha)^{-1}$ satisfy
 $\mathcal D_P=\sum_{p\in P}E_p-(|P|-1)$. The
 \longrecord{r3-prime-subseries}{companion's prime-power subseries argument}
-treats their irrationality as a remark with an ordinary proof awaiting
-formalisation. The source record contains no separate priority search for
-this claim. Irrationality of the individual subseries would not imply
-irrationality of their sum. The repeated series also contains mixed
+also applies at the cutoffs $wp^\alpha$ for any fixed real $w\ge1$.
+Irrationality of the individual sums permits cancellation. Indeed,
+summing the drops of the reciprocal LCM at each jump gives
+$\sum_{p\in P}(p-1)(E_p-1)=1$. The repeated series also contains mixed
 products of primes, whose multiplicities change the tail estimates.
 
 \appendix
@@ -959,10 +962,9 @@ For $\{2,3,5,7\}$, two admissible automaton words induce the same affine map,
 defeating first-block recovery at every refinement. Equal maps alone do
 not give equal arithmetic tails.
 
-The \longrecord{r3-source-inventory}{companion's source inventory} covers
-the ordinary general and subseries arguments, the 26 September 2026 AI
-check and its corrections. No independent human mathematical review has
-been reported.
+The \longrecord{r3-source-inventory}{companion's source inventory}
+records the earlier checks. Its revised proof for prime-power
+subseries compares the first unequal denominators in two tails.
 
 \subsection*{Further comparisons}
 
@@ -1003,6 +1005,11 @@ Bloom's Erd\H{o}s Problems catalogue~\cite{erdosproblems}.
 \begin{thebibliography}{99}
 \setlength{\itemsep}{3pt plus .5pt minus .5pt}
 \setlength{\parsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{jenw1n269} JenW1N,
+  \emph{Erd\H{o}s problem 269, irrationality},
+  \href{https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936}{Conjectures.io verification report and review decision},
+  verified 20 November 2026, approved 12 December 2026.
+  \href{https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936/solution/download}{Lean source}.
 \bibitem{erdosgraham1980} Paul Erd\H{o}s and Ronald L. Graham,
   \emph{Old and New Problems and Results in Combinatorial Number Theory}, Monographies de L'Enseignement Math\'{e}matique \textbf{28}, L'Enseignement Math\'{e}matique (1980),
   \href{https://mathweb.ucsd.edu/~ronspubs/80_11_number_theory.pdf}{source}.
@@ -1027,7 +1034,7 @@ Bloom's Erd\H{o}s Problems catalogue~\cite{erdosproblems}.
 \bibitem{dianandaoppenheim1955} P. H. Diananda and A. Oppenheim,
   \emph{Criteria for irrationality of certain classes of numbers~II},
   American Mathematical Monthly \textbf{62}, no.~4 (1955), 222--225.
-  Cited in the form stated by Serbenyuk, arXiv:\href{https://arxiv.org/abs/1706.03124}{1706.03124}, Theorem~1.
+  Cited in the form stated by Serbenyuk, arXiv:\href{https://arxiv.org/abs/1706.03124v5}{1706.03124v5}, Theorem~2.1, pp.~396--397.
 \bibitem{erdosstraus1974} Paul Erd\H{o}s and Ernst G. Straus,
   \emph{On the irrationality of certain series}, Pacific Journal of Mathematics \textbf{55}, no.~1 (1974), 85--92,
   \href{https://doi.org/10.2140/pjm.1974.55.85}{doi:\nolinkurl{10.2140/pjm.1974.55.85}}.

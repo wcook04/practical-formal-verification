@@ -11,12 +11,12 @@
     "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/docs/RESULTS.md"
   },
   "render_contract": {
-    "navigation_fingerprint": "e6383569ce0e396943d5dfe5406016080d4f9989e6b19b692b1d71adf4c9e8b3",
+    "navigation_fingerprint": "6bca68506779bcae4180d0a309096aba5f1876b722bfbdc221c855c57fd6875d",
     "preferred": "html_mathml",
     "fallback": "html_exact_tex",
     "fallback_renderer": "MathJax or a TeX-compatible KaTeX configuration",
     "frontend_math_dependency": null,
-    "source_sha256": "4b2947142ea31b0a1aeb69a516296320d7d579cfd6ac739da4adc9a319bc934f",
+    "source_sha256": "8afdaac0a93ba96362b130f4d4d5145fbab04b4c81393de657651e5dca1b787e",
     "pandoc": "pandoc 3.9.0.2",
     "renderer_contract_version": 35,
     "renderer_fingerprint": "230fe3fbce70a9d0",
@@ -31,8 +31,8 @@
       "mathjax": []
     },
     "executable_scripts_embedded": false,
-    "html_mathml_sha256": "8790c862e45b5fb3c97bee92a0cb6bf0276c653e22f5e75a5011a512f34be850",
-    "html_exact_tex_sha256": "1c2c12541ca026034698f87198b78ad135ac6ca9a2739781032d783e6c2cba5c"
+    "html_mathml_sha256": "8dd91721a75fd971cacb76540e2ca8afa5312e88340ba96840f621c92d1a5ae3",
+    "html_exact_tex_sha256": "3f099ab8cb877b485ae7d0538ed8930d018191f96f356967200359898f8ad8b9"
   },
   "sections": [
     {

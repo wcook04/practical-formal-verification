@@ -11,12 +11,12 @@
     "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/docs/ARCHITECTURE.md"
   },
   "render_contract": {
-    "navigation_fingerprint": "e6383569ce0e396943d5dfe5406016080d4f9989e6b19b692b1d71adf4c9e8b3",
+    "navigation_fingerprint": "6bca68506779bcae4180d0a309096aba5f1876b722bfbdc221c855c57fd6875d",
     "preferred": "html_mathml",
     "fallback": "html_exact_tex",
     "fallback_renderer": "MathJax or a TeX-compatible KaTeX configuration",
     "frontend_math_dependency": null,
-    "source_sha256": "e79a63ea29765fcba7455a5486d444436eced30378e797132a31e949a1d14f81",
+    "source_sha256": "16cc6f22b6faa2843bcadaa0e30b2255f0109919fdc56ce92e83d05a8c947ea0",
     "pandoc": "pandoc 3.9.0.2",
     "renderer_contract_version": 35,
     "renderer_fingerprint": "230fe3fbce70a9d0",
@@ -31,8 +31,8 @@
       "mathjax": []
     },
     "executable_scripts_embedded": false,
-    "html_mathml_sha256": "23dc5d57fb62f15957197d1648c6c791de7983eae169f4d8851135c3c1deb557",
-    "html_exact_tex_sha256": "a2db8a417fecddba2276aba5ac6b54bc30b374704b1ef0ba4ba1922aec46297c"
+    "html_mathml_sha256": "9d66799c1a091b827cab16301a0e738bc05950d751bd25af30d5fae33bc07dee",
+    "html_exact_tex_sha256": "97fe1bab7c1abf495fa43d92774559f224d59404e7aef87df1fd9f2149c428d6"
   },
   "sections": [
     {

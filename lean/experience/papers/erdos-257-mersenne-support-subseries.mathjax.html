@@ -2145,9 +2145,16 @@ and <a
 href="https://github.com/wcook04/plectis-erdos/blob/c91562bd574a387cde904481e609c7b4cacebb14/lean/ErdosProblems/Erdos257/MersenneSubseriesRigidity.lean#L397">measure
 dichotomy</a> for achievement sets. The formal proofs establish the
 stated theorems, and the printed arguments are ordinary proofs written
-for the reader. The calculation for <span
-class="math inline" data-term-auto="off">\(A_\star\)</span>, the construction with fresh
-primes, Corollary <a class="math-ref" href="#res:strict-mixed-supports">5.2</a>, the
+for the reader. Where the printed proofs pass from base two to an
+integer base through <span
+class="math inline" data-term-auto="off">\(\Delta_{b,A}(N)\le\Delta_{2,A}(N)\)</span>, which
+holds for every real <span class="math inline" data-term-auto="off">\(b\ge2\)</span>, the
+Lean proofs use the weaker comparison <span
+class="math inline" data-term-auto="off">\(\Delta_{b,A}(N)\le2\Delta_{2,A}(N)\)</span> for
+integers <span class="math inline" data-term-auto="off">\(b\ge2\)</span>; it suffices, since
+the argument needs only displacements tending to zero. The calculation
+for <span class="math inline" data-term-auto="off">\(A_\star\)</span>, the construction with
+fresh primes, Corollary <a class="math-ref" href="#res:strict-mixed-supports">5.2</a>, the
 signed extension of Theorem <a class="math-ref" href="#res:period">B.1</a> and Theorem <a class="math-ref" href="#res:one-over-twenty-one-frontier">D.1</a>
 are proved here by ordinary arguments, and Corollary <a class="math-ref" href="#res:strict-mixed-supports">5.2</a> has no
 formal counterpart. The remaining supporting declarations are listed in

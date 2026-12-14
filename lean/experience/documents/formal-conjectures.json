@@ -11,12 +11,12 @@
     "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/docs/verification/FORMAL_CONJECTURES_CROSSWALK.md"
   },
   "render_contract": {
-    "navigation_fingerprint": "e6383569ce0e396943d5dfe5406016080d4f9989e6b19b692b1d71adf4c9e8b3",
+    "navigation_fingerprint": "6bca68506779bcae4180d0a309096aba5f1876b722bfbdc221c855c57fd6875d",
     "preferred": "html_mathml",
     "fallback": "html_exact_tex",
     "fallback_renderer": "MathJax or a TeX-compatible KaTeX configuration",
     "frontend_math_dependency": null,
-    "source_sha256": "03b87158bd0942a100e4d0acd162d082c9c5b6253b6d58e48cb3f1f915244ecf",
+    "source_sha256": "9026ed5db19bdbf3dafc488cbcb2fa4cd009fec3c59fd6ae95c6935181fb045c",
     "pandoc": "pandoc 3.9.0.2",
     "renderer_contract_version": 35,
     "renderer_fingerprint": "230fe3fbce70a9d0",
@@ -31,8 +31,8 @@
       "mathjax": []
     },
     "executable_scripts_embedded": false,
-    "html_mathml_sha256": "7749e9785eba84a97451de4eee824a518e2abefde656a9e556f7e25ce9ae1026",
-    "html_exact_tex_sha256": "eaa4b4183d2b34c6b50fc871140d2bcc79646e805314a85bd2f0b9b150474e0f"
+    "html_mathml_sha256": "d86aca536699f942718008de4eeba8a80a713831496712cf70cb0631311bf818",
+    "html_exact_tex_sha256": "db80964a759f55265a52c712738079780d1a914fc69501cf82d5a617bdb7b68c"
   },
   "sections": [
     {

@@ -321,6 +321,23 @@ grouped by the problem whose note they serve.
 
 ### #269
 
+- JenW1N, [Erdős problem 269, irrationality](https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936),
+  verified by Conjectures.io on 20 November 2026 and approved on 12 December 2026.
+
+  For every finite set of at least two primes the reciprocal sum of running
+  LCMs is irrational, counting each smooth integer even when the LCM repeats.
+  In the [Lean source](https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936/solution/download),
+  `Erdos269Proof.series_eq_smooth_tsum` writes the formal series as
+  `1 + R_P`. The extra unit comes from the empty prefix. The sum `R_P`
+  includes the smooth integer 1, and subtracting the empty-prefix term
+  preserves irrationality. `Erdos269Proof.erdos269_exact` supplies the
+  finite-set statement used by `Bounty.target`.
+
+  The source comparison establishes the indexing and hypotheses. This
+  repository has no local replay of that proof. The theorem concerns
+  multiplicities. The distinct-height series and the rank of the summand
+  require separate arguments.
+
 - J. H. Loxton and A. J. van der Poorten, *Arithmetic properties of certain functions in several variables III*, Bull. Austral. Math. Soc. 16 (1977), [doi:10.1017/S0004972700022978](https://doi.org/10.1017/S0004972700022978); Y. Bugeaud and M. Laurent, *Transcendence and continued fraction expansion of values of Hecke–Mahler series*, Acta Arith. 209 (2023), [doi:10.4064/aa220323-18-1](https://doi.org/10.4064/aa220323-18-1)
 
   The Hecke–Mahler value theorem (Loxton–van der Poorten Theorem 8, p. 40, in the modern form of Bugeaud–Laurent Theorem 1.1) is the transcendence input for the note's two-prime theorems: both the de-duplicated and repeated running-lcm reciprocal sums are transcendental for every pair of distinct primes, by a paper argument.
@@ -331,7 +348,7 @@ grouped by the problem whose note they serve.
 
   Public forum post giving the same two-channel factorisation, Hecke–Mahler reduction and transcendence conclusion, and the running-LCM identity for every prime set; later comments extend it to coprime pairs. The note first appeared on 22 July 2026, 26 days later.
 
-  **Boundary.** Priority for the two-prime result is Fan's. The note's argument was developed independently and is not a Lean theorem; a broader search would be needed to identify the earliest public proof.
+  **Boundary.** The note credits Fan for the two-prime repeated-sum result. The local Lean proof applies the named transcendence hypothesis above.
 
 - P. Erdős and E. G. Straus, *On the irrationality of certain series*, Pacific J. Math. 55 (1974), [doi:10.2140/pjm.1974.55.85](https://doi.org/10.2140/pjm.1974.55.85); J. Hančl and R. Tijdeman, *On the irrationality of Cantor and Ahmes series*, Publ. Math. Debrecen 65 (2004), [doi:10.5486/PMD.2004.3254](https://doi.org/10.5486/PMD.2004.3254)
 

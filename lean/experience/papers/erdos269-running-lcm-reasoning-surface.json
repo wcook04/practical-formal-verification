@@ -5,11 +5,11 @@
   "subject": "Erdős #269",
   "subject_kind": "problem",
   "form": "Reasoning surface",
-  "pages": 73,
-  "question": "How do distinct running-LCM irrationality, infinite-rank kernels and repeated-sum tail arithmetic fit together, and which residue windows remain open?",
-  "precis": "For the prime set {2,3,5}, a five-map argument proves irrationality of the sum over distinct running LCMs. Two-prime sums reduce to a transcendental Hecke–Mahler value. For the repeated three-prime sum, an equivalent residue criterion leaves an arithmetic condition open. Complete ordinary arguments for general distinct-running-LCM sums and prime-power subseries are retained as remarks awaiting formalisation.",
-  "owns": "distinct-height irrationality, all-rank kernel structure and the repeated-sum tail criteria, preserving the multiplicity distinction and the remaining open residue-window obligation",
-  "not_authority_for": "the validity of claims tagged Lean, which belongs to the cited kernel-checked source, or a solution to Erdős #269, which remains open",
+  "pages": 74,
+  "question": "Why does Steve Fan’s two-prime factorisation fail at three primes, even after summing over one exponent?",
+  "precis": "At 6 the running LCM for {2,3,5} already contains 5. The resulting carry makes the three-prime kernel have infinite rank, even after summing over one exponent. The paper proves irrationality for distinct running LCMs and for shifted prime-power subseries. JenW1N’s separate Lean proof settles the sum with multiplicities for every finite set of at least two primes.",
+  "owns": "the reasoning surface for Erdős #269, including distinct-height irrationality, infinite-rank kernels and the residue criterion for the sum with multiplicities",
+  "not_authority_for": "the validity of the linked Lean proofs or the verification of JenW1N’s separate proof of Erdős #269",
   "problem_id": "erdos_269",
   "routes": {
     "html_mathml": "papers/erdos269-running-lcm-reasoning-surface.html",
@@ -29,11 +29,11 @@
     "pandoc": "pandoc 3.9.0.2",
     "renderer_contract_version": 35,
     "renderer_fingerprint": "230fe3fbce70a9d0",
-    "source_sha256": "27b68b4b0cf24ce2b4ca045ed96a303fc713164e33a2e646792c62fcddfa4f4c",
+    "source_sha256": "28457f5d57b1dcb3a8e87900d1aa2db1db89fb0190141435441dca7c417bc768",
     "source_manifest_match": true,
     "publication_manifest_match": true,
-    "provenance_context_sha256": "f4a161e0ee09518a7d986b8cdde4848193bf47880277629c34279e1cc0cc6e1f",
-    "mathml_node_count": 2936,
+    "provenance_context_sha256": "e481ca662601a2d67b864218903611fd0ac445b0855a1ef01830c0f9be6b94f6",
+    "mathml_node_count": 3023,
     "raw_math_fallback_count": 1,
     "warnings": {
       "mathml": [
@@ -48,14 +48,24 @@
       ],
       "mathjax": []
     },
-    "html_mathml_sha256": "8da9a92cda542ccf71132a7917f3817ddf08be0ae049585f78c63ff7521e5bbe",
-    "html_exact_tex_sha256": "3d01769dc126459753329e482dd881c672affc86080053ab543374a66856e212"
+    "html_mathml_sha256": "db8eddfd6e7b975315a61bd9d2b5e4f62929abdec1f7939861345ee9fd8b13eb",
+    "html_exact_tex_sha256": "40b2ee734e785e19f5ce12f501bcdcaca79ad46bc1f01a123ed7c99e4dc9c2d8"
   },
   "sections": [
     {
       "level": 2,
       "anchor": "long269:sec:problem",
       "label": "Two sums from running least common multiples"
+    },
+    {
+      "level": 5,
+      "anchor": "what-changes-at-a-third-prime",
+      "label": "What changes at a third prime?"
+    },
+    {
+      "level": 5,
+      "anchor": "what-is-known-about-the-values",
+      "label": "What is known about the values?"
     },
     {
       "level": 2,
@@ -144,6 +154,11 @@
     },
     {
       "level": 5,
+      "anchor": "from-a-product-to-a-sum-of-products.",
+      "label": "From a product to a sum of products."
+    },
+    {
+      "level": 5,
       "anchor": "scope-of-the-rank-theorem.",
       "label": "Scope of the rank theorem."
     },
@@ -156,6 +171,11 @@
       "level": 3,
       "anchor": "long269:sec:approximation",
       "label": "Uniform approximation of the rescaled kernel"
+    },
+    {
+      "level": 3,
+      "anchor": "adding-primes-and-summing-over-one-exponent",
+      "label": "Adding primes and summing over one exponent"
     },
     {
       "level": 2,
@@ -225,7 +245,7 @@
     {
       "level": 2,
       "anchor": "long269:sec:open",
-      "label": "The remaining arithmetic questions"
+      "label": "What the residue criterion tells us"
     },
     {
       "level": 3,
@@ -265,7 +285,7 @@
     {
       "level": 3,
       "anchor": "long269:sec:remaining-question",
-      "label": "The unresolved repeated-sum question"
+      "label": "Consequences for the repeated sum"
     },
     {
       "level": 3,
@@ -306,6 +326,11 @@
       "level": 3,
       "anchor": "long269:long:history",
       "label": "The historical and catalogue record"
+    },
+    {
+      "level": 5,
+      "anchor": "the-empty-prefix.",
+      "label": "The empty prefix."
     },
     {
       "level": 3,
@@ -359,7 +384,7 @@
       },
       {
         "id": "long269:sec:open",
-        "title": "The remaining arithmetic questions",
+        "title": "What the residue criterion tells us",
         "level": 2
       },
       {

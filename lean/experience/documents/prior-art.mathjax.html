@@ -811,6 +811,24 @@ own factorial moduli and does not invoke Proposition 8.</p></li>
 <section id="section-3" class="level3">
 <h3>#269</h3>
 <ul>
+<li><p>JenW1N, <a
+href="https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936">Erdős
+problem 269, irrationality</a>, verified by Conjectures.io on 20
+November 2026 and approved on 12 December 2026.</p>
+<p>For every finite set of at least two primes the reciprocal sum of
+running LCMs is irrational, counting each smooth integer even when the
+LCM repeats. In the <a
+href="https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936/solution/download">Lean
+source</a>, <code>Erdos269Proof.series_eq_smooth_tsum</code> writes the
+formal series as <code>1 + R_P</code>. The extra unit comes from the
+empty prefix. The sum <code>R_P</code> includes the smooth integer 1,
+and subtracting the empty-prefix term preserves irrationality.
+<code>Erdos269Proof.erdos269_exact</code> supplies the finite-set
+statement used by <code>Bounty.target</code>.</p>
+<p>The source comparison establishes the indexing and hypotheses. This
+repository has no local replay of that proof. The theorem concerns
+multiplicities. The distinct-height series and the rank of the summand
+require separate arguments.</p></li>
 <li><p>J. H. Loxton and A. J. van der Poorten, <em>Arithmetic properties
 of certain functions in several variables III</em>, Bull. Austral. Math.
 Soc. 16 (1977), <a
@@ -839,10 +857,9 @@ on Erdős Problem #269</a>, 26 June 2026</p>
 Hecke–Mahler reduction and transcendence conclusion, and the running-LCM
 identity for every prime set; later comments extend it to coprime pairs.
 The note first appeared on 22 July 2026, 26 days later.</p>
-<p><strong>Boundary.</strong> Priority for the two-prime result is
-Fan’s. The note’s argument was developed independently and is not a Lean
-theorem; a broader search would be needed to identify the earliest
-public proof.</p></li>
+<p><strong>Boundary.</strong> The note credits Fan for the two-prime
+repeated-sum result. The local Lean proof applies the named
+transcendence hypothesis above.</p></li>
 <li><p>P. Erdős and E. G. Straus, <em>On the irrationality of certain
 series</em>, Pacific J. Math. 55 (1974), <a
 href="https://doi.org/10.2140/pjm.1974.55.85">doi:10.2140/pjm.1974.55.85</a>;

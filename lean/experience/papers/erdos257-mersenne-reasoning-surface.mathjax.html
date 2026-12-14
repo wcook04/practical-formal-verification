@@ -1984,8 +1984,10 @@ where <span class="math inline" data-term-auto="off">\(\mathrm
 T(m)=\sum_{r\ge1}c_A(m+r)2^{-r}\)</span>.</em></p>
 </div>
 <div class="prop" id="prop:collapse">
-<p><strong>Proposition 2.5</strong> (A cofinal carry bound). <em> If
-<span class="math inline" data-term-auto="off">\(|\operatorname{ihc}(A,N)|\le
+<p><strong>Proposition 2.5</strong> (A cofinal carry bound). <em> Let
+<span class="math inline" data-term-auto="off">\(A \subseteq \mathbb{N}\)</span> with <span
+class="math inline" data-term-auto="off">\(1 \notin A\)</span>. If <span
+class="math inline" data-term-auto="off">\(|\operatorname{ihc}(A,N)|\le
 C\sqrt{N+1}+C&#39;\)</span> for arbitrarily large <span
 class="math inline" data-term-auto="off">\(N\)</span>, with fixed constants <span
 class="math inline" data-term-auto="off">\(C,C&#39;\)</span>, then <span
@@ -7391,11 +7393,11 @@ class="math inline" data-term-auto="off">\(N\)</span></td>
 <td class="ta-l"></td>
 </tr>
 <tr>
-<td class="ta-l">From an exact row, either repeated
-doubling is available or an exact row is obtained at some <span
-class="math inline" data-term-auto="off">\(2c-2\)</span> with <span
-class="math inline" data-term-auto="off">\(c\le n\)</span>; these alternatives need not be
-disjoint. <a
+<td class="ta-l">From an exact row, either an exact row is
+obtained at <span class="math inline" data-term-auto="off">\(2n-1\)</span> or one is obtained
+at some <span class="math inline" data-term-auto="off">\(2c-2\)</span> with <span
+class="math inline" data-term-auto="off">\(4\le c\le n\)</span>; these alternatives need not
+be disjoint. <a
 href="https://github.com/wcook04/plectis-erdos/blob/99f4bf47422abbd8757cbb22b50ba079d764d3a7/Erdos249257/BooleanMobiusExactRowDichotomy.lean#L26"><code>exactLocalMersenneHalfRow_double_or_recycle</code></a></td>
 <td class="ta-l"><span class="math inline" data-term-auto="off">\(\forall
 n\ge6\)</span>, given a row at <span class="math inline" data-term-auto="off">\(n\)</span>:
@@ -11173,9 +11175,10 @@ class="math inline" data-term-auto="off">\(A=\{n\ge2:n\text{ is squarefree}\}\)<
 </em></p>
 <div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[c_{A}(n)=2^{\omega(n)}-1,\]</span></div>
 <p class="display-continue"><em> which is
-odd for every <span class="math inline" data-term-auto="off">\(n\ge2\)</span>. Consequently
-neither the digitwise nor the carry-aware divisibility-first
-block-certificate schema has an instance at any even base.</em></p>
+odd for every <span class="math inline" data-term-auto="off">\(n\ge2\)</span>. Consequently,
+at each even base, neither the digitwise nor the carry-aware
+divisibility-first block-certificate schema can supply certificates for
+every <span class="math inline" data-term-auto="off">\(q&gt;0\)</span>.</em></p>
 </div>
 <p>This does not leave the squarefree value open. Duverney–Tachiya’s
 Corollary 1.2 and Example 1.1 prove that, for every <span
@@ -11379,8 +11382,9 @@ information, and in fact <span
 class="math inline" data-term-auto="off">\(\mathrm{O1&#39;}\)</span> is false. For <span
 class="math inline" data-term-auto="off">\(A=\{n\ge2:n\text{ squarefree}\}\)</span> the
 incidence is <span class="math inline" data-term-auto="off">\(2^{\omega(n)}-1\)</span>, which
-is odd for every <span class="math inline" data-term-auto="off">\(n\ge2\)</span>, so the
-digitwise certificate schema has no instance at any even base (<a
+is odd for every <span class="math inline" data-term-auto="off">\(n\ge2\)</span>, so at each
+even base the digitwise certificate schema cannot supply certificates
+for every <span class="math inline" data-term-auto="off">\(q&gt;0\)</span> (<a
 href="https://github.com/wcook04/plectis-erdos/blob/99f4bf47422abbd8757cbb22b50ba079d764d3a7/ErdosProblems/Erdos257/SquarefreeSupportIncidence.lean#L292"><code>ErdosProblems.Erdos257.not_exists_digitwise_certificates_squarefreeSupport</code></a>).
 The obstruction lies in the method, since Duverney–Tachiya prove the
 squarefree value irrational at every power-of-two base. Similarly, the
@@ -11908,7 +11912,7 @@ class="math inline" data-term-auto="off">\(\Leftrightarrow\)</span> half-members
 <td class="ta-l"><span
 class="math inline" data-term-auto="off">\(\Leftrightarrow\)</span> half-membership
 (Prop. <a class="math-ref" href="#prop:collapsed-list">2.7</a>(c)); Lean
-proves <span class="math inline" data-term-auto="off">\(\Rightarrow\)</span></td>
+proves <span class="math inline" data-term-auto="off">\(\Leftrightarrow\)</span></td>
 <td class="ta-l">open, equivalent condition</td>
 </tr>
 <tr>
@@ -11973,9 +11977,10 @@ class="math inline" data-term-auto="off">\(\mathrm{U257}\)</span> itself. The st
 <span class="math inline" data-term-auto="off">\(\mathrm{O1&#39;}=\forall
 A\,\mathrm{Cert}(A)\)</span> is a rejected sufficient strengthening,
 since Proposition <a class="math-ref" href="#prop:squarefree">11.4</a> already exhibits a
-squarefree support on which neither the digitwise nor the carry-aware
-block certificate exists, while Duverney–Tachiya prove that squarefree
-value irrational. Supplying <span
+squarefree support on which, at each even base, neither the digitwise
+nor the carry-aware schema can supply certificates for every <span
+class="math inline" data-term-auto="off">\(q&gt;0\)</span>, while Duverney–Tachiya prove that
+squarefree value irrational. Supplying <span
 class="math inline" data-term-auto="off">\(\mathrm{Cert}(A)\)</span> for arbitrary infinite
 supports is therefore no open normal form equivalent to <span
 class="math inline" data-term-auto="off">\(\mathrm{U257}\)</span>. What remains is the

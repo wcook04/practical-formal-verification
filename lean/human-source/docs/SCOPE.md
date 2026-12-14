@@ -3,23 +3,21 @@
 
 # Scope of this release
 
-Using the degree-seven polynomial constructed by the erdosproblems.com
-contributor ani, Lean proves that every preconnected strict-lemniscate set
-containing two distinct roots has one-dimensional Hausdorff measure greater
-than two. This refutes the exact Formal Conjectures path-image-length
-statement; the separate total-variation bound is also checked. The other
-seven targets remain open. Independent human review of correspondence with
-the 1958 wording has not been recorded. Comparator checks only selected exact
-statements, axioms and kernel acceptance; it does not assess novelty or
-historical correspondence.
+For #1041, Lean uses erdosproblems.com contributor ani’s degree-seven
+polynomial to prove that every preconnected strict-lemniscate set containing
+two distinct roots has one-dimensional Hausdorff measure greater than two.
+This refutes the exact Formal Conjectures path-image-length statement. Lean
+also checks the separate total-variation bound. Independent human review of
+correspondence with the 1958 wording has not been recorded. The other seven
+targets remain open in this Lean corpus. JenW1N’s external Lean proof settles
+#269 with multiplicities. Comparator checks selected statements, axioms and
+kernel acceptance. It does not assess novelty or historical correspondence.
 
-The reported small-parameter family is not formalised. This release does not
-prove Erdős #68, #243, #249, #251, #257, #269, or #1049. Claims use only the
-immutable formal-source checkpoint in [`docs/claims.json`](claims.json); the
-last release tag is its citation identity,
-not a substitute for an exact proof-source identity.
+The reported small-parameter family is not formalised here.
+[`docs/claims.json`](claims.json) pins the immutable formal-source checkpoint.
+The tag gives the citation identity. It is not a substitute for an exact proof-source identity.
 
-Lean source checked by the pinned kernel is proof authority. Unreleased work, private repositories, generated/provider output, and hidden sketches are not public proof artefact. Committed `research_corpus/Erdos1041` is source-only and extends neither the checkpoint nor `docs/claims.json`; it makes no peer-review, priority, novelty, or significance claim. Later work is out of scope even if locally checked; a later tag is a separate citation action.
+Lean source checked by the pinned kernel is proof authority. Unreleased work, private repositories, generated/provider output, and hidden sketches are not public proof artefacts. Committed `research_corpus/Erdos1041` is source-only and extends neither the checkpoint nor `docs/claims.json`; it makes no peer-review, priority, novelty, or significance claim. Later work is out of scope even if locally checked; a later tag is a separate citation action.
 
 #1041: `python3 scripts/query_corpus.py --route erdos_1041` verifies four indexed digests and reports the 35-result/open envelope; resume with `python3 scripts/query_route_memory.py --problem 1041`. These navigation/evidence routes do not promote research rows into reviewed claims or Comparator or close #1041.
 

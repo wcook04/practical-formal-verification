@@ -58,8 +58,8 @@ to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="script">ℛ</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\mathcal R_P</annotation></semantics></math>.
 Erdős Problem #269 asks about
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="script">ℛ</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\mathcal R_P</annotation></semantics></math> <span
-class="citation" data-cites="erdosgraham1980"><a href="#ref-1">[1]</a></span> and <span
-class="citation" data-cites="erdos1988"><a href="#ref-2">[2]</a></span>. Positive powers of
+class="citation" data-cites="erdosgraham1980"><a href="#ref-2">[2]</a></span> and <span
+class="citation" data-cites="erdos1988"><a href="#ref-3">[3]</a></span>. Positive powers of
 distinct primes never coincide; geometric growth of successive running
 LCMs gives convergence of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="script">𝒟</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\mathcal D_P</annotation></semantics></math>.
@@ -89,20 +89,27 @@ for every finite
 with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>P</mi><mo stretchy="false" form="prefix">|</mo><mo>≥</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">|P|\ge2</annotation></semantics></math>
 in a letter dated 1 January 1973, without printing a proof <span
-class="citation" data-cites="erdos1974letter"><a href="#ref-3">[3]</a></span>. Thus the theorem
+class="citation" data-cites="erdos1974letter"><a href="#ref-4">[4]</a></span>. Thus the theorem
 above is a special case of that earlier assertion. We claim no priority
 for its conclusion. The <a
 href="../../../papers/erdos269-running-lcm-reasoning-surface.pdf#r3-distinct-proof">companion’s
 general argument</a> uses an isolated interchange of jumps on a torus.
 That argument is retained there as an ordinary proof awaiting
 formalisation. The proof below is independent of that argument.</p>
-<p>Our arguments leave the repeated sum
+<p>JenW1N has proved irrationality of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="script">ℛ</mi><mi>P</mi></msub><annotation encoding="application/x-tex">\mathcal R_P</annotation></semantics></math>
-unresolved for finite
+for every finite
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
 with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>P</mi><mo stretchy="false" form="prefix">|</mo><mo>≥</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">|P|\ge3</annotation></semantics></math>.
-For
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>P</mi><mo stretchy="false" form="prefix">|</mo><mo>≥</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">|P|\ge2</annotation></semantics></math> <span
+class="citation" data-cites="jenw1n269"><a href="#ref-1">[1]</a></span>. The Lean proof approved
+by Conjectures.io on 12 December 2026 counts the empty prefix, so its
+series is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>+</mo><msub><mi mathvariant="script">ℛ</mi><mi>P</mi></msub></mrow><annotation encoding="application/x-tex">1+\mathcal R_P</annotation></semantics></math>.
+The extra
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>
+preserves irrationality. The distinct-value result above requires a
+separate proof. For
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>p</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">P=\{p\}</annotation></semantics></math>
 both sums equal
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">p/(p-1)</annotation></semantics></math>.</p>
@@ -110,7 +117,7 @@ both sums equal
 The bases remain the same, but the block coefficients and tails grow
 quadratically. Sections 3 and 4 replace finite-state repetition by a
 test for excluding integer tails. For two primes, Fan’s
-factorisation <span class="citation" data-cites="fan2026comment"><a href="#ref-7">[7]</a></span>
+factorisation <span class="citation" data-cites="fan2026comment"><a href="#ref-8">[8]</a></span>
 reduces both sums to a Hecke–Mahler value and yields transcendence
 (Section 5). The appendices supply the running LCM identities and show
 why exact finite separation of the three-prime kernel cannot extend that
@@ -596,8 +603,8 @@ limit the positive integer tails required by rationality.</p>
 <p>The Cantor-series form
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>/</mi><mn>2</mn><mo>=</mo><msub><mo>∑</mo><mrow><mi>a</mi><mo>≥</mo><mn>0</mn></mrow></msub><msub><mi>m</mi><mi>a</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>b</mi><mn>0</mn></msub><mi>⋯</mi><msub><mi>b</mi><mi>a</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">S/2=\sum_{a\ge0}m_a/(b_0\cdots b_a)</annotation></semantics></math>
 also explains why the criteria in <span class="citation"
-data-cites="erdosstraus1974"><a href="#ref-9">[9]</a></span> and <span class="citation"
-data-cites="hancltijdeman2004"><a href="#ref-10">[10]</a></span> do not apply: their
+data-cites="erdosstraus1974"><a href="#ref-10">[10]</a></span> and <span class="citation"
+data-cites="hancltijdeman2004"><a href="#ref-11">[11]</a></span> do not apply: their
 small-numerator hypothesis
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mi>a</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>b</mi><mrow><mi>a</mi><mo>−</mo><mn>1</mn></mrow></msub><msub><mi>b</mi><mi>a</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>→</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">m_a/(b_{a-1}b_a)\to0</annotation></semantics></math>
 fails with bounded
@@ -911,8 +918,8 @@ Increasing the length does not remove the need for starts beyond every
 cutoff. A finite failed search distinguishes neither case.</p>
 <p>The converse obtains
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\delta&gt;0</annotation></semantics></math>
-from irrationality. Proving <code>[eq:escape]</code> without that
-assumption is the remaining task. The upper-bound property of
+from irrationality. It gives no explicit bound for the first successful
+length. The upper-bound property of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
 is essential: a zero bound would make every residue inequality
 automatic. The <a
@@ -948,10 +955,8 @@ starting index). <em> Prove <code>[eq:escape]</code>.</em></p>
 </div>
 </div>
 <p>The equivalence follows from <code>[eq:prefix-lattice]</code>,
-denominator clearing and Theorem 4.2; none of the three assertions is
-proved for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>.
-The <a
+denominator clearing and Theorem 4.2. Hence all three assertions follow
+from <span class="citation" data-cites="jenw1n269"><a href="#ref-1">[1]</a></span>. The <a
 href="../../../papers/erdos269-running-lcm-reasoning-surface.pdf#r3-open">companion’s
 discussion of the repeated sum</a> records finite calculations and the
 hypotheses missing from proposed finite-difference and
@@ -962,7 +967,7 @@ function-theoretic arguments.</p>
 <p>For two primes, the distinct sum is affine in one Hecke–Mahler value;
 the repeated sum is quadratic in it. Fan gave the factorisation of the
 repeated sum and its transcendence consequence in his post of 26 June
-2026 <span class="citation" data-cites="fan2026comment"><a href="#ref-7">[7]</a></span>.</p>
+2026 <span class="citation" data-cites="fan2026comment"><a href="#ref-8">[8]</a></span>.</p>
 <div class="theorem" id="res:two-prime-transcendence"><span class="tex-label" id="res:two-prime-repeated-transcendence" hidden></span>
 <p><strong>Theorem 5.1</strong> (both two-prime sums). <em> Let
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&lt;</mo><mi>q</mi></mrow><annotation encoding="application/x-tex">p&lt;q</annotation></semantics></math>
@@ -1071,7 +1076,7 @@ Geometric summation gives
 \label{eq:hecke-mahler-boundary}
  A=\frac1{1-x}-\frac{1-y}{y}F_\theta(x,y).
 \end{equation}</annotation></semantics></math> Bugeaud and Laurent’s
-theorem <span class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-5">[5]</a></span>
+theorem <span class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-6">[6]</a></span>
 applies with intercept
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho=0</annotation></semantics></math>,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">\beta=x</annotation></semantics></math>
@@ -1093,7 +1098,7 @@ Thus
 is transcendental; this case
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho=0</annotation></semantics></math>
 is due to Loxton and van der Poorten <span class="citation"
-data-cites="loxtonvdp1977"><a href="#ref-6">[6]</a></span>. Thus
+data-cites="loxtonvdp1977"><a href="#ref-7">[7]</a></span>. Thus
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
 is transcendental. The displayed affine and quadratic polynomials are
 nonconstant, so an algebraic value of either would force
@@ -1119,11 +1124,14 @@ satisfy
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="script">𝒟</mi><mi>P</mi></msub><mo>=</mo><msub><mo>∑</mo><mrow><mi>p</mi><mo>∈</mo><mi>P</mi></mrow></msub><msub><mi>E</mi><mi>p</mi></msub><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mo stretchy="false" form="prefix">|</mo><mi>P</mi><mo stretchy="false" form="prefix">|</mo><mi>−</mi><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathcal D_P=\sum_{p\in P}E_p-(|P|-1)</annotation></semantics></math>.
 The <a
 href="../../../papers/erdos269-running-lcm-reasoning-surface.pdf#r3-prime-subseries">companion’s
-prime-power subseries argument</a> treats their irrationality as a
-remark with an ordinary proof awaiting formalisation. The source record
-contains no separate priority search for this claim. Irrationality of
-the individual subseries would not imply irrationality of their sum. The
-repeated series also contains mixed products of primes, whose
+prime-power subseries argument</a> also applies at the cutoffs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><msup><mi>p</mi><mi>α</mi></msup></mrow><annotation encoding="application/x-tex">wp^\alpha</annotation></semantics></math>
+for any fixed real
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>≥</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">w\ge1</annotation></semantics></math>.
+Irrationality of the individual sums permits cancellation. Indeed,
+summing the drops of the reciprocal LCM at each jump gives
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mrow><mi>p</mi><mo>∈</mo><mi>P</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>E</mi><mi>p</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\sum_{p\in P}(p-1)(E_p-1)=1</annotation></semantics></math>.
+The repeated series also contains mixed products of primes, whose
 multiplicities change the tail estimates.</p>
 </section>
 <section id="sec:height-identities" class="level2">
@@ -1570,39 +1578,39 @@ first-block recovery at every refinement. Equal maps alone do not give
 equal arithmetic tails.</p>
 <p>The <a
 href="../../../papers/erdos269-running-lcm-reasoning-surface.pdf#r3-source-inventory">companion’s
-source inventory</a> covers the ordinary general and subseries
-arguments, the 26 September 2026 AI check and its corrections. No
-independent human mathematical review has been reported.</p>
+source inventory</a> records the earlier checks. Its revised proof for
+prime-power subseries compares the first unequal denominators in two
+tails.</p>
 <section id="further-comparisons" class="level3 unnumbered">
 <h3 class="unnumbered">Further comparisons</h3>
 <p>The companion compares our bounded-base series with the criteria of
 Erdős–Straus <span class="citation"
-data-cites="erdosstraus1974"><a href="#ref-9">[9]</a></span>, Hančl–Tijdeman <span
-class="citation" data-cites="hancltijdeman2004"><a href="#ref-10">[10]</a></span> and
+data-cites="erdosstraus1974"><a href="#ref-10">[10]</a></span>, Hančl–Tijdeman <span
+class="citation" data-cites="hancltijdeman2004"><a href="#ref-11">[11]</a></span> and
 Diananda–Oppenheim <span class="citation"
-data-cites="dianandaoppenheim1955"><a href="#ref-8">[8]</a></span>; the bounded-ratio argument
+data-cites="dianandaoppenheim1955"><a href="#ref-9">[9]</a></span>; the bounded-ratio argument
 with Erdős–Taylor <span class="citation"
-data-cites="erdostaylor1957"><a href="#ref-11">[11]</a></span> and Fan <span class="citation"
-data-cites="fan2026strongly"><a href="#ref-12">[12]</a></span>; and integer recurrences with
+data-cites="erdostaylor1957"><a href="#ref-12">[12]</a></span> and Fan <span class="citation"
+data-cites="fan2026strongly"><a href="#ref-13">[13]</a></span>; and integer recurrences with
 Hančl–Tijdeman’s polynomial Cantor-series results <span class="citation"
-data-cites="hancltijdeman2008"><a href="#ref-13">[13]</a></span>. Koutsoukou-Argyraki and Li’s
+data-cites="hancltijdeman2008"><a href="#ref-14">[14]</a></span>. Koutsoukou-Argyraki and Li’s
 Isabelle development <span class="citation"
-data-cites="afperdosstraus2020"><a href="#ref-19">[19]</a></span> formalises classical criteria,
+data-cites="afperdosstraus2020"><a href="#ref-20">[20]</a></span> formalises classical criteria,
 not this repeated series.</p>
 <p>The transcendence comparisons concern finite differences <span
-class="citation" data-cites="lucaouaknineworrell2025"><a href="#ref-14">[14]</a></span>, echoing
-<span class="citation" data-cites="kebis2024echoing"><a href="#ref-15">[15]</a></span>, fixed-base
+class="citation" data-cites="lucaouaknineworrell2025"><a href="#ref-15">[15]</a></span>, echoing
+<span class="citation" data-cites="kebis2024echoing"><a href="#ref-16">[16]</a></span>, fixed-base
 digit complexity <span class="citation"
-data-cites="adamczewskibugeaud2007"><a href="#ref-20">[20]</a></span> and multivariate Mahler
+data-cites="adamczewskibugeaud2007"><a href="#ref-21">[21]</a></span> and multivariate Mahler
 theory <span class="citation"
-data-cites="adamczewskifaverjon2026"><a href="#ref-21">[21]</a></span>. The companion exhibits
+data-cites="adamczewskifaverjon2026"><a href="#ref-22">[22]</a></span>. The companion exhibits
 nonzero third-difference boundary terms and distinguishes variable-base
 digits from fixed-base expansions: quadratic growth supplies neither the
 missing cancellation nor recurrence hypotheses. Fixed-prime semigroups
 <span class="citation"
-data-cites="tijdemanmeijer1974 languasco2025"><a href="#ref-16">[16]</a><a href="#ref-17">[17]</a></span> and other
+data-cites="tijdemanmeijer1974 languasco2025"><a href="#ref-17">[17]</a><a href="#ref-18">[18]</a></span> and other
 Ahmes-series problems <span class="citation"
-data-cites="kovactao2024"><a href="#ref-18">[18]</a></span> supply context, not estimates used in
+data-cites="kovactao2024"><a href="#ref-19">[19]</a></span> supply context, not estimates used in
 our counting proof.</p>
 </section>
 <section id="statements-and-declarations" class="level3 unnumbered">
@@ -1622,112 +1630,118 @@ competing interests.</p>
 <h5>Acknowledgements.</h5>
 <p>The problem number and its status as of 28 July 2026 are taken from
 Thomas Bloom’s Erdős Problems catalogue <span class="citation"
-data-cites="erdosproblems"><a href="#ref-4">[4]</a></span>.</p>
+data-cites="erdosproblems"><a href="#ref-5">[5]</a></span>.</p>
 </section>
 </section>
 </section>
 <section id="references" class="level2 unnumbered">
 <h2 class="unnumbered">References</h2>
 <ol>
-<li id="ref-1"><p>Paul Erdős and Ronald L. Graham, <em>Old and New Problems and
+<li id="ref-1"><p>JenW1N, <em>Erdős problem 269, irrationality</em>, <a
+href="https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936">Conjectures.io
+verification report and review decision</a>, verified 20 November 2026,
+approved 12 December 2026. <a
+href="https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936/solution/download">Lean
+source</a>.</p></li>
+<li id="ref-2"><p>Paul Erdős and Ronald L. Graham, <em>Old and New Problems and
 Results in Combinatorial Number Theory</em>, Monographies de
 L’Enseignement Mathématique <strong>28</strong>, L’Enseignement
 Mathématique (1980), <a
 href="https://mathweb.ucsd.edu/~ronspubs/80_11_number_theory.pdf">source</a>.</p></li>
-<li id="ref-2"><p>Paul Erdős, <em>On the irrationality of certain series: problems
+<li id="ref-3"><p>Paul Erdős, <em>On the irrationality of certain series: problems
 and results</em>, in <em>New Advances in Transcendence Theory</em>,
 Cambridge University Press (1988), 102–109, <a
 href="https://doi.org/10.1017/CBO9780511897184.009">doi:<code>10.1017/CBO9780511897184.009</code></a>.</p></li>
-<li id="ref-3"><p>Paul Erdős, <em>Letter to the Editor</em>, Fibonacci Quarterly
+<li id="ref-4"><p>Paul Erdős, <em>Letter to the Editor</em>, Fibonacci Quarterly
 <strong>12</strong>, no. 4 (1974), 335, <a
 href="https://www.fq.math.ca/Scanned/12-4/letter.pdf">source</a>.</p></li>
-<li id="ref-4"><p>Thomas F. Bloom, <em>Erdős Problem #269</em> (2026), <a
+<li id="ref-5"><p>Thomas F. Bloom, <em>Erdős Problem #269</em> (2026), <a
 href="https://www.erdosproblems.com/269">source</a>. Accessed 28 July
 2026.</p></li>
-<li id="ref-5"><p>Yann Bugeaud and Michel Laurent, <em>Transcendence and continued
+<li id="ref-6"><p>Yann Bugeaud and Michel Laurent, <em>Transcendence and continued
 fraction expansion of values of Hecke–Mahler series</em>, Acta
 Arithmetica <strong>209</strong> (2023), 59–90, <a
 href="https://doi.org/10.4064/aa220323-18-1">doi:<code>10.4064/aa220323-18-1</code></a>;
 arXiv:<a
 href="https://arxiv.org/abs/2203.12901">2203.12901</a>.</p></li>
-<li id="ref-6"><p>John H. Loxton and Alfred J. van der Poorten, <em>Arithmetic
+<li id="ref-7"><p>John H. Loxton and Alfred J. van der Poorten, <em>Arithmetic
 properties of certain functions in several variables III</em>, Bulletin
 of the Australian Mathematical Society <strong>16</strong> (1977),
 15–47, <a
 href="https://doi.org/10.1017/S0004972700022978">doi:<code>10.1017/S0004972700022978</code></a>.</p></li>
-<li id="ref-7"><p>Steve Fan, <em>Comment on Erdős Problem #269, thread 269, post
+<li id="ref-8"><p>Steve Fan, <em>Comment on Erdős Problem #269, thread 269, post
 7218</em> (2026), <a
 href="https://www.erdosproblems.com/forum/thread/269#post-7218">source</a>.
 Public forum post, 26 June 2026, thread 269, post 7218.</p></li>
-<li id="ref-8"><p>P. H. Diananda and A. Oppenheim, <em>Criteria for irrationality
+<li id="ref-9"><p>P. H. Diananda and A. Oppenheim, <em>Criteria for irrationality
 of certain classes of numbers II</em>, American Mathematical Monthly
 <strong>62</strong>, no. 4 (1955), 222–225. Cited in the form stated by
 Serbenyuk, arXiv:<a
-href="https://arxiv.org/abs/1706.03124">1706.03124</a>,
-Theorem 1.</p></li>
-<li id="ref-9"><p>Paul Erdős and Ernst G. Straus, <em>On the irrationality of
+href="https://arxiv.org/abs/1706.03124v5">1706.03124v5</a>, Theorem 2.1,
+pp. 396–397.</p></li>
+<li id="ref-10"><p>Paul Erdős and Ernst G. Straus, <em>On the irrationality of
 certain series</em>, Pacific Journal of Mathematics <strong>55</strong>,
 no. 1 (1974), 85–92, <a
 href="https://doi.org/10.2140/pjm.1974.55.85">doi:<code>10.2140/pjm.1974.55.85</code></a>.</p></li>
-<li id="ref-10"><p>Jaroslav Hančl and Robert Tijdeman, <em>On the irrationality of
+<li id="ref-11"><p>Jaroslav Hančl and Robert Tijdeman, <em>On the irrationality of
 Cantor and Ahmes series</em>, Publicationes Mathematicae Debrecen
 <strong>65</strong>, no. 3–4 (2004), 371–380, <a
 href="https://doi.org/10.5486/PMD.2004.3254">doi:<code>10.5486/PMD.2004.3254</code></a>.</p></li>
-<li id="ref-11"><p>Paul Erdős and S. James Taylor, <em>On the set of points of
+<li id="ref-12"><p>Paul Erdős and S. James Taylor, <em>On the set of points of
 convergence of a lacunary trigonometric series and the equidistribution
 properties of related sequences</em>, Proceedings of the London
 Mathematical Society <strong>s3-7</strong>, no. 1 (1957), 598–615, <a
 href="https://doi.org/10.1112/plms/s3-7.1.598">doi:<code>10.1112/plms/s3-7.1.598</code></a>.</p></li>
-<li id="ref-12"><p>Steve Fan, <em>Strongly complete sets and a conjecture of
+<li id="ref-13"><p>Steve Fan, <em>Strongly complete sets and a conjecture of
 Erdős</em> (2026), <a
 href="https://arxiv.org/abs/2607.14071v1">source</a>; arXiv:<a
 href="https://arxiv.org/abs/2607.14071">2607.14071</a>. The cited
 Lemma 3.1 is in arXiv v1, 15 July 2026.</p></li>
-<li id="ref-13"><p>Jaroslav Hančl and Robert Tijdeman, <em>On the irrationality of
+<li id="ref-14"><p>Jaroslav Hančl and Robert Tijdeman, <em>On the irrationality of
 polynomial Cantor series</em>, Acta Arithmetica <strong>133</strong>,
 no. 1 (2008), 37–52, <a
 href="https://doi.org/10.4064/aa133-1-3">doi:<code>10.4064/aa133-1-3</code></a>.</p></li>
-<li id="ref-14"><p>Florian Luca, Joël Ouaknine and James Worrell, <em>Transcendence
+<li id="ref-15"><p>Florian Luca, Joël Ouaknine and James Worrell, <em>Transcendence
 of Hecke–Mahler Series</em>, Bulletin of the London Mathematical Society
 <strong>57</strong>, no. 5 (2025), 1360–1368, <a
 href="https://doi.org/10.1112/blms.70033">doi:<code>10.1112/blms.70033</code></a>;
 arXiv:<a href="https://arxiv.org/abs/2412.07908">2412.07908</a>.
 Numbered references use the published article.</p></li>
-<li id="ref-15"><p>Pavol Kebis, Florian Luca, Joël Ouaknine, Andrew Scoones and
+<li id="ref-16"><p>Pavol Kebis, Florian Luca, Joël Ouaknine, Andrew Scoones and
 James Worrell, <em>On Transcendence of Numbers Related to Sturmian and
 Arnoux-Rauzy Words</em>, in <em>51st International Colloquium on
 Automata, Languages, and Programming (ICALP 2024)</em>, Leibniz
 International Proceedings in Informatics <strong>297</strong>, Schloss
 Dagstuhl – Leibniz-Zentrum für Informatik (2024), 144:1–144:15, <a
 href="https://doi.org/10.4230/LIPIcs.ICALP.2024.144">doi:<code>10.4230/LIPIcs.ICALP.2024.144</code></a>.</p></li>
-<li id="ref-16"><p>Robert Tijdeman and H. G. Meijer, <em>On integers generated by a
+<li id="ref-17"><p>Robert Tijdeman and H. G. Meijer, <em>On integers generated by a
 finite number of fixed primes</em>, Compositio Mathematica
 <strong>29</strong>, no. 3 (1974), 273–286, <a
 href="https://www.numdam.org/article/CM_1974__29_3_273_0.pdf">source</a>.</p></li>
-<li id="ref-17"><p>Alessandro Languasco, Florian Luca, Pieter Moree and Alain Togbé,
+<li id="ref-18"><p>Alessandro Languasco, Florian Luca, Pieter Moree and Alain Togbé,
 <em>Sequences of integers generated by two fixed primes</em>,
 Abhandlungen aus dem Mathematischen Seminar der Universität Hamburg
 <strong>95</strong> (2025), 123–148, <a
 href="https://doi.org/10.1007/s12188-025-00293-9">doi:<code>10.1007/s12188-025-00293-9</code></a>;
 arXiv:<a
 href="https://arxiv.org/abs/2309.12806">2309.12806</a>.</p></li>
-<li id="ref-18"><p>Vjekoslav Kovač and Terence Tao, <em>On several irrationality
+<li id="ref-19"><p>Vjekoslav Kovač and Terence Tao, <em>On several irrationality
 problems for Ahmes series</em>, Acta Mathematica Hungarica
 <strong>175</strong> (2025), 572–608, <a
 href="https://doi.org/10.1007/s10474-025-01528-0">doi:<code>10.1007/s10474-025-01528-0</code></a>;
 arXiv:<a
 href="https://arxiv.org/abs/2406.17593">2406.17593</a>.</p></li>
-<li id="ref-19"><p>Angeliki Koutsoukou-Argyraki and Wenda Li, <em>Irrationality
+<li id="ref-20"><p>Angeliki Koutsoukou-Argyraki and Wenda Li, <em>Irrationality
 Criteria for Series by Erdős and Straus</em>, Archive of Formal Proofs
 (2020), <a
 href="https://isa-afp.org/entries/Irrational_Series_Erdos_Straus.html">source</a>.
 Entry dated 12 May 2020; proof-document version consulted: 6 February
 2026.</p></li>
-<li id="ref-20"><p>Boris Adamczewski and Yann Bugeaud, <em>On the complexity of
+<li id="ref-21"><p>Boris Adamczewski and Yann Bugeaud, <em>On the complexity of
 algebraic numbers I. Expansions in integer bases</em>, Annals of
 Mathematics <strong>165</strong>, no. 2 (2007), 547–565, <a
 href="https://doi.org/10.4007/annals.2007.165.547">doi:<code>10.4007/annals.2007.165.547</code></a>.</p></li>
-<li id="ref-21"><p>Boris Adamczewski and Colin Faverjon, <em>Mahler’s method in
+<li id="ref-22"><p>Boris Adamczewski and Colin Faverjon, <em>Mahler’s method in
 several variables and finite automata</em>, Annals of Mathematics
 <strong>204</strong>, no. 2 (2026), 455–533, <a
 href="https://doi.org/10.4007/annals.2026.204.2.1">doi:<code>10.4007/annals.2026.204.2.1</code></a>.

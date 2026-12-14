@@ -384,7 +384,7 @@ Local question: Is the sum of 1/(2^n-1) over every infinite set of positive expo
 
 ### Erdős #269
 
-Local question: For a finite set of at least two primes, is the sum of reciprocals of the running least common multiples of the smooth numbers irrational? This library treats the three-prime case.
+Local question: JenW1N proved irrationality of the running-LCM sum with multiplicities for every finite set of at least two primes. Why does Steve Fan’s two-prime factorisation fail for three primes?
 
 - Command for this problem: `python3 scripts/query_corpus.py --route erdos_269` (canonical problem packet); Returns the local problem packet with result families, declarations, papers and sources, and the exact open boundary.
 

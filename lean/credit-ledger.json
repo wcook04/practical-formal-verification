@@ -236,7 +236,7 @@
       "anchor": "credit-correspondence-001",
       "artifacts": [
         {
-          "excerpt_sha256": "sha256:301b260737a1b5176e64724b27eb990eaeda45fba3a6cb92b482ca3bfe6bfd0f",
+          "excerpt_sha256": "sha256:1ff63d6c9f79e308622a334cc3460c023fe201282f4db45a25c515db2ca8a837",
           "line_end": 60,
           "line_start": 1,
           "path": "formalization.yaml"
@@ -254,7 +254,7 @@
           "path": "verification/comparator-negative-mismatch.json"
         },
         {
-          "excerpt_sha256": "sha256:841f2dd16d4a52b7d08408468dd3f4f231b7d8aeb174d9ffad383abbde1acfe9",
+          "excerpt_sha256": "sha256:39eb7d5f896d008d080f11b523586949f615ae2f1fcdf36b5bee5f7c8dc60a23",
           "line_end": 14,
           "line_start": 4,
           "path": "docs/EXTERNAL_VERIFICATION.md"
@@ -335,8 +335,8 @@
         },
         {
           "excerpt_sha256": "sha256:c9f8d191bbf7d39a3e75436d9d7036604d3f396d1223d6f8d505668cafc4971e",
-          "line_end": 393,
-          "line_start": 389,
+          "line_end": 410,
+          "line_start": 406,
           "path": "docs/PRIOR_ART.md"
         },
         {
@@ -402,5 +402,5 @@
   "naming_policy": "Every entry starts with the name withheld. A name appears only after that person confirms the public name they want, and an entry stays anonymous if they ask. Private messages stay outside this repository.",
   "schema": "plectis-credit-ledger/1",
   "source_registry": "docs/research-commons/source-attributions.json",
-  "source_registry_sha256": "sha256:d88735668a0483f52241135ea11922014eb761217effc219eaae9d713ed45e25"
+  "source_registry_sha256": "sha256:2ed819be94dd104ebe181c737a3416cafd40dc2c0ce3e298af6ed3b082112778"
 }

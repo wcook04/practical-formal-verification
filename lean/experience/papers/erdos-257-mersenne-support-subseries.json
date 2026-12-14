@@ -29,11 +29,11 @@
     "pandoc": "pandoc 3.9.0.2",
     "renderer_contract_version": 35,
     "renderer_fingerprint": "230fe3fbce70a9d0",
-    "source_sha256": "dc3986fdadf0e875ef95894e7cab1eb36f42dddfcf2bceb1eea588e556a3fd0b",
+    "source_sha256": "08a800d07fe36361cb0f545bd8d3e6247060552c11efa98356fadf02aade36fb",
     "source_manifest_match": true,
     "publication_manifest_match": true,
-    "provenance_context_sha256": "200c930991d571586e9dc4c7144650704b7de6ed022054fba01a2d44009b561b",
-    "mathml_node_count": 1088,
+    "provenance_context_sha256": "fbc55209d314f2abdfc83a1bb0f458bdb0f9c2e4abc6ff9540a5d92f03ee4988",
+    "mathml_node_count": 1092,
     "raw_math_fallback_count": 1,
     "warnings": {
       "mathml": [
@@ -45,8 +45,8 @@
       ],
       "mathjax": []
     },
-    "html_mathml_sha256": "91e3264dfb1b88b1363b3bcf8efa169fc9db28cf748705c7cf9e59a2d90b699d",
-    "html_exact_tex_sha256": "3c917f5fae4aa81c2685a3e01868155155a1ee25984a48f1faed29a88c8f5c27"
+    "html_mathml_sha256": "6a35ba533f8904cd5f331f345513de6ca6baa6d6b86c77966dcf4f9ae21e7445",
+    "html_exact_tex_sha256": "e0a44f1a4ca7b9b12dfd484b5179cf54bb9a53c2b87c00c4e3eaad3e680a3cc4"
   },
   "sections": [
     {

@@ -405,9 +405,8 @@ producer is proved.</li>
 Prove irrationality for every infinite support A, not only the named
 support families formalised here.</li>
 <li><code>remaining_open.erdos_269_three_prime_irrationality</code> —
-Determine irrationality of the running-LCM <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-reciprocal-series" data-term="reciprocal_series" data-term-auto="1">reciprocal sum</a> for finite
-prime sets of size at least three. For {2,3,5}, the rationality-to-carry
-bridge is established and cofinal local-window escape remains open.</li>
+Replay JenW1N’s Lean proof for the repeated sum over at least three
+primes and check the empty-prefix shift.</li>
 <li><code>remaining_open.erdos_1041_lemniscate_connection</code> —
 Independently review whether the 1958 curve-length wording matches the
 exact Formal Conjectures path-image-length statement, whose negation is
@@ -422,14 +421,15 @@ Lean-checked Zudilin specialization; the 3/2 approximant with remainder
 control and the universal assertion remain open.</li>
 <li><code>remaining_open.erdos_243_eventual_recurrence</code> — Prove
 the Erdős #243 assertion: if 1 ≤ a₁ &lt; a₂ &lt; ··· has aₙ/aₙ₋₁² → 1
-and rational reciprocal sum, then aₙ = aₙ₋₁² − aₙ₋₁ + 1 eventually; the
+and rational <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-reciprocal-series" data-term="reciprocal_series" data-term-auto="1">reciprocal sum</a>, then aₙ = aₙ₋₁² − aₙ₋₁ + 1 eventually; the
 checked barrier does not settle the mixed-sign unbounded regime.</li>
 <li><code>remaining_open.erdos_269_reduced_tail_nonintegrality</code> —
-Prove that B·T_a ∉ ℤ for every B ≥ 1 coprime to 30 and every a ≥ 1.</li>
+In Lean, derive B·T_a ∉ ℤ for every positive B coprime to 30 and every a
+≥ 1.</li>
 <li><code>remaining_open.erdos_269_cofinal_local_window_escape</code> —
-Prove that for every B ≥ 1 coprime to 30 and every a₀ ≥ 1 there are ℓ ≥
-a₀ and h ≥ 1 with lpr_{W(ℓ,h)}(−B·F(ℓ,h)) &gt; K(B, ℓ+h), where K is the
-defined long-paper cap.</li>
+In Lean, prove that for every positive B coprime to 30 and every a₀ ≥ 1
+there are ℓ ≥ a₀ and h ≥ 1 with lpr_{W(ℓ,h)}(−B·F(ℓ,h)) &gt; K(B,
+ℓ+h).</li>
 <li><code>remaining_open.erdos_269_two_dimensional_representation</code>
 — Transcendence of D_{2,3,5}, which is irrational: represent it
 faithfully by a specified two-dimensional Mahler-type value theorem with

@@ -11,12 +11,12 @@
     "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/docs/ORIENTATION.md"
   },
   "render_contract": {
-    "navigation_fingerprint": "e6383569ce0e396943d5dfe5406016080d4f9989e6b19b692b1d71adf4c9e8b3",
+    "navigation_fingerprint": "6bca68506779bcae4180d0a309096aba5f1876b722bfbdc221c855c57fd6875d",
     "preferred": "html_mathml",
     "fallback": "html_exact_tex",
     "fallback_renderer": "MathJax or a TeX-compatible KaTeX configuration",
     "frontend_math_dependency": null,
-    "source_sha256": "1534ad9156fa5c42e8cce3f130ffae7c81f0e5fb09f909b3b941cb6ec5bbf325",
+    "source_sha256": "8e31cd9f827b18f0d44fecf3ee536dfc05591c2de2e4c1c7256ed44ca7f64ef2",
     "pandoc": "pandoc 3.9.0.2",
     "renderer_contract_version": 35,
     "renderer_fingerprint": "230fe3fbce70a9d0",
@@ -31,8 +31,8 @@
       "mathjax": []
     },
     "executable_scripts_embedded": false,
-    "html_mathml_sha256": "ee571aeee71ac2bbd6658e61c0448bae56acc1c4edf4e8bc696a0c10f66c3f7e",
-    "html_exact_tex_sha256": "aa821ef42a6c2cf5c5f463e840947474dc330f5fac1626491b6ff63cbdaed3f9"
+    "html_mathml_sha256": "82b98e0be25c0916042f2bd7a6d221730f6c400b11ad6033b4ef8523cad626f3",
+    "html_exact_tex_sha256": "7604e984370e38fcc07fa7ebc3e4559832646e7adf5f3a5fe06ef2c571bb6cc9"
   },
   "sections": [
     {

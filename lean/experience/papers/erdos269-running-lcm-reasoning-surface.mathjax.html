@@ -21,20 +21,87 @@ class="math inline" data-term-auto="off">\(x\ge1\)</span>, put</p>
 class="math display" data-term-auto="off">\[\operatorname{L}(x)=\lcm\{u\in\mathcal S_P:u\le
 x\},\qquad
 \operatorname{H}_P(x)=\prod_{p\in P}p^{\lfloor\log_p x\rfloor}.\]</span></div>
-<p>Every integer in this finite set divides <span
-class="math inline" data-term-auto="off">\(\operatorname{H}_P(x)\)</span>, and the set
-contains the largest power of each prime in <span
-class="math inline" data-term-auto="off">\(P\)</span> below or equal to <span
-class="math inline" data-term-auto="off">\(x\)</span>. Their product therefore equals the
-least common multiple: <span
+<p>Each integer in the defining set divides <span
+class="math inline" data-term-auto="off">\(\operatorname{H}_P(x)\)</span>, and the largest
+power of each prime in <span class="math inline" data-term-auto="off">\(P\)</span> up to
+<span class="math inline" data-term-auto="off">\(x\)</span> belongs to the set. These powers
+are pairwise coprime, so <span
 class="math inline" data-term-auto="off">\(\operatorname{L}(x)=\operatorname{H}_P(x)\)</span>.
-The value changes only at a positive prime power. Summing its distinct
-reciprocals gives</p>
-<div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[\mathcal
-D_P=1+\sum_{\substack{t=p^n\\p\in P,\
-n\ge1}}\frac1{\operatorname{H}_P(t)}.\]</span></div>
-<p>We begin with an
-irrationality result for three primes.</p>
+Write <span class="math inline" data-term-auto="off">\(a_1&lt;a_2&lt;\cdots\)</span> for the
+elements of <span class="math inline" data-term-auto="off">\(\mathcal S_P\)</span>. The
+height changes precisely at the positive powers of primes in <span
+class="math inline" data-term-auto="off">\(P\)</span>. Thus the two natural sums are</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[\mathcal R_P=\sum_{n\ge1}\frac1{[a_1,\ldots,a_n]}
+             =\sum_{u\in\mathcal
+S_P}\frac1{\operatorname{H}_P(u)},\qquad
+\mathcal D_P=1+\sum_{p\in P}\sum_{n\ge1}\frac1{\operatorname{H}_P(p^n)}
+.\]</span></div>
+<p>Erdős Problem #269 asks about <span
+class="math inline" data-term-auto="off">\(\mathcal R_P\)</span>, with every repetition
+counted <span class="citation" data-cites="erdosgraham1980"><a href="#ref-2">[2]</a></span><span
+class="citation" data-cites="erdos1988"><a href="#ref-3">[3]</a></span>. The numbering is
+Bloom’s <span class="citation" data-cites="erdosproblems"><a href="#ref-5">[5]</a></span>. Both
+sums converge since <span class="math inline" data-term-auto="off">\(\operatorname{H}_P(u)\ge
+u\)</span> for <span class="math inline" data-term-auto="off">\(u\in\mathcal S_P\)</span> and
+<span class="math inline" data-term-auto="off">\(\sum_{u\in\mathcal S_P}1/u=\prod_{p\in
+P}(1-1/p)^{-1}\)</span>.</p>
+<section id="what-changes-at-a-third-prime" class="level5">
+<h5>What changes at a third prime?</h5>
+<p>For two primes Fan <span class="citation"
+data-cites="fan2026comment"><a href="#ref-18">[18]</a></span> factored the summand at <span
+class="math inline" data-term-auto="off">\(p^iq^j\)</span> into its values at <span
+class="math inline" data-term-auto="off">\(p^i\)</span> and <span
+class="math inline" data-term-auto="off">\(q^j\)</span>. Take instead <span
+class="math inline" data-term-auto="off">\(P=\{2,3,5\}\)</span>. Already at <span
+class="math inline" data-term-auto="off">\(6\)</span> there are two ways to see the effect of
+<span class="math inline" data-term-auto="off">\(5\)</span>:</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[\operatorname{H}_P(5)=\operatorname{H}_P(6)=60,\qquad
+\operatorname{H}_P(2)\operatorname{H}_P(3)=2\cdot6=12 .\]</span></div>
+<p>Thus
+<span class="math inline" data-term-auto="off">\(5\)</span> and <span
+class="math inline" data-term-auto="off">\(6\)</span> together contribute <span
+class="math inline" data-term-auto="off">\(2/60\)</span> to <span
+class="math inline" data-term-auto="off">\(\mathcal R_P\)</span> and <span
+class="math inline" data-term-auto="off">\(1/60\)</span> to <span
+class="math inline" data-term-auto="off">\(\mathcal D_P\)</span>. The product on the right
+misses a factor of <span class="math inline" data-term-auto="off">\(5\)</span>. Although
+<span class="math inline" data-term-auto="off">\(5\)</span> divides neither input, the cutoff
+<span class="math inline" data-term-auto="off">\(2\cdot3\)</span> has passed <span
+class="math inline" data-term-auto="off">\(5\)</span>.</p>
+<p>There is still an exact product. Put <span
+class="math inline" data-term-auto="off">\(\operatorname{K}(i,j,k)=1/\operatorname{H}_P(p^iq^jr^k)\)</span>
+for <span class="math inline" data-term-auto="off">\(P=\{p,q,r\}\)</span>. Then</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[\operatorname{K}(i,j,k)=
+\frac{\operatorname{K}(i,j,0)\operatorname{K}(i,0,k)\operatorname{K}(0,j,k)}
+      {\operatorname{K}(i,0,0)\operatorname{K}(0,j,0)\operatorname{K}(0,0,k)}
+.\]</span></div>
+<p>All six factors use the same three primes. Each exponent now
+occurs in two numerator factors. Is this overlap avoidable? If each
+factor is to omit a variable, all three pairs are compulsory. More
+generally, with <span class="math inline" data-term-auto="off">\(d\)</span> primes one needs
+every set of <span class="math inline" data-term-auto="off">\(d-1\)</span> exponents.
+Section <a class="math-ref" href="#long269:sec:rank">7</a>
+proves this and asks a second question. Can a finite <em>sum</em> of
+products separate one variable from the rest? For three primes the
+obstruction persists even after summing out one variable and asking for
+separation of the two that remain.</p>
+</section>
+<section id="what-is-known-about-the-values" class="level5">
+<h5>What is known about the values?</h5>
+<p>JenW1N’s Lean proof <span class="citation"
+data-cites="jenw1n269"><a href="#ref-1">[1]</a></span>, approved by Conjectures.io on 12
+December 2026, proves irrationality of <span
+class="math inline" data-term-auto="off">\(\mathcal R_P\)</span> for every finite <span
+class="math inline" data-term-auto="off">\(P\)</span> with <span
+class="math inline" data-term-auto="off">\(|P|\ge2\)</span>. Section <a class="math-ref" href="#long269:long:history">13.1</a> identifies the
+series in that proof. The distinction between <span
+class="math inline" data-term-auto="off">\(\mathcal R_P\)</span> and <span
+class="math inline" data-term-auto="off">\(\mathcal D_P\)</span> matters here. Neither
+irrationality follows merely by deleting or restoring repeated
+terms.</p>
 <div class="theorem" id="long269:res:distinct-height-235">
 <p><strong>Theorem 1.1</strong> (the sum over distinct running LCMs at
 <span class="math inline" data-term-auto="off">\(\{2,3,5\}\)</span>). <em> The sum <span
@@ -54,37 +121,14 @@ sequence.</p>
 class="math inline" data-term-auto="off">\(P\)</span> with <span
 class="math inline" data-term-auto="off">\(|P|\ge2\)</span> in his letter of 1 January 1973,
 without printing a proof <span class="citation"
-data-cites="erdos1974letter"><a href="#ref-3">[3]</a></span>. The theorem above is a special
+data-cites="erdos1974letter"><a href="#ref-4">[4]</a></span>. The theorem above is a special
 case of that assertion. The general argument in Section <a class="math-ref" href="#long269:sec:distinct-all">5.1</a> compares
 nearby tails and finds an isolated interchange of jumps on a torus. We
 retain it as an ordinary argument awaiting formalisation, with its
 intermediate claims stated as remarks. The specialised five-map proof is
 independent of that argument.</p>
-<p>The question in Erdős Problem #269 retains multiplicities. If <span
-class="math inline" data-term-auto="off">\(a_1&lt;a_2&lt;\cdots\)</span> enumerates <span
-class="math inline" data-term-auto="off">\(\mathcal S_P\)</span>, it asks about</p>
-<div class="math-display" data-term-auto="off"><span
-class="math display" data-term-auto="off">\[\mathcal R_P=\sum_{n\ge1}\frac1{[a_1,\ldots,a_n]}
-             =\sum_{u\in\mathcal
-S_P}\frac1{\operatorname{L}(u)}\]</span></div>
-<p><span class="citation"
-data-cites="erdosgraham1980"><a href="#ref-1">[1]</a></span><span class="citation"
-data-cites="erdos1988"><a href="#ref-2">[2]</a></span>; the numbering is Bloom’s <span
-class="citation" data-cites="erdosproblems"><a href="#ref-4">[4]</a></span>. For <span
-class="math inline" data-term-auto="off">\(P=\{2,3,5\}\)</span>, the integers <span
-class="math inline" data-term-auto="off">\(5\)</span> and <span
-class="math inline" data-term-auto="off">\(6\)</span> both have running LCM <span
-class="math inline" data-term-auto="off">\(60\)</span>. They contribute <span
-class="math inline" data-term-auto="off">\(2/60\)</span> to <span
-class="math inline" data-term-auto="off">\(\mathcal R_P\)</span> and <span
-class="math inline" data-term-auto="off">\(1/60\)</span> to <span
-class="math inline" data-term-auto="off">\(\mathcal D_P\)</span>. Thus Theorem <a class="math-ref" href="#long269:res:distinct-height-235">1.1</a>
-concerns the sum over distinct values, whereas the problem concerns the
-sum with multiplicity. The arguments in this paper leave <span
-class="math inline" data-term-auto="off">\(\mathcal R_P\)</span> unresolved when <span
-class="math inline" data-term-auto="off">\(P\)</span> is finite and <span
-class="math inline" data-term-auto="off">\(|P|\ge3\)</span>.</p>
-<p>For two primes the conclusion is stronger.</p>
+<p>For two primes the product gives a stronger conclusion for both
+sums.</p>
 <div class="theorem" id="long269:res:lead-two-prime">
 <p><strong>Theorem 1.2</strong> (two-prime transcendence). <em> Let <span
 class="math inline" data-term-auto="off">\(p\)</span> and <span
@@ -97,13 +141,13 @@ transcendental.</em></p>
 identity, the factorisation of <span class="math inline" data-term-auto="off">\(\mathcal
 R_{\{p,q\}}\)</span>, and the Hecke–Mahler reduction with its
 transcendence conclusion <span class="citation"
-data-cites="fan2026comment"><a href="#ref-17">[17]</a></span>. We reproduce that calculation in
+data-cites="fan2026comment"><a href="#ref-18">[18]</a></span>. We reproduce that calculation in
 Section <a class="math-ref" href="#long269:sec:two-prime">4</a>. Both values
 are nonconstant polynomials over <span class="math inline" data-term-auto="off">\(\mathbb
 Q\)</span> in one boundary sum, whose transcendence follows from Loxton
 and van der Poorten <span class="citation"
-data-cites="loxtonvdp1977"><a href="#ref-16">[16]</a></span>, in the formulation of Bugeaud and
-Laurent <span class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-15">[15]</a></span>.
+data-cites="loxtonvdp1977"><a href="#ref-17">[17]</a></span>, in the formulation of Bugeaud and
+Laurent <span class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-16">[16]</a></span>.
 No priority is claimed for this deduction.</p>
 <p>Retaining multiplicities preserves the bases but changes the
 numerators. The repeated tails satisfy <span
@@ -121,46 +165,37 @@ bound. Irrationality is equivalent to finding these segments for every
 <span class="math inline" data-term-auto="off">\(B\)</span> beyond every prescribed onset.
 The finite computations do not establish either unbounded
 quantifier.</p>
-<p>The five-map proof comes first. Sections <a class="math-ref" href="#long269:sec:lcm">3</a> and <a class="math-ref" href="#long269:sec:two-prime">4</a> then supply
-the running LCM geometry and two-prime formulae. For general distinct
-sums, Section <a class="math-ref" href="#long269:sec:distinct-all">5.1</a> uses
-comparison of two tails rather than recovery from one; the finite-state,
-subseries and linear-flow extensions follow as ordinary arguments
-pending formalisation. Section <a class="math-ref" href="#long269:sec:rank">7</a> separates exact
-kernel rank from approximation. For the repeated target, Sections <a class="math-ref" href="#long269:sec:blocks">8</a>–<a class="math-ref" href="#long269:sec:escape">10</a> derive the
-coefficients, bounds and residue criterion; the remaining sections
-distinguish finite certificates from missing arithmetic inputs.
-Section <a class="math-ref" href="#long269:sec:proof-sources">12.5</a> records
-formal coverage. The <a
+<p>For the distinct values, Section <a class="math-ref" href="#long269:sec:distinct-all">5.1</a> compares
+two tails. Section <a class="math-ref" href="#long269:sec:blocks">8</a> returns to the
+multiplicities. The equivalence in Section <a class="math-ref" href="#long269:sec:escape">10</a> turns the
+external irrationality theorem into a statement about finite segments,
+without giving an effective search bound. Section <a class="math-ref" href="#long269:sec:proof-sources">12.5</a> records
+the scope of the formal proofs. The <a
 href="../../../papers/erdos-269-three-prime-running-lcm.pdf#r4-five-map-theorem">short
-paper</a> concentrates on the five-map theorem and the <a
-href="../../../papers/erdos-269-three-prime-running-lcm.pdf#r4-repeated-criterion">repeated-tail
+paper</a> gives the five-map argument and the <a
+href="../../../papers/erdos-269-three-prime-running-lcm.pdf#r4-repeated-criterion">residue
 criterion</a>.</p>
 <p>We use <span class="math inline" data-term-auto="off">\(\N=\{0,1,2,\ldots\}\)</span> for
-exponents and braces for fractional parts. In the finite-geometry
-section and in the kernel calculation, <span
-class="math inline" data-term-auto="off">\(P=\{p,q,r\}\)</span> consists of three pairwise
-distinct primes, <span
-class="math inline" data-term-auto="off">\(\operatorname{H}=\operatorname{H}_P\)</span>, and</p>
-<div class="math-display" data-term-auto="off"><span
-class="math display" data-term-auto="off">\[\operatorname{K}(i,j,k)=\operatorname{H}(p^iq^jr^k)^{-1}.\]</span></div>
-<p>The other sections specify their prime sets separately. For <span
+exponents and braces for fractional parts. In three-prime calculations
+we abbreviate <span class="math inline" data-term-auto="off">\(\operatorname{H}_P\)</span> to
+<span class="math inline" data-term-auto="off">\(\operatorname{H}\)</span>. For <span
 class="math inline" data-term-auto="off">\(\{2,3,5\}\)</span>, <span
 class="math inline" data-term-auto="off">\(\mathcal S_P\)</span> consists of the usual <span
 class="math inline" data-term-auto="off">\(5\)</span>-smooth integers. This fixed support
 differs from a varying smoothness bound in <span
 class="math inline" data-term-auto="off">\(\Psi(x,y)\)</span> <span class="citation"
-data-cites="hildebrand1986"><a href="#ref-11">[11]</a></span>. Tijdeman and Meijer <span
-class="citation" data-cites="tijdemanmeijer1974"><a href="#ref-28">[28]</a></span> and the
+data-cites="hildebrand1986"><a href="#ref-12">[12]</a></span>. Tijdeman and Meijer <span
+class="citation" data-cites="tijdemanmeijer1974"><a href="#ref-29">[29]</a></span> and the
 two-prime study of Languasco, Luca, Moree and Togbé <span
-class="citation" data-cites="languasco2025"><a href="#ref-29">[29]</a></span> give the relevant
+class="citation" data-cites="languasco2025"><a href="#ref-30">[30]</a></span> give the relevant
 lattice-counting context; the estimates below use no smooth-number
 density asymptotic or gap theorem. Kovač and Tao <span class="citation"
-data-cites="kovactao2024"><a href="#ref-13">[13]</a></span> study other unit-fraction series by
+data-cites="kovactao2024"><a href="#ref-14">[14]</a></span> study other unit-fraction series by
 elementary methods, without providing an input to these proofs.</p>
 <p><strong>Keywords.</strong> irrationality; transcendence; least common
 multiple; smooth numbers; Cantor series; separated rank. <strong>MSC
 2020.</strong> 11J72 (primary); 11A05, 11N25, 68V20 (secondary).</p>
+</section>
 </section>
 <section id="long269:sec:distinct-235" class="level2">
 <h2>Recovering the prime-power jumps</h2>
@@ -398,8 +433,8 @@ class="math inline" data-term-auto="off">\(\mathcal D_{\{2,3,5\}}\)</span> as a 
 with every digit equal to <span class="math inline" data-term-auto="off">\(1\)</span> and
 every base in <span class="math inline" data-term-auto="off">\(\{2,3,5\}\)</span>. The
 criteria of Erdős–Straus <span class="citation"
-data-cites="erdosstraus1974"><a href="#ref-18">[18]</a></span> and Hančl–Tijdeman <span
-class="citation" data-cites="hancltijdeman2004"><a href="#ref-19">[19]</a></span>, recalled in
+data-cites="erdosstraus1974"><a href="#ref-19">[19]</a></span> and Hančl–Tijdeman <span
+class="citation" data-cites="hancltijdeman2004"><a href="#ref-20">[20]</a></span>, recalled in
 Section <a class="math-ref" href="#long269:sec:actual-orbit">9</a>, assume
 that each digit divided by the product of the last two bases in its
 denominator tends to <span class="math inline" data-term-auto="off">\(0\)</span>. Here that
@@ -415,9 +450,9 @@ class="math inline" data-term-auto="off">\(\operatorname{lcm}(1,\ldots,N)=\prod_
 N}t^{\lfloor\log_t N\rfloor}\)</span>, with <span
 class="math inline" data-term-auto="off">\(t\)</span> running over primes, and hence <span
 class="math inline" data-term-auto="off">\(\log\operatorname{lcm}(1,\ldots,N)=\psi(N)\)</span>;
-see Apostol <span class="citation" data-cites="apostol1976"><a href="#ref-10">[10]</a></span> and
+see Apostol <span class="citation" data-cites="apostol1976"><a href="#ref-11">[11]</a></span> and
 Montgomery and Vaughan <span class="citation"
-data-cites="montgomeryvaughan2007"><a href="#ref-12">[12]</a></span>. We apply the same exponent
+data-cites="montgomeryvaughan2007"><a href="#ref-13">[13]</a></span>. We apply the same exponent
 rule to a fixed prime support, keeping track of the intervals on which
 the running LCM is constant.</p>
 <p>The smooth numbers up to <span class="math inline" data-term-auto="off">\(x\)</span> are
@@ -622,82 +657,66 @@ are therefore</p>
 =1+\sum_{t\in\{p,p^2,\ldots\}\cup\{q,q^2,\ldots\}}\frac1{L_{p,q}(t)},
 \qquad
 \mathcal R_{\{p,q\}}=\sum_{i,j\ge0}\frac1{L_{p,q}(p^iq^j)}.\]</span></div>
-<p>We
-first express the contribution from powers of <span
-class="math inline" data-term-auto="off">\(q\)</span> in terms of that from powers of <span
-class="math inline" data-term-auto="off">\(p\)</span>. The repeated kernel then factors, and
-this relation puts both factors in a single transcendental parameter.
-This is the factorisation and Hecke–Mahler reduction credited to Fan in
-the introduction.</p>
+<p>Two
+facts enter Fan’s argument <span class="citation"
+data-cites="fan2026comment"><a href="#ref-18">[18]</a></span>. One survives for any finite set of
+primes. To see it, put <span
+class="math inline" data-term-auto="off">\(E_s=\sum_{n\ge0}1/\operatorname{H}_P(s^n)\)</span>
+for <span class="math inline" data-term-auto="off">\(s\in P\)</span>. When the running LCM
+jumps from <span class="math inline" data-term-auto="off">\(Q\)</span> to <span
+class="math inline" data-term-auto="off">\(sQ\)</span>, its reciprocal drops by <span
+class="math inline" data-term-auto="off">\((s-1)/(sQ)\)</span>. Summing these drops from the
+initial value <span class="math inline" data-term-auto="off">\(1\)</span> down to zero gives</p>
+<div class="math-display" id="long269:eq:drop" data-term-auto="off"><span class="math display" data-term-auto="off">\[\begin{equation}
+\label{long269:eq:drop}
+\sum_{s\in P}(s-1)(E_s-1)=1,\qquad
+\mathcal D_P=1+\sum_{s\in P}(E_s-1).
+\end{equation}\]</span></div>
+<p>The subtraction removes the initial <span
+class="math inline" data-term-auto="off">\(1\)</span> in each <span
+class="math inline" data-term-auto="off">\(E_s\)</span>. The product formula for <span
+class="math inline" data-term-auto="off">\(\mathcal R_P\)</span> takes a different form once
+a third prime is present.</p>
 <div class="proof">
 <p><em>Proof of Theorem <a class="math-ref" href="#long269:res:lead-two-prime">1.2</a>.</em>
-Set</p>
-<div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[\theta=\frac{\log p}{\log q},\qquad
-x=\frac1p,\qquad y=\frac1q,\qquad
-m_n=\lfloor n\theta\rfloor,\qquad \delta_n=m_{n+1}-m_n .\]</span></div>
-<p>Here
-<span class="math inline" data-term-auto="off">\(0&lt;\theta&lt;1\)</span>, and <span
-class="math inline" data-term-auto="off">\(\theta\)</span> is irrational, since a rational
-value would give <span class="math inline" data-term-auto="off">\(p^{b}=q^{a}\)</span> for
-positive integers <span class="math inline" data-term-auto="off">\(a,b\)</span>. Consequently
-<span class="math inline" data-term-auto="off">\(\delta_n\in\{0,1\}\)</span>. Put</p>
-<div class="math-display" data-term-auto="off"><span
-class="math display" data-term-auto="off">\[A=\sum_{n\ge0}x^ny^{m_n},
-\qquad
-B_\ast=\sum_{n\ge0}\delta_nx^ny^{m_n+1} .\]</span></div>
-<p>The initial value and
-the positive powers of <span class="math inline" data-term-auto="off">\(p\)</span> contribute
-<span class="math inline" data-term-auto="off">\(A\)</span>, since <span
-class="math inline" data-term-auto="off">\(L_{p,q}(p^n)=p^nq^{m_n}\)</span>. A power of <span
-class="math inline" data-term-auto="off">\(q\)</span> lies strictly between <span
-class="math inline" data-term-auto="off">\(p^n\)</span> and <span
-class="math inline" data-term-auto="off">\(p^{n+1}\)</span> exactly when <span
-class="math inline" data-term-auto="off">\(\delta_n=1\)</span>, it is then <span
-class="math inline" data-term-auto="off">\(q^{m_n+1}\)</span>, and its post-jump reciprocal
-is <span class="math inline" data-term-auto="off">\(x^ny^{m_n+1}\)</span>; so the positive
-powers of <span class="math inline" data-term-auto="off">\(q\)</span> contribute <span
-class="math inline" data-term-auto="off">\(B_\ast\)</span> and <span
-class="math inline" data-term-auto="off">\(\mathcal D_{\{p,q\}}=A+B_\ast\)</span>. All these
-series converge absolutely.</p>
-<p>Since <span
-class="math inline" data-term-auto="off">\(y^{m_{n+1}}-y^{m_n}=\delta_ny^{m_n}(y-1)\)</span>,
-an index shift gives <span
-class="math inline" data-term-auto="off">\(A-1-xA=x(y-1)B_\ast/y\)</span>, so <span
-class="math inline" data-term-auto="off">\(B_\ast=\bigl((p-1)A-p\bigr)/(1-q)\)</span> and</p>
-<div class="math-display" id="long269:eq:two-prime-affine" data-term-auto="off"><span class="math display" data-term-auto="off">\[\begin{equation}
+Set <span class="math inline" data-term-auto="off">\(\theta=\log p/\log q\)</span>, <span
+class="math inline" data-term-auto="off">\(x=1/p\)</span>, <span
+class="math inline" data-term-auto="off">\(y=1/q\)</span> and <span
+class="math inline" data-term-auto="off">\(m_n=\lfloor n\theta\rfloor\)</span>. We have <span
+class="math inline" data-term-auto="off">\(0&lt;\theta&lt;1\)</span> and <span
+class="math inline" data-term-auto="off">\(\theta\)</span> is irrational since <span
+class="math inline" data-term-auto="off">\(p\)</span> and <span
+class="math inline" data-term-auto="off">\(q\)</span> have no common positive power. Now</p>
+<div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[A=E_p=\sum_{n\ge0}x^ny^{m_n},\qquad
+B_\ast=E_q-1=\frac{1-(p-1)(A-1)}{q-1}.\]</span></div>
+<p>The second equality for
+<span class="math inline" data-term-auto="off">\(B_\ast\)</span> follows from the drop
+identity. Hence <span class="math inline" data-term-auto="off">\(\mathcal
+D_{\{p,q\}}=A+B_\ast\)</span>, or</p>
+<div class="math-display" id="long269:eq:two-prime-affine" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[\begin{equation}
 \label{long269:eq:two-prime-affine}
 \mathcal D_{\{p,q\}}=\frac{(q-p)A+p}{q-1} .
 \end{equation}\]</span></div>
-<p>At a smooth point, <span
-class="math inline" data-term-auto="off">\(\log_p(p^iq^j)=i+j/\theta\)</span> and <span
-class="math inline" data-term-auto="off">\(\log_q(p^iq^j)=j+i\theta\)</span>, so <span
-class="math inline" data-term-auto="off">\(L_{p,q}(p^iq^j)=p^{\,i+\lfloor
-j/\theta\rfloor}q^{\,j+m_i}\)</span> and absolute convergence permits
-the factorisation</p>
-<div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[\mathcal
-R_{\{p,q\}}=A\sum_{j\ge0}y^jx^{\lfloor j/\theta\rfloor}.\]</span></div>
-<p>For
-<span class="math inline" data-term-auto="off">\(j\ge1\)</span>, the index <span
-class="math inline" data-term-auto="off">\(n=\lfloor j/\theta\rfloor\)</span> is precisely
-the one for which <span
-class="math inline" data-term-auto="off">\(p^n&lt;q^j&lt;p^{n+1}\)</span>; the inequalities
-are strict because distinct primes have no common positive power. This
-interval contains at most one power of <span
-class="math inline" data-term-auto="off">\(q\)</span>, since <span
-class="math inline" data-term-auto="off">\(p&lt;q\)</span>. Thus <span
-class="math inline" data-term-auto="off">\(\delta_n=1\)</span> and <span
-class="math inline" data-term-auto="off">\(j=m_n+1\)</span>. Conversely, every <span
-class="math inline" data-term-auto="off">\(n\)</span> with <span
-class="math inline" data-term-auto="off">\(\delta_n=1\)</span> contains that unique power of
-<span class="math inline" data-term-auto="off">\(q\)</span>. The second factor is therefore
-<span class="math inline" data-term-auto="off">\(1+B_\ast\)</span>, giving</p>
-<div class="math-display" id="long269:eq:two-prime-quadratic" data-term-auto="off"><span
-class="math display" data-term-auto="off">\[\begin{equation}
+<p>The exponent of <span
+class="math inline" data-term-auto="off">\(p\)</span> in <span
+class="math inline" data-term-auto="off">\(L_{p,q}(p^iq^j)\)</span> is <span
+class="math inline" data-term-auto="off">\(i+\lfloor j/\theta\rfloor\)</span>, and that of
+<span class="math inline" data-term-auto="off">\(q\)</span> is <span
+class="math inline" data-term-auto="off">\(j+m_i\)</span>. Therefore</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[L_{p,q}(p^iq^j)=
+\underbrace{p^i q^{m_i}}_{L_{p,q}(p^i)}
+\underbrace{p^{\lfloor j/\theta\rfloor} q^j}_{L_{p,q}(q^j)} .\]</span></div>
+<p>On summing the reciprocals we obtain <span
+class="math inline" data-term-auto="off">\(\mathcal R_{\{p,q\}}=E_pE_q=A(1+B_\ast)\)</span>,
+or</p>
+<div class="math-display" id="long269:eq:two-prime-quadratic" data-term-auto="off"><span class="math display" data-term-auto="off">\[\begin{equation}
 \label{long269:eq:two-prime-quadratic}
 \mathcal R_{\{p,q\}}
 =\frac{(p+q-1)A-(p-1)A^{2}}{q-1} .
 \end{equation}\]</span></div>
-<p>It remains to prove that <span class="math inline" data-term-auto="off">\(A\)</span> is
+<p>We next prove that <span class="math inline" data-term-auto="off">\(A\)</span> is
 transcendental. For the Hecke–Mahler series</p>
 <div class="math-display" data-term-auto="off"><span
 class="math display" data-term-auto="off">\[F_\theta(x,y)=\sum_{n\ge1}\sum_{k=1}^{\lfloor
@@ -717,10 +736,10 @@ when <span class="math inline" data-term-auto="off">\(\theta\in(0,1)\)</span> is
 class="math inline" data-term-auto="off">\(\beta\)</span> are nonzero algebraic numbers,
 <span class="math inline" data-term-auto="off">\(|\beta|&lt;1\)</span> and <span
 class="math inline" data-term-auto="off">\(|\beta\alpha^\theta|&lt;1\)</span> <span
-class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-15">[15]</a></span>; the <span
+class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-16">[16]</a></span>; the <span
 class="math inline" data-term-auto="off">\(\rho=0\)</span> case used here goes back to Loxton
 and van der Poorten <span class="citation"
-data-cites="loxtonvdp1977"><a href="#ref-16">[16]</a></span>. Take <span
+data-cites="loxtonvdp1977"><a href="#ref-17">[17]</a></span>. Take <span
 class="math inline" data-term-auto="off">\((\beta,\alpha)=(x,y)\)</span>: then <span
 class="math inline" data-term-auto="off">\(|\beta|=1/p&lt;1\)</span> and</p>
 <div class="math-display" data-term-auto="off"><span
@@ -761,11 +780,21 @@ class="math inline" data-term-auto="off">\(8\)</span>, not <span
 class="math inline" data-term-auto="off">\(4^{\lfloor\log_4 8\rfloor}8^{\lfloor\log_8
 8\rfloor}=32\)</span>; its slope is rational as well. The coprime
 extension was already noted in the forum discussion (Section <a class="math-ref" href="#long269:long:history">13.1</a>).</p>
-<p>A third prime introduces an additional floor term that cannot be
-separated in this way; Section <a class="math-ref" href="#long269:sec:rank">7</a> makes that
-obstruction precise. For the sums over distinct running LCMs, the next
-section proves irrationality for every finite set of primes by an
-elementary argument that uses no value theorem.</p>
+<p>The same quadratic has a second use. If <span
+class="math inline" data-term-auto="off">\(\mathcal R_{\{p,q\}}\)</span> were rational,
+clearing denominators in <a class="math-ref" data-equation-ref="true" href="#long269:eq:two-prime-quadratic">long269:eq:two-prime-quadratic</a>
+would give a nonzero integral polynomial of degree two vanishing at
+<span class="math inline" data-term-auto="off">\(A\)</span>. The two-prime part of JenW1N’s
+proof <span class="citation" data-cites="jenw1n269"><a href="#ref-1">[1]</a></span> uses the
+polynomial identity formalised here and rules out such a quadratic
+directly by rational approximation. That suffices for irrationality. The
+value theorem above gives transcendence.</p>
+<p>For three primes, <a class="math-ref" data-equation-ref="true" href="#long269:eq:drop">long269:eq:drop</a> gives, for
+instance, <span
+class="math inline" data-term-auto="off">\((E_2-1)+2(E_3-1)+4(E_5-1)=1\)</span> on <span
+class="math inline" data-term-auto="off">\(\{2,3,5\}\)</span>. Thus even irrational
+prime-power sums admit exact cancellation. Section <a class="math-ref" href="#long269:sec:rank">7</a> explains why the
+product step also changes.</p>
 </section>
 <section id="long269:sec:distinct" class="level2">
 <h2>The sums over distinct running LCMs</h2>
@@ -803,7 +832,7 @@ class="math inline" data-term-auto="off">\(\operatorname{H}_P(t_k)=q_1\cdots q_k
 \end{equation}\]</span></div>
 <p>This is the sum <span
 class="math inline" data-term-auto="off">\(\Sigma&#39;\)</span> of Erdős’s letter <span
-class="citation" data-cites="erdos1974letter"><a href="#ref-3">[3]</a></span>, which counts each
+class="citation" data-cites="erdos1974letter"><a href="#ref-4">[4]</a></span>, which counts each
 distinct value of <span class="math inline" data-term-auto="off">\([a_1,\ldots,a_n]\)</span>
 once. For <span class="math inline" data-term-auto="off">\(P=\{2,3,5\}\)</span> the prime
 powers <span class="math inline" data-term-auto="off">\(2,3,4,5,8,9,16,25,27,32\)</span> give
@@ -1862,9 +1891,9 @@ class="math inline" data-term-auto="off">\(f(\sigma_i)-f(\sigma&#39;_i)\)</span>
 vanish because it equals a difference of two tails. With unbounded tails
 that step fails, the digits <span class="math inline" data-term-auto="off">\(c_k\)</span>
 move with the rearrangement as well, and equality of two tails no longer
-forces agreement on each rearranged run. The irrationality of <span
-class="math inline" data-term-auto="off">\(\mathcal R_P\)</span> for <span
-class="math inline" data-term-auto="off">\(|P|\ge3\)</span> remains open.</p>
+forces agreement on each rearranged run. The proof of irrationality
+in <span class="citation" data-cites="jenw1n269"><a href="#ref-1">[1]</a></span> takes a
+different route.</p>
 <section id="prime-power-subseries." class="level5">
 <h5>Prime-power subseries.</h5>
 <p>The comparison of two tails applies to each prime-power subseries.
@@ -1927,11 +1956,17 @@ class="math inline" data-term-auto="off">\(\operatorname{H}_P(p^i)^{-1}\operator
 over <span class="math inline" data-term-auto="off">\(i,j\ge0\)</span> gives <span
 class="math inline" data-term-auto="off">\(E_pE_q\)</span>. ◻</p>
 </div>
-<p>With three primes <span class="math inline" data-term-auto="off">\(\mathcal R_P\)</span>
-is therefore the product of the three single-prime sums twisted by the
-carries <span class="math inline" data-term-auto="off">\(\kappa\)</span>, and the plain
-product <span class="math inline" data-term-auto="off">\(E_pE_qE_r\)</span> differs from
-it.</p>
+<p>Each carry can only decrease the reciprocal. At least one decreases
+it strictly, since we can choose <span
+class="math inline" data-term-auto="off">\(i,j\)</span> independently with both <span
+class="math inline" data-term-auto="off">\(\{i\log_r p\}\)</span> and <span
+class="math inline" data-term-auto="off">\(\{j\log_r q\}\)</span> greater than <span
+class="math inline" data-term-auto="off">\(1/2\)</span>. Taking <span
+class="math inline" data-term-auto="off">\(k=0\)</span> gives <span
+class="math inline" data-term-auto="off">\(\kappa_r(i,j)=1\)</span>. Thus <span
+class="math inline" data-term-auto="off">\(\mathcal D_P&lt;\mathcal
+R_P&lt;E_pE_qE_r\)</span>, the first inequality coming from the extra
+mixed terms.</p>
 <p></p>
 <div class="remark" id="long269:res:single-prime-subsums">
 <p><em>Remark 5.10</em> (the single-prime sub-sums). Let <span
@@ -1950,169 +1985,96 @@ class="math inline" data-term-auto="off">\(F_\theta(1/p,1/q)\)</span> with nonze
 class="math inline" data-term-auto="off">\(E_p=p/(p-1)-(q-1)F_\theta(1/p,1/q)\)</span>
 by <a class="math-ref" data-equation-ref="true" href="#long269:eq:hecke-mahler-boundary">long269:eq:hecke-mahler-boundary</a>.
 It is transcendental by the theorem of Bugeaud and Laurent <span
-class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-15">[15]</a></span>, in the case
+class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-16">[16]</a></span>, in the case
 due to Loxton and van der Poorten <span class="citation"
-data-cites="loxtonvdp1977"><a href="#ref-16">[16]</a></span>. We cite these sources for this case
+data-cites="loxtonvdp1977"><a href="#ref-17">[17]</a></span>. We cite these sources for this case
 and have not re-verified its earlier attribution history.</p>
-<div class="proof">
-<p><em>Proof.</em> We modify the word argument so that it counts only
-occurrences of <span class="math inline" data-term-auto="off">\(p\)</span>. For an infinite
-word <span class="math inline" data-term-auto="off">\(u\)</span> and a finite word <span
-class="math inline" data-term-auto="off">\(\sigma=\sigma_1\cdots\sigma_n\)</span>, put</p>
-<div class="math-display" data-term-auto="off"><span
-class="math display" data-term-auto="off">\[V_p(u)=\sum_{i:u_i=p}\frac1{u_1\cdots u_i},\qquad
-f_p(\sigma)=\sum_{j:\sigma_j=p}\sigma_{j+1}\cdots\sigma_n.\]</span></div>
-<p>Then
-<span class="math inline" data-term-auto="off">\(V_p(\sigma
-u)=(f_p(\sigma)+V_p(u))/\Pi(\sigma)\)</span>. Writing <span
-class="math inline" data-term-auto="off">\(y_k=V_p(q_{k+1}q_{k+2}\cdots)\)</span>, we have</p>
-<div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[E_p=1+\sum_{k:q_k=p}\frac1{Q_k},\qquad
-Q_kE_p=Q_k+\sum_{j\le k,\ q_j=p}\frac{Q_k}{Q_j}+y_k.\]</span></div>
-<p>In an
-actual suffix, the prefix product at the <span
-class="math inline" data-term-auto="off">\(j\)</span>th occurrence of <span
-class="math inline" data-term-auto="off">\(p\)</span> is at least <span
-class="math inline" data-term-auto="off">\(p^j\)</span>, with strict inequality after another
-prime has occurred. Hence <span
-class="math inline" data-term-auto="off">\(0&lt;V_p(u)&lt;1/(p-1)\le1\)</span>, and
-rationality <span class="math inline" data-term-auto="off">\(E_p=N/K\)</span> would imply
-<span class="math inline" data-term-auto="off">\(Ky_k\in\mathbb Z\)</span>. The proof of
-Remark <a class="math-ref" href="#long269:res:dp-blocks">5.3</a>
-therefore applies to <span class="math inline" data-term-auto="off">\(V_p,f_p\)</span> as
-well. On a chain of distinct primes containing <span
-class="math inline" data-term-auto="off">\(p\)</span>, only one term remains in <span
-class="math inline" data-term-auto="off">\(f_p\)</span>: the product of the primes following
-<span class="math inline" data-term-auto="off">\(p\)</span>. Unique factorisation detects a
-change in that set, without recovering its order. This weaker
-requirement avoids the collisions of the full block numerator <span
-class="math inline" data-term-auto="off">\(f\)</span>.</p>
-<p>For each <span class="math inline" data-term-auto="off">\(q\ne p\)</span>, the form <span
-class="math inline" data-term-auto="off">\(\theta_p-\theta_q\)</span> is nonzero on the
-rational subspace <span class="math inline" data-term-auto="off">\(L\)</span> used in
-Section <a class="math-ref" href="#long269:sec:distinct-all">5.1</a>. We may
-therefore choose <span class="math inline" data-term-auto="off">\(v\in L\)</span> with <span
-class="math inline" data-term-auto="off">\(|v_q|\le1\)</span> for every <span
-class="math inline" data-term-auto="off">\(q\)</span> and <span class="math inline" data-term-auto="off">\(v_q\ne
-v_p\)</span> for <span class="math inline" data-term-auto="off">\(q\ne p\)</span>, where
-<span class="math inline" data-term-auto="off">\(v_q=\theta_q(v)\)</span>, and put <span
-class="math inline" data-term-auto="off">\(\mu=\min_{q\ne p}|v_p-v_q|&gt;0\)</span>. Suppose
-<span class="math inline" data-term-auto="off">\(E_p=N/K\)</span>. Choose a jump <span
-class="math inline" data-term-auto="off">\(t_k\)</span> labelled <span
-class="math inline" data-term-auto="off">\(p\)</span>, and choose <span
-class="math inline" data-term-auto="off">\(T,\nu,g,\beta\)</span> as in the general
-irrationality proof, with <span class="math inline" data-term-auto="off">\(2^\nu\ge
-K\)</span>. Set <span class="math inline" data-term-auto="off">\(\eta=1/10\)</span> and first
-fix</p>
-<div class="math-display" data-term-auto="off"><span
-class="math display" data-term-auto="off">\[0&lt;\varepsilon&lt;\min\{\beta,g/2,\log2/(2|P|),\eta/4,\eta\mu/4\}.\]</span></div>
-<p>Dirichlet’s theorem then supplies arbitrarily large <span
-class="math inline" data-term-auto="off">\(n\)</span> and integers <span
-class="math inline" data-term-auto="off">\(m_q\ge1\)</span> such that <span
-class="math inline" data-term-auto="off">\(\delta_p=0\)</span> and <span
-class="math inline" data-term-auto="off">\(0&lt;|\delta_q|=|n\log p-m_q\log
-q|&lt;\varepsilon\)</span> for <span class="math inline" data-term-auto="off">\(q\ne
-p\)</span>. We compare <span class="math inline" data-term-auto="off">\(t_k\)</span> with
-<span class="math inline" data-term-auto="off">\(t_m=t_kp^n\)</span> and cut crossings at
-gaps greater than <span class="math inline" data-term-auto="off">\(2\varepsilon\)</span>. As
-before, each chain consists of distinct primes and is merely rearranged
-by the phase shift. The common prefix of <span
-class="math inline" data-term-auto="off">\(\nu\)</span> letters and the integral-tail
-argument give <span class="math inline" data-term-auto="off">\(y_k=y_m\)</span>, and hence
-<span class="math inline" data-term-auto="off">\(f_p(C)=f_p(C&#39;)\)</span> for every chain
-and its rearrangement.</p>
-<p>We shall contradict this equality near the origin of <span
-class="math inline" data-term-auto="off">\(T_0\)</span>. Put</p>
-<div class="math-display" data-term-auto="off"><span
-class="math display" data-term-auto="off">\[\begin{aligned}
-b_0&amp;=\min_{q\ne p}\frac{|\delta_q|}{|v_p-v_q|},
-&amp;B&amp;=\{q\ne p:\delta_q&lt;0\},\\
-A_+&amp;=\{q\ne p:v_q&lt;v_p\},
-&amp;A_-&amp;=\{q\ne p:v_q&gt;v_p\}.
-\end{aligned}\]</span></div>
-<p>Since <span
-class="math inline" data-term-auto="off">\(0&lt;b_0\le\varepsilon/\mu&lt;\eta/4\)</span> and
-<span class="math inline" data-term-auto="off">\(A_+,A_-\)</span> partition the nonempty set
-<span class="math inline" data-term-auto="off">\(P\smallsetminus\{p\}\)</span>, one of these
-two sets, say <span class="math inline" data-term-auto="off">\(A_s\)</span> with <span
-class="math inline" data-term-auto="off">\(s\in\{+1,-1\}\)</span>, differs from <span
-class="math inline" data-term-auto="off">\(B\)</span>. Take <span
-class="math inline" data-term-auto="off">\(b=sb_0/2\)</span> and consider <span
-class="math inline" data-term-auto="off">\(z=bv+\Theta(-\eta/2)\)</span>. For each <span
-class="math inline" data-term-auto="off">\(q\)</span>, its crossing nearest <span
-class="math inline" data-term-auto="off">\(\eta/2\)</span> occurs at</p>
-<div class="math-display" data-term-auto="off"><span
-class="math display" data-term-auto="off">\[\tau_q=\eta/2-bv_q\in(3\eta/8,5\eta/8),\qquad
-\tau_q-\tau_p=b(v_p-v_q).\]</span></div>
-<p>Every other <span
-class="math inline" data-term-auto="off">\(q\)</span>-crossing lies outside <span
-class="math inline" data-term-auto="off">\((-\eta/4,5\eta/4)\)</span>, and for <span
-class="math inline" data-term-auto="off">\(q\ne p\)</span> the displayed difference is
-nonzero with absolute value at most <span
-class="math inline" data-term-auto="off">\(|\delta_q|/2\)</span>. We choose a neighbourhood
-<span class="math inline" data-term-auto="off">\(U\)</span> of <span
-class="math inline" data-term-auto="off">\(z\)</span> in <span
-class="math inline" data-term-auto="off">\(T_0\)</span> on which there are no crossings in
-<span
-class="math inline" data-term-auto="off">\([-\eta/4,\eta/4]\cup[3\eta/4,5\eta/4]\)</span>,
-each prime has a crossing in <span
-class="math inline" data-term-auto="off">\((\eta/4,3\eta/4)\)</span>, and every difference
-<span class="math inline" data-term-auto="off">\(\tau_q-\tau_p\)</span> retains its sign and
-has absolute value less than <span
-class="math inline" data-term-auto="off">\(|\delta_q|\)</span>. These conditions are open and
-hold strictly at <span class="math inline" data-term-auto="off">\(z\)</span>.</p>
-<p>By density, <span class="math inline" data-term-auto="off">\(\theta_k+\Theta(t^*)\in
-U\)</span> for some <span class="math inline" data-term-auto="off">\(t^*&gt;T+2\)</span>. The
-resulting crossings near <span class="math inline" data-term-auto="off">\(t^*\)</span> form
-one chain: each is within <span
-class="math inline" data-term-auto="off">\(\varepsilon\)</span> of the <span
-class="math inline" data-term-auto="off">\(p\)</span>-crossing and every other crossing is
-more than <span class="math inline" data-term-auto="off">\(\eta/2&gt;2\varepsilon\)</span>
-away. In this chain the followers of <span
-class="math inline" data-term-auto="off">\(p\)</span> form <span
-class="math inline" data-term-auto="off">\(A_s\)</span>. After the shift, <span
-class="math inline" data-term-auto="off">\(q\)</span> follows <span
-class="math inline" data-term-auto="off">\(p\)</span> precisely when <span
-class="math inline" data-term-auto="off">\(\tau_q-\tau_p&gt;\delta_q\)</span>, which, by the
-bound <span
-class="math inline" data-term-auto="off">\(|\tau_q-\tau_p|&lt;|\delta_q|\)</span>, is
-equivalent to <span class="math inline" data-term-auto="off">\(\delta_q&lt;0\)</span>. Its
-followers now form <span class="math inline" data-term-auto="off">\(B\ne A_s\)</span>,
-contradicting <span
-class="math inline" data-term-auto="off">\(f_p(C)=f_p(C&#39;)\)</span>. ◻</p>
+<p>Here is a proof that allows an arbitrary starting point. It only
+compares the first denominators at which two tails differ.</p>
+<p></p>
+<div class="remark" id="long269:res:shifted-fibres">
+<p><em>Remark 5.11</em> (shifted prime powers). For <span
+class="math inline" data-term-auto="off">\(p\in P\)</span> and real <span
+class="math inline" data-term-auto="off">\(w\ge1\)</span>, the sum <span
+class="math inline" data-term-auto="off">\(\sum_{n\ge0}\operatorname{H}_P(wp^n)^{-1}\)</span>
+is irrational if <span class="math inline" data-term-auto="off">\(|P|\ge2\)</span>. In
+particular <span class="math inline" data-term-auto="off">\(w=1\)</span> gives the assertion
+above.</p>
 </div>
-<p>This argument uses a change of followers and so needs no two-wall
-lemma. Either of <span class="math inline" data-term-auto="off">\(A_+,A_-\)</span> may be
-empty, but they are distinct when <span
-class="math inline" data-term-auto="off">\(|P|\ge2\)</span>. For <span
-class="math inline" data-term-auto="off">\(P=\{p\}\)</span> the sum is <span
-class="math inline" data-term-auto="off">\(p/(p-1)\)</span>, and this is precisely where the
-choice of two distinct follower sets fails. The strict conditions
-defining <span class="math inline" data-term-auto="off">\(U\)</span> are needed to carry the
-construction to an actual orbit.</p>
-<p>For <span class="math inline" data-term-auto="off">\(P=\{2,3,5\}\)</span>, <span
-class="math inline" data-term-auto="off">\(p=2\)</span>, <span
-class="math inline" data-term-auto="off">\(t_k=2^{20}\)</span> and <span
-class="math inline" data-term-auto="off">\(n=65\)</span>, the first rearranged chain is <span
-class="math inline" data-term-auto="off">\((2,3)\)</span> against <span
-class="math inline" data-term-auto="off">\((3,2)\)</span> after <span
-class="math inline" data-term-auto="off">\(131\)</span> letters, with <span
-class="math inline" data-term-auto="off">\(f_2\)</span> equal to <span
+<div class="proof">
+<p><em>Proof.</em> Put <span
+class="math inline" data-term-auto="off">\(H_n=\operatorname{H}_P(wp^n)\)</span> and <span
+class="math inline" data-term-auto="off">\(D_n(j)=H_{n+j}/H_n\)</span>. Every <span
+class="math inline" data-term-auto="off">\(D_n(j)\)</span> is an integer divisible by <span
+class="math inline" data-term-auto="off">\(p^j\)</span>. Hence the normalised tails</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[Y_n=\sum_{j\ge0}\frac1{D_n(j)}\]</span></div>
+<p class="display-continue">lie in
+<span class="math inline" data-term-auto="off">\([1,p/(p-1)]\)</span>. If the sum were
+rational with denominator <span class="math inline" data-term-auto="off">\(b\)</span>, then
+<span class="math inline" data-term-auto="off">\(bY_n\)</span> would be integral, since <span
+class="math inline" data-term-auto="off">\(H_n\)</span> clears the prefix. Thus only finitely
+many <span class="math inline" data-term-auto="off">\(Y_n\)</span> could occur.</p>
+<p>For each <span class="math inline" data-term-auto="off">\(q\in P\)</span> other than <span
+class="math inline" data-term-auto="off">\(p\)</span>, write <span
+class="math inline" data-term-auto="off">\(\alpha_q=\log_q p\)</span> and <span
+class="math inline" data-term-auto="off">\(x_{n,q}=\{\log_q w+n\alpha_q\}\)</span>. Then</p>
+<div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[D_n(j)=p^j\prod_{q\ne p,\ q\in P}
+            q^{\lfloor x_{n,q}+j\alpha_q\rfloor}.\]</span></div>
+<p>Partition
+each unit interval into finitely many intervals shorter than <span
+class="math inline" data-term-auto="off">\(\alpha_q\)</span>. Two indices <span
+class="math inline" data-term-auto="off">\(n&lt;m\)</span> must have equal tails and lie in
+the same box, so <span
+class="math inline" data-term-auto="off">\(|x_{n,q}-x_{m,q}|&lt;\alpha_q\)</span> for every
+such <span class="math inline" data-term-auto="off">\(q\)</span>.</p>
+<p>Choose any <span class="math inline" data-term-auto="off">\(q\ne p\)</span> in <span
+class="math inline" data-term-auto="off">\(P\)</span>. The two <span
+class="math inline" data-term-auto="off">\(q\)</span>-coordinates differ since <span
+class="math inline" data-term-auto="off">\(\alpha_q\)</span> is irrational. By density some
+<span class="math inline" data-term-auto="off">\(\{j\alpha_q\}\)</span> lies strictly between
+<span class="math inline" data-term-auto="off">\(1-x_{n,q}\)</span> and <span
+class="math inline" data-term-auto="off">\(1-x_{m,q}\)</span>. Thus the powers of <span
+class="math inline" data-term-auto="off">\(q\)</span> differ at some index. Let <span
+class="math inline" data-term-auto="off">\(j\)</span> be the first index with <span
+class="math inline" data-term-auto="off">\(D_n(j)\ne D_m(j)\)</span>, and let <span
+class="math inline" data-term-auto="off">\(L=\lcm(D_n(j),D_m(j))\)</span>.</p>
+<p>The point of taking a small box is that both denominators catch up
+with <span class="math inline" data-term-auto="off">\(L\)</span> at the very next step.
+Indeed <span
+class="math inline" data-term-auto="off">\(x_{n,q}+(j+1)\alpha_q&gt;x_{m,q}+j\alpha_q\)</span>,
+and conversely with <span class="math inline" data-term-auto="off">\(n,m\)</span>
+interchanged. Taking floors shows that for <span
+class="math inline" data-term-auto="off">\(h\ge1\)</span></p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[Lp^h\mid D_n(j+h),\qquad Lp^h\mid
+D_m(j+h).\]</span></div>
+<p>In <span class="math inline" data-term-auto="off">\(L(Y_n-Y_m)\)</span>
+the first discrepancy is therefore a nonzero integer. Each of the two
+remaining positive tails, after scaling, is at most <span
+class="math inline" data-term-auto="off">\(\sum_{h\ge1}p^{-h}=1/(p-1)\le1\)</span>. Their
+difference has absolute value strictly less than one, even for <span
+class="math inline" data-term-auto="off">\(p=2\)</span>. This contradicts <span
+class="math inline" data-term-auto="off">\(Y_n=Y_m\)</span>. ◻</p>
+</div>
+<p>For example, take <span class="math inline" data-term-auto="off">\(P=\{2,3,5\}\)</span>,
+<span class="math inline" data-term-auto="off">\(p=2\)</span> and <span
+class="math inline" data-term-auto="off">\(w=1\)</span>. At <span
+class="math inline" data-term-auto="off">\(n=13\)</span> and <span
+class="math inline" data-term-auto="off">\(m=15\)</span> the first denominators after the
+initial <span class="math inline" data-term-auto="off">\(1\)</span> are <span
+class="math inline" data-term-auto="off">\(10\)</span> and <span
+class="math inline" data-term-auto="off">\(6\)</span>. Neither divides the other. At the next
+step both are <span class="math inline" data-term-auto="off">\(60\)</span>. Multiplication by
+<span class="math inline" data-term-auto="off">\(30\)</span> turns the first terms into <span
 class="math inline" data-term-auto="off">\(3\)</span> and <span
-class="math inline" data-term-auto="off">\(1\)</span>, and the difference of the two tails,
-computed exactly to <span class="math inline" data-term-auto="off">\(300\)</span> letters,
-has <span class="math inline" data-term-auto="off">\(\log_{10}|y_k-y_m|=-58.098\)</span>.</p>
-<p>For the repeated sum <span class="math inline" data-term-auto="off">\(\mathcal
-R_P\)</span>, changing the scale from <span
-class="math inline" data-term-auto="off">\(t_k\)</span> to <span
-class="math inline" data-term-auto="off">\(t_kp^n\)</span> brings in early terms from the
-rays <span class="math inline" data-term-auto="off">\(p^\alpha w\)</span>, with <span
-class="math inline" data-term-auto="off">\(w\)</span> supported on <span
-class="math inline" data-term-auto="off">\(P\smallsetminus\{p\}\)</span>. The comparison
-above accounts only for the ray <span
-class="math inline" data-term-auto="off">\(w=1\)</span>, so it gives no corresponding
-estimate for the difference of the full repeated tails. In the case
-<span class="math inline" data-term-auto="off">\(P=\{2,3,5\}\)</span> those normalised tails
-are unbounded, as the lower bounds below show.</p>
+class="math inline" data-term-auto="off">\(5\)</span> and bounds both remainders by <span
+class="math inline" data-term-auto="off">\(1\)</span>.</p>
+<p>Taking all positive integers <span class="math inline" data-term-auto="off">\(w\)</span>
+supported on <span class="math inline" data-term-auto="off">\(P\smallsetminus\{p\}\)</span>
+partitions the terms of <span class="math inline" data-term-auto="off">\(\mathcal
+R_P\)</span> into these sequences. The irrationality of the individual
+sums alone does not determine their sum, as the cancellation in <a class="math-ref" data-equation-ref="true" href="#long269:eq:drop">long269:eq:drop</a> illustrates.</p>
 </section>
 </section>
 </section>
@@ -2359,22 +2321,20 @@ rational span has dimension four and <span
 class="math inline" data-term-auto="off">\(\sum_iS_i\)</span> is irrational. This does not
 provide an irrationality measure or transcendence result. In the related
 two-letter Hecke–Mahler setting, stronger transcendence results exist
-<span class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-15">[15]</a></span>; the
+<span class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-16">[16]</a></span>; the
 example’s four independent rates do not satisfy that two-letter
 hypothesis. The ordinary two-wall argument for the distinct running-LCM
-sum avoids this assumption on reciprocal prime logarithms. The repeated
-running-LCM question remains open.</p>
+sum avoids this assumption on reciprocal prime logarithms. The argument
+concerns the order of the jumps. Multiplicity requires the number of
+smooth integers between them.</p>
 </section>
 <section id="long269:sec:rank" class="level2">
 <h2>Separation of the three-prime kernel</h2>
-<p>We test an exact kernel identity: can finitely many products separate
-one exponent from the other two? A single binary carry rules this out
-for three primes. Diagonal rescaling leaves threshold columns;
-independent row and column choices produce staircase minors of every
-order. This says nothing yet about identities after summation or
-approximation, which we treat separately. The initial two-generator
-identity is valid for real generators; distinct primes enter the later
-density argument.</p>
+<p>For two primes, separate summation is possible because each factor
+depends on just one exponent. For three primes we first identify the
+product that survives. We then ask whether another factorisation could
+separate the variables, first for the summands and then for the sum over
+a single exponent.</p>
 <div class="proposition" id="long269:res:two-prime-rank">
 <p><strong>Proposition 7.1</strong> (two generators separate). <em> For
 real <span class="math inline" data-term-auto="off">\(p,q&gt;1\)</span>, with <span
@@ -2409,12 +2369,115 @@ class="math inline" data-term-auto="off">\(p,q\)</span> the product <span
 class="math inline" data-term-auto="off">\(L_{p,q}\)</span> is the running least common
 multiple by the argument of Theorem <a class="math-ref" href="#long269:res:lcm">3.1</a>. ◻</p>
 </div>
-<p>At three primes the smallest rectangle already disproves a single
-product. A factorisation <span
-class="math inline" data-term-auto="off">\(f(i)g(j)h(k)\)</span> would force <span
-class="math inline" data-term-auto="off">\(\operatorname{K}(0,0,0)\operatorname{K}(1,1,0)=\operatorname{K}(1,0,0)\operatorname{K}(0,1,0)\)</span>.</p>
+<p>For three primes the product formula in the introduction follows by
+comparing the exponent of each prime. For example, the <span
+class="math inline" data-term-auto="off">\(p\)</span>-exponent of the height at <span
+class="math inline" data-term-auto="off">\((i,j,k)\)</span> is <span
+class="math inline" data-term-auto="off">\(i+\lfloor j\log_p q+k\log_p r\rfloor\)</span>. In
+the product of the three face heights the extra terms are <span
+class="math inline" data-term-auto="off">\(i+\lfloor j\log_p q\rfloor+\lfloor k\log_p
+r\rfloor\)</span>, precisely the <span
+class="math inline" data-term-auto="off">\(p\)</span>-exponent of the product of the three
+axis heights. The calculation for <span class="math inline" data-term-auto="off">\(q\)</span>
+and <span class="math inline" data-term-auto="off">\(r\)</span> is identical. Taking
+reciprocals proves the formula. Setting an exponent to zero keeps its
+prime in the height.</p>
+<p>The overlap in this product is forced. The following argument also
+determines which variables must occur together for larger sets of
+primes.</p>
+<p></p>
+<div class="remark" id="long269:res:necessary-faces">
+<p><em>Remark 7.2</em> (which factors are necessary). Write <span
+class="math inline" data-term-auto="off">\(d=|P|\ge2\)</span>, <span
+class="math inline" data-term-auto="off">\(n\in\N^P\)</span> and <span
+class="math inline" data-term-auto="off">\(K_P(n)=1/\operatorname{H}_P(\prod_{s\in
+P}s^{n_s})\)</span>. Given <span
+class="math inline" data-term-auto="off">\(S_1,\ldots,S_L\subseteq P\)</span>, an identity</p>
+<div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[K_P(n)=\prod_{\ell=1}^L
+f_\ell(n|_{S_\ell})\qquad(n\in\N^P)\]</span></div>
+<p class="display-continue">with complex-valued factors
+exists if and only if, for each <span class="math inline" data-term-auto="off">\(r\in
+P\)</span>, some <span class="math inline" data-term-auto="off">\(S_\ell\)</span> contains
+<span class="math inline" data-term-auto="off">\(P\smallsetminus\{r\}\)</span>. Positive
+rational factors suffice. In particular, if every factor omits a
+variable, one needs all <span class="math inline" data-term-auto="off">\(d\)</span> sets of
+size <span class="math inline" data-term-auto="off">\(d-1\)</span>, and <span
+class="math inline" data-term-auto="off">\(d\)</span> factors suffice.</p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> Order the primes cyclically, writing <span
+class="math inline" data-term-auto="off">\(\tau(r)\)</span> for the successor of <span
+class="math inline" data-term-auto="off">\(r\)</span>. The factor</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[\tau(r)^{-n_{\tau(r)}}\,
+r^{-\lfloor\sum_{s\ne r} n_s\log_r s\rfloor}\]</span></div>
+<p class="display-continue">omits <span
+class="math inline" data-term-auto="off">\(r\)</span>. Multiplying over <span
+class="math inline" data-term-auto="off">\(r\)</span> gives <span
+class="math inline" data-term-auto="off">\(K_P\)</span>, since <span
+class="math inline" data-term-auto="off">\(n_r\)</span> comes out of the floor in the <span
+class="math inline" data-term-auto="off">\(r\)</span>-exponent. Assign each factor to an
+allowed set containing its variables, multiplying factors assigned to
+the same set and using <span class="math inline" data-term-auto="off">\(1\)</span> on unused
+sets.</p>
+<p>For necessity, each variable must occur somewhere, which settles
+<span class="math inline" data-term-auto="off">\(d=2\)</span>. Fix <span
+class="math inline" data-term-auto="off">\(r\)</span> and put <span
+class="math inline" data-term-auto="off">\(Q=P\smallsetminus\{r\}\)</span>, <span
+class="math inline" data-term-auto="off">\(m=|Q|\ge2\)</span>. Choose positive integers <span
+class="math inline" data-term-auto="off">\(a_s\)</span> for <span class="math inline" data-term-auto="off">\(s\in
+Q\)</span> with</p>
+<div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[\frac1m&lt;\{a_s\log_r
+s\}&lt;\frac1{m-1}.\]</span></div>
+<p>Each <span class="math inline" data-term-auto="off">\(\log_r
+s\)</span> is irrational by unique factorisation, so density of each
+rotation separately permits these choices. For <span
+class="math inline" data-term-auto="off">\(T\subseteq Q\)</span> let <span
+class="math inline" data-term-auto="off">\(n(T)\)</span> have exponent <span
+class="math inline" data-term-auto="off">\(a_s\)</span> on <span
+class="math inline" data-term-auto="off">\(T\)</span> and zero elsewhere. Form the quotient</p>
+<div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[\prod_{T\subseteq
+Q}K_P(n(T))^{(-1)^{m-|T|}} .\]</span></div>
+<p>Any factor missing a coordinate of
+<span class="math inline" data-term-auto="off">\(Q\)</span> cancels by pairing subsets that
+differ in that coordinate. All factors are nonzero on these corners. For
+<span class="math inline" data-term-auto="off">\(s\in Q\)</span> the contribution of <span
+class="math inline" data-term-auto="off">\(s\)</span> to the height splits into <span
+class="math inline" data-term-auto="off">\(s^{n_s}\)</span>, which misses another coordinate
+of <span class="math inline" data-term-auto="off">\(Q\)</span>, and a power of <span
+class="math inline" data-term-auto="off">\(s\)</span> independent of <span
+class="math inline" data-term-auto="off">\(n_s\)</span>. Both cancel. For <span
+class="math inline" data-term-auto="off">\(r\)</span> the exponent in the height is</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[\sum_{s\in T}\lfloor a_s\log_r s\rfloor+
+\left\lfloor\sum_{s\in T}\{a_s\log_r s\}\right\rfloor .\]</span></div>
+<p>The
+first sum cancels term by term. In the second term the sum is below one
+for every proper subset and strictly between one and two for <span
+class="math inline" data-term-auto="off">\(Q\)</span>. Hence the quotient is <span
+class="math inline" data-term-auto="off">\(1/r\)</span>. If every factor missed some
+coordinate of <span class="math inline" data-term-auto="off">\(Q\)</span>, the quotient would
+be <span class="math inline" data-term-auto="off">\(1\)</span>. ◻</p>
+</div>
+<p>For example, take <span class="math inline" data-term-auto="off">\(P=\{2,3,5,17\}\)</span>
+and abbreviate <span
+class="math inline" data-term-auto="off">\(1/\operatorname{H}_P(x)\)</span> to <span
+class="math inline" data-term-auto="off">\(K(x)\)</span>. Every pairwise product of <span
+class="math inline" data-term-auto="off">\(2,3,5\)</span> is below <span
+class="math inline" data-term-auto="off">\(17\)</span>, but <span
+class="math inline" data-term-auto="off">\(30\)</span> is above it. Thus the same
+cancellation gives</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[\frac{K(30)K(2)K(3)K(5)}{K(1)K(6)K(10)K(15)}=\frac1{17}.\]</span></div>
+<p>This rules out even overlapping two-variable factors.</p>
+<section id="from-a-product-to-a-sum-of-products." class="level5">
+<h5>From a product to a sum of products.</h5>
+<p>At three primes the corresponding quotient at <span
+class="math inline" data-term-auto="off">\(1,2,3,6\)</span> is <span
+class="math inline" data-term-auto="off">\(1/5\)</span>. Writing this as a determinant
+suggests how to test a sum of any finite number of products.</p>
 <div class="proposition" id="long269:res:rank">
-<p><strong>Proposition 7.2</strong> (non-separability at <span
+<p><strong>Proposition 7.3</strong> (non-separability at <span
 class="math inline" data-term-auto="off">\(\{2,3,5\}\)</span>). <em> With <span
 class="math inline" data-term-auto="off">\((p,q,r)=(2,3,5)\)</span>, </em></p>
 <div class="math-display" data-term-auto="off"><span
@@ -2435,7 +2498,7 @@ the determinant is <span
 class="math inline" data-term-auto="off">\(1/60-1/12=-1/15\)</span>. ◻</p>
 </div>
 <div class="theorem" id="long269:res:infinite-rank"><span class="tex-label" id="long269:res:lead-infinite-rank" hidden></span>
-<p><strong>Theorem 7.3</strong> (no finite separation of the kernel).
+<p><strong>Theorem 7.4</strong> (no finite separation of the kernel).
 <em> Let <span class="math inline" data-term-auto="off">\(p,q,r\)</span> be primes with <span
 class="math inline" data-term-auto="off">\(p\ne q\)</span>, <span class="math inline" data-term-auto="off">\(p\ne
 r\)</span> and <span class="math inline" data-term-auto="off">\(q\ne r\)</span>. For every
@@ -2489,8 +2552,15 @@ class="math display" data-term-auto="off">\[\begin{equation}
 \operatorname{K}(i,j,k)=R_i(k)\,C_j(k)\,t^{\lfloor x_i+y_j\rfloor},
 \qquad t=r^{-1} .
 \end{equation}\]</span></div>
-<p>The remaining matrix is independent of <span
-class="math inline" data-term-auto="off">\(k\)</span>. Since <span
+<p>The row and column factors cancel in the ratio</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[\frac{\operatorname{K}(i,j,k)\operatorname{K}(0,0,k)}
+      {\operatorname{K}(i,0,k)\operatorname{K}(0,j,k)}
+       =t^{\lfloor x_i+y_j\rfloor}.\]</span></div>
+<p>Indeed <span
+class="math inline" data-term-auto="off">\(x_0=y_0=0\)</span>. For the rectangle above the
+ratio is <span class="math inline" data-term-auto="off">\(1/5\)</span>. The remaining matrix
+is independent of <span class="math inline" data-term-auto="off">\(k\)</span>. Since <span
 class="math inline" data-term-auto="off">\(x_i+y_j\in[0,2)\)</span>, its entry is <span
 class="math inline" data-term-auto="off">\(1\)</span> when there is no carry and <span
 class="math inline" data-term-auto="off">\(t\)</span> when there is one.</p>
@@ -2552,6 +2622,16 @@ d,\,\ell&lt;d}
 contradicting the nonzero minor of order <span
 class="math inline" data-term-auto="off">\(d+1\)</span>. ◻</p>
 </div>
+<p>In terms of the generating function <span
+class="math inline" data-term-auto="off">\(\sum_{i,j,k\ge0}\operatorname{K}(i,j,k)X^iY^jZ^k\)</span>,
+the theorem rules out a finite sum of products <span
+class="math inline" data-term-auto="off">\(A_\ell(X)B_\ell(Y,Z)\)</span> by coefficient
+comparison. The same determinant argument works over <span
+class="math inline" data-term-auto="off">\(\mathbb R\)</span> and <span
+class="math inline" data-term-auto="off">\(\mathbb C\)</span>. At <span
+class="math inline" data-term-auto="off">\(X=Y=Z=1\)</span> the series converges absolutely,
+but its value no longer determines the coefficients. The theorem
+therefore leaves identities for that value possible.</p>
 <p>Index selection is essential. In the <span
 class="math inline" data-term-auto="off">\(k=0\)</span> layer of the <span
 class="math inline" data-term-auto="off">\(\{2,3,5\}\)</span> kernel, the leading <span
@@ -2567,7 +2647,7 @@ phases. A general sample need not do so: several columns can have the
 same cut, and two can be constant. Counting the distinct cuts gives its
 rank.</p>
 <div class="proposition" id="long269:res:finite-cut-rank">
-<p><strong>Proposition 7.4</strong> (rank of threshold columns). <em> Let
+<p><strong>Proposition 7.5</strong> (rank of threshold columns). <em> Let
 <span class="math inline" data-term-auto="off">\(m\ge1\)</span> and let <span
 class="math inline" data-term-auto="off">\(c\)</span> lie in a field with <span
 class="math inline" data-term-auto="off">\(c\ne0,1\)</span>. For <span
@@ -2653,10 +2733,11 @@ class="math inline" data-term-auto="off">\(k\)</span> varies with the column, th
 also varies with that column and cannot be removed by one common
 diagonal rescaling. The threshold formula is not a rank formula for such
 mixed-layer samples.</p>
+</section>
 <section id="scope-of-the-rank-theorem." class="level5">
 <h5>Scope of the rank theorem.</h5>
 <p>Fan’s comment of 26 June 2026 <span class="citation"
-data-cites="fan2026comment"><a href="#ref-17">[17]</a></span> notes that the two-prime argument
+data-cites="fan2026comment"><a href="#ref-18">[18]</a></span> notes that the two-prime argument
 does not seem to generalise immediately to <span
 class="math inline" data-term-auto="off">\(|P|\ge3\)</span>. The theorem above gives a
 precise obstruction: no finite exact separation of the stated form
@@ -2679,12 +2760,12 @@ class="math inline" data-term-auto="off">\(N\ge1,r\ge2\)</span>, let <span
 class="math inline" data-term-auto="off">\(A_N(r)\)</span> have entry <span
 class="math inline" data-term-auto="off">\(1\)</span> on and below the diagonal and <span
 class="math inline" data-term-auto="off">\(r\)</span> above it. This is the staircase used in
-Theorem <a class="math-ref" href="#long269:res:infinite-rank">7.3</a>. Its
+Theorem <a class="math-ref" href="#long269:res:infinite-rank">7.4</a>. Its
 Smith factors determine the lattice index; they do not by themselves
 give a small integral linear form.</p>
 <p></p>
 <div class="remark" id="long269:lem:staircase-smith">
-<p><em>Remark 7.5</em> (Smith factors of the selected staircase). The
+<p><em>Remark 7.6</em> (Smith factors of the selected staircase). The
 Smith factors of <span class="math inline" data-term-auto="off">\(A_N(r)\)</span> are <span
 class="math inline" data-term-auto="off">\(1,r-1,\ldots,r-1\)</span>, and <span
 class="math inline" data-term-auto="off">\(\det A_N(r)=(1-r)^{N-1}\)</span>.</p>
@@ -2710,8 +2791,11 @@ integral operations, and <span class="math inline" data-term-auto="off">\(1\)</s
 to signs. Its determinant has the displayed sign. ◻</p>
 </div>
 <p>For the selected <span class="math inline" data-term-auto="off">\(\{2,3,5\}\)</span>
-minor, the positive integers <span
-class="math inline" data-term-auto="off">\(U_i,V_j\)</span> give</p>
+minor, put <span
+class="math inline" data-term-auto="off">\(U_i=\operatorname{H}(2^{I(i)}5^k)\)</span> and
+<span
+class="math inline" data-term-auto="off">\(V_j=\operatorname{H}(3^{J(j)}5^k)/\operatorname{H}(5^k)\)</span>.
+These are positive integers. The ratio formula gives</p>
 <div class="math-display" data-term-auto="off"><span
 class="math display" data-term-auto="off">\[K=\operatorname{diag}(U_i)^{-1}A_N(5)\operatorname{diag}(5V_j)^{-1}.\]</span></div>
 <p>Consequently</p>
@@ -2719,7 +2803,7 @@ class="math display" data-term-auto="off">\[K=\operatorname{diag}(U_i)^{-1}A_N(5
 K=\frac{(-4)^{N-1}}{W},\qquad
 W=5^N\prod_iU_i\prod_jV_j.\]</span></div>
 <p>More generally, an
-entrywise-integral diagonal clearing <span
+entrywise-integral diagonal clearing with nonzero multipliers <span
 class="math inline" data-term-auto="off">\(\operatorname{diag}(s)K\operatorname{diag}(t)\)</span>
 has diagonal entries <span
 class="math inline" data-term-auto="off">\(z_i=s_it_i/(5U_iV_i)\in\Z\smallsetminus\{0\}\)</span>
@@ -2762,7 +2846,7 @@ basis. The conclusion concerns this construction with one target and the
 diagonal clearings above. It does not exclude new recurrences, multiple
 target values or stronger approximation data, and it does not settle the
 repeated running-LCM problem. Smith form is used here in its standard
-sense <span class="citation" data-cites="stanley2016"><a href="#ref-14">[14]</a></span>.</p>
+sense <span class="citation" data-cites="stanley2016"><a href="#ref-15">[15]</a></span>.</p>
 </section>
 <section id="long269:sec:approximation" class="level3">
 <h3>Uniform approximation of the rescaled kernel</h3>
@@ -2786,7 +2870,7 @@ its columns span a finite-dimensional space of real sequences. No
 continuity or boundedness of <span
 class="math inline" data-term-auto="off">\(f_\ell,g_\ell\)</span> is assumed.</p>
 <div class="theorem" id="long269:res:uniform-rank">
-<p><strong>Theorem 7.6</strong> (distance from matrices of finite
+<p><strong>Theorem 7.7</strong> (distance from matrices of finite
 separated rank). <em> Let <span class="math inline" data-term-auto="off">\(p,q,r\)</span> be
 pairwise distinct primes and let <span class="math inline" data-term-auto="off">\(C\)</span>
 be as in <a class="math-ref" data-equation-ref="true" href="#long269:eq:carry-matrix">long269:eq:carry-matrix</a>. Then
@@ -2867,11 +2951,115 @@ class="math inline" data-term-auto="off">\(\operatorname{H}(x)&gt;x^3/(pqr)\)</s
 <p>The same bound controls the supremum of the
 entrywise errors, so these finite separated-rank approximants converge
 both in <span class="math inline" data-term-auto="off">\(\ell^1\)</span> and uniformly to the
-original kernel. The positive uniform lower bound in Theorem <a class="math-ref" href="#long269:res:uniform-rank">7.6</a> belongs to
+original kernel. The positive uniform lower bound in Theorem <a class="math-ref" href="#long269:res:uniform-rank">7.7</a> belongs to
 the rescaled matrix. Diagonal rescaling preserves exact rank, but the
 rescaling factors here are unbounded and do not preserve uniform error
 estimates. Neither the rank obstruction nor these approximation bounds
 decide whether the scalar sum is rational.</p>
+</section>
+<section id="adding-primes-and-summing-over-one-exponent"
+class="level3">
+<h3>Adding primes and summing over one exponent</h3>
+<p></p>
+<div class="remark" id="long269:res:finite-support-rank">
+<p><em>Remark 7.8</em> (arbitrary finite support). For any partition of
+<span class="math inline" data-term-auto="off">\(P\)</span> into two nonempty sets, with
+<span class="math inline" data-term-auto="off">\(|P|\ge3\)</span>, the reciprocal height at
+<span class="math inline" data-term-auto="off">\(\prod_{s\in P}s^{n_s}\)</span> has infinite
+rank as a matrix in the two groups of exponents.</p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> Choose <span class="math inline" data-term-auto="off">\(p,q\)</span> on
+opposite sides and set all other exponents to zero. Multiply row <span
+class="math inline" data-term-auto="off">\(i\)</span> by <span
+class="math inline" data-term-auto="off">\(\operatorname{H}_P(p^i)\)</span> and column <span
+class="math inline" data-term-auto="off">\(j\)</span> by <span
+class="math inline" data-term-auto="off">\(\operatorname{H}_P(q^j)\)</span>. By the floor
+calculation of Remark <a class="math-ref" href="#long269:res:single-prime-identities">5.9</a>
+the resulting entries are</p>
+<div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[\prod_{r\in
+P\smallsetminus\{p,q\}}
+r^{-\lfloor\{i\log_r p\}+\{j\log_r q\}\rfloor}.\]</span></div>
+<p>Only finitely
+many numbers occur. Yet any two columns differ. Fix just one <span
+class="math inline" data-term-auto="off">\(r\)</span>. The two column thresholds for this
+prime differ, and density supplies a row strictly between them. Unique
+factorisation prevents any of the other primes from cancelling the
+difference.</p>
+<p>If the row space had finite dimension <span
+class="math inline" data-term-auto="off">\(d\)</span>, a choice of <span
+class="math inline" data-term-auto="off">\(d\)</span> basis rows would determine each column
+by its entries in those rows. A finite set of possible entries would
+then give only finitely many columns. ◻</p>
+</div>
+<p>One can even keep the same row and column indices as primes are
+added. Choose the indices of Theorem <a class="math-ref" href="#long269:res:infinite-rank">7.4</a> for a
+fixed <span class="math inline" data-term-auto="off">\(p,q,r\)</span>. After the same row and
+column scaling, multiply the selected matrix by <span
+class="math inline" data-term-auto="off">\(r\)</span>. Its entries are now rationals with
+denominators prime to <span class="math inline" data-term-auto="off">\(r\)</span>. Modulo
+<span class="math inline" data-term-auto="off">\(r\)</span> all entries above the diagonal
+vanish, while the diagonal entries are units. The determinant is nonzero
+for every enlargement of the support. For example, on <span
+class="math inline" data-term-auto="off">\(\{2,3,5,7\}\)</span> take <span
+class="math inline" data-term-auto="off">\(p=2,q=3,r=5\)</span> and <span
+class="math inline" data-term-auto="off">\(i,j\in\{1,2\}\)</span>. The scaled matrix and its
+multiple by <span class="math inline" data-term-auto="off">\(5\)</span> are</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[\begin{pmatrix}1/5&amp;1\\1/35&amp;1/5\end{pmatrix},
+\qquad
+\begin{pmatrix}1&amp;5\\1/7&amp;1\end{pmatrix}.\]</span></div>
+<p>The factor
+<span class="math inline" data-term-auto="off">\(7\)</span> affects the lower left entry but
+cannot destroy the two nonzero diagonal entries modulo <span
+class="math inline" data-term-auto="off">\(5\)</span>.</p>
+<p>Other restrictions on factorisation lead to different questions. The
+<a href="https://www.erdosproblemaday.com/report/269">29 July report on
+Problem 269</a>, equations (5)–(7), also gives the carries. <a
+href="https://github.com/plasma-ai/erdos/blob/5c555a89c6305fa110d3280c5e3561bfaff946da/wiki/research/smooth_lcm_three_prime/_index.md">Plasma
+AI’s October note</a> discusses both the three-prime minors and
+decompositions of a region with auxiliary exponent variables. Here we
+ask about the coefficients in the original variables.</p>
+<p></p>
+<div class="remark" id="long269:res:summed-layer">
+<p><em>Remark 7.9</em> (summing over one exponent). For three distinct
+primes the matrix <span
+class="math inline" data-term-auto="off">\(\bigl(\sum_{k\ge0}\operatorname{K}(i,j,k)\bigr)_{i,j}\)</span>
+still has infinite rank over <span class="math inline" data-term-auto="off">\(\mathbb
+R\)</span>.</p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> Normalise its entries by putting <span
+class="math inline" data-term-auto="off">\(M(i,j)=\operatorname{H}(p^i)\operatorname{H}(q^j)\sum_{k\ge0}\operatorname{K}(i,j,k)\)</span>.
+For <span class="math inline" data-term-auto="off">\(k=0\)</span> the contribution is exactly
+the carry matrix <span class="math inline" data-term-auto="off">\(C(i,j)\)</span> in <a class="math-ref" data-equation-ref="true" href="#long269:eq:carry-matrix">long269:eq:carry-matrix</a>. The same
+carry occurs at every <span class="math inline" data-term-auto="off">\(k\)</span>, and the
+other two carries can only decrease the term. Thus</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[C(i,j)\le M(i,j)\le E_r C(i,j),\qquad
+E_r=\sum_{k\ge0}\frac1{\operatorname{H}(r^k)}&lt;\sum_{k\ge0}2^{-k}=2\le
+r .\]</span></div>
+<p>Indeed <span class="math inline" data-term-auto="off">\(\operatorname{H}(r^k)\ge
+r^k\ge 2^k\)</span>, with strictness in the first inequality at <span
+class="math inline" data-term-auto="off">\(k=p\)</span> since <span
+class="math inline" data-term-auto="off">\(r^p&gt;p\)</span>. This matters when <span
+class="math inline" data-term-auto="off">\(r=2\)</span>. An entry without a carry is at least
+<span class="math inline" data-term-auto="off">\(1\)</span>, whereas an entry with a carry is
+at most <span class="math inline" data-term-auto="off">\(E_r/r&lt;1\)</span>. Two different
+columns have distinct cuts since <span class="math inline" data-term-auto="off">\(\log_r
+q\)</span> is irrational. By density of the row phases, some row lies
+strictly between their cuts. The columns thus have pairwise distance at
+least <span class="math inline" data-term-auto="off">\(1-E_r/r\)</span> in the supremum norm.
+All have norm at most <span class="math inline" data-term-auto="off">\(E_r\)</span>. If the
+matrix had finite rank, the span of its columns in <span
+class="math inline" data-term-auto="off">\(\ell^\infty\)</span> would be finite-dimensional.
+Its closed ball of radius <span class="math inline" data-term-auto="off">\(E_r\)</span> would
+be compact, contradicting this separation. The normalisation preserves
+rank. ◻</p>
+</div>
+<p>Thus even summing over one prime first does not restore independent
+summation over the other two. The question of transcendence of the full
+three-prime sum is separate.</p>
 </section>
 </section>
 <section id="long269:sec:blocks" class="level2">
@@ -2885,8 +3073,14 @@ class="math inline" data-term-auto="off">\(16,18,20,24,25,27,30\)</span>. Their 
 are <span
 class="math inline" data-term-auto="off">\(720,720,720,720,3600,10800,10800\)</span>. Two
 changes need keeping separate: we retain multiplicities, and we include
-the left rather than the right endpoint. The first changes the
-coefficients; the second changes the normalisation.</p>
+the left rather than the right endpoint. To isolate the effect of
+repetition, keep the same half-open interval and multiply both sums by
+<span class="math inline" data-term-auto="off">\(10800\)</span>. The three prime powers <span
+class="math inline" data-term-auto="off">\(16,25,27\)</span> give <span
+class="math inline" data-term-auto="off">\(15+3+1=19\)</span>. All seven integers give <span
+class="math inline" data-term-auto="off">\(4\cdot15+3+2\cdot1=65\)</span>. The extra <span
+class="math inline" data-term-auto="off">\(46\)</span> comes from <span
+class="math inline" data-term-auto="off">\(18,20,24,30\)</span>.</p>
 <p>We group the terms of <span class="math inline" data-term-auto="off">\(S\)</span> into
 <span class="math inline" data-term-auto="off">\([2^a,2^{a+1})\)</span>, including the left
 endpoint. The prefix to be cleared is therefore strictly before <span
@@ -3180,10 +3374,10 @@ every later <span class="math inline" data-term-auto="off">\(BX_a\)</span>. ◻
 </div>
 <p>The proposition does not determine which alternative holds for the
 tails of <span class="math inline" data-term-auto="off">\(S\)</span>. For comparison,
-Erdős–Taylor <span class="citation" data-cites="erdostaylor1957"><a href="#ref-21">[21]</a></span>
+Erdős–Taylor <span class="citation" data-cites="erdostaylor1957"><a href="#ref-22">[22]</a></span>
 prove a countability statement for increasing integer sequences with
 bounded successive ratios; Fan <span class="citation"
-data-cites="fan2026strongly"><a href="#ref-22">[22]</a></span> allows an unbounded, not
+data-cites="fan2026strongly"><a href="#ref-23">[23]</a></span> allows an unbounded, not
 necessarily increasing sequence, still with a uniform upper bound on
 successive ratios. For our divisibility chain the same error argument
 identifies the entire exceptional set, not just its cardinality. For
@@ -3613,16 +3807,16 @@ eventually,</p>
 <div class="math-display" data-term-auto="off"><span class="math display" data-term-auto="off">\[Bm_a=b_ac_a-c_{a+1},\qquad
 |c_{a+1}|&lt;b_a/2\]</span></div>
 <p><span class="citation"
-data-cites="erdosstraus1974"><a href="#ref-18">[18]</a></span>. The second condition is part of
+data-cites="erdosstraus1974"><a href="#ref-19">[19]</a></span>. The second condition is part of
 the criterion, not a consequence of the recurrence alone. Their proof
 already chooses nearest integers. Hančl and Tijdeman make that choice
 part of the criterion: they prescribe <span
 class="math inline" data-term-auto="off">\(c_a\)</span> as a nearest integer to <span
 class="math inline" data-term-auto="off">\(Bm_a/b_a\)</span> and require the recurrence <span
-class="citation" data-cites="hancltijdeman2004"><a href="#ref-19">[19]</a></span>.
+class="citation" data-cites="hancltijdeman2004"><a href="#ref-20">[20]</a></span>.
 Koutsoukou-Argyraki and Li formalised the Erdős–Straus criteria in
 Isabelle/HOL <span class="citation"
-data-cites="afperdosstraus2020"><a href="#ref-20">[20]</a></span>.</p>
+data-cites="afperdosstraus2020"><a href="#ref-21">[21]</a></span>.</p>
 <p>Both cited criteria require <span
 class="math inline" data-term-auto="off">\(m_a/(b_{a-1}b_a)\to0\)</span> in our notation.
 Here the weighted-triangle count gives <span
@@ -3670,7 +3864,7 @@ specific to this series retain its multiplicities, use the strict
 endpoint to divide the normalising factor by two, and bound the
 resulting positive tails.</p>
 <p>For polynomial Cantor data, Hančl–Tijdeman <span class="citation"
-data-cites="hancltijdeman2008"><a href="#ref-25">[25]</a></span> give a polynomial cancellation
+data-cites="hancltijdeman2008"><a href="#ref-26">[26]</a></span> give a polynomial cancellation
 criterion and a division mechanism. Their nonconstant polynomial radix
 is not our bounded <span class="math inline" data-term-auto="off">\((b_a)\)</span>. Their
 separate Theorem 4.2 uses a finite-product rearrangement. We do not use
@@ -4389,13 +4583,14 @@ class="math inline" data-term-auto="off">\(30\)</span> are also checked against 
 enumeration of the smooth numbers. The two endpoints share their first
 <span class="math inline" data-term-auto="off">\(13{,}540\)</span> partial quotients, and the
 numbers with a given prefix of partial quotients form an interval <span
-class="citation" data-cites="bosmaCF"><a href="#ref-24">[24]</a></span>. The first <span
+class="citation" data-cites="bosmaCF"><a href="#ref-25">[25]</a></span>. The first <span
 class="math inline" data-term-auto="off">\(13{,}109\)</span> digits, <span
 class="math inline" data-term-auto="off">\(a_0=0\)</span> included, define a cylinder whose
 endpoints have cross-determinant <span class="math inline" data-term-auto="off">\(1\)</span>
 and strictly contain the enclosure, so every fraction in the enclosure
 has denominator at least the sum of the two endpoint denominators, a
-<span class="math inline" data-term-auto="off">\(22{,}483\)</span>-bit integer. The <a
+<span class="math inline" data-term-auto="off">\(22{,}483\)</span>-bit integer strictly
+greater than <span class="math inline" data-term-auto="off">\(2^{22482}\)</span>. The <a
 href="https://github.com/wcook04/plectis-erdos/blob/f757115e03bebe5c04431a147da559015c680a37/research/experiments/erdos269/large-computations/regenerated/tail_certificate.json">enclosure</a>,
 the <a
 href="https://github.com/wcook04/plectis-erdos/blob/f757115e03bebe5c04431a147da559015c680a37/research/experiments/erdos269/large-computations/regenerated/cf_common_prefix.json">common
@@ -4425,7 +4620,7 @@ class="math inline" data-term-auto="off">\(1.18869\)</span> against <span
 class="math inline" data-term-auto="off">\(\pi^{2}/(12\log2)=1.18657\)</span>. The predicted
 values are the almost-everywhere frequencies of Gauss’s law and Lévy’s
 almost-everywhere constant <span class="citation"
-data-cites="levy1936"><a href="#ref-23">[23]</a></span>. These statistics describe a finite prefix
+data-cites="levy1936"><a href="#ref-24">[24]</a></span>. These statistics describe a finite prefix
 and do not bear on whether <span class="math inline" data-term-auto="off">\(X_1\)</span> is a
 Liouville number, algebraic, or rational with a larger denominator.</p>
 <p>The two exclusions concern different finite families: one uses a
@@ -4438,14 +4633,14 @@ neither settles an instance of the problem.</p>
 </section>
 </section>
 <section id="long269:sec:open" class="level2">
-<h2>The remaining arithmetic questions</h2>
-<p>The finite recursions are explicit; the missing step is to prove that
-successful segments exist with the required unbounded quantifiers.
-Weighted shifts preserve the value of the series, but preservation does
-not supply cancellation. We calculate the surviving boundary terms, then
-identify the extra hypotheses needed by integer-recurrence and
-function-theoretic approaches. The irrationality of <span
-class="math inline" data-term-auto="off">\(S\)</span> remains open here.</p>
+<h2>What the residue criterion tells us</h2>
+<p>The proof of irrationality in <span class="citation"
+data-cites="jenw1n269"><a href="#ref-1">[1]</a></span> and the equivalence in Section <a class="math-ref" href="#long269:sec:escape">10</a> imply the
+existence of successful segments for every reduced denominator beyond
+every prescribed start. A direct proof from the coefficients would have
+to explain what forces these successes. The weighted shifts below
+preserve the sum but leave boundary terms. We calculate those terms and
+identify the assumptions needed for two other approaches.</p>
 <section id="long269:sec:weighted-shifts" class="level3">
 <h3>An exact weighted-shift identity for the repeated series</h3>
 <p>Set <span class="math inline" data-term-auto="off">\(\alpha=S/2\)</span> and retain the
@@ -4670,7 +4865,7 @@ suitable infinite subsequence.</em></p>
 class="level5">
 <h5>What the Hecke–Mahler comparison does and does not supply.</h5>
 <p>In the published Luca–Ouaknine–Worrell article <span class="citation"
-data-cites="lucaouaknineworrell2025"><a href="#ref-26">[26]</a></span>, the same fixed integer
+data-cites="lucaouaknineworrell2025"><a href="#ref-27">[27]</a></span>, the same fixed integer
 coefficients are applied to shifts of one integer sequence. The
 resulting nonzero terms must have expanding gaps and uniform polynomial
 variation; the original sequence must also have polynomial growth.
@@ -4751,7 +4946,7 @@ divisors alone does not provide those estimates.</p>
 class="level5">
 <h5>Why a finite alphabet of bases is not enough.</h5>
 <p>Kebis, Luca, Ouaknine, Scoones and Worrell <span class="citation"
-data-cites="kebis2024echoing"><a href="#ref-27">[27]</a></span> work with fixed-base series whose
+data-cites="kebis2024echoing"><a href="#ref-28">[28]</a></span> work with fixed-base series whose
 coefficients lie in a finite algebraic alphabet. Their echoing condition
 requires long near-repetitions, separated intervals containing the
 mismatches, and nonzero weighted mismatch sums on at least two of those
@@ -4905,7 +5100,7 @@ four-letter radix sequence. The construction supplies neither a
 fixed-base expansion with verified echoing properties nor a bound on its
 digit complexity.</p>
 <p>Adamczewski–Bugeaud’s complexity theorem <span class="citation"
-data-cites="adamczewskibugeaud2007"><a href="#ref-30">[30]</a></span> concerns the actual digits
+data-cites="adamczewskibugeaud2007"><a href="#ref-31">[31]</a></span> concerns the actual digits
 of an integer-base expansion: for an algebraic irrational their
 length-<span class="math inline" data-term-auto="off">\(n\)</span> block complexity divided
 by <span class="math inline" data-term-auto="off">\(n\)</span> tends to infinity. Neither
@@ -5032,7 +5227,7 @@ class="level5">
 <h5>The cited value theorems and their hypotheses.</h5>
 <p>Pellarin’s rank-one theorem concerns quadratic irrational slopes and
 algebraic evaluation points in the convergence domain <span
-class="citation" data-cites="pellarin2006"><a href="#ref-31">[31]</a></span>. The prime-logarithm
+class="citation" data-cites="pellarin2006"><a href="#ref-32">[32]</a></span>. The prime-logarithm
 slopes used here are not quadratic: each <span
 class="math inline" data-term-auto="off">\(\log_r p\)</span> is irrational by unique
 factorisation, and the Gelfond–Schneider theorem then makes it
@@ -5058,10 +5253,10 @@ constructed here, but infinite kernel rank alone does not preclude
 one.</p>
 <p>For one variable, Adamczewski and Faverjon’s proofs of Nishioka’s
 theorem and the lifting theorem are regular-point results <span
-class="citation" data-cites="adamczewskifaverjon2023"><a href="#ref-32">[32]</a></span>.
+class="citation" data-cites="adamczewskifaverjon2023"><a href="#ref-33">[33]</a></span>.
 Regularity means that the system matrix stays defined and invertible
 along the evaluation orbit. Their multivariate lifting theorem <span
-class="citation" data-cites="adamczewskifaverjon2026"><a href="#ref-33">[33]</a></span>
+class="citation" data-cites="adamczewskifaverjon2026"><a href="#ref-34">[34]</a></span>
 additionally assumes an admissible transformation–point pair. Its
 growth, decay and nonvanishing conditions are specified in
 Definition 5.1; none follows merely from writing a double sum. Lifting
@@ -5203,50 +5398,44 @@ shown to satisfy all these clearing and arbitrarily small nonzero-gap
 conditions.</p>
 </section>
 <section id="long269:sec:remaining-question" class="level3">
-<h3>The unresolved repeated-sum question</h3>
-<p>The distinct sum at <span class="math inline" data-term-auto="off">\(\{2,3,5\}\)</span> is
-settled by Theorem <a class="math-ref" href="#long269:res:distinct-height-235">1.1</a>.
-The general and subseries arguments remain ordinary proofs pending
-formalisation (Remarks <a class="math-ref" href="#long269:res:distinct-height-all">5.1</a>
-and <a class="math-ref" href="#long269:res:single-prime-subsums">5.10</a>).
-The finite-state calculations of Remark <a class="math-ref" href="#long269:res:distinct-height-sets">5.8</a>
-have their own scope; the <span
-class="math inline" data-term-auto="off">\(\{2,3,5,7\}\)</span> automaton collision limits
-that interval criterion only.</p>
-<p>For <span class="math inline" data-term-auto="off">\(\mathcal R_{\{2,3,5\}}\)</span>, the
-missing ingredient is not just another normalisation or one sharper
-finite enclosure. The coefficients, recurrence, quadratic bounds and
-denominator-clearing formula are explicit. We must exclude eventual
-integral reduced tails for every possible denominator, or equivalently
-prove the residue inequalities beyond every prescribed onset. The
-fixed-start formula explains why an early success does not suffice; the
-strip identity explains why avoiding floor crossings does not supply the
-proposed cancellation.</p>
-<p>The rank and uniform-norm results concern the kernel, not the
-arithmetic of its sum. Finite tests, countability, radix recoding and
-denominator support do not close the remaining argument. The settled
-two-prime case uses Fan’s earlier reduction to the cited Hecke–Mahler
-value theorem.</p>
+<h3>Consequences for the repeated sum</h3>
+<p>For <span class="math inline" data-term-auto="off">\(S=\mathcal R_{\{2,3,5\}}\)</span> the
+external theorem has a concrete consequence. For every <span
+class="math inline" data-term-auto="off">\(B\ge1\)</span> coprime to <span
+class="math inline" data-term-auto="off">\(30\)</span> and every <span
+class="math inline" data-term-auto="off">\(a\ge1\)</span>, <span
+class="math inline" data-term-auto="off">\(BX_a\)</span> is irrational. Indeed the cleared
+prefix gives <span class="math inline" data-term-auto="off">\(BX_a\equiv Bh_a
+S\pmod1\)</span> and <span class="math inline" data-term-auto="off">\(Bh_a\)</span> is a
+positive integer. In particular no such tail is integral. For each fixed
+<span class="math inline" data-term-auto="off">\(B\)</span> and <span
+class="math inline" data-term-auto="off">\(a\)</span>, the normalised interval in the residue
+test shrinks to <span class="math inline" data-term-auto="off">\(BX_a\)</span>. It eventually
+excludes every integer. This explains why the segment search succeeds,
+without predicting its first successful length.</p>
+<p>The distinction relevant to further work is between the value and the
+way it is represented. The three-prime kernel cannot be separated even
+after one summation, but the scalar sum could still admit an identity by
+another method. Neither this obstruction nor the proof of irrationality
+in <span class="citation" data-cites="jenw1n269"><a href="#ref-1">[1]</a></span> gives the
+three-prime analogue of Fan’s transcendence conclusion.</p>
 </section>
 <section id="long269:sec:proof-sources" class="level3 unnumbered">
 <h3 class="unnumbered">Verification and reproducibility</h3>
 <section id="proof-sources." class="level5">
 <h5>Proof sources.</h5>
-<p>The evidence record fixes the source versions and individual
-statement associations. These are earlier checks; this revision makes no
-fresh formal-verification claim.</p>
-<p>The general distinct-value assertion and its four word-and-torus
-arguments are stated as remarks with complete ordinary proofs in
-Section <a class="math-ref" href="#long269:sec:distinct-all">5.1</a>; they have
-no Lean proofs. The source record reports that the general and
-prime-power subseries arguments were found on 26 September 2026 and
-checked by a second AI agent, whose corrections were incorporated. It
-records no human review; the present revision does not constitute a new
-independent review. No separate literature search for the prime-power
-subseries theorem at <span class="math inline" data-term-auto="off">\(|P|\ge3\)</span> is
-recorded, and no priority claim is made for it. The subseries identities
-also have ordinary proofs. The program <code>two_tail.py</code> checks
-their finite instances in exact arithmetic.</p>
+<p>The evidence record identifies the earlier formal statements and
+their source versions. The general distinct-value proof in Section <a class="math-ref" href="#long269:sec:distinct-all">5.1</a> is an
+ordinary argument. The proof for shifted prime powers replaces the
+earlier argument for the special case <span
+class="math inline" data-term-auto="off">\(w=1\)</span>. The results on finite supports and
+summation in Section <a class="math-ref" href="#long269:sec:rank">7</a> include ordinary
+arguments beyond the recorded three-prime minors. No priority claim is
+made for these observations. Conjectures.io reports verification of the
+external proof <span class="citation" data-cites="jenw1n269"><a href="#ref-1">[1]</a></span> in
+its own Lean environment. We have checked the statement and series
+identification against the supplied source. The evidence record does not
+certify that external development.</p>
 <p>For <span class="math inline" data-term-auto="off">\(\{2,3,5\}\)</span> the separate
 theorem for the sum over distinct values has a <a
 href="https://github.com/wcook04/plectis-erdos/blob/5154f4c46fa5d5ab2cff8df857a0b10f310cbeeb/lean/ErdosProblems/Erdos269/DistinctHeightIrrationality.lean#L689">Lean
@@ -5259,7 +5448,7 @@ block and the interval of Section <a class="math-ref" href="#long269:sec:distin
 linear-flow and Smith-factor results likewise have the ordinary proofs
 printed here; no additional formal coverage is inferred for them.</p>
 <p>The two-prime deduction is credited to Fan <span class="citation"
-data-cites="fan2026comment"><a href="#ref-17">[17]</a></span>. Its formal proof assumes the cited
+data-cites="fan2026comment"><a href="#ref-18">[18]</a></span>. Its formal proof assumes the cited
 Hecke–Mahler value theorem, as specified in Section <a class="math-ref" href="#long269:sec:coverage">14</a>; its algebraic
 identities are unconditional. The weighted-triangle and shift
 identities, denominator formula, scaled dichotomy, uniqueness argument,
@@ -5310,12 +5499,12 @@ review.</p>
 <p>Steve Fan’s forum post of 26 June 2026 supplied the two-prime
 factorisation and its Hecke–Mahler reduction before this manuscript; it
 also records the elementary running-LCM identity for finite prime
-sets <span class="citation" data-cites="fan2026comment"><a href="#ref-17">[17]</a></span>. The
+sets <span class="citation" data-cites="fan2026comment"><a href="#ref-18">[18]</a></span>. The
 transcendence input is due to Yann Bugeaud and Michel Laurent and to the
 earlier work of Loxton and van der Poorten cited by them. The problem
 numbering and its status as of 28 July 2026 are taken from the Erdős
 Problems catalogue maintained by Thomas Bloom <span class="citation"
-data-cites="erdosproblems"><a href="#ref-4">[4]</a></span>.</p>
+data-cites="erdosproblems"><a href="#ref-5">[5]</a></span>.</p>
 </section>
 </section>
 </section>
@@ -5335,16 +5524,16 @@ equal <span class="math inline" data-term-auto="off">\(p/(p-1)\)</span>. Erdős�
 calls the infinite-prime case a simple exercise and presents
 irrationality for a finite number of primes greater than one as a
 probable extension <span class="citation"
-data-cites="erdos1988"><a href="#ref-2">[2]</a></span>. Bloom’s catalogue records an open
+data-cites="erdos1988"><a href="#ref-3">[3]</a></span>. Bloom’s catalogue records an open
 problem at the access date of 28 July 2026 <span class="citation"
-data-cites="erdosproblems"><a href="#ref-4">[4]</a></span>. These are dated source statements,
+data-cites="erdosproblems"><a href="#ref-5">[5]</a></span>. These are dated source statements,
 not a fresh determination of the catalogue’s present status.</p>
 <p>In the letter written on 1 January 1973 and published in 1974, Erdős
 calls the irrationality of <span class="math inline" data-term-auto="off">\(\mathcal
 R_P\)</span> a conjecture that he cannot prove, and says that he can
 show the sum over the distinct values of <span
 class="math inline" data-term-auto="off">\([a_1,\ldots,a_k]\)</span> to be irrational <span
-class="citation" data-cites="erdos1974letter"><a href="#ref-3">[3]</a></span>. That sum is <span
+class="citation" data-cites="erdos1974letter"><a href="#ref-4">[4]</a></span>. That sum is <span
 class="math inline" data-term-auto="off">\(\mathcal D_P\)</span>. The letter introduces its
 primes as <span class="math inline" data-term-auto="off">\(p_1,\ldots,p_s\)</span>, later
 writing <span class="math inline" data-term-auto="off">\(p_r\)</span>, without restricting
@@ -5353,7 +5542,7 @@ their number, so the singleton calculation forces the qualification
 catalogue has cited the letter for Problem #269 since 28 December 2025,
 after the letter was quoted in the site’s discussion of missing
 problems <span class="citation"
-data-cites="erdosproblemsmissing"><a href="#ref-5">[5]</a></span>, and its page records Erdős’s
+data-cites="erdosproblemsmissing"><a href="#ref-6">[6]</a></span>, and its page records Erdős’s
 statement about the distinct values. The catalogue page says that Erdős
 proved the statement; the letter asserts it and prints no argument.
 Remark <a class="math-ref" href="#long269:res:distinct-height-all">5.1</a>
@@ -5361,8 +5550,8 @@ proves it for every finite <span class="math inline" data-term-auto="off">\(P\)<
 <span class="math inline" data-term-auto="off">\(|P|\ge2\)</span>. For <span
 class="math inline" data-term-auto="off">\(|P|=2\)</span> it was already a consequence of the
 Hecke–Mahler transcendence theorem of Loxton and van der Poorten <span
-class="citation" data-cites="loxtonvdp1977"><a href="#ref-16">[16]</a></span> and Bugeaud and
-Laurent <span class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-15">[15]</a></span>,
+class="citation" data-cites="loxtonvdp1977"><a href="#ref-17">[17]</a></span> and Bugeaud and
+Laurent <span class="citation" data-cites="bugeaudlaurent2023"><a href="#ref-16">[16]</a></span>,
 through the affine identity of Section <a class="math-ref" href="#long269:sec:two-prime">4</a>, by the route
 Fan used for <span class="math inline" data-term-auto="off">\(\mathcal R_{\{p,q\}}\)</span>.
 We do not know what argument Erdős had in mind.</p>
@@ -5371,24 +5560,24 @@ assertion in print. Erdős and Graham state only the question for <span
 class="math inline" data-term-auto="off">\(\mathcal R_P\)</span>: the sum is irrational for
 infinite <span class="math inline" data-term-auto="off">\(P\)</span>, and they ask what
 happens for finite <span class="math inline" data-term-auto="off">\(P\)</span> with more than
-one element <span class="citation" data-cites="erdosgraham1980"><a href="#ref-1">[1]</a></span>;
+one element <span class="citation" data-cites="erdosgraham1980"><a href="#ref-2">[2]</a></span>;
 the sum over distinct running LCMs does not appear there. Erdős’s survey
 of 1975 on the irrationality of series <span class="citation"
-data-cites="erdos1975"><a href="#ref-8">[8]</a></span> does not mention the running least common
+data-cites="erdos1975"><a href="#ref-9">[9]</a></span> does not mention the running least common
 multiple of the <span class="math inline" data-term-auto="off">\(P\)</span>-smooth integers,
 his survey of 1980 on combinatorial number theory <span class="citation"
-data-cites="erdos1980survey"><a href="#ref-6">[6]</a></span> does not discuss irrationality, and
+data-cites="erdos1980survey"><a href="#ref-7">[7]</a></span> does not discuss irrationality, and
 his survey of 1988 states only the question for <span
 class="math inline" data-term-auto="off">\(\mathcal R_P\)</span> <span class="citation"
-data-cites="erdos1988"><a href="#ref-2">[2]</a></span>. The Hecke–Mahler transcendence theorems
+data-cites="erdos1988"><a href="#ref-3">[3]</a></span>. The Hecke–Mahler transcendence theorems
 cited here, of Loxton and van der Poorten, Bugeaud and Laurent, and
 Luca–Ouaknine–Worrell <span class="citation"
-data-cites="lucaouaknineworrell2025"><a href="#ref-26">[26]</a></span>, have a single slope; the
+data-cites="lucaouaknineworrell2025"><a href="#ref-27">[27]</a></span>, have a single slope; the
 identifications in Section <a class="math-ref" href="#long269:sec:two-prime">4</a> apply to
 <span class="math inline" data-term-auto="off">\(\mathcal D_P\)</span> when <span
 class="math inline" data-term-auto="off">\(|P|=2\)</span>. The rationality criterion of
 Diananda and Oppenheim <span class="citation"
-data-cites="dianandaoppenheim1955"><a href="#ref-7">[7]</a></span>, which condenses a Cantor
+data-cites="dianandaoppenheim1955"><a href="#ref-8">[8]</a></span>, which condenses a Cantor
 series into blocks of consecutive terms, has the form of the dyadic
 argument of Section <a class="math-ref" href="#long269:sec:distinct-235">2</a>; it
 restates rationality and does not decide <span
@@ -5397,38 +5586,51 @@ Problem #269, as inspected for that search, supplied no argument for
 <span class="math inline" data-term-auto="off">\(\mathcal D_P\)</span> with <span
 class="math inline" data-term-auto="off">\(|P|\ge3\)</span>, and the <em>Formal
 Conjectures</em> statement <span class="citation"
-data-cites="formalconjectures269"><a href="#ref-9">[9]</a></span> concerns <span
+data-cites="formalconjectures269"><a href="#ref-10">[10]</a></span> concerns <span
 class="math inline" data-term-auto="off">\(\mathcal R_P\)</span> only. The Cantor-series
 criteria of Erdős–Straus <span class="citation"
-data-cites="erdosstraus1974"><a href="#ref-18">[18]</a></span> and Hančl–Tijdeman <span
-class="citation" data-cites="hancltijdeman2004"><a href="#ref-19">[19]</a></span> do not apply to
+data-cites="erdosstraus1974"><a href="#ref-19">[19]</a></span> and Hančl–Tijdeman <span
+class="citation" data-cites="hancltijdeman2004"><a href="#ref-20">[20]</a></span> do not apply to
 <span class="math inline" data-term-auto="off">\(\mathcal D_P\)</span>, as explained in
 Section <a class="math-ref" href="#long269:sec:distinct-235">2</a>. The
 search did not reach the sections on irrational series in Guy’s
-<em>Unsolved Problems in Number Theory</em>, or MathSciNet reviews. The
-unresolved target of this record is the repeated series <span
-class="math inline" data-term-auto="off">\(\mathcal R_P\)</span>; a transcendence statement
-for <span class="math inline" data-term-auto="off">\(\mathcal D_P\)</span> with <span
-class="math inline" data-term-auto="off">\(|P|\ge3\)</span> is a separate question
+<em>Unsolved Problems in Number Theory</em>, or MathSciNet reviews.
+Transcendence of <span class="math inline" data-term-auto="off">\(\mathcal D_P\)</span> with
+<span class="math inline" data-term-auto="off">\(|P|\ge3\)</span> is a separate question
 (Problem <a class="math-ref" href="#long269:prob:representation">12.7</a>).</p>
 <p>On 26 June 2026 Steve Fan posted the two-prime factorisation, the
 Hecke–Mahler reduction and the transcendence conclusion in the
 discussion thread of the problem’s page <span class="citation"
-data-cites="fan2026comment"><a href="#ref-17">[17]</a></span>; the comment itself notes that the
+data-cites="fan2026comment"><a href="#ref-18">[18]</a></span>; the comment itself notes that the
 argument does not seem to generalise immediately to <span
 class="math inline" data-term-auto="off">\(|P|\ge3\)</span>, and a reply there observes that
 it applies to arbitrary coprime pairs. The first public version of this
 note is dated 22 July 2026, after Fan’s post. We retain the calculation
 as exposition and make no priority claim for it.</p>
-<p>The statement of the problem has been formalised as a conjecture with
-an unfilled proof in the <em>Formal Conjectures</em> collection <span
-class="citation" data-cites="formalconjectures269"><a href="#ref-9">[9]</a></span>. In the cited
-source, the rational, irrational and infinite-prime assertions end in
-<code>sorry</code>. Its Nat-indexed series includes the empty-prefix
-least-common-multiple term, so its value differs from the conventional
-one by a rational constant; transporting a theorem across that boundary
-needs an explicit series-identification lemma, which is not supplied
-here.</p>
+<section id="the-empty-prefix." class="level5">
+<h5>The empty prefix.</h5>
+<p>The <em>Formal Conjectures</em> statement <span class="citation"
+data-cites="formalconjectures269"><a href="#ref-10">[10]</a></span> uses the LCM of the first
+<span class="math inline" data-term-auto="off">\(n\)</span> elements for <span
+class="math inline" data-term-auto="off">\(n=0,1,\ldots\)</span>. The LCM of the empty family
+is <span class="math inline" data-term-auto="off">\(1\)</span>. For <span
+class="math inline" data-term-auto="off">\(n\ge1\)</span> the prefix ends at <span
+class="math inline" data-term-auto="off">\(a_n\)</span>, so the series in that statement is
+exactly</p>
+<div class="math-display" data-term-auto="off"><span
+class="math display" data-term-auto="off">\[1+\sum_{n\ge1}\frac1{\operatorname{H}_P(a_n)}=1+\mathcal
+R_P.\]</span></div>
+<p>There are two initial terms equal to <span
+class="math inline" data-term-auto="off">\(1\)</span>, one for the empty prefix and one for
+<span class="math inline" data-term-auto="off">\(a_1=1\)</span>. Removing the former leaves
+every repeated denominator in place and preserves irrationality. The
+Lean source of <span class="citation" data-cites="jenw1n269"><a href="#ref-1">[1]</a></span>
+proves this identification before the final theorem for finite supports.
+Its two-prime argument reuses the <a
+href="https://github.com/wcook04/plectis-erdos/blob/a25cb360bef8dd818dde14b5fb752244304af354/lean/ErdosProblems/Erdos269/PaperCompleteR21/TwoPrimeSums.lean#L841">formal
+polynomial identities</a> of Section <a class="math-ref" href="#long269:sec:two-prime">4</a>. The proof of
+the repeated sum for larger supports is due to JenW1N.</p>
+</section>
 </section>
 <section id="long269:long:general-carries" class="level3">
 <h3>Integer recurrences in their general form</h3>
@@ -5436,9 +5638,10 @@ here.</p>
 radices. Divisibility and the existence of segments satisfying the
 residue inequality must now be supplied as hypotheses. For the actual
 three-prime radices, the criterion below shows that each integer
-solution is eventually divisible by the smooth part of a denominator. It
-still leaves the residue-inequality hypothesis to be proved. The
-comparison with Cantor-series criteria is in Section <a class="math-ref" href="#long269:sec:actual-orbit">9</a>.</p>
+solution is eventually divisible by the smooth part of a denominator.
+For a general recurrence the residue inequality is an additional
+hypothesis. The comparison with Cantor-series criteria is in
+Section <a class="math-ref" href="#long269:sec:actual-orbit">9</a>.</p>
 <p>Let <span class="math inline" data-term-auto="off">\(D\)</span> and <span
 class="math inline" data-term-auto="off">\(B\)</span> be positive integers with <span
 class="math inline" data-term-auto="off">\(D=D_{\mathrm{sm}}B\)</span>, where <span
@@ -5790,33 +5993,20 @@ arbitrarily late starts.</p>
 </section>
 <section id="long269:long:sources" class="level3">
 <h3>Source inventory</h3>
-<p>The table gives declaration locations at their recorded revisions.
-Section <a class="math-ref" href="#long269:sec:proof-sources">12.5</a> explains
-the assumptions attached to each kind of association. Before using the
-table, two conventions require attention: integer division at the
-initial index and removal of the first block. The Lean version of the
-normalising factor <span class="math inline" data-term-auto="off">\(h_a\)</span> is a natural
-number computed by integer division: its value at <span
-class="math inline" data-term-auto="off">\(0\)</span> is <span
-class="math inline" data-term-auto="off">\(0\)</span>, whereas <span
-class="math inline" data-term-auto="off">\(h_0=1/2\)</span>. It agrees with <span
+<p>Two conventions matter when reading these sources. The natural-number
+quotient for <span class="math inline" data-term-auto="off">\(h_a\)</span> equals <span
+class="math inline" data-term-auto="off">\(0\)</span> at <span
+class="math inline" data-term-auto="off">\(a=0\)</span> and agrees with <span
 class="math inline" data-term-auto="off">\(h_a\)</span> for <span
-class="math inline" data-term-auto="off">\(a\ge1\)</span>, as the identity for half the
-running LCM assumes. The Lean version of the tail <span
-class="math inline" data-term-auto="off">\(X_a\)</span> divides after casting to <span
-class="math inline" data-term-auto="off">\(\mathbb R\)</span>, so agrees with <span
-class="math inline" data-term-auto="off">\(X_a=h_aT_a\)</span> at every index.</p>
-<p>The denominator-clearing lemmas and the lemmas on division of an
-integer recurrence assume <span class="math inline" data-term-auto="off">\(T_1\)</span>
-rational. The first block consists of <span
-class="math inline" data-term-auto="off">\(1\)</span> alone, so <span
-class="math inline" data-term-auto="off">\(T_1=S-1\)</span>; thus <span
-class="math inline" data-term-auto="off">\(S=N/D\)</span> supplies</p>
-<div class="math-display" data-term-auto="off"><span
-class="math display" data-term-auto="off">\[T_1=\frac{N-D}{D},\qquad
-\gcd(N-D,D)=\gcd(N,D).\]</span></div>
-<p>Lean proves this translation, which
-preserves the denominator, its smooth factor and the clearing onset.</p>
+class="math inline" data-term-auto="off">\(a\ge1\)</span>. The real quotient in <span
+class="math inline" data-term-auto="off">\(X_a=h_aT_a\)</span> agrees at every index. The
+clearing lemmas start at <span class="math inline" data-term-auto="off">\(T_1=S-1\)</span>
+because the first block contains just <span
+class="math inline" data-term-auto="off">\(1\)</span>. Thus <span
+class="math inline" data-term-auto="off">\(S=N/D\)</span> gives <span
+class="math inline" data-term-auto="off">\(T_1=(N-D)/D\)</span> with <span
+class="math inline" data-term-auto="off">\(\gcd(N-D,D)=\gcd(N,D)\)</span>. Lean checks that
+this preserves the denominator and the clearing onset.</p>
 <table>
 <thead>
 <tr>
@@ -6617,11 +6807,10 @@ modular minors</a></td>
 </section>
 <section id="sec:erdos-269-complete-family-map" class="level2">
 <h2>Dependencies and remaining questions</h2>
-<p>The table separates the established special cases from the ordinary
-generalisations awaiting formalisation and the unresolved repeated-sum
-condition. Exact kernel rank concerns separation of a function; the
-residue criterion concerns a scalar sum and still needs arithmetic
-existence for its segments.</p>
+<p>The table records the inputs to the arguments of this paper. For the
+full sum with multiplicities, the external proof in <span
+class="citation" data-cites="jenw1n269"><a href="#ref-1">[1]</a></span> also gives the residue
+condition by the equivalence in Section <a class="math-ref" href="#long269:sec:escape">10</a>.</p>
 <div class="center">
 <table>
 <colgroup>
@@ -6651,35 +6840,34 @@ checked in Lean; the theorem itself is a cited input (Section <a class="math-re
 <tr>
 <td class="ta-l">Distinct values, every <span
 class="math inline" data-term-auto="off">\(P\)</span></td>
-<td class="ta-l">Integrality of the scaled tails,
-rearranged chains at a return of the logarithmic flow, Kronecker’s
-theorem and an Euler characteristic count on a two-dimensional subtorus.
-Ordinary proof checked by a second agent; no Lean proof. It stops for
-the repeated sums because their scaled tails are unbounded.</td>
+<td class="ta-l">Returns of the logarithmic flow,
+Kronecker’s theorem and an Euler characteristic count on a
+two-dimensional subtorus. The argument uses bounded scaled tails, which
+fail for the repeated sum.</td>
 </tr>
 <tr>
-<td class="ta-l">Prime-power subseries</td>
-<td class="ta-l">The same two-tail comparison with the
-integer <span class="math inline" data-term-auto="off">\(f_p\)</span> and a chain chosen near
-the origin of the torus; no two-wall lemma. Ordinary proof checked by a
-second agent; no Lean proof. Says nothing about the whole repeated
-sum.</td>
+<td class="ta-l">Shifted prime powers</td>
+<td class="ta-l">Divisibility bounds the scaled tails. An
+irrational rotation distinguishes their successive ratios. The first
+differing ratio separates the tails, even in base two.</td>
 </tr>
 <tr>
 <td class="ta-l">Distinct values, blocks</td>
-<td class="ta-l">Dyadic blocks, finitely many affine maps
-with disjoint images, integrality of the scaled tails and the
-irrationality of <span class="math inline" data-term-auto="off">\(\log p/\log q\)</span>. The
-theorem for <span class="math inline" data-term-auto="off">\(\{2,3,5\}\)</span> is checked in
-Lean; the general criterion has an ordinary proof, and Remark <a class="math-ref" href="#long269:res:distinct-height-sets">5.8</a>
-adds exact finite computations. No statement about the repeated
-sums.</td>
+<td class="ta-l">Disjoint affine images and irrational
+block frequency. Lean checks the five-map proof for <span
+class="math inline" data-term-auto="off">\(\{2,3,5\}\)</span>. Remark <a class="math-ref" href="#long269:res:distinct-height-sets">5.8</a>
+gives finite checks.</td>
+</tr>
+<tr>
+<td class="ta-l">Product factors</td>
+<td class="ta-l">The alternating product on the corners of
+a cube detects exactly which variables must occur together.</td>
 </tr>
 <tr>
 <td class="ta-l">Arbitrary-order rank</td>
-<td class="ta-l">Diagonal rescaling, separate
-one-dimensional densities and a staircase determinant; checked in
-Lean.</td>
+<td class="ta-l">Lean checks the three-prime staircase
+minors. Reduction modulo a third prime handles larger supports.
+Compactness gives the result after summation in Remark <a class="math-ref" href="#long269:res:summed-layer">7.9</a>.</td>
 </tr>
 <tr>
 <td class="ta-l">Tail recurrence</td>
@@ -6698,8 +6886,8 @@ checked in Lean.</td>
 <td class="ta-l">Residue criterion</td>
 <td class="ta-l">The actual recurrence, a dominating bound
 and segment products comparable to <span
-class="math inline" data-term-auto="off">\(8^h\)</span>; the inequality at arbitrarily late
-starts remains unproved.</td>
+class="math inline" data-term-auto="off">\(8^h\)</span>. The equivalence gives no explicit
+bound on the first successful length.</td>
 </tr>
 <tr>
 <td class="ta-l">Weighted differences</td>
@@ -6717,9 +6905,8 @@ input.</td>
 </tbody>
 </table>
 </div>
-<p>None of these results proves irrationality of the repeated sum <span
-class="math inline" data-term-auto="off">\(\mathcal R_P\)</span> for three or more
-primes.</p>
+<p>The external result concerns irrationality. The two-prime
+transcendence argument has a different last step.</p>
 <section id="long269:sec:coverage" class="level3 unnumbered">
 <h3 class="unnumbered">The formal two-prime reduction</h3>
 <p>The source note in Section <a class="math-ref" href="#long269:sec:proof-sources">12.5</a>
@@ -6732,9 +6919,9 @@ class="math inline" data-term-auto="off">\(\theta\in(0,1)\)</span> and nonzero a
 class="math inline" data-term-auto="off">\(|\beta|&lt;1\)</span> and <span
 class="math inline" data-term-auto="off">\(|\beta||\alpha|^\theta&lt;1\)</span>, which is
 Theorem 1.1 of Bugeaud and Laurent <span class="citation"
-data-cites="bugeaudlaurent2023"><a href="#ref-15">[15]</a></span> in the case <span
+data-cites="bugeaudlaurent2023"><a href="#ref-16">[16]</a></span> in the case <span
 class="math inline" data-term-auto="off">\(\rho=0\)</span>, due to Loxton and van der
-Poorten <span class="citation" data-cites="loxtonvdp1977"><a href="#ref-16">[16]</a></span>. Lean
+Poorten <span class="citation" data-cites="loxtonvdp1977"><a href="#ref-17">[17]</a></span>. Lean
 does not prove that input; the Lean theorem assumes it. The formal
 development checks the following parts of the reduction: the running
 least-common-multiple identity, the selection of the single power of
@@ -6759,155 +6946,161 @@ carries the additional named input described here.</p>
 <section id="references" class="level2 unnumbered">
 <h2 class="unnumbered">References</h2>
 <ol>
-<li id="ref-1"><p>Paul Erdős and Ronald L. Graham, <em>Old and New Problems and
+<li id="ref-1"><p>JenW1N, <em>Erdős problem 269, irrationality</em>, <a
+href="https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936">Conjectures.io
+verification report and review decision</a>, verified 20 November 2026,
+approved 12 December 2026. <a
+href="https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936/solution/download">Lean
+source</a>.</p></li>
+<li id="ref-2"><p>Paul Erdős and Ronald L. Graham, <em>Old and New Problems and
 Results in Combinatorial Number Theory</em>, Monographies de
 L’Enseignement Mathématique <strong>28</strong>, L’Enseignement
 Mathématique (1980), <a
 href="https://mathweb.ucsd.edu/~ronspubs/80_11_number_theory.pdf">source</a>.</p></li>
-<li id="ref-2"><p>Paul Erdős, <em>On the irrationality of certain series: problems
+<li id="ref-3"><p>Paul Erdős, <em>On the irrationality of certain series: problems
 and results</em>, in <em>New Advances in Transcendence Theory</em>,
 Cambridge University Press (1988), 102–109, <a
 href="https://doi.org/10.1017/CBO9780511897184.009">doi:<code>10.1017/CBO9780511897184.009</code></a>.</p></li>
-<li id="ref-3"><p>Paul Erdős, <em>Letter to the Editor</em>, Fibonacci Quarterly
+<li id="ref-4"><p>Paul Erdős, <em>Letter to the Editor</em>, Fibonacci Quarterly
 <strong>12</strong>, no. 4 (1974), 335, <a
 href="https://www.fq.math.ca/Scanned/12-4/letter.pdf">source</a>.</p></li>
-<li id="ref-4"><p>Thomas F. Bloom, <em>Erdős Problem #269</em> (2026), <a
+<li id="ref-5"><p>Thomas F. Bloom, <em>Erdős Problem #269</em> (2026), <a
 href="https://www.erdosproblems.com/269">source</a>. Accessed 28 July
 2026.</p></li>
-<li id="ref-5"><p><em>Missing Erdős problems</em>, discussion thread on the
+<li id="ref-6"><p><em>Missing Erdős problems</em>, discussion thread on the
 erdosproblems.com forum, posts 2427 by Alfaiz (26 December 2025) and
 2531 by Thomas F. Bloom (28 December 2025), <a
 href="https://www.erdosproblems.com/forum/thread/Missing%20Erd%C5%91s%20problems">source</a>.
 Accessed 26 September 2026.</p></li>
-<li id="ref-6"><p>Paul Erdős, <em>A survey of problems in combinatorial number
+<li id="ref-7"><p>Paul Erdős, <em>A survey of problems in combinatorial number
 theory</em>, Annals of Discrete Mathematics <strong>6</strong> (1980),
 89–115.</p></li>
-<li id="ref-7"><p>P. H. Diananda and A. Oppenheim, <em>Criteria for irrationality
+<li id="ref-8"><p>P. H. Diananda and A. Oppenheim, <em>Criteria for irrationality
 of certain classes of numbers II</em>, American Mathematical Monthly
 <strong>62</strong>, no. 4 (1955), 222–225. Cited in the form stated by
 Serbenyuk, arXiv:<a
-href="https://arxiv.org/abs/1706.03124">1706.03124</a>,
-Theorem 1.</p></li>
-<li id="ref-8"><p>Paul Erdős, <em>Some problems and results on the irrationality of
+href="https://arxiv.org/abs/1706.03124v5">1706.03124v5</a>, Theorem 2.1,
+pp. 396–397.</p></li>
+<li id="ref-9"><p>Paul Erdős, <em>Some problems and results on the irrationality of
 the sum of infinite series</em>, Journal of Mathematical Sciences
 <strong>10</strong> (1975), 1–7, <a
 href="https://users.renyi.hu/~p_erdos/1976-44.pdf">source</a>.</p></li>
-<li id="ref-9"><p>The Formal Conjectures Authors,
+<li id="ref-10"><p>The Formal Conjectures Authors,
 <em>FormalConjectures.ErdosProblems.269</em> (2025), <a
 href="https://github.com/google-deepmind/formal-conjectures/blob/f776d2f2039351b00737ffcafb9d7d7666e1d9af/FormalConjectures/ErdosProblems/269.lean">source</a>.</p></li>
-<li id="ref-10"><p>Tom M. Apostol, <em>Introduction to Analytic Number Theory</em>,
+<li id="ref-11"><p>Tom M. Apostol, <em>Introduction to Analytic Number Theory</em>,
 Springer (1976), <a
 href="https://doi.org/10.1007/978-1-4757-5579-4">doi:<code>10.1007/978-1-4757-5579-4</code></a>.</p></li>
-<li id="ref-11"><p>Adolf Hildebrand, <em>On the number of positive integers <span
+<li id="ref-12"><p>Adolf Hildebrand, <em>On the number of positive integers <span
 class="math inline" data-term-auto="off">\(\le\)</span> x and free of prime factors &gt;
 y</em>, Journal of Number Theory <strong>22</strong> (1986), 289–307, <a
 href="https://doi.org/10.1016/0022-314X(86)90013-2">doi:<code>10.1016/0022-314X(86)90013-2</code></a>.</p></li>
-<li id="ref-12"><p>Hugh L. Montgomery and Robert C. Vaughan, <em>The Prime Number
+<li id="ref-13"><p>Hugh L. Montgomery and Robert C. Vaughan, <em>The Prime Number
 Theorem</em>, in <em>Multiplicative Number Theory I: Classical
 Theory</em>, Cambridge Studies in Advanced Mathematics
 <strong>97</strong>, Cambridge University Press (2007), 168–198, <a
 href="https://doi.org/10.1017/CBO9780511618314.008">doi:<code>10.1017/CBO9780511618314.008</code></a>.</p></li>
-<li id="ref-13"><p>Vjekoslav Kovač and Terence Tao, <em>On several irrationality
+<li id="ref-14"><p>Vjekoslav Kovač and Terence Tao, <em>On several irrationality
 problems for Ahmes series</em>, Acta Mathematica Hungarica
 <strong>175</strong> (2025), 572–608, <a
 href="https://doi.org/10.1007/s10474-025-01528-0">doi:<code>10.1007/s10474-025-01528-0</code></a>;
 arXiv:<a
 href="https://arxiv.org/abs/2406.17593">2406.17593</a>.</p></li>
-<li id="ref-14"><p>R. P. Stanley, <em>Smith normal form in combinatorics</em>, J.
+<li id="ref-15"><p>R. P. Stanley, <em>Smith normal form in combinatorics</em>, J.
 Combin. Theory Ser. A <strong>144</strong> (2016), 476–495, doi:<a
 href="https://doi.org/10.1016/j.jcta.2016.06.013">10.1016/j.jcta.2016.06.013</a>;
 arXiv:<a
 href="https://arxiv.org/abs/1602.00166v1">1602.00166v1</a>.</p></li>
-<li id="ref-15"><p>Yann Bugeaud and Michel Laurent, <em>Transcendence and continued
+<li id="ref-16"><p>Yann Bugeaud and Michel Laurent, <em>Transcendence and continued
 fraction expansion of values of Hecke–Mahler series</em>, Acta
 Arithmetica <strong>209</strong> (2023), 59–90, <a
 href="https://doi.org/10.4064/aa220323-18-1">doi:<code>10.4064/aa220323-18-1</code></a>;
 arXiv:<a
 href="https://arxiv.org/abs/2203.12901">2203.12901</a>.</p></li>
-<li id="ref-16"><p>John H. Loxton and Alfred J. van der Poorten, <em>Arithmetic
+<li id="ref-17"><p>John H. Loxton and Alfred J. van der Poorten, <em>Arithmetic
 properties of certain functions in several variables III</em>, Bulletin
 of the Australian Mathematical Society <strong>16</strong> (1977),
 15–47, <a
 href="https://doi.org/10.1017/S0004972700022978">doi:<code>10.1017/S0004972700022978</code></a>.</p></li>
-<li id="ref-17"><p>Steve Fan, <em>Comment on Erdős Problem #269, thread 269, post
+<li id="ref-18"><p>Steve Fan, <em>Comment on Erdős Problem #269, thread 269, post
 7218</em> (2026), <a
 href="https://www.erdosproblems.com/forum/thread/269#post-7218">source</a>.
 Public forum post, 26 June 2026, thread 269, post 7218.</p></li>
-<li id="ref-18"><p>Paul Erdős and Ernst G. Straus, <em>On the irrationality of
+<li id="ref-19"><p>Paul Erdős and Ernst G. Straus, <em>On the irrationality of
 certain series</em>, Pacific Journal of Mathematics <strong>55</strong>,
 no. 1 (1974), 85–92, <a
 href="https://doi.org/10.2140/pjm.1974.55.85">doi:<code>10.2140/pjm.1974.55.85</code></a>.</p></li>
-<li id="ref-19"><p>Jaroslav Hančl and Robert Tijdeman, <em>On the irrationality of
+<li id="ref-20"><p>Jaroslav Hančl and Robert Tijdeman, <em>On the irrationality of
 Cantor and Ahmes series</em>, Publicationes Mathematicae Debrecen
 <strong>65</strong>, no. 3–4 (2004), 371–380, <a
 href="https://doi.org/10.5486/PMD.2004.3254">doi:<code>10.5486/PMD.2004.3254</code></a>.</p></li>
-<li id="ref-20"><p>Angeliki Koutsoukou-Argyraki and Wenda Li, <em>Irrationality
+<li id="ref-21"><p>Angeliki Koutsoukou-Argyraki and Wenda Li, <em>Irrationality
 Criteria for Series by Erdős and Straus</em>, Archive of Formal Proofs
 (2020), <a
 href="https://isa-afp.org/entries/Irrational_Series_Erdos_Straus.html">source</a>.
 Entry dated 12 May 2020; proof-document version consulted: 6 February
 2026.</p></li>
-<li id="ref-21"><p>Paul Erdős and S. James Taylor, <em>On the set of points of
+<li id="ref-22"><p>Paul Erdős and S. James Taylor, <em>On the set of points of
 convergence of a lacunary trigonometric series and the equidistribution
 properties of related sequences</em>, Proceedings of the London
 Mathematical Society <strong>s3-7</strong>, no. 1 (1957), 598–615, <a
 href="https://doi.org/10.1112/plms/s3-7.1.598">doi:<code>10.1112/plms/s3-7.1.598</code></a>.</p></li>
-<li id="ref-22"><p>Steve Fan, <em>Strongly complete sets and a conjecture of
+<li id="ref-23"><p>Steve Fan, <em>Strongly complete sets and a conjecture of
 Erdős</em> (2026), <a
 href="https://arxiv.org/abs/2607.14071v1">source</a>; arXiv:<a
 href="https://arxiv.org/abs/2607.14071">2607.14071</a>. The cited
 Lemma 3.1 is in arXiv v1, 15 July 2026.</p></li>
-<li id="ref-23"><p>Paul Lévy, <em>Sur le développement en fraction continue d’un
+<li id="ref-24"><p>Paul Lévy, <em>Sur le développement en fraction continue d’un
 nombre choisi au hasard</em>, Compositio Mathematica <strong>3</strong>
 (1936), 286–303, <a
 href="https://www.numdam.org/item/CM_1936__3__286_0/">source</a>.</p></li>
-<li id="ref-24"><p>Wieb Bosma, Cor Kraaikamp, S. Hommersom, M. Keune, C. Kooloos, W.
+<li id="ref-25"><p>Wieb Bosma, Cor Kraaikamp, S. Hommersom, M. Keune, C. Kooloos, W.
 van Loon, R. Loos, E. Omiljan, G. Popma, D. Venhoek and M. Zwart,
 <em>Continued Fractions</em> (2013), <a
 href="https://www.math.ru.nl/~bosma/Students/CF.pdf">source</a>.</p></li>
-<li id="ref-25"><p>Jaroslav Hančl and Robert Tijdeman, <em>On the irrationality of
+<li id="ref-26"><p>Jaroslav Hančl and Robert Tijdeman, <em>On the irrationality of
 polynomial Cantor series</em>, Acta Arithmetica <strong>133</strong>,
 no. 1 (2008), 37–52, <a
 href="https://doi.org/10.4064/aa133-1-3">doi:<code>10.4064/aa133-1-3</code></a>.</p></li>
-<li id="ref-26"><p>Florian Luca, Joël Ouaknine and James Worrell, <em>Transcendence
+<li id="ref-27"><p>Florian Luca, Joël Ouaknine and James Worrell, <em>Transcendence
 of Hecke–Mahler Series</em>, Bulletin of the London Mathematical Society
 <strong>57</strong>, no. 5 (2025), 1360–1368, <a
 href="https://doi.org/10.1112/blms.70033">doi:<code>10.1112/blms.70033</code></a>;
 arXiv:<a href="https://arxiv.org/abs/2412.07908">2412.07908</a>.
 Numbered references use the published article.</p></li>
-<li id="ref-27"><p>Pavol Kebis, Florian Luca, Joël Ouaknine, Andrew Scoones and
+<li id="ref-28"><p>Pavol Kebis, Florian Luca, Joël Ouaknine, Andrew Scoones and
 James Worrell, <em>On Transcendence of Numbers Related to Sturmian and
 Arnoux-Rauzy Words</em>, in <em>51st International Colloquium on
 Automata, Languages, and Programming (ICALP 2024)</em>, Leibniz
 International Proceedings in Informatics <strong>297</strong>, Schloss
 Dagstuhl – Leibniz-Zentrum für Informatik (2024), 144:1–144:15, <a
 href="https://doi.org/10.4230/LIPIcs.ICALP.2024.144">doi:<code>10.4230/LIPIcs.ICALP.2024.144</code></a>.</p></li>
-<li id="ref-28"><p>Robert Tijdeman and H. G. Meijer, <em>On integers generated by a
+<li id="ref-29"><p>Robert Tijdeman and H. G. Meijer, <em>On integers generated by a
 finite number of fixed primes</em>, Compositio Mathematica
 <strong>29</strong>, no. 3 (1974), 273–286, <a
 href="https://www.numdam.org/article/CM_1974__29_3_273_0.pdf">source</a>.</p></li>
-<li id="ref-29"><p>Alessandro Languasco, Florian Luca, Pieter Moree and Alain Togbé,
+<li id="ref-30"><p>Alessandro Languasco, Florian Luca, Pieter Moree and Alain Togbé,
 <em>Sequences of integers generated by two fixed primes</em>,
 Abhandlungen aus dem Mathematischen Seminar der Universität Hamburg
 <strong>95</strong> (2025), 123–148, <a
 href="https://doi.org/10.1007/s12188-025-00293-9">doi:<code>10.1007/s12188-025-00293-9</code></a>;
 arXiv:<a
 href="https://arxiv.org/abs/2309.12806">2309.12806</a>.</p></li>
-<li id="ref-30"><p>Boris Adamczewski and Yann Bugeaud, <em>On the complexity of
+<li id="ref-31"><p>Boris Adamczewski and Yann Bugeaud, <em>On the complexity of
 algebraic numbers I. Expansions in integer bases</em>, Annals of
 Mathematics <strong>165</strong>, no. 2 (2007), 547–565, <a
 href="https://doi.org/10.4007/annals.2007.165.547">doi:<code>10.4007/annals.2007.165.547</code></a>.</p></li>
-<li id="ref-31"><p>Federico Pellarin, <em>On the arithmetic properties of complex
+<li id="ref-32"><p>Federico Pellarin, <em>On the arithmetic properties of complex
 values of Hecke–Mahler series I. The rank one case</em>, Annali della
 Scuola Normale Superiore di Pisa, Classe di Scienze (5)
 <strong>5</strong>, no. 3 (2006), 329–374, <a
 href="https://www.numdam.org/item/ASNSP_2006_5_5_3_329_0/">published
 source</a>.</p></li>
-<li id="ref-32"><p>Boris Adamczewski and Colin Faverjon, <em>A new proof of
+<li id="ref-33"><p>Boris Adamczewski and Colin Faverjon, <em>A new proof of
 Nishioka’s theorem in Mahler’s method</em>, Comptes Rendus. Mathématique
 <strong>361</strong> (2023), 1011–1028, <a
 href="https://doi.org/10.5802/crmath.458">doi:<code>10.5802/crmath.458</code></a>.</p></li>
-<li id="ref-33"><p>Boris Adamczewski and Colin Faverjon, <em>Mahler’s method in
+<li id="ref-34"><p>Boris Adamczewski and Colin Faverjon, <em>Mahler’s method in
 several variables and finite automata</em>, Annals of Mathematics
 <strong>204</strong>, no. 2 (2026), 455–533, <a
 href="https://doi.org/10.4007/annals.2026.204.2.1">doi:<code>10.4007/annals.2026.204.2.1</code></a>.

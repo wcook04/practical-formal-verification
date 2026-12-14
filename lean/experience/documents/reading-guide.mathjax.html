@@ -28,16 +28,16 @@ irrationality holds in the stated region, including powers of
 <code>31/4</code>; <code>3/2</code> remains open. The <a
 href="../../../papers/erdos-1041-lemniscate-newton-flow.pdf">#1041
 paper</a> examines ani’s counterexample.</p>
-<p>Using the degree-seven polynomial constructed by the
-erdosproblems.com contributor ani, Lean proves that every preconnected
-strict-lemniscate set containing two distinct roots has one-dimensional
-Hausdorff measure greater than two. This refutes the exact Formal
-Conjectures path-image-length statement; the separate total-variation
-bound is also checked. The other seven targets remain open. Independent
-human review of correspondence with the 1958 wording has not been
-recorded. Comparator checks only selected exact statements, axioms and
-kernel acceptance; it does not assess novelty or historical
-correspondence.</p>
+<p>For #1041, Lean uses erdosproblems.com contributor ani’s degree-seven
+polynomial to prove that every preconnected strict-lemniscate set
+containing two distinct roots has one-dimensional Hausdorff measure
+greater than two. This refutes the exact Formal Conjectures
+path-image-length statement. Lean also checks the separate
+total-variation bound. Independent human review of correspondence with
+the 1958 wording has not been recorded. The other seven targets remain
+open in this Lean corpus. JenW1N’s external Lean proof settles #269 with
+multiplicities. Comparator checks selected statements, axioms and kernel
+acceptance. It does not assess novelty or historical correspondence.</p>
 <section id="two-ways-to-begin" class="level2">
 <h2>Two ways to begin</h2>
 <p>You can follow one question or read across the corpus. The <a
@@ -118,9 +118,9 @@ href="../../../papers/erdos-257-mersenne-support-subseries.pdf">Problem
 exponents irrational? <a href="https://github.com/wcook04/plectis-erdos/blob/main/docs/CONTRIBUTE_BY_PAPER.md#problem-257">Work
 on this paper</a>.</p>
 <p><a href="../../../papers/erdos-269-three-prime-running-lcm.pdf">Problem
-269</a>. For a finite set of at least two primes, is the sum of
-reciprocals of the running least common multiples of the smooth numbers
-irrational? This library treats the three-prime case. <a
+269</a>. JenW1N proved irrationality of the running-LCM sum with
+multiplicities for every finite set of at least two primes. Why does
+Steve Fan’s two-prime factorisation fail for three primes? <a
 href="https://github.com/wcook04/plectis-erdos/blob/main/docs/CONTRIBUTE_BY_PAPER.md#problem-269">Work on this paper</a>.</p>
 <p><a href="../../../papers/erdos-1041-lemniscate-newton-flow.pdf">Problem
 1041</a>. Must two roots of a monic polynomial in the open unit disc be

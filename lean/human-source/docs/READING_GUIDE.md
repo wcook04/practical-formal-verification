@@ -20,15 +20,15 @@ irrationality holds in the stated region, including powers of `31/4`; `3/2`
 remains open. The [#1041 paper](../paper/1041/erdos-1041-lemniscate-newton-flow.pdf)
 examines ani's counterexample.
 
-Using the degree-seven polynomial constructed by the erdosproblems.com
-contributor ani, Lean proves that every preconnected strict-lemniscate set
-containing two distinct roots has one-dimensional Hausdorff measure greater
-than two. This refutes the exact Formal Conjectures path-image-length
-statement; the separate total-variation bound is also checked. The other
-seven targets remain open. Independent human review of correspondence with
-the 1958 wording has not been recorded. Comparator checks only selected exact
-statements, axioms and kernel acceptance; it does not assess novelty or
-historical correspondence.
+For #1041, Lean uses erdosproblems.com contributor ani’s degree-seven
+polynomial to prove that every preconnected strict-lemniscate set containing
+two distinct roots has one-dimensional Hausdorff measure greater than two.
+This refutes the exact Formal Conjectures path-image-length statement. Lean
+also checks the separate total-variation bound. Independent human review of
+correspondence with the 1958 wording has not been recorded. The other seven
+targets remain open in this Lean corpus. JenW1N’s external Lean proof settles
+#269 with multiplicities. Comparator checks selected statements, axioms and
+kernel acceptance. It does not assess novelty or historical correspondence.
 
 ## Two ways to begin
 
@@ -93,7 +93,7 @@ formalisation and remaining questions.
 
 [Problem 257](../paper/257/erdos-257-mersenne-support-subseries.pdf). Is the sum of 1/(2^n-1) over every infinite set of positive exponents irrational? [Work on this paper](CONTRIBUTE_BY_PAPER.md#problem-257).
 
-[Problem 269](../paper/269/erdos-269-three-prime-running-lcm.pdf). For a finite set of at least two primes, is the sum of reciprocals of the running least common multiples of the smooth numbers irrational? This library treats the three-prime case. [Work on this paper](CONTRIBUTE_BY_PAPER.md#problem-269).
+[Problem 269](../paper/269/erdos-269-three-prime-running-lcm.pdf). JenW1N proved irrationality of the running-LCM sum with multiplicities for every finite set of at least two primes. Why does Steve Fan’s two-prime factorisation fail for three primes? [Work on this paper](CONTRIBUTE_BY_PAPER.md#problem-269).
 
 [Problem 1041](../paper/1041/erdos-1041-lemniscate-newton-flow.pdf). Must two roots of a monic polynomial in the open unit disc be joined by a sub-two-length curve inside its unit lemniscate? Ani’s degree-seven example refutes the exact Formal Conjectures statement; correspondence with the 1958 wording awaits human review. [Work on this paper](CONTRIBUTE_BY_PAPER.md#problem-1041).
 

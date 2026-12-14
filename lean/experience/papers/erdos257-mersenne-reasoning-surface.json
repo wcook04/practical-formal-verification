@@ -29,11 +29,11 @@
     "pandoc": "pandoc 3.9.0.2",
     "renderer_contract_version": 35,
     "renderer_fingerprint": "230fe3fbce70a9d0",
-    "source_sha256": "09285ac50fbb892b4a027489ccaf1e986fc72d502a761c343c6cb6334a321489",
+    "source_sha256": "124e5bfacaf9a76302db80f8aed0fb78d2825b4195268a637a74ecda2d44665a",
     "source_manifest_match": true,
     "publication_manifest_match": true,
-    "provenance_context_sha256": "cd31256b30d297401a891b9eb40043133063379d8373b035f6bd179ec569fe6e",
-    "mathml_node_count": 4777,
+    "provenance_context_sha256": "5bf420eab9f52dfd8d49792a9987685ca2d6aeaa49705140e7a467c89a5ae7d2",
+    "mathml_node_count": 4783,
     "raw_math_fallback_count": 4,
     "warnings": {
       "mathml": [
@@ -65,8 +65,8 @@
       ],
       "mathjax": []
     },
-    "html_mathml_sha256": "9922cf422c7c11834b9e46365fdfd0391a390e1e32fff1487ac4b47c81aee292",
-    "html_exact_tex_sha256": "9ce31e297ce0ed4ebedd1da14051615bbdb69e439e97db506aa167e01348c470"
+    "html_mathml_sha256": "5ee6679399b659fa76f1907defd2e3d9da6f3e57cfb79fad98a9e59be91f2d19",
+    "html_exact_tex_sha256": "0d5554756bc020c2a61a1fa86919d3a3c833ad9f5b89b9d19437f23508f5ba15"
   },
   "sections": [
     {

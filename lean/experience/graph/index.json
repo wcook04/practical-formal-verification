@@ -1920,31 +1920,31 @@
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:actual-orbit",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L370",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L373",
       "label": "Proposition 3.2 (the tail recurrence and a quadratic bound)"
     },
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:admissible-modular-minors",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L868",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L871",
       "label": "Corollary B.3 (the same minors modulo integers coprime to 30)"
     },
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:cell",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L737",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L740",
       "label": "Proposition A.2 (cells and jumps)"
     },
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:consumer",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L525",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L528",
       "label": "Lemma 4.1 (least positive residues)"
     },
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:denominator-reduction",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L424",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L427",
       "label": "Theorem 3.3 (rationality gives positive integer tails)"
     },
     {
@@ -1956,49 +1956,49 @@
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:dyadic-alphabet",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L356",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L359",
       "label": "Lemma 3.1 (integer coefficients and four possible bases)"
     },
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:exact-onset",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L447",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L450",
       "label": "Corollary 3.4 (the first index at which the denominator clears)"
     },
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:fibre-prop",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L749",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L752",
       "label": "Proposition A.3 (grouping terms with the same running LCM)"
     },
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:finite-cut-rank",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L902",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L905",
       "label": "Proposition B.4 (rank of a matrix of threshold columns)"
     },
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:infinite-rank",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L780",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L783",
       "label": "Theorem B.2 (no finite separation of the kernel)"
     },
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:lcm",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L723",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L726",
       "label": "Proposition A.1 (the running least common multiple)"
     },
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:two-prime-transcendence",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L632",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L635",
       "label": "Theorem 5.1 (both two-prime sums)"
     },
     {
       "id": "statement:erdos-269-three-prime-running-lcm#res:windowconsumer",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L547",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L550",
       "label": "Theorem 4.2 (a residue criterion for irrationality)"
     },
     {
@@ -5292,289 +5292,289 @@
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:lem:clock-swaps",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1473",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1457",
       "label": "Remark 6.2 (isolated interchanges in the crossing sequence)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:lem:late-swap",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1416",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1400",
       "label": "Remark 6.1 (interchanging two letters after a long common prefix)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:lem:staircase-smith",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1814",
-      "label": "Remark 7.5 (Smith factors of the selected staircase)"
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1884",
+      "label": "Remark 7.6 (Smith factors of the selected staircase)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:long:denominator-reduction",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3915",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L4069",
       "label": "Proposition 13.1 (conditional denominator reduction)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:long:windowconsumer",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3980",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L4134",
       "label": "Proposition 13.2 (segments satisfying the residue inequality exclude a positive bounded integer solution)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:actual-cancellation",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2320",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2474",
       "label": "Theorem 9.3 (rationality gives positive integer tails)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:actual-dichotomy",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2150",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2304",
       "label": "Proposition 8.4 (integer tails or repeated separation from the integers)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:actual-escape-endpoint",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2679",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2833",
       "label": "Theorem 10.2 (a residue criterion for every dominating bound of size o(8^a))"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:actual-orbit",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2058",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2212",
       "label": "Theorem 8.2 (the tail recurrence)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:actual-tail-bound",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2216",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2370",
       "label": "Theorem 9.1 (a quadratic upper bound)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:all-scale-lattice",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2295",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2449",
       "label": "Lemma 9.2 (finite denominator clearing)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:cell",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L364",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L386",
       "label": "Proposition 3.2 (constancy and jump ratios)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:consumer",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2629",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2783",
       "label": "Proposition 10.1 (least positive residues)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:count",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L380",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L402",
       "label": "Proposition 3.3 (jump count)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:distinct-height-235",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L34",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L79",
       "label": "Theorem 1.1 (the sum over distinct running LCMs at {2,3,5})"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:distinct-height-all",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L605",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L626",
       "label": "Remark 5.1 (the sums over distinct running LCMs)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:distinct-height-blocks",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L931",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L952",
       "label": "Remark 5.6 (blocks, tails and integrality)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:distinct-height-criterion",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1017",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1038",
       "label": "Remark 5.7 (a decoding criterion)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:distinct-height-sets",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1087",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1108",
       "label": "Remark 5.8 (three and four primes up to 31)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:dp-blocks",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L664",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L685",
       "label": "Remark 5.3 (rearranged blocks)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:dp-integral-tails",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L648",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L669",
       "label": "Remark 5.2 (integral tails)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:dp-short",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L692",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L713",
       "label": "Remark 5.4 (short rearrangements)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:dp-two-walls",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L746",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L767",
       "label": "Remark 5.5 (two walls)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:drop",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L434",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L456",
       "label": "Proposition 3.6 (counting a block by two coordinates)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:dyadic-alphabet",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1997",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2151",
       "label": "Proposition 8.1 (four possible bases)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:exact-denominator",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2354",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2508",
       "label": "Proposition 9.4 (exact denominators and minimal clearing)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:fibre",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L399",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L421",
       "label": "Proposition 3.4 (grouping equal running LCMs)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:finite-cut-rank",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1732",
-      "label": "Proposition 7.4 (rank of threshold columns)"
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1802",
+      "label": "Proposition 7.5 (rank of threshold columns)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:fixed-base-recoding",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3353",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3508",
       "label": "Proposition 12.4 (what direct fixed-base recoding preserves)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:infinite-rank",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1635",
-      "label": "Theorem 7.3 (no finite separation of the kernel)"
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1690",
+      "label": "Theorem 7.4 (no finite separation of the kernel)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:jump-constrained-bound",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2429",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2583",
       "label": "Proposition 9.6 (a smaller quadratic bound)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:lcm",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L330",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L352",
       "label": "Theorem 3.1 (the running least common multiple)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:lead-two-prime",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L70",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L101",
       "label": "Theorem 1.2 (two-prime transcendence)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:literal-triangle",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2104",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2258",
       "label": "Lemma 8.3 (the block numerator as a weighted lattice count)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:no-bounded-length",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2887",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3041",
       "label": "Corollary 10.5 (a fixed maximum length cannot cover arbitrarily late starts)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:pinning",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2385",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2539",
       "label": "Proposition 9.5 (propagation of integrality and uniqueness of a small solution)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:rank",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1616",
-      "label": "Proposition 7.2 (non-separability at {2,3,5})"
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1671",
+      "label": "Proposition 7.3 (non-separability at {2,3,5})"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:residue-limit",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2741",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2895",
       "label": "Proposition 10.3 (the fixed-start residue limit)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:short",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L418",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L440",
       "label": "Lemma 3.5 (uniqueness in a short interval)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:single-prime-identities",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1242",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1263",
       "label": "Remark 5.9 (sub-sums and the catalogue sum)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:single-prime-subsums",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1276",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1300",
       "label": "Remark 5.10 (the single-prime sub-sums)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:strip-decomposition",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3203",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3358",
       "label": "Proposition 12.2 (an exact interior-and-strip decomposition)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:tails-equivalence",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3486",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3641",
       "label": "Proposition 12.6 (irrationality is equivalent to nonintegrality of every reduced tail)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:two-prime-rank",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1587",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1569",
       "label": "Proposition 7.1 (two generators separate)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:uniform-rank",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1894",
-      "label": "Theorem 7.6 (distance from matrices of finite separated rank)"
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1966",
+      "label": "Theorem 7.7 (distance from matrices of finite separated rank)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:weighted-shift-identity",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3119",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3274",
       "label": "Lemma 12.1 (weighted shifts preserve the actual value)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:res:window-growth",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2866",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3020",
       "label": "Proposition 10.4 (growth of the product of consecutive bases)"
     },
     {
       "id": "statement:erdos269-running-lcm-reasoning-surface#long269:thm:clock-relations",
       "kind": "paper_statement",
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1517",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1501",
       "label": "Remark 6.3 (rational relations among the subseries)"
     },
     {

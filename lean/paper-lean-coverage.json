@@ -1,7 +1,7 @@
 {
   "schema": "plectis-paper-lean-coverage/1",
   "lean_pin": "436f55ebdafa67e4af0fff79f621c13f2ded12bf",
-  "content_digest": "sha256:c8cb5c78ca8a761a767561b0caea468a6dd2fb0e48134a470d5f3dfaec8004ad",
+  "content_digest": "sha256:d8925b3cc599aa704cf3513a1943789af5704991bacac72c347dea22d55aa058",
   "authority": "Generated projection of the maintainer coverage count. Proof authority stays with the Lean source checked by the pinned kernel, and docs/claims.json owns claim status. Each row records which Lean declarations state one asserting paper environment and how far the row has travelled toward independent Comparator replay and Palomar preparation.",
   "row_rule": "One row per closed asserting theorem-like environment (and per registered labelled claim span) of the sixteen problem papers, short and long counted separately even when their statements agree. statement_sha256 is the sha256 of the environment body after TeX comments are removed; source is the authored file and line of its opening.",
   "status_rule": {
@@ -2091,7 +2091,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:e455e5b51ffff6f69223a25794e6e22121a5fbd938b8e5911ba869865e2219d9",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:780",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:783",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -2154,7 +2154,7 @@
       "environment": "corollary",
       "kind": "corollary",
       "statement_sha256": "sha256:677d9508f99d71da755b42dc0a5f32fd6e2929127bcfc6e0ae587c0c1a73e468",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:868",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:871",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -2190,7 +2190,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:6052f2c2870a433203ef5d23210c51b19113b4f855acb7ce8224a5c39cba2ee6",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:902",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:905",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -2226,7 +2226,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:9b272a1a8cc70540058eebeb6ac8b8ba863ffd39861087fc4394ab5027300f1b",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:632",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:635",
       "other_labels": [
         "res:two-prime-repeated-transcendence",
         "eq:two-prime-affine"
@@ -2308,7 +2308,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:06d0d4406187f72abd6bbc927229e39ee54aaeed5ad0f3b8b3c84fee72f02293",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:723",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:726",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -2344,7 +2344,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:685f6c9585303df8d13e0a162aa95a6a2720c7d03b01fb3e5a67391deb1fcd93",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:737",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:740",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -2397,7 +2397,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:5d520287ff9279c0a3e5592290a43e54485f3b26f17bb25ec2e977718d53c917",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:749",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:752",
       "other_labels": [
         "res:fibre"
       ],
@@ -2436,7 +2436,7 @@
       "environment": "lemma",
       "kind": "lemma",
       "statement_sha256": "sha256:3170b8a0cccce34ae341e54263aa846976787fb4c4e89759ae86b7cf0b4d92e7",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:356",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:359",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -2472,7 +2472,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:af8dec366a410dfd846e935656f8bd1dee5efaa9c6427cf4b793bb6470efd167",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:370",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:373",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -2508,7 +2508,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:1ff86c656878bf54aa6377092ff239766b55585f10684ba06fc6331f3c1adc95",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:424",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:427",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -2544,7 +2544,7 @@
       "environment": "corollary",
       "kind": "corollary",
       "statement_sha256": "sha256:73ce6d68f74531ce8edf71826be0b6a406f56724eeffe6f7639125aa0eaf56c5",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:447",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:450",
       "lean": {
         "status": "exact",
         "declarations": [
@@ -2592,7 +2592,7 @@
       "environment": "lemma",
       "kind": "lemma",
       "statement_sha256": "sha256:aa3f53bacac647d9d242f6449e3024899ff1e8855e1e6daa377e183443e59c98",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:525",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:528",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -2628,7 +2628,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:0d9ff8e4757ce37a274a706af2598af55924c7527674b9fd545490d9e0eb6bd3",
-      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:547",
+      "source": "paper/269/erdos-269-three-prime-running-lcm.tex:550",
       "other_labels": [
         "eq:escape"
       ],
@@ -17083,7 +17083,7 @@
       "label": "prop:collapse",
       "environment": "prop",
       "kind": "proposition",
-      "statement_sha256": "sha256:0fd0213d00fb9c7a628ba2b0b697e22733a11921133d6d5f6bb11cc68c24a965",
+      "statement_sha256": "sha256:c789c64df4cafa4e19f1e3e7710abeceedeff94b9ac438064340b8e40f1d7dba",
       "source": "paper/reasoning-parts/erdos257/a257_front.tex:1491",
       "lean": {
         "status": "exact",
@@ -24001,7 +24001,7 @@
       "label": "prop:squarefree",
       "environment": "prop",
       "kind": "proposition",
-      "statement_sha256": "sha256:cb4d124e1900b488ab9104fdbaeb69274a3a5e7792e3a379fc7019772620da6f",
+      "statement_sha256": "sha256:49ee31f5159560476ca693beef0e94cf10d79490ff81d415b3f83696cec82449",
       "source": "paper/reasoning-parts/erdos257/a257_front.tex:8398",
       "lean": {
         "status": "exact",
@@ -24238,7 +24238,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:dfa88cd517cb5f6d55769d6f5300ffc1c6c88ac4fb475ae0c89110ea00218e4b",
-      "source": "paper/reasoning-parts/erdos269/core.tex:70",
+      "source": "paper/reasoning-parts/erdos269/core.tex:101",
       "lean": {
         "status": "modulo_named_input",
         "declarations": [
@@ -24284,7 +24284,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:de9e607a7640b23bcbd7cd6904332b11b5b72883b512b1489c08e349526a522e",
-      "source": "paper/reasoning-parts/erdos269/core.tex:34",
+      "source": "paper/reasoning-parts/erdos269/core.tex:79",
       "lean": {
         "status": "exact",
         "declarations": [
@@ -24311,7 +24311,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:9ccde90299d777bc756df8749ec4774508bd66274fcee33cdfbe93cd9486fd4a",
-      "source": "paper/reasoning-parts/erdos269/core.tex:330",
+      "source": "paper/reasoning-parts/erdos269/core.tex:352",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -24347,7 +24347,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:30f2092067e4b730096173e4e6b4614d5427892d933bb7ac83a9b5b6edf1de10",
-      "source": "paper/reasoning-parts/erdos269/core.tex:364",
+      "source": "paper/reasoning-parts/erdos269/core.tex:386",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -24399,7 +24399,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:4c6962a1dc431c84172f61f8c5c0b96c7c5fa29fbae64bf23d10fa60658759ea",
-      "source": "paper/reasoning-parts/erdos269/core.tex:380",
+      "source": "paper/reasoning-parts/erdos269/core.tex:402",
       "lean": {
         "status": "exact",
         "declarations": [
@@ -24435,7 +24435,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:ba5924fe61033f492869534e98b260fa95ff5b3b06ec05fc95b5234c1ce3fe65",
-      "source": "paper/reasoning-parts/erdos269/core.tex:399",
+      "source": "paper/reasoning-parts/erdos269/core.tex:421",
       "lean": {
         "status": "exact",
         "declarations": [
@@ -24471,7 +24471,7 @@
       "environment": "lemma",
       "kind": "lemma",
       "statement_sha256": "sha256:c12a12e86a5467f6edf20df60e79d369ed85d7cc515edbc0337db910f59f425d",
-      "source": "paper/reasoning-parts/erdos269/core.tex:418",
+      "source": "paper/reasoning-parts/erdos269/core.tex:440",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -24507,7 +24507,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:15125c47f4643afc2e34c5388dc889053209f945e42423267c9c4455c9078879",
-      "source": "paper/reasoning-parts/erdos269/core.tex:434",
+      "source": "paper/reasoning-parts/erdos269/core.tex:456",
       "other_labels": [
         "long269:res:shell"
       ],
@@ -24546,7 +24546,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:011ed3f7bb527807fcf7ba921264c880fe4bc2fe1ac0a14a6860180d97abb15a",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1587",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1569",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -24582,7 +24582,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:f37f29f89b48343dfa0a6dee7904fe4e901c171ab43aadb0c69cd4a9d5a2837a",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1616",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1671",
       "lean": {
         "status": "exact",
         "declarations": [
@@ -24618,7 +24618,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:a6e6c974ce10d5389e065ecfadb40618bfcbcdc7ba849db65fac9a768efaea0d",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1635",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1690",
       "other_labels": [
         "long269:res:lead-infinite-rank"
       ],
@@ -24657,7 +24657,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:f1a01746203a91483137ce52220c9fcd0e80065f830e6e95e241e3135dc2fa3e",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1732",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1802",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -24693,7 +24693,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:a15db0bf61ffdee682f59dc991b6e99cb68f8ff3f25afbcd87e9cfab49c90ed6",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1894",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1966",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -24729,7 +24729,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:16cd906385587b426bf4dc50acf4fd207a3a1d9ac84fa380b458e51926d8da43",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1997",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2151",
       "other_labels": [
         "long269:eq:dyadic-alphabet"
       ],
@@ -24792,7 +24792,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:4b74e6a8cb68ab4bf2cb19cf3dbf7b4f686badbb08e9e7debf517719b80ee3c8",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2058",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2212",
       "other_labels": [
         "long269:eq:shell-digit-identity"
       ],
@@ -24831,7 +24831,7 @@
       "environment": "lemma",
       "kind": "lemma",
       "statement_sha256": "sha256:e7538b28dab9634a325e50c59fe5bd5ea825069436b271f07abca857e2337559",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2104",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2258",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -24867,7 +24867,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:b4949783c552067d6489861db6f3284c05f09d49363cefdfc62d7ccc62ac0623",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2150",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2304",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -24903,7 +24903,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:323ff3700d3be92bb5ef5b42a371eb40c79f23d016de0bd074aadcb2d75de40a",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2216",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2370",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -24939,7 +24939,7 @@
       "environment": "lemma",
       "kind": "lemma",
       "statement_sha256": "sha256:ba0b2f8cbda89ba3ffcce9badedd0121ebd79471cab38b8cea80b45e759dbbb9",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2295",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2449",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -24975,7 +24975,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:482a233da113f48c76664c46d9e55e118db0eba05f7fe15e2c7dc63874135524",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2320",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2474",
       "other_labels": [
         "long269:res:lead-carry-bridge",
         "long269:res:actual-carry-bound",
@@ -25020,7 +25020,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:29812bc3f71b5574cc1b581852232e1566f424096b1f73729ca0ce13788159b8",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2354",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2508",
       "lean": {
         "status": "exact",
         "declarations": [
@@ -25080,7 +25080,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:3985f5f799bbcfb4843132ef9213d5a405ea0a04799c81a742ca2589a47c4247",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2385",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2539",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -25116,7 +25116,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:4ab724fd26090e5696d31dbbdec177b9ad52392442857dde6d00d608462d7bcd",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2429",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2583",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -25152,7 +25152,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:c5bf4be5ccacccdf60c0ff8e3c433924bb757ad3cdfeed6e189c8e6c5d1dbb44",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2629",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2783",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -25188,7 +25188,7 @@
       "environment": "theorem",
       "kind": "theorem",
       "statement_sha256": "sha256:e520cc11063600c09bfc066c1f9a52c848e270951112cc0a72a19853238d04bd",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2679",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2833",
       "other_labels": [
         "long269:res:lead-escape-equivalence",
         "long269:res:windowconsumer"
@@ -25228,7 +25228,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:b8b857d8e67e267e5f0d1e75250548ad1179d21e342045647e46fe2062e1d26b",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2741",
+      "source": "paper/reasoning-parts/erdos269/core.tex:2895",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -25272,7 +25272,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:91dcc8746272e5d6015b6ecbaed4775820818f5cdda70ccad9f1750fe0d25e3a",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2866",
+      "source": "paper/reasoning-parts/erdos269/core.tex:3020",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -25308,7 +25308,7 @@
       "environment": "corollary",
       "kind": "corollary",
       "statement_sha256": "sha256:0193e544d917ed5f11a004cb74f49b44d075b9230b94471820ee48e97b80e45b",
-      "source": "paper/reasoning-parts/erdos269/core.tex:2887",
+      "source": "paper/reasoning-parts/erdos269/core.tex:3041",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -25344,7 +25344,7 @@
       "environment": "lemma",
       "kind": "lemma",
       "statement_sha256": "sha256:50773cfb7c69e7742e810b5bbf0d93b8e63c869c2705c713338bfddd8c36352f",
-      "source": "paper/reasoning-parts/erdos269/core.tex:3119",
+      "source": "paper/reasoning-parts/erdos269/core.tex:3274",
       "other_labels": [
         "long269:eq:weighted-shift-identity"
       ],
@@ -25383,7 +25383,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:eb3746cfce4bdd08e4327a94e33ab9747b7a183b5350e9f923b3eeb2f2aba9d2",
-      "source": "paper/reasoning-parts/erdos269/core.tex:3203",
+      "source": "paper/reasoning-parts/erdos269/core.tex:3358",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -25423,7 +25423,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:f51edd92731ef73454aaceaecf4a8541c156e984b87c5419ad4a7ebe049b3215",
-      "source": "paper/reasoning-parts/erdos269/core.tex:3353",
+      "source": "paper/reasoning-parts/erdos269/core.tex:3508",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -25459,7 +25459,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:b5b4439408107e67df6f2dbdf5ef2ce1e3239b8335243a2ac422e81934a850e5",
-      "source": "paper/reasoning-parts/erdos269/core.tex:3486",
+      "source": "paper/reasoning-parts/erdos269/core.tex:3641",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -25495,7 +25495,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:d134f581cf5a9b58d4bc90cbcd37d9870218b2e178bc6af9ecdd2bba529cc54d",
-      "source": "paper/reasoning-parts/erdos269/core.tex:3915",
+      "source": "paper/reasoning-parts/erdos269/core.tex:4069",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -25531,7 +25531,7 @@
       "environment": "proposition",
       "kind": "proposition",
       "statement_sha256": "sha256:b95d64e6b86ff6fdeed0379671df69617a86640c2871dde8290f755ac18850cd",
-      "source": "paper/reasoning-parts/erdos269/core.tex:3980",
+      "source": "paper/reasoning-parts/erdos269/core.tex:4134",
       "lean": {
         "status": "exact_or_stronger",
         "declarations": [
@@ -25567,7 +25567,7 @@
       "environment": null,
       "kind": "theorem",
       "statement_sha256": "sha256:263c7846cdf1b36a23fd50b2bb058ad94ec9545b90a1d1b58a02c49179d0b207",
-      "source": "paper/reasoning-parts/erdos269/core.tex:605",
+      "source": "paper/reasoning-parts/erdos269/core.tex:626",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25595,7 +25595,7 @@
       "environment": null,
       "kind": "lemma",
       "statement_sha256": "sha256:6c7e1bada6a0dba96e61dbcfbfc60127bba8c67748fddc71bd772d2064f9dd99",
-      "source": "paper/reasoning-parts/erdos269/core.tex:931",
+      "source": "paper/reasoning-parts/erdos269/core.tex:952",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25623,7 +25623,7 @@
       "environment": null,
       "kind": "lemma",
       "statement_sha256": "sha256:b9984a155ee94cc451accfd07124a05acaae2fb823cffb643cdd8f44c58ed806",
-      "source": "paper/reasoning-parts/erdos269/core.tex:648",
+      "source": "paper/reasoning-parts/erdos269/core.tex:669",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25651,7 +25651,7 @@
       "environment": null,
       "kind": "lemma",
       "statement_sha256": "sha256:9c61760e4480378f2d2a9f9760bc5f4d783bbca44377057a660815615ac33996",
-      "source": "paper/reasoning-parts/erdos269/core.tex:664",
+      "source": "paper/reasoning-parts/erdos269/core.tex:685",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25679,7 +25679,7 @@
       "environment": null,
       "kind": "lemma",
       "statement_sha256": "sha256:28677b599e4e0485993db56cb03ae70cdd3bdc30719cdc53394f31b16525ab4d",
-      "source": "paper/reasoning-parts/erdos269/core.tex:692",
+      "source": "paper/reasoning-parts/erdos269/core.tex:713",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25707,7 +25707,7 @@
       "environment": null,
       "kind": "lemma",
       "statement_sha256": "sha256:9828dfb4bc1b3f39ad2f2e4a164d3ff4d45f5d70240579fb60fd3808282fea55",
-      "source": "paper/reasoning-parts/erdos269/core.tex:746",
+      "source": "paper/reasoning-parts/erdos269/core.tex:767",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25735,7 +25735,7 @@
       "environment": null,
       "kind": "theorem",
       "statement_sha256": "sha256:3350fb56598092c27a6a76f38a0248b1dc5f592b986fe74032d89b3019a48858",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1017",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1038",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25763,7 +25763,7 @@
       "environment": null,
       "kind": "corollary",
       "statement_sha256": "sha256:848f625372077eed047d8b5130954f1dbb5137cadc1993077904ef2e432c6375",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1087",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1108",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25791,7 +25791,7 @@
       "environment": null,
       "kind": "proposition",
       "statement_sha256": "sha256:2e1d1b1ac632016bbdbc90abdabb105fd77644d4e628a0ee67df54cf40c712b8",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1242",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1263",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25819,7 +25819,7 @@
       "environment": null,
       "kind": "theorem",
       "statement_sha256": "sha256:edc618ea62ebd99cfe77c51945af0c87eacf65e38fe47b7a64c5c7efd4c38a85",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1276",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1300",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25847,7 +25847,7 @@
       "environment": null,
       "kind": "lemma",
       "statement_sha256": "sha256:95b34c50975e7ec4b3e5e41c256b3b10506e7ee88fdc859c62c2382f41f5f2be",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1416",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1400",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25875,7 +25875,7 @@
       "environment": null,
       "kind": "lemma",
       "statement_sha256": "sha256:8bbdafacb5f844524d7e897d2e26bf72d7f0ce56baa14b26a418ae1091ceedf1",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1473",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1457",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25903,7 +25903,7 @@
       "environment": null,
       "kind": "theorem",
       "statement_sha256": "sha256:d026b054900e62c40829429635c7c429022a387ef58a0e994f15d6fffe6def27",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1517",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1501",
       "lean": {
         "status": "none",
         "counted": true,
@@ -25931,7 +25931,7 @@
       "environment": null,
       "kind": "lemma",
       "statement_sha256": "sha256:a030e1246f38811434a778a9773980fb497e05c450defa0ce630cd8a723e8c22",
-      "source": "paper/reasoning-parts/erdos269/core.tex:1814",
+      "source": "paper/reasoning-parts/erdos269/core.tex:1884",
       "lean": {
         "status": "none",
         "counted": true,

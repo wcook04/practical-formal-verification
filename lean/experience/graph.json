@@ -475,7 +475,7 @@
       "id": "claim:erdos_269",
       "kind": "public_claim",
       "label": "Erdős #269: irrationality of running-LCM reciprocal sums",
-      "statement": "For every finite set P of at least two primes, the distinct-height sum D_P (each running LCM value of the P-smooth integers counted once) is irrational (res:distinct-height-all; ordinary proof checked by a second AI agent, no human review), as Erdős asserted without an argument in 1973; for |P| = 2 it follows from Hecke-Mahler transcendence, and D_{2,3,5} is Lean-checked (res:distinct-height-235; Comparator not yet run). Each single-prime sub-sum E_p of the catalogue sum is irrational (res:single-prime-subsums; same evidence class as D_P). The catalogue sum for three or more primes is unresolved in this release: for {2,3,5} the rationality-to-positive-reduced-carry bridge is checked, and the remaining endpoint is cofinal local-window escape, equivalently exclusion of the integral branch.",
+      "statement": "For every finite set P of at least two primes, the distinct-height sum D_P (each running LCM value of the P-smooth integers counted once) is irrational (res:distinct-height-all; ordinary proof checked by a second AI agent, no human review), as Erdős asserted without an argument in 1973; for |P| = 2 it follows from Hecke-Mahler transcendence, and D_{2,3,5} is Lean-checked (res:distinct-height-235; Comparator not yet run). Each single-prime sub-sum E_p of the catalogue sum is irrational (res:single-prime-subsums; same evidence class as D_P). JenW1N proved irrationality of the sum with multiplicities for all such P. Conjectures.io approved that separate Lean proof on 12 December 2026. It includes an extra initial 1. The open status here records the absence of a local replay. The {2,3,5} residue criterion then gives cofinal local-window escape as a consequence of the external theorem.",
       "status": "open",
       "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/docs/claims.json",
       "proof_status": null,
@@ -20225,7 +20225,7 @@
       "kind": "problem",
       "label": "Three-prime running least common multiples",
       "status": "open",
-      "question": "For a finite set of at least two primes, is the sum of reciprocals of the running least common multiples of the smooth numbers irrational? This library treats the three-prime case.",
+      "question": "JenW1N proved irrationality of the running-LCM sum with multiplicities for every finite set of at least two primes. Why does Steve Fan’s two-prime factorisation fail for three primes?",
       "href": "problems/erdos_269.json",
       "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/docs/problems.json",
       "source_directory_github": "https://github.com/wcook04/plectis-erdos/tree/main/lean/ErdosProblems/Erdos269"
@@ -22491,14 +22491,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L370",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L373",
       "comparator_entries": [
         "E269_08"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "6",
+      "page": "5",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos-269-three-prime-running-lcm.md#res-actual-orbit",
       "paper_label": "res:actual-orbit",
       "label": "Proposition 3.2 (the tail recurrence and a quadratic bound)",
@@ -22522,14 +22522,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L868",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L871",
       "comparator_entries": [
         "E269_08"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "13",
+      "page": "12",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos-269-three-prime-running-lcm.md#res-admissible-modular-minors",
       "paper_label": "res:admissible-modular-minors",
       "label": "Corollary B.3 (the same minors modulo integers coprime to 30)",
@@ -22581,7 +22581,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L737",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L740",
       "comparator_entries": [
         "E269_01"
       ],
@@ -22612,7 +22612,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L525",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L528",
       "comparator_entries": [
         "E269_08"
       ],
@@ -22643,7 +22643,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L424",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L427",
       "comparator_entries": [
         "E269_08"
       ],
@@ -22700,14 +22700,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L356",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L359",
       "comparator_entries": [
         "E269_08"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "6",
+      "page": "5",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos-269-three-prime-running-lcm.md#res-dyadic-alphabet",
       "paper_label": "res:dyadic-alphabet",
       "label": "Lemma 3.1 (integer coefficients and four possible bases)",
@@ -22745,7 +22745,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L447",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L450",
       "comparator_entries": [
         "E269_04",
         "E269_05"
@@ -22753,7 +22753,7 @@
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "7",
+      "page": "6",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos-269-three-prime-running-lcm.md#res-exact-onset",
       "paper_label": "res:exact-onset",
       "label": "Corollary 3.4 (the first index at which the denominator clears)",
@@ -22777,7 +22777,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L749",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L752",
       "comparator_entries": [
         "E269_01"
       ],
@@ -22808,7 +22808,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L902",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L905",
       "comparator_entries": [
         "E269_02"
       ],
@@ -22839,7 +22839,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L780",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L783",
       "comparator_entries": [
         "E269_02"
       ],
@@ -22870,7 +22870,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L723",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L726",
       "comparator_entries": [
         "E269_01"
       ],
@@ -22985,7 +22985,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L632",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L635",
       "named_inputs": [
         "ErdosProblems.Erdos269.PaperCompleteR21.BugeaudLaurentTranscendence"
       ],
@@ -23013,7 +23013,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L547",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.tex#L550",
       "comparator_entries": [
         "E269_08"
       ],
@@ -46171,9 +46171,9 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1473",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1457",
       "lean_reason": "no proof of the full statement is recorded; the paper gives an ordinary proof reviewed by AI agents. Finite auxiliary checks have narrower scope, and independent human review is not recorded",
-      "page": "23",
+      "page": "22",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-lem-clock-swaps",
       "lean_reason_html": "no proof of the full statement is recorded; the paper gives an ordinary proof reviewed by AI agents. Finite auxiliary checks have narrower scope, and independent human review is not recorded",
       "paper_label": "long269:lem:clock-swaps",
@@ -46190,7 +46190,7 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1416",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1400",
       "lean_reason": "no proof of the full statement is recorded; the paper gives an ordinary proof reviewed by AI agents. Finite auxiliary checks have narrower scope, and independent human review is not recorded",
       "page": "22",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-lem-late-swap",
@@ -46209,13 +46209,13 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1814",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1884",
       "lean_reason": "no proof of the full statement is recorded; the paper gives an ordinary proof reviewed by AI agents. Finite auxiliary checks have narrower scope, and independent human review is not recorded",
-      "page": "28",
+      "page": "29",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-lem-staircase-smith",
       "lean_reason_html": "no proof of the full statement is recorded; the paper gives an ordinary proof reviewed by AI agents. Finite auxiliary checks have narrower scope, and independent human review is not recorded",
       "paper_label": "long269:lem:staircase-smith",
-      "label": "Remark 7.5 (Smith factors of the selected staircase)",
+      "label": "Remark 7.6 (Smith factors of the selected staircase)",
       "environment": "lemma",
       "proof_status": "ordinary_proof",
       "proof_note": "Reviewed ordinary proof; full infinite statement not formalised and independent human review not recorded."
@@ -46238,14 +46238,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3915",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L4069",
       "comparator_entries": [
         "E269_07"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "60",
+      "page": "62",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-long-denominator-reduction",
       "paper_label": "long269:long:denominator-reduction",
       "label": "Proposition 13.1 (conditional denominator reduction)",
@@ -46269,14 +46269,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3980",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L4134",
       "comparator_entries": [
         "E269_07"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "61",
+      "page": "63",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-long-windowconsumer",
       "paper_label": "long269:long:windowconsumer",
       "label": "Proposition 13.2 (segments satisfying the residue inequality exclude a positive bounded integer solution)",
@@ -46307,14 +46307,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2320",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2474",
       "comparator_entries": [
         "E269_03"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "36",
+      "page": "38",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-actual-cancellation",
       "paper_label": "long269:res:actual-cancellation",
       "label": "Theorem 9.3 (rationality gives positive integer tails)",
@@ -46338,14 +46338,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2150",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2304",
       "comparator_entries": [
         "E269_03"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "33",
+      "page": "35",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-actual-dichotomy",
       "paper_label": "long269:res:actual-dichotomy",
       "label": "Proposition 8.4 (integer tails or repeated separation from the integers)",
@@ -46369,14 +46369,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2679",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2833",
       "comparator_entries": [
         "E269_11"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "41",
+      "page": "43",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-actual-escape-endpoint",
       "paper_label": "long269:res:actual-escape-endpoint",
       "label": "Theorem 10.2 (a residue criterion for every dominating bound of size o(8^a))",
@@ -46400,14 +46400,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2058",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2212",
       "comparator_entries": [
         "E269_02"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "32",
+      "page": "34",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-actual-orbit",
       "paper_label": "long269:res:actual-orbit",
       "label": "Theorem 8.2 (the tail recurrence)",
@@ -46431,14 +46431,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2216",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2370",
       "comparator_entries": [
         "E269_03"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "34",
+      "page": "36",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-actual-tail-bound",
       "paper_label": "long269:res:actual-tail-bound",
       "label": "Theorem 9.1 (a quadratic upper bound)",
@@ -46462,14 +46462,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2295",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2449",
       "comparator_entries": [
         "E269_03"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "35",
+      "page": "38",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-all-scale-lattice",
       "paper_label": "long269:res:all-scale-lattice",
       "label": "Lemma 9.2 (finite denominator clearing)",
@@ -46521,7 +46521,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L364",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L386",
       "comparator_entries": [
         "E269_01"
       ],
@@ -46552,14 +46552,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2629",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2783",
       "comparator_entries": [
         "E269_05"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "41",
+      "page": "43",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-consumer",
       "paper_label": "long269:res:consumer",
       "label": "Proposition 10.1 (least positive residues)",
@@ -46583,7 +46583,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L380",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L402",
       "comparator_entries": [
         "E269_01"
       ],
@@ -46614,9 +46614,9 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L34",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L79",
       "comparator_queued_at": "2026-09-26",
-      "page": "1",
+      "page": "2",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-distinct-height-235",
       "paper_label": "long269:res:distinct-height-235",
       "label": "Theorem 1.1 (the sum over distinct running LCMs at {2,3,5})",
@@ -46632,7 +46632,7 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L605",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L626",
       "lean_reason": "ordinary proof, checked step by step by a second, independent AI agent within the project on 26 September 2026, no human review; not formalised: a Lean proof would need Kronecker's theorem on the closure of a line in a torus (density of the forward orbit in the subtorus it generates) and the Euler-characteristic count for line arrangements on a two-dimensional subtorus",
       "page": "10",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-distinct-height-all",
@@ -46651,7 +46651,7 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L931",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L952",
       "lean_reason": "the lemma is stated for every finite set of primes; only its {2,3,5} case is checked in Lean, inside the proof of the {2,3,5} theorem",
       "page": "15",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-distinct-height-blocks",
@@ -46670,9 +46670,9 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1017",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1038",
       "lean_reason": "the criterion for every finite set of primes is not formalised; Lean checks its {2,3,5} case at depth one with the single interval [3/10,13/15] (irrational_tsum_blockTerm)",
-      "page": "17",
+      "page": "16",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-distinct-height-criterion",
       "lean_reason_html": "the criterion for every finite set of primes is not formalised; Lean checks its {2,3,5} case at depth one with the single interval [3/10,13/15] (irrational_tsum_blockTerm)",
       "paper_label": "long269:res:distinct-height-criterion",
@@ -46689,7 +46689,7 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1087",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1108",
       "lean_reason": "ordinary proof from the decoding criterion and an exact finite computation for each set (research/experiments/erdos269/distinct_height); neither is formalised",
       "page": "17",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-distinct-height-sets",
@@ -46708,7 +46708,7 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L664",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L685",
       "lean_reason": "ordinary proof, part of the agent-checked proof that D_P is irrational for every finite P; not formalised: the surrounding argument would need Kronecker's theorem on subtori and an Euler-characteristic count, which are not formalised here",
       "page": "11",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-dp-blocks",
@@ -46727,7 +46727,7 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L648",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L669",
       "lean_reason": "ordinary proof, part of the agent-checked proof that D_P is irrational for every finite P; not formalised: the surrounding argument would need Kronecker's theorem on subtori and an Euler-characteristic count, which are not formalised here",
       "page": "11",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-dp-integral-tails",
@@ -46746,7 +46746,7 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L692",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L713",
       "lean_reason": "ordinary proof, part of the agent-checked proof that D_P is irrational for every finite P; not formalised: the surrounding argument would need Kronecker's theorem on subtori and an Euler-characteristic count, which are not formalised here",
       "page": "12",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-dp-short",
@@ -46765,7 +46765,7 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L746",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L767",
       "lean_reason": "ordinary proof, part of the agent-checked proof that D_P is irrational for every finite P; not formalised: the surrounding argument would need Kronecker's theorem on subtori and an Euler-characteristic count, which are not formalised here",
       "page": "12",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-dp-two-walls",
@@ -46792,7 +46792,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L434",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L456",
       "comparator_entries": [
         "E269_01"
       ],
@@ -46865,14 +46865,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1997",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2151",
       "comparator_entries": [
         "E269_02"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "31",
+      "page": "33",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-dyadic-alphabet",
       "paper_label": "long269:res:dyadic-alphabet",
       "label": "Proposition 8.1 (four possible bases)",
@@ -46931,7 +46931,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2354",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2508",
       "comparator_entries": [
         "E269_04",
         "E269_05"
@@ -46939,7 +46939,7 @@
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "36",
+      "page": "38",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-exact-denominator",
       "paper_label": "long269:res:exact-denominator",
       "label": "Proposition 9.4 (exact denominators and minimal clearing)",
@@ -46963,7 +46963,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L399",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L421",
       "comparator_entries": [
         "E269_01"
       ],
@@ -46994,17 +46994,17 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1732",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1802",
       "comparator_entries": [
         "E269_02"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "27",
+      "page": "28",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-finite-cut-rank",
       "paper_label": "long269:res:finite-cut-rank",
-      "label": "Proposition 7.4 (rank of threshold columns)",
+      "label": "Proposition 7.5 (rank of threshold columns)",
       "environment": "proposition"
     },
     {
@@ -47025,14 +47025,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3353",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3508",
       "comparator_entries": [
         "E269_07"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "51",
+      "page": "53",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-fixed-base-recoding",
       "paper_label": "long269:res:fixed-base-recoding",
       "label": "Proposition 12.4 (what direct fixed-base recoding preserves)",
@@ -47056,7 +47056,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1635",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1690",
       "comparator_entries": [
         "E269_02"
       ],
@@ -47066,7 +47066,7 @@
       "page": "26",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-infinite-rank",
       "paper_label": "long269:res:infinite-rank",
-      "label": "Theorem 7.3 (no finite separation of the kernel)",
+      "label": "Theorem 7.4 (no finite separation of the kernel)",
       "environment": "theorem"
     },
     {
@@ -47087,14 +47087,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2429",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2583",
       "comparator_entries": [
         "E269_05"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "38",
+      "page": "40",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-jump-constrained-bound",
       "paper_label": "long269:res:jump-constrained-bound",
       "label": "Proposition 9.6 (a smaller quadratic bound)",
@@ -47118,7 +47118,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L330",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L352",
       "comparator_entries": [
         "E269_01"
       ],
@@ -47177,7 +47177,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L70",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L101",
       "named_inputs": [
         "ErdosProblems.Erdos269.PaperCompleteR21.BugeaudLaurentTranscendence"
       ],
@@ -47205,14 +47205,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2104",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2258",
       "comparator_entries": [
         "E269_03"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "33",
+      "page": "35",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-literal-triangle",
       "paper_label": "long269:res:literal-triangle",
       "label": "Lemma 8.3 (the block numerator as a weighted lattice count)",
@@ -47236,14 +47236,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2887",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3041",
       "comparator_entries": [
         "E269_06"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "44",
+      "page": "46",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-no-bounded-length",
       "paper_label": "long269:res:no-bounded-length",
       "label": "Corollary 10.5 (a fixed maximum length cannot cover arbitrarily late starts)",
@@ -47267,14 +47267,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2385",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2539",
       "comparator_entries": [
         "E269_05"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "37",
+      "page": "39",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-pinning",
       "paper_label": "long269:res:pinning",
       "label": "Proposition 9.5 (propagation of integrality and uniqueness of a small solution)",
@@ -47298,17 +47298,17 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1616",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1671",
       "comparator_entries": [
         "E269_02"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "25",
+      "page": "26",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-rank",
       "paper_label": "long269:res:rank",
-      "label": "Proposition 7.2 (non-separability at {2,3,5})",
+      "label": "Proposition 7.3 (non-separability at {2,3,5})",
       "environment": "proposition"
     },
     {
@@ -47343,14 +47343,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2741",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2895",
       "comparator_entries": [
         "E269_05"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "42",
+      "page": "44",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-residue-limit",
       "paper_label": "long269:res:residue-limit",
       "label": "Proposition 10.3 (the fixed-start residue limit)",
@@ -47374,7 +47374,7 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L418",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L440",
       "comparator_entries": [
         "E269_01"
       ],
@@ -47397,7 +47397,7 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1242",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1263",
       "lean_reason": "ordinary proof (floor-sum carries of the height exponents); checked in exact arithmetic on finite ranges by research/experiments/erdos269/distinct_height/two_tail.py; not formalised",
       "page": "20",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-single-prime-identities",
@@ -47416,7 +47416,7 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1276",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1300",
       "lean_reason": "ordinary proof, checked step by step by a second, independent AI agent within the project on 26 September 2026, no human review; not formalised: a Lean proof would need Kronecker's theorem on the closure of a line in a torus and the density of its forward orbit",
       "page": "20",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-single-prime-subsums",
@@ -47450,14 +47450,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3203",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3358",
       "comparator_entries": [
         "E269_07"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "49",
+      "page": "51",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-strip-decomposition",
       "paper_label": "long269:res:strip-decomposition",
       "label": "Proposition 12.2 (an exact interior-and-strip decomposition)",
@@ -47481,14 +47481,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3486",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3641",
       "comparator_entries": [
         "E269_07"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "53",
+      "page": "55",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-tails-equivalence",
       "paper_label": "long269:res:tails-equivalence",
       "label": "Proposition 12.6 (irrationality is equivalent to nonintegrality of every reduced tail)",
@@ -47512,14 +47512,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1587",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1569",
       "comparator_entries": [
         "E269_02"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "25",
+      "page": "24",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-two-prime-rank",
       "paper_label": "long269:res:two-prime-rank",
       "label": "Proposition 7.1 (two generators separate)",
@@ -47543,17 +47543,17 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1894",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1966",
       "comparator_entries": [
         "E269_02"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "29",
+      "page": "30",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-uniform-rank",
       "paper_label": "long269:res:uniform-rank",
-      "label": "Theorem 7.6 (distance from matrices of finite separated rank)",
+      "label": "Theorem 7.7 (distance from matrices of finite separated rank)",
       "environment": "theorem"
     },
     {
@@ -47574,14 +47574,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3119",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3274",
       "comparator_entries": [
         "E269_06"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "48",
+      "page": "50",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-weighted-shift-identity",
       "paper_label": "long269:res:weighted-shift-identity",
       "label": "Lemma 12.1 (weighted shifts preserve the actual value)",
@@ -47605,14 +47605,14 @@
           "kind": "theorem"
         }
       ],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L2866",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L3020",
       "comparator_entries": [
         "E269_06"
       ],
       "comparator_runs": [
         "35935225572"
       ],
-      "page": "44",
+      "page": "46",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-res-window-growth",
       "paper_label": "long269:res:window-growth",
       "label": "Proposition 10.4 (growth of the product of consecutive bases)",
@@ -47628,9 +47628,9 @@
       "comparator_status": "not_applicable",
       "palomar_status": "not_applicable",
       "declarations": [],
-      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1517",
+      "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/paper/reasoning-parts/erdos269/core.tex#L1501",
       "lean_reason": "no proof of the full statement is recorded; the paper gives an ordinary proof reviewed by AI agents. Finite auxiliary checks have narrower scope, and independent human review is not recorded",
-      "page": "24",
+      "page": "23",
       "evidence_record": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/erdos269-running-lcm-reasoning-surface.md#long269-thm-clock-relations",
       "lean_reason_html": "no proof of the full statement is recorded; the paper gives an ordinary proof reviewed by AI agents. Finite auxiliary checks have narrower scope, and independent human review is not recorded",
       "paper_label": "long269:thm:clock-relations",

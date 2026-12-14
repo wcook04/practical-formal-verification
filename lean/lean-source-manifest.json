@@ -15,8 +15,8 @@
       "source_ref": "main",
       "source_path": "docs/claims.json",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/claims.json",
-      "source_sha256": "561f6e4dff5b353c1f33afbb47583f7b9e257b5985612ec7b95d1074054caf60",
-      "bytes": 1273560
+      "source_sha256": "55ea0a4b4c47f1eb2f81f2abbf5448a3fdb97113b6b1201c685558840b9f5f8d",
+      "bytes": 1274003
     },
     {
       "hosted_path": "lean/problems.json",
@@ -24,8 +24,8 @@
       "source_ref": "main",
       "source_path": "docs/problems.json",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/problems.json",
-      "source_sha256": "131d897d99eb4de075e7e4c4269f3431005638e6028519a813944b13dcb8d904",
-      "bytes": 67704
+      "source_sha256": "6d30be505500ab3a2f56a2d0b23b973c45868654ccad18059be4d70ecdbc16e4",
+      "bytes": 67947
     },
     {
       "hosted_path": "lean/problem-library.json",
@@ -33,7 +33,7 @@
       "source_ref": "main",
       "source_path": "docs/problem_library.json",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/problem_library.json",
-      "source_sha256": "17c878058ccc95b2d55f3740a1cc31c9c2b3aedcd52cc09f3133257b4178bb0c",
+      "source_sha256": "1ee0afa9e983ae2fc7ce76841e9e1c329cca4c3eab94e7685764583c894f2f5c",
       "bytes": 1277475
     },
     {
@@ -42,8 +42,8 @@
       "source_ref": "main",
       "source_path": "docs/RESULTS.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/RESULTS.md",
-      "source_sha256": "4b2947142ea31b0a1aeb69a516296320d7d579cfd6ac739da4adc9a319bc934f",
-      "bytes": 141962
+      "source_sha256": "8afdaac0a93ba96362b130f4d4d5145fbab04b4c81393de657651e5dca1b787e",
+      "bytes": 142763
     },
     {
       "hosted_path": "lean/paper-lean-coverage.json",
@@ -51,8 +51,8 @@
       "source_ref": "main",
       "source_path": "docs/paper_lean_coverage.json",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/paper_lean_coverage.json",
-      "source_sha256": "132c36881b9d10304bcfecdbfb73b6ed4d60db90b645203667ae93eeeff50127",
-      "bytes": 1036827
+      "source_sha256": "22a31fc08136d42bf418793462e71cf07b0b1d9f627dd8a9c476141b240bf215",
+      "bytes": 1036828
     },
     {
       "hosted_path": "lean/paper-evidence.json",
@@ -60,8 +60,8 @@
       "source_ref": "main",
       "source_path": "evidence/paper_evidence.json",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/evidence/paper_evidence.json",
-      "source_sha256": "8c7de6f8f5e082fa91698d0c8314620207603080c348a526aa31fa250042b423",
-      "bytes": 4458604
+      "source_sha256": "5f8994c36458d3d9afa59b537b421e745b6622bd1f6d600b2fc2435f835f531c",
+      "bytes": 4459264
     },
     {
       "hosted_path": "lean/palomar-registry-status.json",
@@ -78,8 +78,8 @@
       "source_ref": "main",
       "source_path": "README.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/README.md",
-      "source_sha256": "7bb18a187dec0f5fc9e64a69c809dd31a8df000fcc0924563321596a24298a94",
-      "bytes": 17705
+      "source_sha256": "d8ae08df6c46bf4b5f917957b25c80cac08a7561e3e99af5408f9d005cd2f25c",
+      "bytes": 17709
     },
     {
       "hosted_path": "lean/human-source/docs/READING_GUIDE.md",
@@ -87,8 +87,8 @@
       "source_ref": "main",
       "source_path": "docs/READING_GUIDE.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/READING_GUIDE.md",
-      "source_sha256": "fed7428c2048d573586a786340882c416ed8cc932be433da756a69cbc9b93eee",
-      "bytes": 8906
+      "source_sha256": "0ec56381eb34ba611394f5ebe55e0f5047893e4da55e9900cee398c8bd0b9254",
+      "bytes": 8978
     },
     {
       "hosted_path": "lean/human-source/docs/reading-edition/weighted-257-task.md",
@@ -96,7 +96,7 @@
       "source_ref": "main",
       "source_path": "docs/reading-edition/weighted-257-task.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/reading-edition/weighted-257-task.md",
-      "source_sha256": "9f35dd5d11e46a2bc13880f963f723f9124d4b29da43aa02bb76181d833d1364",
+      "source_sha256": "5e3dec803701b77582082a929f152f53e3dce5e81446d2f0bfa75f5af4140dfb",
       "bytes": 7432
     },
     {
@@ -105,8 +105,8 @@
       "source_ref": "main",
       "source_path": "paper/README.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/paper/README.md",
-      "source_sha256": "decf75c300deb85716e1726091ca1d547496950636d10c81f4c437f8297a5432",
-      "bytes": 16413
+      "source_sha256": "10757169565fe989f2920bf1acb83e9e2535def0b64438b4eb2bcd04be033818",
+      "bytes": 16480
     },
     {
       "hosted_path": "lean/human-source/docs/README.md",
@@ -114,8 +114,8 @@
       "source_ref": "main",
       "source_path": "docs/README.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/README.md",
-      "source_sha256": "2b18860351eefb494e70e1711f3a9f30a2e5895382cb14835c38369b44819b38",
-      "bytes": 8600
+      "source_sha256": "3a9c0b53446d7de26eef9a65dab81b08286fe220c4e5de70caa120c1b59e0366",
+      "bytes": 8667
     },
     {
       "hosted_path": "lean/human-source/docs/RESULTS.md",
@@ -123,8 +123,8 @@
       "source_ref": "main",
       "source_path": "docs/RESULTS.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/RESULTS.md",
-      "source_sha256": "4b2947142ea31b0a1aeb69a516296320d7d579cfd6ac739da4adc9a319bc934f",
-      "bytes": 141962
+      "source_sha256": "8afdaac0a93ba96362b130f4d4d5145fbab04b4c81393de657651e5dca1b787e",
+      "bytes": 142763
     },
     {
       "hosted_path": "lean/human-source/docs/ORIENTATION.md",
@@ -132,8 +132,8 @@
       "source_ref": "main",
       "source_path": "docs/ORIENTATION.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/ORIENTATION.md",
-      "source_sha256": "1534ad9156fa5c42e8cce3f130ffae7c81f0e5fb09f909b3b941cb6ec5bbf325",
-      "bytes": 21639
+      "source_sha256": "8e31cd9f827b18f0d44fecf3ee536dfc05591c2de2e4c1c7256ed44ca7f64ef2",
+      "bytes": 21521
     },
     {
       "hosted_path": "lean/human-source/docs/SOURCE_MAP.md",
@@ -141,8 +141,8 @@
       "source_ref": "main",
       "source_path": "docs/SOURCE_MAP.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/SOURCE_MAP.md",
-      "source_sha256": "07266bba272223f29e50612866983ff8c72b42b2f06781be69529d808315d9b5",
-      "bytes": 28839
+      "source_sha256": "8a57192d945b757b9a6a68ad1ed6d3449173e09d1e7279176eed2e278f3c8e59",
+      "bytes": 28931
     },
     {
       "hosted_path": "lean/human-source/docs/RELATED_PROBLEMS.md",
@@ -159,8 +159,8 @@
       "source_ref": "main",
       "source_path": "docs/PRIOR_ART.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/PRIOR_ART.md",
-      "source_sha256": "da3391cb4b3ebd0308569046774412c88593a2e444ddf32a67aac3af8b64fd33",
-      "bytes": 51403
+      "source_sha256": "e2640cda5789653217ae82cb8deacbb982b4024dfc4879dc7f1f6d33aa23375d",
+      "bytes": 52381
     },
     {
       "hosted_path": "lean/human-source/docs/METHODOLOGY.md",
@@ -177,8 +177,8 @@
       "source_ref": "main",
       "source_path": "docs/SCOPE.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/SCOPE.md",
-      "source_sha256": "a49cfdf72b96920f35dcb3f05304988706f75a62589185d5ebd8db98b68b0659",
-      "bytes": 5804
+      "source_sha256": "dc7af95dee7c6149ef7bc1f05cc68ecc17903e909872917f207524347cc3110e",
+      "bytes": 5779
     },
     {
       "hosted_path": "lean/human-source/docs/verification/FORMAL_CONJECTURES_CROSSWALK.md",
@@ -186,8 +186,8 @@
       "source_ref": "main",
       "source_path": "docs/verification/FORMAL_CONJECTURES_CROSSWALK.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/verification/FORMAL_CONJECTURES_CROSSWALK.md",
-      "source_sha256": "03b87158bd0942a100e4d0acd162d082c9c5b6253b6d58e48cb3f1f915244ecf",
-      "bytes": 54645
+      "source_sha256": "9026ed5db19bdbf3dafc488cbcb2fa4cd009fec3c59fd6ae95c6935181fb045c",
+      "bytes": 54650
     },
     {
       "hosted_path": "lean/human-source/docs/EXTERNAL_VERIFICATION.md",
@@ -195,8 +195,8 @@
       "source_ref": "main",
       "source_path": "docs/EXTERNAL_VERIFICATION.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/EXTERNAL_VERIFICATION.md",
-      "source_sha256": "bb2dff08d6266d13945575f47b47aef7b553eabd988542a84f5b2fb597209bb3",
-      "bytes": 193332
+      "source_sha256": "fd16640a429b2556e130e8f7671b9b58f830ecbc5b5cdb9bedeaa754c54fa39e",
+      "bytes": 193482
     },
     {
       "hosted_path": "lean/human-source/docs/verification/COMPARATOR_1049_NUMERICAL_HEIGHT.md",
@@ -213,8 +213,8 @@
       "source_ref": "main",
       "source_path": "docs/ARCHITECTURE.md",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/ARCHITECTURE.md",
-      "source_sha256": "e79a63ea29765fcba7455a5486d444436eced30378e797132a31e949a1d14f81",
-      "bytes": 17971
+      "source_sha256": "16cc6f22b6faa2843bcadaa0e30b2255f0109919fdc56ce92e83d05a8c947ea0",
+      "bytes": 17969
     },
     {
       "hosted_path": "lean/human-source/docs/reference/RESIDUAL_PROGRESS.md",
@@ -240,7 +240,7 @@
       "source_ref": "main",
       "source_path": "docs/research-commons/credit-ledger.json",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/docs/research-commons/credit-ledger.json",
-      "source_sha256": "cae324167fbcd75658f65d466a78bba6e57f3e33228ca7dd12334b431036151e",
+      "source_sha256": "f67897112ad44632660d6a551c66529a69c0eb5c26cc24fb3a95d0e7631b1898",
       "bytes": 17033
     }
   ]

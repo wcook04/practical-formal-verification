@@ -15,15 +15,15 @@ obstructions related to eight Erdős problem programmes —
 [#1049](https://www.erdosproblems.com/1049).
 Each problem has a short paper and a longer reasoning record; the retired
 combined #249/#257 manuscript is archive/provenance only, not a current
-gateway. Using the degree-seven polynomial constructed by the erdosproblems.com
-contributor ani, Lean proves that every preconnected strict-lemniscate set
-containing two distinct roots has one-dimensional Hausdorff measure greater
-than two. This refutes the exact Formal Conjectures path-image-length
-statement; the separate total-variation bound is also checked. The other
-seven targets remain open. Independent human review of correspondence with
-the 1958 wording has not been recorded. Comparator checks only selected exact
-statements, axioms and kernel acceptance; it does not assess novelty or
-historical correspondence.
+gateway. For #1041, Lean uses erdosproblems.com contributor ani’s degree-seven
+polynomial to prove that every preconnected strict-lemniscate set containing
+two distinct roots has one-dimensional Hausdorff measure greater than two.
+This refutes the exact Formal Conjectures path-image-length statement. Lean
+also checks the separate total-variation bound. Independent human review of
+correspondence with the 1958 wording has not been recorded. The other seven
+targets remain open in this Lean corpus. JenW1N’s external Lean proof settles
+#269 with multiplicities. Comparator checks selected statements, axioms and
+kernel acceptance. It does not assess novelty or historical correspondence.
 
 Lean source checked by the pinned Lean kernel is proof authority. The audit log
 reports the headline declarations below with kernel assumptions
@@ -46,7 +46,7 @@ step. Mathematical importance requires separate judgement.
 | [#249](#result-249) | The short paper and Lean classify the fixed-base-two totient-residue series for every positive modulus and every rational-valued observable at dyadic moduli. They also give the exact all-base totient-kernel rank `k^e+1`. | The original series with unreduced totients remains open; the conditional routes still need their cofinal arithmetic inputs. |
 | [#251](#result-251) | Lean checks a rich synthetic prime-gap countermodel, and the paper gives a separate sparse-perturbation obstruction. | These are not actual prime gaps; the prime-specific producer for irrationality remains open. |
 | [#257](#result-257) | Lean checks the finite-prime weighted-support theorem at every integer base, including supports with divergent reciprocal sum. | It does not cover every infinite support. [Palomar registered version 1](https://palomar-registry.org/entry?id=PALOMAR-2026-09-25-000009&version=1) of the exact five-declaration `E257_01` selection. |
-| [#269](#result-269) | Both two-prime running-LCM sums are transcendental by the paper's argument using a cited Hecke–Mahler theorem; Lean checks the formulas and the conditional transfer. | The cited transcendence input is not formalised, and the three-prime irrationality question remains open. |
+| [#269](#result-269) | Both two-prime running-LCM sums are transcendental by the paper's argument using a cited Hecke–Mahler theorem; Lean checks the formulas and the conditional transfer. | JenW1N’s external Lean proof establishes irrationality with repetitions for all finite sets of at least two primes. This corpus has no replay of that proof. |
 | [#1041](#result-1041) | Ani's degree-seven polynomial refutes the exact Formal Conjectures path-image-length statement in Lean; Lean also checks positive trinomial and sharp collinear families. | Independent review of correspondence with the 1958 wording is pending; other geometric results have their own hypotheses. |
 | [#1049](#result-1049) | Lean checks irrationality in Zudilin's rational-base contour region and exact Hankel orders. | `3/2` and the all-rational-base claim remain open. |
 
@@ -389,8 +389,16 @@ paper or the unrestricted Erdős problem. Read the
 
 <a id="result-269"></a>
 
-**[#269](https://www.erdosproblems.com/269).** For three pairwise distinct
-primes, the threshold-column argument produces nonsingular selected kernel
+**[#269](https://www.erdosproblems.com/269).** The reciprocal sum of running
+LCMs, with repetitions, is irrational for every finite set of at least two
+primes. [JenW1N’s Lean proof](https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936)
+was approved by Conjectures.io on 12 December 2026. Its series starts with
+an extra 1 for the empty prefix. Removing that term preserves irrationality.
+The proof is external to this repository. The [source comparison](PRIOR_ART.md#269)
+gives the declarations and the exact shift.
+
+For three pairwise distinct primes, the threshold-column argument produces
+nonsingular selected kernel
 minors of every order and excludes every finite rational separated kernel
 representation. The arbitrary-order theorem is present in the compiled
 public Lean source, but the Wave-A receipt's named axiom audit does not audit
@@ -398,9 +406,10 @@ that rank declaration; Comparator checks only the displayed rank-two minor
 `-1/15`. For the actual `{2,3,5}` series, Lean checks the
 rationality-to-positive-reduced-carry bridge. Cofinal local-window escape then
 extinguishes such carries; under the explicit cap hypotheses recorded in the
-claim registry, that escape statement is equivalent to irrationality. This is
-an exact interface, not an easier theorem whose premise has been proved. The
-source-specific escape and three-prime irrationality remain open.
+claim registry, that escape statement is equivalent to irrationality.
+Consequently JenW1N’s theorem implies the stated escape for the actual
+series. A direct proof from the arithmetic of the windows would give
+another route to irrationality.
 
 For every pair of distinct primes, both the repeated running-LCM reciprocal
 sum and the version retaining one term at each distinct LCM value are
@@ -522,12 +531,13 @@ Using the degree-seven polynomial constructed by erdosproblems.com contributor
 ani, Lean proves that every preconnected strict-lemniscate set joining two
 distinct roots has one-dimensional Hausdorff measure greater than two. This
 refutes the exact Formal Conjectures path-image-length statement; the separate
-total-variation bound is also checked. The other seven targets remain open.
-Independent human review of correspondence with the 1958 wording has not been
+total-variation bound is also checked. Seven targets lack proofs in this
+corpus. The [separate proof of #269](#result-269) covers all finite prime
+sets of size at least two. Independent human review of correspondence with the 1958 wording has not been
 recorded. Comparator checks only selected exact statements, axioms and kernel
 acceptance; it does not assess novelty or historical correspondence. The
 development is neither an empty collection of restatements nor
-a claim to settle the seven unresolved targets or the unadjudicated historical
+a claim to resolve those targets here or to settle the historical
 #1041 formulation. For a first mathematical pass, the high-signal spine is:
 
 - **#257, finite-prime weighted supports and a completed full-support
@@ -1255,8 +1265,10 @@ core)**
   That record's named axiom audit covers the Wave-A declarations; it is not a
   separate rank-declaration audit. Comparator covers the finite minor, not
   the arbitrary-order theorem. The paper gives the threshold-column proof.
-- Open: any three-prime case. The actual-series reduction is given; the
-  source-specific cofinal escape remains unproved.
+- [JenW1N’s theorem](PRIOR_ART.md#269) proves irrationality for every finite
+  prime set of size at least two, counting every repeated value. The open
+  obligations here track a local formal proof. The theorem leaves
+  transcendence for three primes undecided.
 - The finite residue contradiction and conditional cofinal-window carry
   extinction are indexed as `three_prime_finite_residue_contradiction` and
   `three_prime_cofinal_window_carry_extinction` in `docs/claims.json`, with
@@ -1283,10 +1295,9 @@ core)**
   integer-valued carry, the exact multiplier recurrence, and its
   denominator-dependent short bound (`ExternalVerification/Challenge.lean:498-509`;
   `ErdosProblems/Erdos269/RestrictedFloorSum.lean:629-654`). Its hard step is
-  the cofinal window expansion against that bound. The actual-series reduction
-  is given; the source-specific cofinal escape remains unproved, so this is no
-  #269 endpoint or irrationality proof; it is distinct from the finite residue
-  and weighted-phase observers.
+  the cofinal window expansion against that bound. This conditional
+  result takes escape as a hypothesis. For the actual series it follows
+  from the external irrationality theorem and the paper’s converse.
 **#1041 — short connections inside polynomial lemniscates?**
 
 - Lean-checked all-degree theorem: every monic trinomial `z^n + a z^m + b` with
@@ -2091,7 +2102,7 @@ _Questions generated from `docs/problem_index_source.json`._
 | [#249](../paper/249/erdos-249-binary-totient-series.pdf) | Is the binary Lambert series sum phi(n)/2^n irrational? |
 | [#251](../paper/251/erdos-251-prime-gap-dyadic-series.pdf) | Is the dyadic series of consecutive primes irrational? Equivalently, is the corresponding consecutive-prime-gap dyadic series irrational? |
 | [#257](../paper/257/erdos-257-mersenne-support-subseries.pdf) | Is the sum of 1/(2^n-1) over every infinite set of positive exponents irrational? |
-| [#269](../paper/269/erdos-269-three-prime-running-lcm.pdf) | For a finite set of at least two primes, is the sum of reciprocals of the running least common multiples of the smooth numbers irrational? This library treats the three-prime case. |
+| [#269](../paper/269/erdos-269-three-prime-running-lcm.pdf) | JenW1N proved irrationality of the running-LCM sum with multiplicities for every finite set of at least two primes. Why does Steve Fan’s two-prime factorisation fail for three primes? |
 | [#1041](../paper/1041/erdos-1041-lemniscate-newton-flow.pdf) | Must two roots of a monic polynomial in the open unit disc be joined by a sub-two-length curve inside its unit lemniscate? Ani’s degree-seven example refutes the exact Formal Conjectures statement; correspondence with the 1958 wording awaits human review. |
 | [#1049](../paper/1049/erdos-1049-rational-base-lambert.pdf) | For which rational bases is the corresponding series irrational? The first resistant explicit base is three halves. |
 <!-- END problem_programme_card -->

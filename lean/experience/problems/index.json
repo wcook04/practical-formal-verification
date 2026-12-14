@@ -67,7 +67,7 @@
       "erdos_number": 269,
       "title": "Three-prime running least common multiples",
       "status": "open",
-      "question": "For a finite set of at least two primes, is the sum of reciprocals of the running least common multiples of the smooth numbers irrational? This library treats the three-prime case.",
+      "question": "JenW1N proved irrationality of the running-LCM sum with multiplicities for every finite set of at least two primes. Why does Steve Fan’s two-prime factorisation fail for three primes?",
       "href": "problems/erdos_269.json",
       "paper_id": "erdos-269-three-prime-running-lcm",
       "module_count": 7,

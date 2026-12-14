@@ -9,9 +9,8 @@ You do not need to know Lean or the project history.
 
 ## What this repository is
 
-Lean checks formal proofs. The papers explain the mathematics, including
-ordinary arguments and cited results. Source maps connect those explanations
-to their supporting records.
+Lean checks formal proofs. Papers explain arguments and cited results.
+Source maps link them to the evidence.
 
 The reviewed claim registry covers #68, #243, #249, #251, #257, #269, #1041 and
 #1049. It describes selected public claims and their status.
@@ -20,15 +19,15 @@ build creates no public claim. The two Lean roots reflect the development's
 history, not different standards of evidence.
 [Methodology](METHODOLOGY.md) explains the review and change rules.
 
-Using the degree-seven polynomial constructed by the erdosproblems.com
-contributor ani, Lean proves that every preconnected strict-lemniscate set
-containing two distinct roots has one-dimensional Hausdorff measure greater
-than two. This refutes the exact Formal Conjectures path-image-length
-statement; the separate total-variation bound is also checked. The other
-seven targets remain open. Independent human review of correspondence with
-the 1958 wording has not been recorded. Comparator checks only selected exact
-statements, axioms and kernel acceptance; it does not assess novelty or
-historical correspondence. This is a self-contained public release: its use
+For #1041, Lean uses erdosproblems.com contributor ani’s degree-seven
+polynomial to prove that every preconnected strict-lemniscate set containing
+two distinct roots has one-dimensional Hausdorff measure greater than two.
+This refutes the exact Formal Conjectures path-image-length statement. Lean
+also checks the separate total-variation bound. Independent human review of
+correspondence with the 1958 wording has not been recorded. The other seven
+targets remain open in this Lean corpus. JenW1N’s external Lean proof settles
+#269 with multiplicities. Comparator checks selected statements, axioms and
+kernel acceptance. It does not assess novelty or historical correspondence. This is a self-contained public release: its use
 and its mathematical claims do not depend on private files.
 
 ## Why preserve explanations and failed approaches?

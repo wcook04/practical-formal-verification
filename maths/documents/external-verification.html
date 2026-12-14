@@ -96,16 +96,17 @@
 <section class="level1 lean-doc-titled">
 <h2>Plectis verification: eight <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-erdos-problem" data-term="erdos_problem" data-term-auto="1">Erdős problem</a> programmes</h2>
 <blockquote>
-<p>[!IMPORTANT] <strong>Status boundary:</strong> Using the degree-seven
-polynomial constructed by the erdosproblems.com contributor ani, Lean
-proves that every preconnected strict-<a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-lemniscate" data-term="lemniscate" data-term-auto="1">lemniscate</a> set containing two
-distinct roots has <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-hausdorff-measure" data-term="hausdorff_measure" data-term-auto="1">one-dimensional Hausdorff measure</a> greater than two.
-This refutes the exact Formal Conjectures path-image-length statement;
-the separate total-variation bound is also checked. The other seven
-targets remain open. Independent human review of correspondence with the
-1958 wording has not been recorded. <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-comparator" data-term="comparator" data-term-auto="1">Comparator</a> checks only selected
-exact statements, axioms and <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-lean-kernel" data-term="lean_kernel" data-term-auto="1">kernel acceptance</a>; it does not assess
-novelty or historical correspondence. <strong>Review posture:</strong>
+<p>[!IMPORTANT] <strong>Status boundary:</strong> For #1041, Lean uses
+erdosproblems.com contributor ani’s degree-seven polynomial to prove
+that every preconnected strict-<a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-lemniscate" data-term="lemniscate" data-term-auto="1">lemniscate</a> set containing two distinct
+roots has <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-hausdorff-measure" data-term="hausdorff_measure" data-term-auto="1">one-dimensional Hausdorff measure</a> greater than two. This
+refutes the exact Formal Conjectures path-image-length statement. Lean
+also checks the separate total-variation bound. Independent human review
+of correspondence with the 1958 wording has not been recorded. The other
+seven targets remain open in this Lean corpus. JenW1N’s external Lean
+proof settles #269 with multiplicities. <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-comparator" data-term="comparator" data-term-auto="1">Comparator</a> checks selected
+statements, axioms and <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-lean-kernel" data-term="lean_kernel" data-term-auto="1">kernel acceptance</a>. It does not assess novelty or
+historical correspondence. <strong>Review posture:</strong>
 Self-assessed and agent-checked; no human mathematical peer review is
 claimed.</p>
 </blockquote>
@@ -552,13 +553,13 @@ smoothFactor * d n, and the corresponding exact absorbed recurrence,
 then cancels that factor to the same reduced consumer. The
 representative remains a conditional consumer for arbitrary words. For
 the actual three-prime word, the rationality-to-reduced-carry bridge is
-established separately; the source-specific cofinal escape producer is
-not proved. This is not a #269 endpoint or irrationality proof, and no
-actual-series identification, novelty, priority, significance, or
-external-review claim is made. It is one conditional window-carry
-family, distinct from the finite residue, rank-two, and weighted-phase
-observer families.<br> <em>Evidence.</em> conditional no-go consumer;
-novelty and significance unassessed · Lean kernel plus
+established separately; the local proof assumes a source-specific
+cofinal escape producer. This is not a #269 endpoint or irrationality
+proof, and no actual-series identification, novelty, priority,
+significance, or external-review claim is made. It is one conditional
+window-carry family, distinct from the finite residue, rank-two, and
+weighted-phase observer families.<br> <em>Evidence.</em> conditional
+no-go consumer; novelty and significance unassessed · Lean kernel plus
 Comparator</p></li>
 <li><p><strong><a href="#programme-1049">#1049</a> · Coordinatewise
 corridor no go</strong> (<code>coordinatewise_corridor_no_go</code>)<br>
@@ -2614,14 +2615,16 @@ Comparator:
 <hr />
 <p><a id="programme-269"></a> ## #269: Three-prime <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-running-lcm" data-term="running_lcm" data-term-auto="1">running least common
 multiples</a></p>
-<p><strong>Question.</strong> For a finite set of at least two primes,
-is the sum of reciprocals of the running least common multiples of the
-<a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-smooth-number" data-term="smooth_number" data-term-auto="1">smooth numbers</a> irrational? This library treats the three-prime case.</p>
+<p><strong>Question.</strong> JenW1N proved irrationality of the
+running-LCM sum with multiplicities for every finite set of at least two
+primes. Why does Steve Fan’s two-prime factorisation fail for three
+primes?</p>
 <p><strong>Checked frontier.</strong> That for three pairwise distinct
 primes the least common multiple of the smooth prefix equals the product
 of the three maximal pure <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-prime-power" data-term="prime_power" data-term-auto="1">prime powers</a> below the cutoff.</p>
-<p><strong>Open boundary.</strong> Irrationality of the repeated sum, or
-transcendence, in any three-prime case.</p>
+<p><strong>Open boundary.</strong> A local replay of JenW1N’s external
+proof for the repeated sum, or a proof of transcendence in any
+three-prime case.</p>
 <p><strong>Read.</strong> <a
 href="../../papers/erdos-269-three-prime-running-lcm.pdf">Programme
 paper</a> · <a
@@ -2631,13 +2634,12 @@ source</a></p>
 <summary>
 Source and priority note
 </summary>
-<p>Every two-prime case is settled at transcendence level by a paper
-argument in the <a class="narrative-ref narrative-ref--term is-term-first" href="../../docs/glossary.html#glossary-problem-note" data-term="problem_note" data-term-auto="1">problem note</a>, with Loxton-van der Poorten 1977 (quoted
-in Bugeaud-Laurent form) as the external engine; the same argument was
-posted publicly by Steve Fan on the problem’s erdosproblems.com
-discussion page on 26 June 2026, before the note was finalised, so the
-note claims no priority. The argument is deliberately not formalised
-here and no Lean declaration asserts it.</p>
+<p>Steve Fan posted the two-prime factorisation and transcendence
+argument on 26 June 2026. The local Lean transfer assumes the
+Hecke–Mahler value theorem. On 12 December 2026 Conjectures.io approved
+JenW1N’s Lean proof of repeated-sum irrationality for all finite sets of
+at least two primes. The open status records local proof coverage. See
+https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936.</p>
 </details>
 <details>
 <summary>
@@ -2675,8 +2677,8 @@ smoothFactor ≠ 0, c n = smoothFactor * d n, and the corresponding exact
 absorbed recurrence, then cancels that factor to the same reduced
 consumer. The representative remains a conditional consumer for
 arbitrary words. For the actual three-prime word, the
-rationality-to-reduced-carry bridge is established separately; the
-source-specific cofinal escape producer is not proved. This is not a
+rationality-to-reduced-carry bridge is established separately; the local
+proof assumes a source-specific cofinal escape producer. This is not a
 #269 endpoint or irrationality proof, and no actual-series
 identification, novelty, priority, significance, or external-review
 claim is made. It is one conditional window-carry family, distinct from
@@ -2708,8 +2710,8 @@ span. Finite realised span requires an explicit factorisation through a
 finite-dimensional function-faithful observer, and scalar evaluation
 alone is insufficient. No irrationality conclusion follows from this
 observer alone. The actual rationality-to-positive-reduced-carry bridge
-is established separately; cofinal local-window escape remains
-open.</li>
+is established separately. A local proof of cofinal local-window escape
+is still required.</li>
 <li><strong>Relation.</strong> <code>mechanism_support_for</code>
 <code>conditional_carry_escape</code>: The residue/coboundary split
 exposes finite carry data but does not supply the cofinal escape.</li>
@@ -2841,13 +2843,13 @@ smoothFactor * d n, and the corresponding exact absorbed recurrence,
 then cancels that factor to the same reduced consumer. The
 representative remains a conditional consumer for arbitrary words. For
 the actual three-prime word, the rationality-to-reduced-carry bridge is
-established separately; the source-specific cofinal escape producer is
-not proved. This is not a #269 endpoint or irrationality proof, and no
-actual-series identification, novelty, priority, significance, or
-external-review claim is made. It is one conditional window-carry
-family, distinct from the finite residue, rank-two, and weighted-phase
-observer families.<br> <em>Evidence.</em> conditional no-go consumer;
-novelty and significance unassessed · Lean kernel plus
+established separately; the local proof assumes a source-specific
+cofinal escape producer. This is not a #269 endpoint or irrationality
+proof, and no actual-series identification, novelty, priority,
+significance, or external-review claim is made. It is one conditional
+window-carry family, distinct from the finite residue, rank-two, and
+weighted-phase observer families.<br> <em>Evidence.</em> conditional
+no-go consumer; novelty and significance unassessed · Lean kernel plus
 Comparator</p></li>
 <li><p><strong>Weighted phase carry observer</strong><br> An exact
 weighted-phase carry recurrence splits into a finite residue digit and
@@ -2860,9 +2862,10 @@ infinite realised span. Finite realised span requires an explicit
 factorisation through a finite-dimensional function-faithful observer,
 and scalar evaluation alone is insufficient. No irrationality conclusion
 follows from this observer alone. The actual
-rationality-to-positive-reduced-carry bridge is established separately;
-cofinal local-window escape remains open.<br> <em>Evidence.</em> locally
-proved result; novelty unassessed · Lean kernel</p></li>
+rationality-to-positive-reduced-carry bridge is established separately.
+A local proof of cofinal local-window escape is still required.<br>
+<em>Evidence.</em> locally proved result; novelty unassessed · Lean
+kernel</p></li>
 <li><p><strong>Three prime finite search</strong><br> A local-window
 checker searches 106666 denominator and start pairs and records small
 certificates.<br> <strong>Boundary.</strong> Finite search is not a
@@ -4058,8 +4061,8 @@ each positive B coprime to 30 a positive integer-valued d with d(n+1) =
 (b n : ℤ) d(n) − (B : ℤ) (m n : ℤ) and Int.natAbs (d n) ≤ shortBound B
 n; it then gives False. The representative remains a conditional
 consumer for arbitrary words. For the actual three-prime word, the
-rationality-to-reduced-carry bridge is established separately; the
-source-specific cofinal escape producer is not proved. This is not a
+rationality-to-reduced-carry bridge is established separately; the local
+proof assumes a source-specific cofinal escape producer. This is not a
 #269 endpoint or irrationality proof, and no actual-series
 identification, novelty, priority, significance, or external-review
 claim is made. It is one conditional window-carry family, distinct from

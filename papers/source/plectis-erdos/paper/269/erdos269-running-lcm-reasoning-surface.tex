@@ -49,7 +49,7 @@
 \title{Running least common multiples:\\distinct values and multiplicities}
 \subtitle{Erd\H{o}s Problem~\#269}
 \author{Will Cook}
-\date{July 2026; revised 5 October 2026}
+\date{July 2026; revised 13 December 2026}
 
 \setlength{\emergencystretch}{2em}
 % Permit breaks inside long declaration names in the generated catalogue.
@@ -61,14 +61,17 @@
 \noteprovenance
 
 \begin{abstract}
-We study the running least common multiples of integers whose prime
-factors belong to a fixed finite set.
-For $\{2,3,5\}$, a five-map argument proves irrationality of the sum over
-distinct running LCMs. Two-prime sums reduce to a transcendental Hecke--Mahler
-value. For the repeated three-prime sum we give an equivalent residue
-criterion, whose arithmetic condition remains open. Complete ordinary
-arguments for general sums over distinct running LCMs and prime-power subseries are
-retained as remarks awaiting formalisation.
+For three primes the reciprocal of the running least common multiple
+factors into functions of pairs of exponents. All three pairs are necessary if each factor is to omit an exponent.
+We determine exactly which sets of variables suffice for any finite support.
+Fixing one exponent gives a matrix of infinite rank in the other two.
+Even summing over that exponent gives a matrix of infinite rank. A carry in the third prime exponent
+explains both assertions. We also prove irrationality along each
+shifted prime-power sequence and, by a different argument, for the
+sum over distinct running least common multiples. For the full sum
+with repetitions, JenW1N has proved irrationality for every finite set
+of at least two primes. We relate that theorem to a residue criterion
+and explain where the two-prime proof of transcendence uses the product.
 \end{abstract}
 
 \section{Two sums from running least common multiples}\label{long269:sec:problem}
@@ -79,15 +82,57 @@ $P$. For $x\ge1$, put
  \Lprefix(x)=\lcm\{u\in\mathcal S_P:u\le x\},\qquad
  \hgt_P(x)=\prod_{p\in P}p^{\lfloor\log_p x\rfloor}.
 \]
-Every integer in this finite set divides $\hgt_P(x)$, and the set
-contains the largest power of each prime in $P$ below or equal to $x$.
-Their product therefore equals the least common multiple:
-$\Lprefix(x)=\hgt_P(x)$. The value changes only at a positive prime
-power. Summing its distinct reciprocals gives
+Each integer in the defining set divides $\hgt_P(x)$, and the largest
+power of each prime in $P$ up to $x$ belongs to the set. These powers
+are pairwise coprime, so $\Lprefix(x)=\hgt_P(x)$. Write $a_1<a_2<\cdots$
+for the elements of $\mathcal S_P$. The height changes precisely at the
+positive powers of primes in $P$. Thus the two natural sums are
 \[
- \mathcal D_P=1+\sum_{\substack{t=p^n\\p\in P,\ n\ge1}}\frac1{\hgt_P(t)}.
+ \mathcal R_P=\sum_{n\ge1}\frac1{[a_1,\ldots,a_n]}
+             =\sum_{u\in\mathcal S_P}\frac1{\hgt_P(u)},\qquad
+ \mathcal D_P=1+\sum_{p\in P}\sum_{n\ge1}\frac1{\hgt_P(p^n)} .
 \]
-We begin with an irrationality result for three primes.
+Erd\H{o}s Problem~\#269 asks about $\mathcal R_P$, with every
+repetition counted~\cite[p.~65]{erdosgraham1980}\cite[p.~106]{erdos1988}.
+The numbering is Bloom's~\cite{erdosproblems}. Both sums converge since
+$\hgt_P(u)\ge u$ for $u\in\mathcal S_P$ and
+$\sum_{u\in\mathcal S_P}1/u=\prod_{p\in P}(1-1/p)^{-1}$.
+
+\paragraph{What changes at a third prime?}
+For two primes Fan~\cite{fan2026comment} factored the summand at
+$p^iq^j$ into its values at $p^i$ and $q^j$. Take instead $P=\{2,3,5\}$.
+Already at $6$ there are two ways to see the effect of $5$:
+\[
+ \hgt_P(5)=\hgt_P(6)=60,\qquad
+ \hgt_P(2)\hgt_P(3)=2\cdot6=12 .
+\]
+Thus $5$ and $6$ together contribute $2/60$ to $\mathcal R_P$ and $1/60$ to
+$\mathcal D_P$. The product on the right misses a factor of $5$. Although $5$ divides
+neither input, the cutoff $2\cdot3$ has passed $5$.
+
+There is still an exact product. Put $\Kernel(i,j,k)=1/\hgt_P(p^iq^jr^k)$
+for $P=\{p,q,r\}$. Then
+\[
+ \Kernel(i,j,k)=
+ \frac{\Kernel(i,j,0)\Kernel(i,0,k)\Kernel(0,j,k)}
+      {\Kernel(i,0,0)\Kernel(0,j,0)\Kernel(0,0,k)} .
+\]
+All six factors use the same three primes. Each exponent now occurs in
+two numerator factors. Is this overlap avoidable? If each factor is
+to omit a variable, all three pairs are compulsory. More generally,
+with $d$ primes one needs every set of $d-1$ exponents.
+Section~\ref{long269:sec:rank} proves this and asks a second question.
+Can a finite \emph{sum} of products separate one variable from the rest?
+For three primes the obstruction persists even after summing out one
+variable and asking for separation of the two that remain.
+
+\paragraph{What is known about the values?}
+JenW1N's Lean proof~\cite{jenw1n269}, approved by Conjectures.io
+on 12 December 2026, proves irrationality of $\mathcal R_P$ for every
+finite $P$ with $|P|\ge2$. Section~\ref{long269:long:history} identifies
+the series in that proof. The distinction between $\mathcal R_P$ and
+$\mathcal D_P$ matters here. Neither irrationality follows merely by
+deleting or restoring repeated terms.
 
 \begin{theorem}[the sum over distinct running LCMs at $\{2,3,5\}$]\label{long269:res:distinct-height-235}
 The sum $\mathcal D_{\{2,3,5\}}$ is irrational.
@@ -109,21 +154,7 @@ isolated interchange of jumps on a torus. We retain it as an ordinary
 argument awaiting formalisation, with its intermediate claims stated as
 remarks. The specialised five-map proof is independent of that argument.
 
-The question in Erd\H{o}s Problem~\#269 retains multiplicities. If
-$a_1<a_2<\cdots$ enumerates $\mathcal S_P$, it asks about
-\[
- \mathcal R_P=\sum_{n\ge1}\frac1{[a_1,\ldots,a_n]}
-             =\sum_{u\in\mathcal S_P}\frac1{\Lprefix(u)}
-\]
-\cite[p.~65]{erdosgraham1980}\cite[p.~106]{erdos1988}; the numbering is
-Bloom's~\cite{erdosproblems}. For $P=\{2,3,5\}$, the integers $5$ and $6$
-both have running LCM $60$. They contribute $2/60$ to $\mathcal R_P$ and
-$1/60$ to $\mathcal D_P$. Thus Theorem~\ref{long269:res:distinct-height-235}
-concerns the sum over distinct values, whereas the problem concerns
-the sum with multiplicity. The arguments in this paper leave
-$\mathcal R_P$ unresolved when $P$ is finite and $|P|\ge3$.
-
-For two primes the conclusion is stronger.
+For two primes the product gives a stronger conclusion for both sums.
 
 \begin{theorem}[two-prime transcendence]\label{long269:res:lead-two-prime}
 Let $p$ and $q$ be distinct primes.  Then $\mathcal R_{\{p,q\}}$ and
@@ -153,28 +184,19 @@ bound. Irrationality is equivalent to finding these segments for every
 $B$ beyond every prescribed onset. The finite computations do not
 establish either unbounded quantifier.
 
-The five-map proof comes first. Sections~\ref{long269:sec:lcm}
-and~\ref{long269:sec:two-prime} then supply the running LCM geometry and
-two-prime formulae. For general distinct sums,
-Section~\ref{long269:sec:distinct-all} uses comparison of two tails rather
-than recovery from one; the finite-state, subseries and linear-flow
-extensions follow as ordinary arguments pending formalisation.
-Section~\ref{long269:sec:rank} separates exact kernel rank from approximation.
-For the repeated target, Sections~\ref{long269:sec:blocks}--\ref{long269:sec:escape}
-derive the coefficients, bounds and residue criterion; the remaining
-sections distinguish finite certificates from missing arithmetic inputs.
-Section~\ref{long269:sec:proof-sources} records formal coverage. The
-\href{erdos-269-three-prime-running-lcm.pdf\#r4-five-map-theorem}{short paper}
-concentrates on the five-map theorem and the
-\href{erdos-269-three-prime-running-lcm.pdf\#r4-repeated-criterion}{repeated-tail criterion}.
+For the distinct values, Section~\ref{long269:sec:distinct-all}
+compares two tails. Section~\ref{long269:sec:blocks} returns to the
+multiplicities. The equivalence in Section~\ref{long269:sec:escape}
+turns the external irrationality theorem into a statement about finite
+segments, without giving an effective search bound.
+Section~\ref{long269:sec:proof-sources} records the scope of the formal
+proofs. The \href{erdos-269-three-prime-running-lcm.pdf\#r4-five-map-theorem}{short paper}
+gives the five-map argument and the
+\href{erdos-269-three-prime-running-lcm.pdf\#r4-repeated-criterion}{residue criterion}.
 
 We use $\N=\{0,1,2,\ldots\}$ for exponents and braces for fractional parts.
-In the finite-geometry section and in the kernel calculation, $P=\{p,q,r\}$ consists
-of three pairwise distinct primes, $\hgt=\hgt_P$, and
-\[
- \Kernel(i,j,k)=\hgt(p^iq^jr^k)^{-1}.
-\]
-The other sections specify their prime sets separately. For $\{2,3,5\}$,
+In three-prime calculations we abbreviate $\hgt_P$ to $\hgt$.
+For $\{2,3,5\}$,
 $\mathcal S_P$ consists of the usual $5$-smooth integers. This fixed support
 differs from a varying smoothness bound in $\Psi(x,y)$
 \cite{hildebrand1986}. Tijdeman and Meijer~\cite[Sections~1--4]{tijdemanmeijer1974}
@@ -525,55 +547,47 @@ identifies this with the running LCM. The two sums are therefore
  \qquad
  \mathcal R_{\{p,q\}}=\sum_{i,j\ge0}\frac1{L_{p,q}(p^iq^j)}.
 \]
-We first express the contribution from powers of $q$ in terms of that
-from powers of $p$. The repeated kernel then factors, and this relation
-puts both factors in a single transcendental parameter. This is the
-factorisation and Hecke--Mahler reduction credited to Fan in the introduction.
+Two facts enter Fan's argument~\cite{fan2026comment}. One survives for
+any finite set of primes. To see it, put
+$E_s=\sum_{n\ge0}1/\hgt_P(s^n)$ for $s\in P$.
+When the running LCM jumps from $Q$ to $sQ$, its reciprocal drops by
+$(s-1)/(sQ)$. Summing these drops from the initial value $1$ down to
+zero gives
+\begin{equation}\label{long269:eq:drop}
+ \sum_{s\in P}(s-1)(E_s-1)=1,\qquad
+ \mathcal D_P=1+\sum_{s\in P}(E_s-1).
+\end{equation}
+The subtraction removes the initial $1$ in each $E_s$.
+The product formula for $\mathcal R_P$ takes a different form once a third prime is present.
 
 \begin{proof}[Proof of Theorem~\ref{long269:res:lead-two-prime}]
-Set
+Set $\theta=\log p/\log q$, $x=1/p$, $y=1/q$ and
+$m_n=\lfloor n\theta\rfloor$. We have $0<\theta<1$ and $\theta$ is
+irrational since $p$ and $q$ have no common positive power. Now
 \[
- \theta=\frac{\log p}{\log q},\qquad x=\frac1p,\qquad y=\frac1q,\qquad
- m_n=\lfloor n\theta\rfloor,\qquad \delta_n=m_{n+1}-m_n .
+ A=E_p=\sum_{n\ge0}x^ny^{m_n},\qquad
+ B_\ast=E_q-1=\frac{1-(p-1)(A-1)}{q-1}.
 \]
-Here $0<\theta<1$, and $\theta$ is irrational, since a rational value would
-give $p^{b}=q^{a}$ for positive integers $a,b$.  Consequently
-$\delta_n\in\{0,1\}$.  Put
-\[
- A=\sum_{n\ge0}x^ny^{m_n},
- \qquad
- B_\ast=\sum_{n\ge0}\delta_nx^ny^{m_n+1} .
-\]
-The initial value and the positive powers of $p$ contribute $A$, since
-$L_{p,q}(p^n)=p^nq^{m_n}$.  A power of $q$ lies strictly between $p^n$ and
-$p^{n+1}$ exactly when $\delta_n=1$, it is then $q^{m_n+1}$, and its post-jump
-reciprocal is $x^ny^{m_n+1}$; so the positive powers of $q$ contribute $B_\ast$ and
-$\mathcal D_{\{p,q\}}=A+B_\ast$.  All these series converge absolutely.
-
-Since $y^{m_{n+1}}-y^{m_n}=\delta_ny^{m_n}(y-1)$, an index shift gives
-$A-1-xA=x(y-1)B_\ast/y$, so $B_\ast=\bigl((p-1)A-p\bigr)/(1-q)$ and
+The second equality for $B_\ast$ follows from the drop identity.
+Hence $\mathcal D_{\{p,q\}}=A+B_\ast$, or
 \begin{equation}\label{long269:eq:two-prime-affine}
  \mathcal D_{\{p,q\}}=\frac{(q-p)A+p}{q-1} .
 \end{equation}
-At a smooth point, $\log_p(p^iq^j)=i+j/\theta$ and
-$\log_q(p^iq^j)=j+i\theta$, so
-$L_{p,q}(p^iq^j)=p^{\,i+\lfloor j/\theta\rfloor}q^{\,j+m_i}$ and absolute
-convergence permits the factorisation
+The exponent of $p$ in $L_{p,q}(p^iq^j)$ is
+$i+\lfloor j/\theta\rfloor$, and that of $q$ is $j+m_i$. Therefore
 \[
- \mathcal R_{\{p,q\}}=A\sum_{j\ge0}y^jx^{\lfloor j/\theta\rfloor}.
+ L_{p,q}(p^iq^j)=
+ \underbrace{p^i q^{m_i}}_{L_{p,q}(p^i)}
+ \underbrace{p^{\lfloor j/\theta\rfloor} q^j}_{L_{p,q}(q^j)} .
 \]
-For $j\ge1$, the index $n=\lfloor j/\theta\rfloor$ is precisely the one
-for which $p^n<q^j<p^{n+1}$; the inequalities are strict because distinct
-primes have no common positive power.  This interval contains at most one
-power of $q$, since $p<q$.  Thus $\delta_n=1$ and $j=m_n+1$.
-Conversely, every $n$ with $\delta_n=1$ contains that unique power of $q$.
-The second factor is therefore $1+B_\ast$, giving
+On summing the reciprocals we obtain
+$\mathcal R_{\{p,q\}}=E_pE_q=A(1+B_\ast)$, or
 \begin{equation}\label{long269:eq:two-prime-quadratic}
  \mathcal R_{\{p,q\}}
  =\frac{(p+q-1)A-(p-1)A^{2}}{q-1} .
 \end{equation}
 
-It remains to prove that $A$ is transcendental.  For the Hecke--Mahler series
+We next prove that $A$ is transcendental.  For the Hecke--Mahler series
 \[
  F_\theta(x,y)=\sum_{n\ge1}\sum_{k=1}^{\lfloor n\theta\rfloor}x^ny^k
 \]
@@ -617,11 +631,18 @@ cutoff $8$, not $4^{\lfloor\log_4 8\rfloor}8^{\lfloor\log_8 8\rfloor}=32$;
 its slope is rational as well.  The coprime extension was already noted
 in the forum discussion (Section~\ref{long269:long:history}).
 
-A third prime introduces an additional floor term that cannot be separated
-in this way; Section~\ref{long269:sec:rank} makes that obstruction precise.
-For the sums over distinct running LCMs, the next section proves irrationality for
-every finite set of primes by an elementary argument that uses no value
-theorem.
+The same quadratic has a second use. If $\mathcal R_{\{p,q\}}$ were
+rational, clearing denominators in~\eqref{long269:eq:two-prime-quadratic}
+would give a nonzero integral polynomial of degree two vanishing at $A$.
+The two-prime part of JenW1N's proof~\cite{jenw1n269} uses the polynomial
+identity formalised here and rules out such a quadratic directly by
+rational approximation. That suffices for irrationality. The value
+theorem above gives transcendence.
+
+For three primes, \eqref{long269:eq:drop} gives, for instance,
+$(E_2-1)+2(E_3-1)+4(E_5-1)=1$ on $\{2,3,5\}$.
+Thus even irrational prime-power sums admit exact cancellation.
+Section~\ref{long269:sec:rank} explains why the product step also changes.
 
 \section{The sums over distinct running LCMs}
 \label{long269:sec:distinct}
@@ -1284,8 +1305,8 @@ Remark~\ref{long269:res:dp-blocks} needs every tail in $(0,1)$: the integer
 $f(\sigma_i)-f(\sigma'_i)$ is shown to vanish because it equals a
 difference of two tails.  With unbounded tails that step fails, the digits
 $c_k$ move with the rearrangement as well, and equality of two tails no
-longer forces agreement on each rearranged run.  The irrationality of
-$\mathcal R_P$ for $|P|\ge3$ remains open.
+longer forces agreement on each rearranged run.  The proof of
+irrationality in~\cite{jenw1n269} takes a different route.
 
 \paragraph{Prime-power subseries.}
 The comparison of two tails applies to each prime-power subseries.
@@ -1326,9 +1347,12 @@ factor, and summing $\hgt_P(p^i)^{-1}\hgt_P(q^j)^{-1}$ over $i,j\ge0$ gives
 $E_pE_q$.
 \end{proof}
 
-With three primes $\mathcal R_P$ is therefore the product of the three
-single-prime sums twisted by the carries $\kappa$, and the plain product
-$E_pE_qE_r$ differs from it.
+Each carry can only decrease the reciprocal. At least one decreases it
+strictly, since we can choose $i,j$ independently with both
+$\{i\log_r p\}$ and $\{j\log_r q\}$ greater than $1/2$. Taking $k=0$
+gives $\kappa_r(i,j)=1$. Thus
+$\mathcal D_P<\mathcal R_P<E_pE_qE_r$, the first inequality coming
+from the extra mixed terms.
 
 \papersectiontarget{r3-prime-subseries}
 \begin{remark}[the single-prime sub-sums]\label{long269:res:single-prime-subsums}
@@ -1346,103 +1370,63 @@ It is transcendental by the theorem of Bugeaud and Laurent
 Poorten \cite[Theorem~8, p.~40]{loxtonvdp1977}.  We cite these sources for
 this case and have not re-verified its earlier attribution history.
 
+Here is a proof that allows an arbitrary starting point. It only
+compares the first denominators at which two tails differ.
+
+\begin{remark}[shifted prime powers]\label{long269:res:shifted-fibres}
+For $p\in P$ and real $w\ge1$, the sum
+$\sum_{n\ge0}\hgt_P(wp^n)^{-1}$ is irrational if $|P|\ge2$.
+In particular $w=1$ gives the assertion above.
+\end{remark}
 \begin{proof}
-We modify the word argument so that it counts only occurrences of $p$.
-For an infinite word $u$ and a finite word $\sigma=\sigma_1\cdots\sigma_n$,
-put
+Put $H_n=\hgt_P(wp^n)$ and $D_n(j)=H_{n+j}/H_n$. Every $D_n(j)$
+is an integer divisible by $p^j$. Hence the normalised tails
 \[
- V_p(u)=\sum_{i:u_i=p}\frac1{u_1\cdots u_i},\qquad
- f_p(\sigma)=\sum_{j:\sigma_j=p}\sigma_{j+1}\cdots\sigma_n.
+ Y_n=\sum_{j\ge0}\frac1{D_n(j)}
 \]
-Then $V_p(\sigma u)=(f_p(\sigma)+V_p(u))/\Pi(\sigma)$. Writing
-$y_k=V_p(q_{k+1}q_{k+2}\cdots)$, we have
-\[
- E_p=1+\sum_{k:q_k=p}\frac1{Q_k},\qquad
- Q_kE_p=Q_k+\sum_{j\le k,\ q_j=p}\frac{Q_k}{Q_j}+y_k.
-\]
-In an actual suffix, the prefix product at the $j$th occurrence of $p$
-is at least $p^j$, with strict inequality after another prime has
-occurred. Hence $0<V_p(u)<1/(p-1)\le1$, and rationality $E_p=N/K$
-would imply $Ky_k\in\mathbb Z$. The proof of
-Remark~\ref{long269:res:dp-blocks} therefore applies to $V_p,f_p$ as well.
-On a chain of distinct primes containing $p$, only one term remains in
-$f_p$: the product of the primes following $p$. Unique factorisation
-detects a change in that set, without recovering its order. This weaker
-requirement avoids the collisions of the full block numerator $f$.
+lie in $[1,p/(p-1)]$. If the sum were rational with denominator $b$,
+then $bY_n$ would be integral, since $H_n$ clears the prefix.
+Thus only finitely many $Y_n$ could occur.
 
-For each $q\ne p$, the form $\theta_p-\theta_q$ is nonzero on the
-rational subspace $L$ used in Section~\ref{long269:sec:distinct-all}.
-We may therefore choose $v\in L$ with $|v_q|\le1$ for every $q$ and
-$v_q\ne v_p$ for $q\ne p$, where $v_q=\theta_q(v)$, and put
-$\mu=\min_{q\ne p}|v_p-v_q|>0$. Suppose $E_p=N/K$. Choose a jump
-$t_k$ labelled $p$, and choose $T,\nu,g,\beta$ as in the general
-irrationality proof, with $2^\nu\ge K$. Set $\eta=1/10$ and first fix
+For each $q\in P$ other than $p$, write
+$\alpha_q=\log_q p$ and $x_{n,q}=\{\log_q w+n\alpha_q\}$. Then
 \[
- 0<\varepsilon<\min\{\beta,g/2,\log2/(2|P|),\eta/4,\eta\mu/4\}.
+ D_n(j)=p^j\prod_{q\ne p,\ q\in P}
+            q^{\lfloor x_{n,q}+j\alpha_q\rfloor}.
 \]
-Dirichlet's theorem then supplies arbitrarily large $n$ and integers
-$m_q\ge1$ such that $\delta_p=0$ and
-$0<|\delta_q|=|n\log p-m_q\log q|<\varepsilon$ for $q\ne p$.
-We compare $t_k$ with $t_m=t_kp^n$ and cut crossings at gaps greater than
-$2\varepsilon$. As before, each chain consists of distinct primes and
-is merely rearranged by the phase shift. The common prefix of $\nu$
-letters and the integral-tail argument give $y_k=y_m$, and hence
-$f_p(C)=f_p(C')$ for every chain and its rearrangement.
+Partition each unit interval into finitely many intervals shorter
+than $\alpha_q$. Two indices $n<m$ must have equal tails and lie in
+the same box, so $|x_{n,q}-x_{m,q}|<\alpha_q$ for every such $q$.
 
-We shall contradict this equality near the origin of $T_0$. Put
-\[
- \begin{aligned}
- b_0&=\min_{q\ne p}\frac{|\delta_q|}{|v_p-v_q|},
- &B&=\{q\ne p:\delta_q<0\},\\
- A_+&=\{q\ne p:v_q<v_p\},
- &A_-&=\{q\ne p:v_q>v_p\}.
- \end{aligned}
-\]
-Since $0<b_0\le\varepsilon/\mu<\eta/4$ and $A_+,A_-$ partition the
-nonempty set $P\smallsetminus\{p\}$, one of these two sets, say $A_s$ with
-$s\in\{+1,-1\}$, differs from $B$. Take $b=sb_0/2$ and consider
-$z=bv+\Theta(-\eta/2)$. For each $q$, its crossing nearest $\eta/2$
-occurs at
-\[
- \tau_q=\eta/2-bv_q\in(3\eta/8,5\eta/8),\qquad
- \tau_q-\tau_p=b(v_p-v_q).
-\]
-Every other $q$-crossing lies outside $(-\eta/4,5\eta/4)$, and for
-$q\ne p$ the displayed difference is nonzero with absolute value at most
-$|\delta_q|/2$. We choose a neighbourhood $U$ of $z$ in $T_0$ on which
-there are no crossings in $[-\eta/4,\eta/4]\cup[3\eta/4,5\eta/4]$,
-each prime has a crossing in $(\eta/4,3\eta/4)$, and every difference
-$\tau_q-\tau_p$ retains its sign and has absolute value less than
-$|\delta_q|$. These conditions are open and hold strictly at $z$.
+Choose any $q\ne p$ in $P$. The two $q$-coordinates differ since
+$\alpha_q$ is irrational. By density some $\{j\alpha_q\}$ lies strictly
+between $1-x_{n,q}$ and $1-x_{m,q}$. Thus the powers of $q$ differ
+at some index. Let $j$ be the first index with $D_n(j)\ne D_m(j)$,
+and let $L=\lcm(D_n(j),D_m(j))$.
 
-By density, $\theta_k+\Theta(t^*)\in U$ for some $t^*>T+2$. The resulting
-crossings near $t^*$ form one chain: each is within $\varepsilon$ of
-the $p$-crossing and every other crossing is more than
-$\eta/2>2\varepsilon$ away. In this chain the followers of $p$ form
-$A_s$. After the shift, $q$ follows $p$ precisely when
-$\tau_q-\tau_p>\delta_q$, which, by the bound
-$|\tau_q-\tau_p|<|\delta_q|$, is equivalent to $\delta_q<0$.
-Its followers now form $B\ne A_s$, contradicting $f_p(C)=f_p(C')$.
+The point of taking a small box is that both denominators catch up
+with $L$ at the very next step. Indeed
+$x_{n,q}+(j+1)\alpha_q>x_{m,q}+j\alpha_q$, and conversely with
+$n,m$ interchanged. Taking floors shows that for $h\ge1$
+\[
+ Lp^h\mid D_n(j+h),\qquad Lp^h\mid D_m(j+h).
+\]
+In $L(Y_n-Y_m)$ the first discrepancy is therefore a nonzero integer.
+Each of the two remaining positive tails, after scaling, is at most
+$\sum_{h\ge1}p^{-h}=1/(p-1)\le1$. Their difference has absolute
+value strictly less than one, even for $p=2$. This contradicts $Y_n=Y_m$.
 \end{proof}
 
-This argument uses a change of followers and so needs no two-wall lemma.
-Either of $A_+,A_-$ may be empty, but they are distinct when $|P|\ge2$.
-For $P=\{p\}$ the sum is $p/(p-1)$, and this is precisely where the choice
-of two distinct follower sets fails. The strict conditions defining $U$
-are needed to carry the construction to an actual orbit.
+For example, take $P=\{2,3,5\}$, $p=2$ and $w=1$. At $n=13$ and
+$m=15$ the first denominators after the initial $1$ are $10$ and $6$.
+Neither divides the other. At the next step both are $60$.
+Multiplication by $30$ turns the first terms into $3$ and $5$ and
+bounds both remainders by $1$.
 
-For $P=\{2,3,5\}$, $p=2$,
-$t_k=2^{20}$ and $n=65$, the first rearranged chain is $(2,3)$ against
-$(3,2)$ after $131$ letters, with $f_2$ equal to $3$ and $1$, and the
-difference of the two tails, computed exactly to $300$ letters, has
-$\log_{10}|y_k-y_m|=-58.098$.
-
-For the repeated sum $\mathcal R_P$, changing the scale from $t_k$ to
-$t_kp^n$ brings in early terms from the rays $p^\alpha w$, with $w$
-supported on $P\smallsetminus\{p\}$. The comparison above accounts only for
-the ray $w=1$, so it gives no corresponding estimate for the difference
-of the full repeated tails. In the case $P=\{2,3,5\}$ those normalised
-tails are unbounded, as the lower bounds below show.
+Taking all positive integers $w$ supported on $P\smallsetminus\{p\}$ partitions the terms of
+$\mathcal R_P$ into these sequences. The irrationality of the individual
+sums alone does not determine their sum, as the cancellation
+in~\eqref{long269:eq:drop} illustrates.
 
 \section{Words obtained from a linear flow}
 \label{long269:sec:clock-transfer}
@@ -1627,20 +1611,18 @@ irrationality measure or transcendence result.  In the related
 two-letter Hecke--Mahler setting, stronger transcendence results exist
 \cite{bugeaudlaurent2023}; the example's four independent rates do not
 satisfy that two-letter hypothesis.  The ordinary two-wall argument for the distinct running-LCM sum avoids
-this assumption on reciprocal prime logarithms.  The repeated
-running-LCM question remains open.
+this assumption on reciprocal prime logarithms.  The argument concerns the order of the jumps.
+Multiplicity requires the number of smooth integers between them.
 
 
 \section{Separation of the three-prime kernel}\label{long269:sec:rank}
 \papersectiontarget{r3-rank}
 
-We test an exact kernel identity: can finitely many products separate
-one exponent from the other two? A single binary carry rules this out
-for three primes. Diagonal rescaling leaves threshold columns; independent
-row and column choices produce staircase minors of every order.
-This says nothing yet about identities after summation or approximation,
-which we treat separately. The initial two-generator identity is valid
-for real generators; distinct primes enter the later density argument.
+For two primes, separate summation is possible because each factor
+depends on just one exponent. For three primes we first identify the
+product that survives. We then ask whether another factorisation
+could separate the variables, first for the summands and then for
+the sum over a single exponent.
 
 \begin{proposition}[two generators separate]\label{long269:res:two-prime-rank}
 For real $p,q>1$, with $L_{p,q}(t)=p^{\lfloor\log_p t\rfloor}q^{\lfloor\log_q t\rfloor}$
@@ -1667,9 +1649,82 @@ argument of Theorem~\ref{long269:res:lcm}.
 \end{proof}
 
 
-At three primes the smallest rectangle already disproves a single
-product. A factorisation $f(i)g(j)h(k)$ would force
-$\Kernel(0,0,0)\Kernel(1,1,0)=\Kernel(1,0,0)\Kernel(0,1,0)$.
+For three primes the product formula in the introduction follows by
+comparing the exponent of each prime. For example, the $p$-exponent
+of the height at $(i,j,k)$ is $i+\lfloor j\log_p q+k\log_p r\rfloor$.
+In the product of the three face heights the extra terms are
+$i+\lfloor j\log_p q\rfloor+\lfloor k\log_p r\rfloor$, precisely the
+$p$-exponent of the product of the three axis heights.
+The calculation for $q$ and $r$ is identical. Taking reciprocals proves
+the formula. Setting an exponent to zero keeps its prime in the height.
+
+The overlap in this product is forced. The following argument also
+determines which variables must occur together for larger sets of primes.
+
+\begin{remark}[which factors are necessary]\label{long269:res:necessary-faces}
+Write $d=|P|\ge2$, $n\in\N^P$ and
+$K_P(n)=1/\hgt_P(\prod_{s\in P}s^{n_s})$.
+Given $S_1,\ldots,S_L\subseteq P$, an identity
+\[
+ K_P(n)=\prod_{\ell=1}^L f_\ell(n|_{S_\ell})\qquad(n\in\N^P)
+\]
+with complex-valued factors exists if and only if, for each $r\in P$,
+some $S_\ell$ contains $P\smallsetminus\{r\}$. Positive rational factors suffice.
+In particular, if every factor omits a variable, one needs all $d$
+sets of size $d-1$, and $d$ factors suffice.
+\end{remark}
+
+\begin{proof}
+Order the primes cyclically, writing $\tau(r)$ for the successor of $r$.
+The factor
+\[
+ \tau(r)^{-n_{\tau(r)}}\,
+ r^{-\lfloor\sum_{s\ne r} n_s\log_r s\rfloor}
+\]
+omits $r$. Multiplying over $r$ gives $K_P$, since $n_r$ comes
+out of the floor in the $r$-exponent. Assign each factor to an allowed
+set containing its variables, multiplying factors assigned to the same
+set and using $1$ on unused sets.
+
+For necessity, each variable must occur somewhere, which settles $d=2$.
+Fix $r$ and put $Q=P\smallsetminus\{r\}$, $m=|Q|\ge2$. Choose positive integers
+$a_s$ for $s\in Q$ with
+\[
+ \frac1m<\{a_s\log_r s\}<\frac1{m-1}.
+\]
+Each $\log_r s$ is irrational by unique factorisation, so density of
+each rotation separately permits these choices. For $T\subseteq Q$
+let $n(T)$ have exponent $a_s$ on $T$ and zero elsewhere. Form the quotient
+\[
+ \prod_{T\subseteq Q}K_P(n(T))^{(-1)^{m-|T|}} .
+\]
+Any factor missing a coordinate of $Q$ cancels by pairing subsets that
+differ in that coordinate. All factors are nonzero on these corners.
+For $s\in Q$ the contribution of $s$ to the height splits into
+$s^{n_s}$, which misses another coordinate of $Q$, and a power of $s$
+independent of $n_s$. Both cancel. For $r$ the exponent in the height is
+\[
+ \sum_{s\in T}\lfloor a_s\log_r s\rfloor+
+ \left\lfloor\sum_{s\in T}\{a_s\log_r s\}\right\rfloor .
+\]
+The first sum cancels term by term. In the second term the sum is below
+one for every proper subset and strictly between one and two for $Q$.
+Hence the quotient is $1/r$. If every factor missed some coordinate
+of $Q$, the quotient would be $1$.
+\end{proof}
+
+For example, take $P=\{2,3,5,17\}$ and abbreviate $1/\hgt_P(x)$ to $K(x)$.
+Every pairwise product of $2,3,5$ is below $17$, but $30$ is above it.
+Thus the same cancellation gives
+\[
+ \frac{K(30)K(2)K(3)K(5)}{K(1)K(6)K(10)K(15)}=\frac1{17}.
+\]
+This rules out even overlapping two-variable factors.
+
+\paragraph{From a product to a sum of products.}
+At three primes the corresponding quotient at $1,2,3,6$ is $1/5$.
+Writing this as a determinant suggests how to test a sum of any finite
+number of products.
 
 \begin{proposition}[non-separability at $\{2,3,5\}$]\label{long269:res:rank}
 With $(p,q,r)=(2,3,5)$,
@@ -1723,6 +1778,13 @@ alone, so with positive rational $R_i(k)$ and $C_j(k)$,
  \Kernel(i,j,k)=R_i(k)\,C_j(k)\,t^{\lfloor x_i+y_j\rfloor},
  \qquad t=r^{-1} .
 \end{equation}
+The row and column factors cancel in the ratio
+\[
+ \frac{\Kernel(i,j,k)\Kernel(0,0,k)}
+      {\Kernel(i,0,k)\Kernel(0,j,k)}
+       =t^{\lfloor x_i+y_j\rfloor}.
+\]
+Indeed $x_0=y_0=0$. For the rectangle above the ratio is $1/5$.
 The remaining matrix is independent of $k$. Since $x_i+y_j\in[0,2)$,
 its entry is $1$ when there is no carry and $t$ when there is one.
 
@@ -1773,6 +1835,14 @@ It has rank at most $d$ and hence zero determinant, contradicting the
 nonzero minor of order $d+1$.
 \end{proof}
 
+
+In terms of the generating function
+$\sum_{i,j,k\ge0}\Kernel(i,j,k)X^iY^jZ^k$, the theorem rules out a
+finite sum of products $A_\ell(X)B_\ell(Y,Z)$ by coefficient comparison.
+The same determinant argument works over $\mathbb R$ and $\mathbb C$.
+At $X=Y=Z=1$ the series converges absolutely, but its value no longer
+determines the coefficients. The theorem therefore leaves identities
+for that value possible.
 
 Index selection is essential.  In the $k=0$ layer of the $\{2,3,5\}$
 kernel, the leading $4\times4$ minor is singular because
@@ -1888,7 +1958,9 @@ unimodular integral operations, and $1$ divides $r-1$, so this is its
 Smith form up to signs.  Its determinant has the displayed sign.
 \end{proof}
 
-For the selected $\{2,3,5\}$ minor, the positive integers $U_i,V_j$ give
+For the selected $\{2,3,5\}$ minor, put
+$U_i=\hgt(2^{I(i)}5^k)$ and $V_j=\hgt(3^{J(j)}5^k)/\hgt(5^k)$.
+These are positive integers. The ratio formula gives
 \[
  K=\operatorname{diag}(U_i)^{-1}A_N(5)\operatorname{diag}(5V_j)^{-1}.
 \]
@@ -1897,7 +1969,7 @@ Consequently
  \det K=\frac{(-4)^{N-1}}{W},\qquad
  W=5^N\prod_iU_i\prod_jV_j.
 \]
-More generally, an entrywise-integral diagonal clearing
+More generally, an entrywise-integral diagonal clearing with nonzero multipliers
 $\operatorname{diag}(s)K\operatorname{diag}(t)$ has diagonal entries
 $z_i=s_it_i/(5U_iV_i)\in\Z\smallsetminus\{0\}$ and determinant
 $(-4)^{N-1}\prod_i z_i$.  Its absolute determinant is therefore at
@@ -2016,6 +2088,86 @@ are unbounded and do not preserve uniform error estimates.  Neither the
 rank obstruction nor these approximation bounds decide whether the scalar
 sum is rational.
 
+\subsection{Adding primes and summing over one exponent}
+
+\begin{remark}[arbitrary finite support]\label{long269:res:finite-support-rank}
+For any partition of $P$ into two nonempty sets, with $|P|\ge3$,
+the reciprocal height at $\prod_{s\in P}s^{n_s}$ has infinite rank
+as a matrix in the two groups of exponents.
+\end{remark}
+\begin{proof}
+Choose $p,q$ on opposite sides and set all other exponents to zero.
+Multiply row $i$ by $\hgt_P(p^i)$ and column $j$ by $\hgt_P(q^j)$.
+By the floor calculation of Remark~\ref{long269:res:single-prime-identities}
+the resulting entries are
+\[
+ \prod_{r\in P\smallsetminus\{p,q\}}
+ r^{-\lfloor\{i\log_r p\}+\{j\log_r q\}\rfloor}.
+\]
+Only finitely many numbers occur. Yet any two columns differ.
+Fix just one $r$. The two column thresholds for this prime differ,
+and density supplies a row strictly between them. Unique factorisation
+prevents any of the other primes from cancelling the difference.
+
+If the row space had finite dimension $d$, a choice of $d$ basis rows
+would determine each column by its entries in those rows. A finite set
+of possible entries would then give only finitely many columns.
+\end{proof}
+
+One can even keep the same row and column indices as primes are added. Choose the
+indices of Theorem~\ref{long269:res:infinite-rank} for a fixed $p,q,r$.
+After the same row and column scaling, multiply the selected matrix
+by $r$. Its entries are now rationals with denominators prime to $r$.
+Modulo $r$ all entries above the diagonal vanish, while the diagonal
+entries are units. The determinant is nonzero for every enlargement
+of the support. For example, on $\{2,3,5,7\}$ take $p=2,q=3,r=5$
+and $i,j\in\{1,2\}$. The scaled matrix and its multiple by $5$ are
+\[
+ \begin{pmatrix}1/5&1\\1/35&1/5\end{pmatrix},
+ \qquad
+ \begin{pmatrix}1&5\\1/7&1\end{pmatrix}.
+\]
+The factor $7$ affects the lower left entry but cannot destroy the
+two nonzero diagonal entries modulo $5$.
+
+Other restrictions on factorisation lead to different questions.
+The \href{https://www.erdosproblemaday.com/report/269}{29 July report
+on Problem~269}, equations (5)--(7), also gives the carries.
+\href{https://github.com/plasma-ai/erdos/blob/5c555a89c6305fa110d3280c5e3561bfaff946da/wiki/research/smooth_lcm_three_prime/_index.md}{Plasma AI's October note}
+discusses both the three-prime minors and decompositions of a region
+with auxiliary exponent variables. Here we ask about the coefficients
+in the original variables.
+
+\begin{remark}[summing over one exponent]\label{long269:res:summed-layer}
+For three distinct primes the matrix $\bigl(\sum_{k\ge0}\Kernel(i,j,k)\bigr)_{i,j}$
+still has infinite rank over $\mathbb R$.
+\end{remark}
+\begin{proof}
+Normalise its entries by putting
+$M(i,j)=\hgt(p^i)\hgt(q^j)\sum_{k\ge0}\Kernel(i,j,k)$.
+For $k=0$ the contribution is exactly the carry matrix $C(i,j)$
+in~\eqref{long269:eq:carry-matrix}. The same carry occurs at every
+$k$, and the other two carries can only decrease the term. Thus
+\[
+ C(i,j)\le M(i,j)\le E_r C(i,j),\qquad
+ E_r=\sum_{k\ge0}\frac1{\hgt(r^k)}<\sum_{k\ge0}2^{-k}=2\le r .
+\]
+Indeed $\hgt(r^k)\ge r^k\ge 2^k$, with strictness in the first
+inequality at $k=p$ since $r^p>p$. This matters when $r=2$. An entry without a carry is at
+least $1$, whereas an entry with a carry is at most $E_r/r<1$.
+Two different columns have distinct cuts since $\log_r q$ is irrational.
+By density of the row phases, some row lies strictly between their cuts.
+The columns thus have pairwise distance at least $1-E_r/r$ in the
+supremum norm. All have norm at most $E_r$. If the matrix had finite
+rank, the span of its columns in $\ell^\infty$ would be finite-dimensional.
+Its closed ball of radius $E_r$ would be compact, contradicting this
+separation. The normalisation preserves rank.
+\end{proof}
+
+Thus even summing over one prime first does not restore independent
+summation over the other two. The question of transcendence of the
+full three-prime sum is separate.
+
 \section{The recurrence for tails between powers of two}\label{long269:sec:blocks}
 
 Return to $S=\mathcal R_{\{2,3,5\}}$ and $P=\{2,3,5\}$. In place of
@@ -2023,8 +2175,10 @@ the three jumps in $(16,32]$, we now count all seven smooth integers in
 $[16,32)$: $16,18,20,24,25,27,30$. Their running LCMs are
 $720,720,720,720,3600,10800,10800$. Two changes need keeping separate:
 we retain multiplicities, and we include the left rather than the right
-endpoint. The first changes the coefficients; the second changes the
-normalisation.
+endpoint. To isolate the effect of repetition, keep the same half-open
+interval and multiply both sums by $10800$. The three prime powers
+$16,25,27$ give $15+3+1=19$. All seven integers give
+$4\cdot15+3+2\cdot1=65$. The extra $46$ comes from $18,20,24,30$.
 
 We group the terms of $S$ into $[2^a,2^{a+1})$, including the left
 endpoint. The prefix to be cleared is therefore strictly before $2^a$:
@@ -3120,7 +3274,7 @@ an interval \cite[Lemma~10.1.2, p.~106]{bosmaCF}.  The first $13{,}109$
 digits, $a_0=0$ included, define a cylinder whose endpoints have
 cross-determinant $1$ and strictly contain the enclosure, so every
 fraction in the enclosure has denominator at least the sum of the two
-endpoint denominators, a $22{,}483$-bit integer.  The
+endpoint denominators, a $22{,}483$-bit integer strictly greater than $2^{22482}$.  The
 \href{https://github.com/wcook04/plectis-erdos/blob/f757115e03bebe5c04431a147da559015c680a37/research/experiments/erdos269/large-computations/regenerated/tail_certificate.json}{enclosure},
 the
 \href{https://github.com/wcook04/plectis-erdos/blob/f757115e03bebe5c04431a147da559015c680a37/research/experiments/erdos269/large-computations/regenerated/cf_common_prefix.json}{common digits},
@@ -3147,15 +3301,16 @@ enclosure at $a=1$.  Both have published witnesses and exact checkers.
 Each excludes only its stated denominator range, and neither settles an
 instance of the problem.
 
-\section{The remaining arithmetic questions}\label{long269:sec:open}
+\section{What the residue criterion tells us}\label{long269:sec:open}
 \papersectiontarget{r3-open}
 
-The finite recursions are explicit; the missing step is to prove that
-successful segments exist with the required unbounded quantifiers.
-Weighted shifts preserve the value of the series, but preservation does
-not supply cancellation. We calculate the surviving boundary terms,
-then identify the extra hypotheses needed by integer-recurrence and
-function-theoretic approaches. The irrationality of $S$ remains open here.
+The proof of irrationality in~\cite{jenw1n269} and the equivalence in
+Section~\ref{long269:sec:escape} imply the existence of successful
+segments for every reduced denominator beyond every prescribed start.
+A direct proof from the coefficients would have to explain what forces
+these successes. The weighted shifts below preserve the sum but leave
+boundary terms. We calculate those terms and identify the assumptions
+needed for two other approaches.
 
 \subsection{An exact weighted-shift identity for the repeated series}
 \label{long269:sec:weighted-shifts}
@@ -3756,49 +3911,40 @@ $x$ of denominator $d$, every nonzero difference of this form has size at
 least $1/d$.  No concrete series in this record is shown to satisfy all
 these clearing and arbitrarily small nonzero-gap conditions.
 
-\subsection{The unresolved repeated-sum question}\label{long269:sec:remaining-question}
+\subsection{Consequences for the repeated sum}\label{long269:sec:remaining-question}
 
-The distinct sum at $\{2,3,5\}$ is settled by
-Theorem~\ref{long269:res:distinct-height-235}. The general and subseries
-arguments remain ordinary proofs pending formalisation
-(Remarks~\ref{long269:res:distinct-height-all}
-and~\ref{long269:res:single-prime-subsums}). The finite-state calculations
-of Remark~\ref{long269:res:distinct-height-sets} have their own scope;
-the $\{2,3,5,7\}$ automaton collision limits that interval criterion only.
+For $S=\mathcal R_{\{2,3,5\}}$ the external theorem has a concrete
+consequence. For every $B\ge1$ coprime to $30$ and every $a\ge1$,
+$BX_a$ is irrational. Indeed the cleared prefix gives
+$BX_a\equiv Bh_a S\pmod1$ and $Bh_a$ is a positive integer.
+In particular no such tail is integral. For each fixed $B$ and $a$,
+the normalised interval in the residue test shrinks to $BX_a$.
+It eventually excludes every integer. This explains why the segment
+search succeeds, without predicting its first successful length.
 
-For $\mathcal R_{\{2,3,5\}}$, the missing ingredient is not just another
-normalisation or one sharper finite enclosure. The coefficients, recurrence,
-quadratic bounds and denominator-clearing formula are explicit. We must
-exclude eventual integral reduced tails for every possible denominator,
-or equivalently prove the residue inequalities beyond every prescribed
-onset. The fixed-start formula explains why an early success does not
-suffice; the strip identity explains why avoiding floor crossings does
-not supply the proposed cancellation.
-
-The rank and uniform-norm results concern the kernel, not the arithmetic
-of its sum.  Finite tests, countability, radix recoding and denominator
-support do not close the remaining argument.  The settled two-prime case
-uses Fan's earlier reduction to the cited Hecke--Mahler value theorem.
+The distinction relevant to further work is between the value and
+the way it is represented. The three-prime kernel cannot be separated
+even after one summation, but the scalar sum could still admit an
+identity by another method. Neither this obstruction nor the proof of
+irrationality in~\cite{jenw1n269} gives the three-prime analogue of
+Fan's transcendence conclusion.
 
 \pdfbookmark[1]{Statements and declarations}{statements-declarations}
 \subsection*{Verification and reproducibility}\label{long269:sec:proof-sources}
 \evidenceparagraph{\evidencerecordurl}
 
 \paragraph{Proof sources.}
-The evidence record fixes the source versions and individual statement
-associations. These are earlier checks; this revision makes no fresh
-formal-verification claim.
-
-The general distinct-value assertion and its four word-and-torus
-arguments are stated as remarks with complete ordinary proofs in
-Section~\ref{long269:sec:distinct-all}; they have no Lean proofs. The source record reports that the general and
-prime-power subseries arguments were found on 26 September 2026 and checked
-by a second AI agent, whose corrections were incorporated. It records
-no human review; the present revision does not constitute a new independent
-review. No separate literature search for the prime-power subseries theorem
-at $|P|\ge3$ is recorded, and no priority claim is made for it. The
-subseries identities also have ordinary proofs. The program
-\texttt{two\_tail.py} checks their finite instances in exact arithmetic.
+The evidence record identifies the earlier formal statements and
+their source versions. The general distinct-value proof in
+Section~\ref{long269:sec:distinct-all} is an ordinary argument.
+The proof for shifted prime powers replaces the earlier argument
+for the special case $w=1$. The results on finite supports and
+summation in Section~\ref{long269:sec:rank} include ordinary arguments
+beyond the recorded three-prime minors. No priority claim is made for
+these observations. Conjectures.io reports verification of the external
+proof~\cite{jenw1n269} in its own Lean environment. We have checked the
+statement and series identification against the supplied source.
+The evidence record does not certify that external development.
 
 For $\{2,3,5\}$ the separate theorem for the sum over distinct values has a
 \href{\distinctheightlean\#L689}{Lean proof}; its source record says
@@ -3928,8 +4074,7 @@ criteria of Erd\H{o}s--Straus~\cite[Theorem~2.1]{erdosstraus1974} and
 Han\v{c}l--Tijdeman~\cite[Theorem~3.1]{hancltijdeman2004} do not apply to
 $\mathcal D_P$, as explained in Section~\ref{long269:sec:distinct-235}.  The
 search did not reach the sections on irrational series in Guy's
-\emph{Unsolved Problems in Number Theory}, or MathSciNet reviews.  The unresolved target of this record is the
-repeated series $\mathcal R_P$; a transcendence statement for $\mathcal D_P$
+\emph{Unsolved Problems in Number Theory}, or MathSciNet reviews.  Transcendence of $\mathcal D_P$
 with $|P|\ge3$ is a separate question
 (Problem~\ref{long269:prob:representation}).
 
@@ -3941,13 +4086,22 @@ applies to arbitrary coprime pairs.  The first public version of this
 note is dated 22 July 2026, after Fan's post.  We retain
 the calculation as exposition and make no priority claim for it.
 
-The statement of the problem has been formalised as a conjecture with an
-unfilled proof in the \emph{Formal Conjectures} collection
-\cite{formalconjectures269}.  In the cited source, the rational,
-irrational and infinite-prime assertions end in \texttt{sorry}.  Its Nat-indexed series includes the empty-prefix
-least-common-multiple term, so its value differs from the conventional one by a
-rational constant; transporting a theorem across that boundary needs an
-explicit series-identification lemma, which is not supplied here.
+\paragraph{The empty prefix.}
+The \emph{Formal Conjectures} statement~\cite{formalconjectures269}
+uses the LCM of the first $n$ elements for $n=0,1,\ldots$.
+The LCM of the empty family is $1$. For $n\ge1$ the prefix ends
+at $a_n$, so the series in that statement is exactly
+\[
+ 1+\sum_{n\ge1}\frac1{\hgt_P(a_n)}=1+\mathcal R_P.
+\]
+There are two initial terms equal to $1$, one for the empty prefix
+and one for $a_1=1$. Removing the former leaves every repeated
+denominator in place and preserves irrationality. The Lean source
+of~\cite{jenw1n269} proves this identification before the final
+theorem for finite supports. Its two-prime argument reuses the
+\href{https://github.com/wcook04/plectis-erdos/blob/a25cb360bef8dd818dde14b5fb752244304af354/lean/ErdosProblems/Erdos269/PaperCompleteR21/TwoPrimeSums.lean\#L841}{formal polynomial identities}
+of Section~\ref{long269:sec:two-prime}. The proof of the repeated
+sum for larger supports is due to JenW1N.
 
 \subsection{Integer recurrences in their general form}
 \label{long269:long:general-carries}
@@ -3956,7 +4110,7 @@ Consider an arbitrary integer recurrence with positive integer radices.
 Divisibility and the existence of segments satisfying the residue inequality must now be supplied
 as hypotheses. For the actual three-prime radices, the criterion below
 shows that each integer solution is eventually divisible by the smooth part of a
-denominator. It still leaves the residue-inequality hypothesis to be proved.
+denominator. For a general recurrence the residue inequality is an additional hypothesis.
 The comparison with Cantor-series criteria is in
 Section~\ref{long269:sec:actual-orbit}.
 
@@ -4172,25 +4326,14 @@ used as evidence for the residue inequality at arbitrarily late starts.
 \subsection{Source inventory}\label{long269:long:sources}
 \papersectiontarget{r3-source-inventory}
 
-The table gives declaration locations at their recorded revisions.
-Section~\ref{long269:sec:proof-sources} explains the assumptions attached
-to each kind of association. Before using the table, two conventions
-require attention: integer division at the initial index and removal of
-the first block. The Lean version of
-the normalising factor $h_a$ is a natural number computed by integer division:
-its value at $0$ is $0$, whereas $h_0=1/2$.  It agrees with $h_a$ for
-$a\ge1$, as the identity for half the running LCM assumes.  The Lean version of the
-tail $X_a$ divides after casting to $\mathbb R$, so agrees with
-$X_a=h_aT_a$ at every index.
+Two conventions matter when reading these sources. The natural-number
+quotient for $h_a$ equals $0$ at $a=0$ and agrees with $h_a$ for $a\ge1$.
+The real quotient in $X_a=h_aT_a$ agrees at every index. The clearing
+lemmas start at $T_1=S-1$ because the first block contains just $1$.
+Thus $S=N/D$ gives $T_1=(N-D)/D$ with $\gcd(N-D,D)=\gcd(N,D)$.
+Lean checks that this preserves the denominator and the clearing onset.
 
-The denominator-clearing lemmas and the lemmas on division of an integer recurrence assume $T_1$ rational.
-The first block consists of $1$ alone, so $T_1=S-1$; thus $S=N/D$ supplies
-\[
- T_1=\frac{N-D}{D},\qquad \gcd(N-D,D)=\gcd(N,D).
-\]
-Lean proves this translation, which preserves the denominator, its
-smooth factor and the clearing onset.
-
+\begingroup\small
 \begin{longtable}{@{}p{.35\linewidth}p{.59\linewidth}@{}}
 informal statement & linked Lean source\\
 \endhead
@@ -4320,15 +4463,15 @@ indices giving the threshold staircase & \lword{Shared/IrrationalRotationStairca
 finite threshold-column rank, including the extreme-column defect & \href{https://github.com/wcook04/plectis-erdos/blob/d11bd0b16f2c0b68d722777762ebbd4f96a12db8/lean/ErdosProblems/Erdos269/PaperR7FiniteCutRank.lean#L182}{finite cut rank}\\
 uniform admissible modular minors, with indices chosen before modulus and layer & \href{https://github.com/wcook04/plectis-erdos/blob/d11bd0b16f2c0b68d722777762ebbd4f96a12db8/lean/ErdosProblems/Erdos269/PaperR7ModularMinors.lean#L133}{uniform modular minors}\\
 \end{longtable}
+\endgroup
 % Part: family_catalogue
 \clearpage
 \section{Dependencies and remaining questions}
 \label{sec:erdos-269-complete-family-map}
-The table separates the established special cases from the ordinary
-generalisations awaiting formalisation and the unresolved repeated-sum
-condition. Exact kernel rank concerns separation of a function; the
-residue criterion concerns a scalar sum and still needs arithmetic
-existence for its segments.
+The table records the inputs to the arguments of this paper.
+For the full sum with multiplicities, the external proof
+in~\cite{jenw1n269} also gives the residue condition by the equivalence
+in Section~\ref{long269:sec:escape}.
 
 \begin{center}\small
 \begin{tabular}{p{0.26\linewidth}p{0.64\linewidth}}
@@ -4339,23 +4482,20 @@ Their geometry alone gives no irrationality statement.\\
 Two-prime values & Earlier factorisation plus the cited external
 Hecke--Mahler value theorem.  The reduction to that theorem is checked in
 Lean; the theorem itself is a cited input (Section~\ref{long269:sec:coverage}).\\
-Distinct values, every $P$ & Integrality of the scaled tails,
-rearranged chains at a return of the logarithmic flow, Kronecker's theorem
-and an Euler characteristic count on a two-dimensional subtorus.  Ordinary
-proof checked by a second agent; no Lean proof.  It stops for the repeated sums because
-their scaled tails are unbounded.\\
-Prime-power subseries & The same two-tail comparison with the integer $f_p$
-and a chain chosen near the origin of the torus; no two-wall lemma.
-Ordinary proof checked by a second agent; no Lean proof.  Says nothing about the whole
-repeated sum.\\
-Distinct values, blocks & Dyadic blocks, finitely many affine maps with
-disjoint images, integrality of the scaled tails and the irrationality of
-$\log p/\log q$.  The theorem for $\{2,3,5\}$ is checked in Lean; the
-general criterion has an ordinary proof, and
-Remark~\ref{long269:res:distinct-height-sets} adds exact finite
-computations.  No statement about the repeated sums.\\
-Arbitrary-order rank & Diagonal rescaling, separate one-dimensional
-densities and a staircase determinant; checked in Lean.\\
+Distinct values, every $P$ & Returns of the logarithmic flow, Kronecker's
+theorem and an Euler characteristic count on a two-dimensional subtorus.
+The argument uses bounded scaled tails, which fail for the repeated sum.\\
+Shifted prime powers & Divisibility bounds the scaled tails.
+An irrational rotation distinguishes their successive ratios.
+The first differing ratio separates the tails, even in base two.\\
+Distinct values, blocks & Disjoint affine images and irrational block
+frequency. Lean checks the five-map proof for $\{2,3,5\}$.
+Remark~\ref{long269:res:distinct-height-sets} gives finite checks.\\
+Product factors & The alternating product on the corners of a cube
+detects exactly which variables must occur together.\\
+Arbitrary-order rank & Lean checks the three-prime staircase minors.
+Reduction modulo a third prime handles larger supports. Compactness gives
+the result after summation in Remark~\ref{long269:res:summed-layer}.\\
 Tail recurrence & Counting the original multiplicities, normalising by
 half the boundary running LCM, and convergence; an abstract recurrence would
 not identify the sum.\\
@@ -4364,8 +4504,8 @@ an upper bound for positive integer tails.  The first valid index is
 determined exactly (Proposition~\ref{long269:res:exact-denominator}); checked
 in Lean.\\
 Residue criterion & The actual recurrence, a dominating bound and segment
-products comparable to $8^h$; the inequality at arbitrarily late starts remains
-unproved.\\
+products comparable to $8^h$. The equivalence gives no explicit bound
+on the first successful length.\\
 Weighted differences & Exact reindexing and the contributions of the
 new boundary strips; integer enumeration checks the displayed
 counterexample to third-difference cancellation.\\
@@ -4375,8 +4515,8 @@ checkers, and the larger scan a published saved run; none is a theorem
 input.\\\hline
 \end{tabular}
 \end{center}
-None of these results proves irrationality of the repeated sum
-$\mathcal R_P$ for three or more primes.
+The external result concerns irrationality. The two-prime
+transcendence argument has a different last step.
 
 \subsection*{The formal two-prime reduction}
 \label{long269:sec:coverage}
@@ -4408,6 +4548,11 @@ here.
 % Part: back
 
 \begin{thebibliography}{99}
+\bibitem{jenw1n269} JenW1N,
+  \emph{Erd\H{o}s problem 269, irrationality},
+  \href{https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936}{Conjectures.io verification report and review decision},
+  verified 20 November 2026, approved 12 December 2026.
+  \href{https://conjectures.io/results/c16c51a8-730f-4a9c-8f3c-b6d417249936/solution/download}{Lean source}.
 \bibitem{erdosgraham1980} Paul Erd\H{o}s and Ronald L. Graham,
   \emph{Old and New Problems and Results in Combinatorial Number Theory}, Monographies de L'Enseignement Math\'{e}matique \textbf{28}, L'Enseignement Math\'{e}matique (1980),
   \href{https://mathweb.ucsd.edu/~ronspubs/80_11_number_theory.pdf}{source}.
@@ -4431,7 +4576,7 @@ here.
 \bibitem{dianandaoppenheim1955} P. H. Diananda and A. Oppenheim,
   \emph{Criteria for irrationality of certain classes of numbers~II},
   American Mathematical Monthly \textbf{62}, no.~4 (1955), 222--225.
-  Cited in the form stated by Serbenyuk, arXiv:\href{https://arxiv.org/abs/1706.03124}{1706.03124}, Theorem~1.
+  Cited in the form stated by Serbenyuk, arXiv:\href{https://arxiv.org/abs/1706.03124v5}{1706.03124v5}, Theorem~2.1, pp.~396--397.
 \bibitem{erdos1975} Paul Erd\H{o}s,
   \emph{Some problems and results on the irrationality of the sum of infinite series},
   Journal of Mathematical Sciences \textbf{10} (1975), 1--7,

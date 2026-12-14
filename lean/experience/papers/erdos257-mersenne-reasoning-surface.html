@@ -2485,7 +2485,11 @@ where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">T</mi><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mo>∑</mo><mrow><mi>r</mi><mo>≥</mo><mn>1</mn></mrow></msub><msub><mi>c</mi><mi>A</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>+</mo><mi>r</mi><mo stretchy="false" form="postfix">)</mo><msup><mn>2</mn><mrow><mi>−</mi><mi>r</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\mathrm T(m)=\sum_{r\ge1}c_A(m+r)2^{-r}</annotation></semantics></math>.</em></p>
 </div>
 <div class="prop" id="prop:collapse">
-<p><strong>Proposition 2.5</strong> (A cofinal carry bound). <em> If
+<p><strong>Proposition 2.5</strong> (A cofinal carry bound). <em> Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>⊆</mo><mi mathvariant="double-struck">ℕ</mi></mrow><annotation encoding="application/x-tex">A \subseteq \mathbb{N}</annotation></semantics></math>
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>∉</mo><mi>A</mi></mrow><annotation encoding="application/x-tex">1 \notin A</annotation></semantics></math>.
+If
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mrow><mi mathvariant="normal">ihc</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>A</mi><mo>,</mo><mi>N</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">|</mo><mo>≤</mo><mi>C</mi><msqrt><mrow><mi>N</mi><mo>+</mo><mn>1</mn></mrow></msqrt><mo>+</mo><msup><mi>C</mi><mo>′</mo></msup></mrow><annotation encoding="application/x-tex">|\operatorname{ihc}(A,N)|\le C\sqrt{N+1}+C&#39;</annotation></semantics></math>
 for arbitrarily large
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>,
@@ -9059,11 +9063,13 @@ href="https://github.com/wcook04/plectis-erdos/blob/99f4bf47422abbd8757cbb22b50b
 <td class="ta-l"></td>
 </tr>
 <tr>
-<td class="ta-l">From an exact row, either repeated
-doubling is available or an exact row is obtained at some
+<td class="ta-l">From an exact row, either an exact row is
+obtained at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2n-1</annotation></semantics></math>
+or one is obtained at some
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>c</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">2c-2</annotation></semantics></math>
 with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>≤</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">c\le n</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>≤</mo><mi>c</mi><mo>≤</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">4\le c\le n</annotation></semantics></math>;
 these alternatives need not be disjoint. <a
 href="https://github.com/wcook04/plectis-erdos/blob/99f4bf47422abbd8757cbb22b50ba079d764d3a7/Erdos249257/BooleanMobiusExactRowDichotomy.lean#L26"><code>exactLocalMersenneHalfRow_double_or_recycle</code></a></td>
 <td class="ta-l"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>n</mi><mo>≥</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">\forall n\ge6</annotation></semantics></math>,
@@ -13602,9 +13608,10 @@ Then
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>A</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mn>2</mn><mrow><mi>ω</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo>−</mo><mn>1</mn><mo>,</mo></mrow><annotation encoding="application/x-tex">c_{A}(n)=2^{\omega(n)}-1,</annotation></semantics></math>
 which is odd for every
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>≥</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">n\ge2</annotation></semantics></math>.
-Consequently neither the digitwise nor the carry-aware
-divisibility-first block-certificate schema has an instance at any even
-base.</em></p>
+Consequently, at each even base, neither the digitwise nor the
+carry-aware divisibility-first block-certificate schema can supply
+certificates for every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">q&gt;0</annotation></semantics></math>.</em></p>
 </div>
 <p>This does not leave the squarefree value open. Duverney–Tachiya’s
 Corollary 1.2 and Example 1.1 prove that, for every
@@ -13832,7 +13839,10 @@ the incidence is
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mrow><mi>ω</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2^{\omega(n)}-1</annotation></semantics></math>,
 which is odd for every
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>≥</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">n\ge2</annotation></semantics></math>,
-so the digitwise certificate schema has no instance at any even base (<a
+so at each even base the digitwise certificate schema cannot supply
+certificates for every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">q&gt;0</annotation></semantics></math>
+(<a
 href="https://github.com/wcook04/plectis-erdos/blob/99f4bf47422abbd8757cbb22b50ba079d764d3a7/ErdosProblems/Erdos257/SquarefreeSupportIncidence.lean#L292"><code>ErdosProblems.Erdos257.not_exists_digitwise_certificates_squarefreeSupport</code></a>).
 The obstruction lies in the method, since Duverney–Tachiya prove the
 squarefree value irrational at every power-of-two base. Similarly, the
@@ -14407,7 +14417,7 @@ half-membership</td>
 <td class="ta-l">Exact finite sums at unbounded depths</td>
 <td class="ta-l"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⇔</mo><annotation encoding="application/x-tex">\Leftrightarrow</annotation></semantics></math>
 half-membership (Prop. 2.7(c)); Lean proves
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⇒</mo><annotation encoding="application/x-tex">\Rightarrow</annotation></semantics></math></td>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>⇔</mo><annotation encoding="application/x-tex">\Leftrightarrow</annotation></semantics></math></td>
 <td class="ta-l">open, equivalent condition</td>
 </tr>
 <tr>
@@ -14467,9 +14477,10 @@ make no claim to classify all possible methods.</p>
 itself. The stronger schema
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">O</mi><msup><mn mathvariant="normal">1</mn><mo mathvariant="normal">′</mo></msup></mrow><mo>=</mo><mo>∀</mo><mi>A</mi><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">t</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>A</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{O1&#39;}=\forall A\,\mathrm{Cert}(A)</annotation></semantics></math>
 is a rejected sufficient strengthening, since Proposition 11.4 already
-exhibits a squarefree support on which neither the digitwise nor the
-carry-aware block certificate exists, while Duverney–Tachiya prove that
-squarefree value irrational. Supplying
+exhibits a squarefree support on which, at each even base, neither the
+digitwise nor the carry-aware schema can supply certificates for every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">q&gt;0</annotation></semantics></math>,
+while Duverney–Tachiya prove that squarefree value irrational. Supplying
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">t</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>A</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{Cert}(A)</annotation></semantics></math>
 for arbitrary infinite supports is therefore no open normal form
 equivalent to

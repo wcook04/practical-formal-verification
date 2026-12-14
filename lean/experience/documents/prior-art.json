@@ -11,12 +11,12 @@
     "source_github": "https://github.com/wcook04/plectis-erdos/blob/main/docs/PRIOR_ART.md"
   },
   "render_contract": {
-    "navigation_fingerprint": "e6383569ce0e396943d5dfe5406016080d4f9989e6b19b692b1d71adf4c9e8b3",
+    "navigation_fingerprint": "6bca68506779bcae4180d0a309096aba5f1876b722bfbdc221c855c57fd6875d",
     "preferred": "html_mathml",
     "fallback": "html_exact_tex",
     "fallback_renderer": "MathJax or a TeX-compatible KaTeX configuration",
     "frontend_math_dependency": null,
-    "source_sha256": "da3391cb4b3ebd0308569046774412c88593a2e444ddf32a67aac3af8b64fd33",
+    "source_sha256": "e2640cda5789653217ae82cb8deacbb982b4024dfc4879dc7f1f6d33aa23375d",
     "pandoc": "pandoc 3.9.0.2",
     "renderer_contract_version": 35,
     "renderer_fingerprint": "230fe3fbce70a9d0",
@@ -31,8 +31,8 @@
       "mathjax": []
     },
     "executable_scripts_embedded": false,
-    "html_mathml_sha256": "5b418f36c8d5cbf05e15c7aef98d6f4c22bb6bd087a081a877bf0c117545acdb",
-    "html_exact_tex_sha256": "27c99a502096f300fb3e0aceb84d0e03af5836a5a6b681199acb7e3850e74172"
+    "html_mathml_sha256": "b2f9f54e7ddee06bfcf489a54ae47dce38e92fd8aa72ce5a13420d00529ea6c3",
+    "html_exact_tex_sha256": "8a667a9629b93ed7a2486412f105b1850a4ed7c23c75ab59ed5e93f101fecd17"
   },
   "sections": [
     {

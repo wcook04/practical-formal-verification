@@ -115,26 +115,26 @@
       "source_repo": "plectis-erdos",
       "source_ref": "main",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/paper/257/erdos-257-mersenne-support-subseries.pdf",
-      "source_sha256": "1af62f16ead7d782bd5b5c8fe6caf162f513992827e5114b69c1a89676b39a69",
-      "bytes": 193916,
+      "source_sha256": "2667100d6ed7824b8653f69c7392a5e1a241505ae9285e097e95ea2f13ddcf43",
+      "bytes": 194347,
       "source_tex_path": "paper/257/erdos-257-mersenne-support-subseries.tex",
       "source_tex_url": "https://raw.githubusercontent.com/wcook04/plectis-erdos/main/paper/257/erdos-257-mersenne-support-subseries.tex",
       "hosted_tex_path": "papers/source/plectis-erdos/paper/257/erdos-257-mersenne-support-subseries.tex",
-      "hosted_tex_sha256": "dc3986fdadf0e875ef95894e7cab1eb36f42dddfcf2bceb1eea588e556a3fd0b",
-      "tex_bytes": 81933
+      "hosted_tex_sha256": "08a800d07fe36361cb0f545bd8d3e6247060552c11efa98356fadf02aade36fb",
+      "tex_bytes": 82252
     },
     {
       "hosted_path": "papers/erdos257-mersenne-reasoning-surface.pdf",
       "source_repo": "plectis-erdos",
       "source_ref": "main",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/paper/257/erdos257-mersenne-reasoning-surface.pdf",
-      "source_sha256": "59445e943ac9586d1bc2793a56e70704231ed2a9d679411a375ae24023b421bf",
-      "bytes": 835067,
+      "source_sha256": "2c46ccea30e1c533b5f3bde2aba0c0711dc60fff424dfaa05baaa7653abc99ca",
+      "bytes": 835670,
       "source_tex_path": "paper/257/erdos257-mersenne-reasoning-surface.tex",
       "source_tex_url": "https://raw.githubusercontent.com/wcook04/plectis-erdos/main/paper/257/erdos257-mersenne-reasoning-surface.tex",
       "hosted_tex_path": "papers/source/plectis-erdos/paper/257/erdos257-mersenne-reasoning-surface.tex",
-      "hosted_tex_sha256": "09285ac50fbb892b4a027489ccaf1e986fc72d502a761c343c6cb6334a321489",
-      "tex_bytes": 497417
+      "hosted_tex_sha256": "124e5bfacaf9a76302db80f8aed0fb78d2825b4195268a637a74ecda2d44665a",
+      "tex_bytes": 497558
     },
     {
       "hosted_path": "papers/erdos257-expository-sums-never-fractions.pdf",
@@ -154,26 +154,26 @@
       "source_repo": "plectis-erdos",
       "source_ref": "main",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos269-running-lcm-reasoning-surface.pdf",
-      "source_sha256": "39a6cee1ba4d19ffc8f35e8725f41006ced21d23c80e982d73dd53ba45a40431",
-      "bytes": 430215,
+      "source_sha256": "96a419c3f3e0573c5a8eaa2f95eaf0ecb0993e008e3ee1145bb04ebdf3aa4b6b",
+      "bytes": 441704,
       "source_tex_path": "paper/269/erdos269-running-lcm-reasoning-surface.tex",
       "source_tex_url": "https://raw.githubusercontent.com/wcook04/plectis-erdos/main/paper/269/erdos269-running-lcm-reasoning-surface.tex",
       "hosted_tex_path": "papers/source/plectis-erdos/paper/269/erdos269-running-lcm-reasoning-surface.tex",
-      "hosted_tex_sha256": "27b68b4b0cf24ce2b4ca045ed96a303fc713164e33a2e646792c62fcddfa4f4c",
-      "tex_bytes": 236046
+      "hosted_tex_sha256": "28457f5d57b1dcb3a8e87900d1aa2db1db89fb0190141435441dca7c417bc768",
+      "tex_bytes": 242355
     },
     {
       "hosted_path": "papers/erdos-269-three-prime-running-lcm.pdf",
       "source_repo": "plectis-erdos",
       "source_ref": "main",
       "source_url": "https://github.com/wcook04/plectis-erdos/blob/main/paper/269/erdos-269-three-prime-running-lcm.pdf",
-      "source_sha256": "4b8ac179046df934ccc7aee723be8994507e1978505b4475ab81329a50ae4dab",
-      "bytes": 135503,
+      "source_sha256": "dcce2a1df28a517eaeeaddb9205f97af42e4918cd4fda4cb09b310a7e0c3d16b",
+      "bytes": 136325,
       "source_tex_path": "paper/269/erdos-269-three-prime-running-lcm.tex",
       "source_tex_url": "https://raw.githubusercontent.com/wcook04/plectis-erdos/main/paper/269/erdos-269-three-prime-running-lcm.tex",
       "hosted_tex_path": "papers/source/plectis-erdos/paper/269/erdos-269-three-prime-running-lcm.tex",
-      "hosted_tex_sha256": "ac61a4c170358ab7006ac37c42a8201bd1c4dc8502d010204fcff66995fc1e2f",
-      "tex_bytes": 52465
+      "hosted_tex_sha256": "83d787f8ccf0423cc54302a714d390b6de74c9053e29420d9fa596a4d69020ad",
+      "tex_bytes": 53032
     },
     {
       "hosted_path": "papers/erdos-1041-lemniscate-newton-flow.pdf",
@@ -411,7 +411,7 @@
       "source_repo": "plectis-erdos",
       "source_ref": "main",
       "source_path": "paper/evidence/erdos-269-three-prime-running-lcm.tex",
-      "source_sha256": "3423b65aad1bfd226e7dde1b807177e87e05cc3d618bef4928f830acb38d80f2",
+      "source_sha256": "4f627265859a609b54fcab4f9d7b244ad1a89414bc3893d754b773d88f6a875b",
       "bytes": 9190
     },
     {
@@ -467,7 +467,7 @@
       "source_repo": "plectis-erdos",
       "source_ref": "main",
       "source_path": "paper/evidence/erdos257-mersenne-reasoning-surface.tex",
-      "source_sha256": "3ae0d45633dae1966b9dbcad7d3ef837698acfd238679766000f37b47d213f37",
+      "source_sha256": "15ae25a970b6947076fc505b40a86b2baf168771818137cbb7b5d8d88373e0aa",
       "bytes": 121561
     },
     {
@@ -475,7 +475,7 @@
       "source_repo": "plectis-erdos",
       "source_ref": "main",
       "source_path": "paper/evidence/erdos269-running-lcm-reasoning-surface.tex",
-      "source_sha256": "f62bede753be77e31c5015dc5546ed26b63a49bdfb0931c7c552418a39063de4",
+      "source_sha256": "3a4491af9222dd737965cc62b9d9453879e055fa61aa822d76f6b2e1d9d7e462",
       "bytes": 28731
     },
     {
