@@ -25,6 +25,7 @@ const DATA = {
   kernels: [], cores: [], coverage: { component_presence: {} }, explorer: { doctrine: { nodes: [], edges: [] } },
 };
 
+const f0 = [];
 /** A drawing of the smallest kind: a camera is a zoom, a place and a shift. */
 function standIn(log) {
   return (host) => {
@@ -327,6 +328,17 @@ test('the address names the place and leads back to it', (t) => {
   assert.deepEqual([f.map.place().contract, f.map.selectedKey()], ['a_two', 'contract:a_two']);
   f.map.goTo('#o=comp%3Agone'); f.settle();
   assert.equal(f.map.place().level, 'whole', 'an address for something no longer there shows the whole map');
+});
+
+test('an address opened before the drawing has its data opens at its place', async (t) => {
+  let arrive;
+  const f = fixture(t, { hooks: { skipReveal: false, scene: (host) => { const s = standIn(f0)(host); return { ...s, ready: new Promise((ok) => { arrive = ok; }) }; } } });
+  const there = f.map.goTo('#o=comp%3Aa&at=lines&line=12'); f.settle();
+  assert.equal(f.map.place().level, 'whole');
+  arrive();
+  assert.equal(await there, true);
+  f.settle();
+  assert.deepEqual([f.map.place().level, f.map.place().line, f.map.selectedKey()], ['lines', 12, 'comp:a']);
 });
 
 test('addresses read back as they were written, and nonsense is nothing', () => {

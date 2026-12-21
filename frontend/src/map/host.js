@@ -69,6 +69,8 @@ export function createMap(canvas, model, hooks = {}) {
   const layers = { connections: 0, checks: 0 }, layerRuns = {};
   let wanted = null, rest = 0.14, matches = null, kind = null, check = null, fade = null;
   const lit = (key) => { const i = seat.get(key); return i === undefined ? 1 : now[i]; };
+  // How far the rest has stepped back while something is lit: 1 at rest.
+  const least = () => { let v = 1; for (let i = 0; i < now.length; i += 1) if (now[i] < v) v = now[i]; return v; };
   const mark = (keys, set = new Set()) => { for (const key of keys) for (const k of all.covers(key)) { const i = seat.get(k); if (i !== undefined) set.add(i); } return set; };
   function aim() {
     goal.fill(1);
@@ -126,7 +128,7 @@ export function createMap(canvas, model, hooks = {}) {
     layer: (name) => layers[name] || 0,
     get size() { return size; }, get insets() { return insets; }, get narrow() { return size.w < 700; },
     get inks() { return inks; }, get fonts() { return fonts; },
-    get chosen() { return selected; }, get hover() { return hover; }, get hoverLine() { return hoverLine; }, get spot() { return spotKey; },
+    get chosen() { return selected; }, get hover() { return hover; }, get hoverLine() { return hoverLine; }, get spot() { return spotKey; }, get rest() { return least(); },
     get opening() { return opening; }, get moving() { return Boolean(flight); },
   };
   measure();
@@ -222,11 +224,14 @@ export function createMap(canvas, model, hooks = {}) {
     if (typeof one === 'string' && one.startsWith('rule:')) return scene.home(how);
     return scene.cameraFor(one, how);
   }
+  // Asked to go somewhere before the drawing has read its data: it opens there.
+  let isReady = !scene.ready?.then, later = null;
   function flyTo(key, { ms = 0, ...how } = {}) {
+    if (!isReady) return new Promise((ok) => { later?.ok(false); later = { key, how, ok }; });
     const to = targetFor(key, how);
     return to ? move(to, { ms, whole: key === 'all' || scene.isHome?.(to) || false }) : Promise.resolve(false);
   }
-  const fit = ({ ms = 0, ...how } = {}) => move(targetFor('all', how), { ms, whole: true });
+  const fit = ({ ms = 0, ...how } = {}) => (!isReady ? flyTo('all', how) : move(targetFor('all', how), { ms, whole: true }));
 
   /* ---- Choosing ---------------------------------------------------------------------------- */
   const cellOf = (o) => (o?.type === 'contract' ? { index: o.contract.index, name: o.id, kind: o.contract.kind, componentId: o.comp?.id || null } : null);
@@ -289,6 +294,7 @@ export function createMap(canvas, model, hooks = {}) {
     if (!p?.key || !all.get(p.key)) { selected = null; aim(); return animate ? fit() : jump(scene.home(), true); }
     selected = all.get(p.key).key;
     aim();
+    if (!isReady) return flyTo(p.key, { level: p.level || undefined, line: p.line || undefined });
     const to = targetFor(p.key, { level: p.level || undefined, line: p.line || undefined });
     return animate ? move(to, { step: false }) : jump(to, false);
   }
@@ -467,7 +473,17 @@ export function createMap(canvas, model, hooks = {}) {
   document.fonts?.ready?.then(facesIn);
   on(document.fonts, 'loadingdone', facesIn);
   request();
-  if (scene.ready?.then) scene.ready.then(() => { if (destroyed) return; relay(place(), fitted); open(); }, () => { opening = 1; request(); }); else open();
+  if (scene.ready?.then) scene.ready.then(() => {
+    if (destroyed) return;
+    isReady = true;
+    relay(place(), fitted);
+    const first = later;
+    later = null;
+    const to = first && targetFor(first.key, first.how);
+    if (!to || scene.isHome?.(to)) { first?.ok(Boolean(to)); open(); return; }
+    opening = 1;
+    jump(to, false).then(first.ok);
+  }, () => { opening = 1; request(); }); else open();
   told = place();
 
   return {
