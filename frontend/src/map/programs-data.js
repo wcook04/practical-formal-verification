@@ -94,8 +94,10 @@ export function joinPrograms(raw, model) {
   return { files, programs, families, items, byKey, facts };
 }
 
-export async function loadPrograms(model, options = {}) {
-  const { data } = await getEnvelope(apiPath('programs'), options);
+export async function loadPrograms(model, { early = null, ...options } = {}) {
+  // The page may have asked already, together with the overview; it is used if it is of the same revision.
+  const had = early ? await early.catch(() => null) : null;
+  const { data } = had && had.revision === model.revision ? had : await getEnvelope(apiPath('programs'), options);
   return joinPrograms(data, model);
 }
 /** The text of one file, and its functions, as recorded. */

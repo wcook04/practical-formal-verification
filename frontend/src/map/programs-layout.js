@@ -33,8 +33,6 @@ export function stack(want, tall, weight) {
 export const MAXN = 3700;
 /** Characters across a program's strip. */
 export const COLUMNS = 92;
-/** The side of a contract's picture beside the whole program, and beside its text. */
-export const ROW_PICTURE = 46, READ_PICTURE = 150;
 
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -59,11 +57,13 @@ export function createLayout({ programs: P, families: F }) {
 
   function resize({ w, h, insets = {}, names = null, cards: measure = null }) {
     W = w; H = h; room = w - (insets.left || 0) - (insets.right || 0); mid = (insets.left || 0) + room / 2;
-    const big = clamp((W - 1100) / 1400, 0, 1), roomy = clamp((H - 560) / 520, 0, 1), phone = W < 700;
+    const big = clamp((W - 1100) / 1400, 0, 1), roomy = clamp((H - 560) / 520, 0, 1);
     home = {
-      phone, big, left: (phone ? 14 : lerp(104, 138, big)) + (insets.left || 0), right: (phone ? 14 : lerp(18, 44, big)) + (insets.right || 0),
+      big, left: lerp(104, 138, big) + (insets.left || 0), right: lerp(18, 44, big) + (insets.right || 0),
       top: insets.top || 0, bottom: insets.bottom || 0, name: lerp(13, 18.5, big), label: lerp(12, 14, big), mark: lerp(2, 3, big), read: lerp(18, 21, big),
     };
+    // The side of a contract's picture beside the whole program, and beside its text.
+    home.row = lerp(46, 66, home.big); home.near = lerp(150, 210, home.big);
     home.cover = { left: insets.left || 0, right: insets.right || 0 };
     home.sky = home.top + lerp(26, 46, roomy);
     home.plait = lerp(38, 92, Math.min(big, roomy));
@@ -89,7 +89,7 @@ export function createLayout({ programs: P, families: F }) {
     home.cols = new Map();
     home.gy0 = H - home.foot - home.clothH - home.band;
     home.sF = clamp(room / 24, 34, 90);
-    home.sP = phone ? room : room - 48;
+    home.sP = room - 48;
     home.topP = home.top + 34; home.gyP = H - home.bottom - 18;
     return home;
   }
@@ -169,9 +169,9 @@ export function createLayout({ programs: P, families: F }) {
     const x = asked === null ? G.off + G.x[p.i] : 0, w = asked === null ? G.w[p.i] : slot, t = G.t, s = G.s, u = asked ?? (p.i === G.cam.p ? G.read : 0);
     // The more contracts, the more of the width goes to their sentences.
     const many = clamp((p.items.length - 8) / 5, 0, 1);
-    const nameW = home.phone ? 0 : clamp(w * lerp(0.19, 0.16, many), 150, 330), char = home.read * 0.72 * 0.602;
-    const sx1 = x + (home.phone ? 12 : nameW + 26), sw1 = home.phone ? w * 0.36 : w * lerp(0.29, 0.18, many);
-    const sx2 = x + 58, sw2 = Math.min(121 * char, w * (home.phone ? 0.86 : 0.6));
+    const nameW = clamp(w * lerp(0.19, 0.16, many), 150, 330), char = home.read * 0.72 * 0.602;
+    const sx1 = x + nameW + 26, sw1 = w * lerp(0.29, 0.18, many);
+    const sx2 = x + 58, sw2 = Math.min(121 * char, w * 0.6);
     const sx = lerp(x + s * 0.1, lerp(sx1, sx2, u), t), sw = lerp(s * 0.8, lerp(sw1, sw2, u), t);
     const colw = lerp(s * 0.8 + 1, 0, t), rw = x + w - (sx + sw) - lerp(78, 62, u);
     if (asked !== null) return rw;
@@ -196,7 +196,8 @@ export function createLayout({ programs: P, families: F }) {
       return { x: lerp(x0, x0 + (k % cols) * (cw + gap), f), y: lerp(y, uy + Math.floor(k / cols) * (G.r + gap), f), w: lerp(wide, cw, f), h: lerp(tall, G.r, f) };
     };
     if (t <= 0.001 || !n) return p.items.map((r) => ({ r, ...under(r) }));
-    const card = cards(p, G.cam.l + G.cam.r), u = b.u, tall = p.items.map((_, k) => lerp(card.row.tall[k], card.read.tall[k], u));
+    const card = cards(p, G.cam.l + G.cam.r), u = b.u, own = (v, k) => (card.from ? lerp(card.from[v].tall[k], card[v].tall[k], card.k) : card[v].tall[k]);
+    const tall = p.items.map((_, k) => lerp(own('row', k), own('read', k), u));
     const all = tall.reduce((q, h) => q + h, 0), top = b.gy - p.n * b.sy, lo = lerp(home.topP, top, smooth(G.cam.vz, 1, 1.02)), hi = Math.max(b.gy, lo + all);
     // Beside the whole program a card is centred on its line; beside the text its first row is level with it.
     const lines = p.items.map((r) => lineY(G, p, b, r.line) + b.sy / 2), want = lines.map((y, k) => y - lerp(tall[k] / 2, 13, u));
@@ -214,13 +215,19 @@ export function createLayout({ programs: P, families: F }) {
       return { r, k, x: lerp(v.x, b.rx, across), y: lerp(v.y, from[k], up), w: lerp(v.w, Math.max(80, b.rw), up), h: lerp(v.h, tall[k] - 7, up) };
     });
   }
+  /** The words of one program's cards changed: from its old heights to its new ones as k goes to 1. */
+  function refit(p) {
+    const old = new Map([...home.cards].filter(([key]) => key % 1000 === p.i));
+    for (const key of old.keys()) home.cards.delete(key);
+    return (k) => { for (const [key, o] of old) { const c = home.cards.get(key) || cards(p, (key - p.i) / 1000); c.from = k < 1 ? o : null; c.k = k; } };
+  }
   /** How tall each card has to be beside the whole program, and beside its text. */
   function cards(p, cover = 0) {
     const key = p.i + Math.round(cover) * 1000;
     let c = home.cards.get(key);
     if (!c) {
       const wide = (u) => { const w = home.sP - cover, x = boxes({ s: w, t: 1, off: 0, x: [], w: [], cam: { p: -1 } }, p, u, w); return x; };
-      const row = wide(0) - ROW_PICTURE - 14, read = wide(1) - READ_PICTURE - 16, space = home.gyP - home.topP;
+      const row = wide(0) - home.row - 14, read = wide(1) - home.near - 18, space = home.gyP - home.topP;
       home.cards.set(key, c = { row: fit(p, row, space, false), read: fit(p, read, Infinity, true) });
       c.row.wide = row; c.read.wide = read;
       c.vz = Math.max(1, c.row.tall.reduce((q, h) => q + h, 0) / space);
@@ -259,10 +266,9 @@ export function createLayout({ programs: P, families: F }) {
     return { ...c, vz: cardsAt(c).vz, s: widest(c), X: middle(c) };
   }
   function familyCam(id, insets = null) {
-    const f = F.find((q) => q.id === id), edge = home.phone ? 14 : 26;
+    const f = F.find((q) => q.id === id), edge = 26;
     const left = edge + Math.max(home.cover.left, insets?.left || 0), right = edge + Math.max(home.cover.right, insets?.right || 0);
-    let a = fitting((k) => slots(k).fx.get(id).w, W - left - right, 200);
-    if (home.phone) a = Math.max(a, 26);
+    const a = fitting((k) => slots(k).fx.get(id).w, W - left - right, 200);
     const at = f.list[Math.floor(f.list.length / 2)].i, L = slots(a), q = L.fx.get(id);
     return { ...base, p: at, fx: 0.5, s: a, X: (left + W - right) / 2 - q.w / 2 - q.x + L.x[at] + L.w[at] / 2 };
   }
@@ -362,12 +368,12 @@ export function createLayout({ programs: P, families: F }) {
 
   /** What a view is of. */
   function place(cam) {
-    const t = slots(cam.s, cam.l + cam.r).t, far = cam.s <= Math.max(home.s0 * 1.7, home.phone ? 0 : 24);
+    const t = slots(cam.s, cam.l + cam.r).t, far = cam.s <= Math.max(home.s0 * 1.7, 24);
     if (far) return { level: 'whole', p: null, line: null };
     if (t <= 0.5) { const G = geometry(cam); return { level: 'family', p: programAt(G, mid) || P[cam.p], line: null }; }
     if (cam.o > 0.5) return { level: 'contract', p: P[cam.p], line: Math.round(cam.L) };
     return cam.vz > cardsAt(cam).vz * 1.05 ? { level: 'lines', p: P[cam.p], line: Math.round(cam.L) } : { level: 'program', p: P[cam.p], line: null };
   }
 
-  return { resize, slots, geometry, boxes, lineY, columnOf, cells, marks, homeCam, familyCam, programCam, lineCam, contractCam, held, zoomed, panned, reading, cardsOf: cards, long, rested, forget: () => home.cards?.clear(), between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
+  return { resize, slots, geometry, boxes, lineY, columnOf, cells, marks, homeCam, familyCam, programCam, lineCam, contractCam, held, zoomed, panned, reading, cardsOf: cards, refit, long, rested, forget: () => home.cards?.clear(), between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
 }

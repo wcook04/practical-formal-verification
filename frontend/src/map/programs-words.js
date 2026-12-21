@@ -5,13 +5,14 @@
 import { clear, h } from '../dom.js';
 import { contractHref } from '../rattle.js';
 import { ruleText, whenReady } from '../thumbs.js';
-import { READ_PICTURE, ROW_PICTURE } from './programs-layout.js';
+import { predicateTest } from '../program.js';
+import { headline } from '../proofclauses.js';
 
 const nf = new Intl.NumberFormat('en-GB');
 const KIND = { decisions: 'Decision', predicates: 'Compiled predicate', outcomes: 'Outcome rule', values: 'Computed value', shared: 'Shared contract', dafny: 'Proved in Dafny', unknown: 'Contract' };
 
-/** `changed` is called when words arrive that can change how tall a card is. */
-export function createWords(host, changed = () => {}) {
+/** `changed` is called when words arrive that can change how tall a card is; `stage` tells the sizes of the pictures. */
+export function createWords(host, changed, stage) {
   const root = h('div', { class: 'programs-words', hidden: true }), bench = h('div', { class: 'programs-words programs-words--bench', 'aria-hidden': 'true' });
   host.overlay?.append(root, bench);
   let shown = null, cards = new Map(), claims = null, pointed = null;
@@ -35,12 +36,12 @@ export function createWords(host, changed = () => {}) {
     name.addEventListener('click', () => host.go(r.key));
     const line = h('button', { type: 'button', class: 'pw-line' }, `line ${nf.format(r.fileLine)}${p.files.length > 1 ? ` of ${f.name}` : ''}`);
     line.addEventListener('click', () => host.go(r.key, { level: 'lines' }));
-    const claim = h('p', { class: 'pw-claim' }), rule = h('pre', { class: 'pw-rule' });
+    const claim = h('p', { class: 'pw-claim' }), rule = h('pre', { class: 'pw-rule' }), test = h('pre', { class: 'pw-test', hidden: true });
     const el = h('article', { class: `pw-card pw-card--${r.kind}` },
       h('p', { class: 'pw-head' }, name, ' ', h('span', { class: 'pw-kind' }, KIND[r.kind]), ' ', line, ' ', h('span', { class: 'pw-use' }, r.kind === 'predicates' ? 'this helper’s answer comes from the contract' : dafny ? 'runs the proved computation' : 'calls the contract')),
-      claim, rule,
+      claim, test, rule,
       dafny ? h('a', { class: 'pw-open', href: `/proofs/${encodeURIComponent(r.name)}`, 'data-route': true }, 'Open the proof') : h('a', { class: 'pw-open', href: contractHref(r.name), 'data-route': true }, 'Open the contract'));
-    return { el, claim, rule, r };
+    return { el, claim, test, rule, r };
   }
   function build(p) {
     clear(root); cards = new Map(); pointed = null;
@@ -53,10 +54,21 @@ export function createWords(host, changed = () => {}) {
     }
     root.append(...more);
   }
+  const tests = new Map();
+  /** Read the Python test of each yes-or-no helper of a program; true when any is new. */
+  function readTests(p, files) {
+    let any = false;
+    for (const r of p.items) if (r.kind === 'predicates' && !tests.has(r)) { const f = files.get(r.file), t = f && predicateTest(f.lines, r.fileLine, f.facts); if (t) { tests.set(r, t); any = true; } }
+    return any;
+  }
+  /** The cards on show say what they have been given room for. */
+  function refresh(p) { if (shown === p) for (const c of cards.values()) fill(c); }
   function fill(c) {
     const dafny = c.r.kind === 'dafny', t = dafny ? null : ruleText(c.r.name);
     const said = dafny ? (host.model.kernelById.get(c.r.name) || host.model.cores.find((k) => k.proofId === c.r.name))?.statement : claims?.get(c.r.name);
     if (said && c.claim.textContent !== said) c.claim.textContent = said;
+    if (tests.has(c.r)) { c.test.textContent = tests.get(c.r); c.test.hidden = false; }
+    if (dafny && !c.rule.firstChild) c.rule.append(...headline(c.r.name).map((v) => h('span', { class: 'pw-ensures' }, `ensures ${v.clause.replace(/\s+/g, ' ')}\n`)));
     if (t && !c.rule.firstChild) c.rule.append(...t.ensures.map((v) => h('span', { class: 'pw-ensures' }, `ensures ${v}\n`)), h('span', { class: 'pw-body' }, t.body));
   }
 
@@ -66,28 +78,37 @@ export function createWords(host, changed = () => {}) {
    * always, and the rule in as many as the height allows, shortest first.
    */
   function fit(p, wide, space, all) {
-    if (!p.items.length) return { tall: [], size: [], tight: false };
+    if (!p.items.length) return { tall: [], size: [], scale: 'plain' };
     clear(bench);
     const list = p.items.map((r) => { const c = card(p, r); fill(c); c.el.style.width = `${Math.floor(wide)}px`; bench.append(c.el); return c.el; });
     const measure = (size) => { for (const el of list) el.dataset.size = size; return list.map((el) => Math.ceil(el.getBoundingClientRect().height)); };
-    const total = (a) => a.reduce((n, v) => n + v, 0);
-    if (all) { const tall = measure('full').map((v) => Math.max(v, 150) + 22); clear(bench); return { tall, size: tall.map(() => 'full'), tight: false }; }
-    const gap = 9; let tight = false, tall = measure('said').map((v) => v + gap);
-    if (total(tall) > space) { tight = true; bench.classList.add('is-tight'); tall = measure('said').map((v) => v + 7); }
-    const more = measure('rule').map((v) => v + (tight ? 7 : gap)), size = tall.map(() => 'said');
-    let left = space - total(tall);
-    for (const k of more.map((v, i) => [v - tall[i], i]).sort((a, b) => a[0] - b[0]).map((v) => v[1])) { const add = more[k] - tall[k]; if (add > left) break; left -= add; tall[k] = more[k]; size[k] = 'rule'; }
-    bench.classList.remove('is-tight'); clear(bench);
-    return { tall: tall.map((v) => Math.max(v, 27)), size, tight };
+    const total = (a) => a.reduce((n, v) => n + v, 0), wear = (v) => { bench.classList.toggle('is-large', v === 'large'); bench.classList.toggle('is-tight', v === 'tight'); };
+    const { row, near, big } = stage();
+    if (all) {
+      const scale = big > 0.5 ? 'large' : 'plain'; wear(scale);
+      const tall = measure('full').map((v) => Math.max(v, near) + 22); clear(bench);
+      return { tall, size: tall.map(() => 'full'), scale };
+    }
+    // Large words where all of it fits in them; the smallest only where the plain ones do not.
+    for (const scale of big > 0.3 ? ['large', 'plain', 'tight'] : ['plain', 'tight']) {
+      wear(scale);
+      const gap = { large: 14, plain: 9, tight: 7 }[scale], tall = measure('said').map((v) => v + gap), full = measure('rule').map((v) => v + gap), size = tall.map(() => 'said');
+      if (scale === 'large' ? total(full.map((v) => Math.max(v, row + gap))) > space : scale === 'plain' && total(tall) > space) continue;
+      let left = space - total(tall);
+      for (const k of full.map((v, i) => [v - tall[i], i]).sort((a, b) => a[0] - b[0]).map((v) => v[1])) { const add = full[k] - tall[k]; if (add > left) break; left -= add; tall[k] = full[k]; size[k] = 'rule'; }
+      clear(bench);
+      return { tall: tall.map((v) => Math.max(v, scale === 'large' ? row + gap : 27)), size, scale };
+    }
+    return null;
   }
 
   /** Put every card beside its picture; `at` is null when no program is near. */
   function place(at) {
     if (!at || at.alpha <= 0.01) { root.hidden = true; return; }
-    const { p, c, G, H, alpha, box, cards: size } = at, close = G.read > 0.5, plan = close ? size.read : size.row, side = close ? READ_PICTURE + 16 : ROW_PICTURE + 14;
+    const { p, c, G, H, alpha, box, cards: now } = at, size = now.from || now, close = G.read > 0.5, plan = close ? size.read : size.row, side = close ? box.near + 18 : box.row + 14;
     if (shown !== p) { shown = p; build(p); }
     root.hidden = false;
-    root.classList.toggle('is-tight', !close && plan.tight);
+    root.classList.toggle('is-tight', plan.scale === 'tight'); root.classList.toggle('is-large', plan.scale === 'large');
     const up = pointed || p.items.find((r) => r.key === host.hover || r.key === host.chosen) || null;
     let above = null, below = null, any = false;
     c.forEach((q, k) => {
@@ -113,5 +134,5 @@ export function createWords(host, changed = () => {}) {
       if (show) b.style.transform = `translate(${c[0].x}px,${k ? H - 60 : box.top + 14}px)`;
     });
   }
-  return { place, fit, say(m) { claims = m; again(); }, destroy() { stop(); root.remove(); bench.remove(); } };
+  return { place, fit, tests: readTests, refresh, say(m) { claims = m; again(); }, destroy() { stop(); root.remove(); bench.remove(); } };
 }

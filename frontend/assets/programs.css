@@ -18,6 +18,8 @@
 .pw-name:focus-visible, .pw-line:focus-visible, .pw-open:focus-visible, .pw-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 .pw-claim { margin: 0; font-size: 14px; line-height: 17.5px; max-width: 78ch; text-wrap: pretty; user-select: text; }
 .pw-rule { margin: 7px 0 0; font: 12.5px/17px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); user-select: text; }
+.pw-test { margin: 2px 0 0; font: 12.5px/17px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-soft); user-select: text; }
+.pw-test[hidden], .pw-card:not([data-size="rule"]) .pw-test { display: none; }
 .pw-ensures { color: var(--pw-ink); }
 .pw-open { display: inline-flex; align-items: center; min-height: 24px; margin-top: 6px; font-size: 13.5px; }
 .pw-card[data-size="full"] .pw-name { font-size: 18px; line-height: 24px; }
@@ -33,6 +35,12 @@
 .is-tight .pw-name { font-size: 14px; }
 .is-tight .pw-head { font-size: 12.5px; line-height: 16px; }
 .is-tight .pw-claim { font-size: 13px; line-height: 15.5px; max-width: none; }
-.is-tight .pw-rule { font-size: 12px; line-height: 15px; }
+.is-tight .pw-rule, .is-tight .pw-test { font-size: 12px; line-height: 15px; }
 /* The card in hand says its rule too, over its neighbours if it has to. */
 .pw-card.is-raised { z-index: 2; background: var(--page); box-shadow: 0 0 0 6px var(--page), 0 0 0 7px var(--rule-strong); }
+.is-large .pw-name { font-size: 19px; }
+.is-large .pw-card[data-size="full"] .pw-name { font-size: 21px; line-height: 28px; }
+.is-large .pw-head { font-size: 16px; line-height: 25px; }
+.is-large .pw-claim { font-size: 16.5px; line-height: 22px; }
+.is-large .pw-rule, .is-large .pw-test { font-size: 14.5px; line-height: 20px; }
+.is-large .pw-open { font-size: 16px; }

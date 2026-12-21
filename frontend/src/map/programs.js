@@ -8,21 +8,24 @@
 import { tween } from '../motion.js';
 import { lineFacts, paintStrip, tiePath } from '../programpaint.js';
 import { createCloth, createContractView } from './cloth.js';
+import { createPhoneScene } from './cloth-phone.js';
 import { isDark, mixOklab } from './color.js';
 import { loadClaims, loadPrograms, loadSource, rowsOf } from './programs-data.js';
-import { COLUMNS, MAXN, READ_PICTURE, ROW_PICTURE, clamp, createLayout, lerp, smooth } from './programs-layout.js';
+import { COLUMNS, MAXN, clamp, createLayout, lerp, smooth } from './programs-layout.js';
 import { createWords } from './programs-words.js';
 
 const nf = new Intl.NumberFormat('en-GB');
 const CLASS = [null, 'code', 'comment', 'string', 'keyword', 'name', 'number'];
 
 export function createScene(host) {
+  // A phone is held upright: it has a drawing of its own.
+  if (host.narrow) return createPhoneScene(host);
   const { ctx, model } = host;
   const cloth = createCloth(host);
   let D = null, L = null, ink = {}, W = 1, H = 1, G = null, seen = [], destroyed = false;
   const strips = new Map(), sources = new Map(), widths = new Map();
   const shared = { contracts: (model.rattle?.shared || []).reduce((n, v) => n + v.ruleNames.length, 0), cores: model.cores.length };
-  const words = createWords(host, () => { L?.forget(); measureAhead(); host.request(); }), focus = createContractView(host, cloth);
+  const words = createWords(host, () => { L?.forget(); measureAhead(); host.request(); }, () => L.home), focus = createContractView(host, cloth);
 
   /* ---- Ink and type ----------------------------------------------------------- */
   function palette() {
@@ -84,7 +87,7 @@ export function createScene(host) {
   let ahead = 0;
   /** How tall the cards of every program are, one program at a time, before a reader goes there. */
   function measureAhead(i = 0, turn = ++ahead) {
-    if (destroyed || turn !== ahead || !D || host.narrow || i >= D.programs.length) return;
+    if (destroyed || turn !== ahead || !D || i >= D.programs.length) return;
     idle(() => { if (turn !== ahead || destroyed) return; if (!host.moving) L.cardsOf(D.programs[i]); measureAhead(host.moving ? i : i + 1, turn); });
   }
   /** The text of a program, asked for when the reader comes near it. */
@@ -93,17 +96,19 @@ export function createScene(host) {
     sources.set(p.i, null);
     Promise.all(p.files.map((f) => loadSource(f, { signal: host.signal }))).then((parts) => idle(() => {
       if (destroyed) return;
-      const src = { runs: [], lines: [], functions: [], missing: null };
+      const src = { runs: [], lines: [], functions: [], missing: null }, read = new Map();
       parts.forEach((part, k) => {
         const f = p.files[k];
         if (!part.lines) { src.missing = part.reason; for (let l = 0; l < f.lines; l += 1) { src.runs.push([]); src.lines.push(''); } return; }
         src.functions.push(...part.functions.map(([a, z, name, known]) => ({ a: a + f.from, z: z + f.from, name, known })));
-        const facts = lineFacts(part.text);
+        const facts = lineFacts(part.text); read.set(f.id, { lines: part.lines, facts });
         for (let l = 0; l < f.lines; l += 1) { src.runs.push(facts.runs[l] || []); src.lines.push(part.lines[l] ?? ''); }
       });
       const uses = p.items.map((r) => r.line);
       for (const f of src.functions) f.uses = uses.some((l) => l >= f.a && l <= f.z);
       sources.set(p.i, src); strips.delete(p.i); host.request();
+      // A yes-or-no helper's test is known now, and its card may say it.
+      const was = L.refit(p); if (words.tests(p, read)) tween((k) => { was(k); host.request(); }, { ms: 220, done: () => words.refresh(p) }); else was(1);
     })).catch(() => { if (!host.signal?.aborted) sources.delete(p.i); });
   }
 
@@ -172,7 +177,7 @@ export function createScene(host) {
   }
   /** A cell's picture: all of the cell from afar, a square at the left of its card close to. */
   function pictureBox(q) {
-    const side = lerp(ROW_PICTURE, READ_PICTURE, G.read), w = lerp(q.w, Math.min(side, q.w), G.t), h = lerp(q.h, Math.min(side, q.h), G.t);
+    const side = lerp(L.home.row, L.home.near, G.read), w = lerp(q.w, Math.min(side, q.w), G.t), h = lerp(q.h, Math.min(side, q.h), G.t);
     // Beside the text it waits at the top while its card goes by.
     const y = G.read > 0 ? lerp(q.y, clamp(L.home.top + 8, q.y, Math.max(q.y, q.y + q.h - h)), G.read) : q.y;
     return { x: q.x, y, w, h };
@@ -182,7 +187,7 @@ export function createScene(host) {
   /** Two scales at the left: lines of Python above, contracts below. */
   function axes() {
     const q = { ...L.home, left: Math.round(G.off) }, a = 1 - smooth(G.s, q.s0 * 1.05, q.s0 * 1.8);
-    if (a <= 0 || q.phone) return;
+    if (a <= 0) return;
     ctx.globalAlpha = a;
     const sy = G.fits(D.programs[0]), gy = G.ground, x1 = G.off + G.total, small = lerp(11.5, 13.5, q.big);
     const rule = (y) => { ctx.fillStyle = ink.hair; ctx.fillRect(q.left, Math.round(y), x1 - q.left, 1); };
@@ -245,7 +250,7 @@ export function createScene(host) {
   /** Function names beside the strip: those that use a contract first, then the longest. */
   function names({ p, b, lit, away }) {
     const a = smooth(G.t, 0.55, 0.95) * (1 - smooth(b.u, 0.05, 0.6)) * lit * away, src = sources.get(p.i);
-    if (a <= 0 || !src || L.home.phone) return;
+    if (a <= 0 || !src) return;
     const size = 12.5, high = size * 1.16, taken = [];
     ctx.font = font(size, 400, 'mono');
     for (const f of src.functions.filter((v) => v.known || v.uses).sort((v, w) => w.uses - v.uses || (w.z - w.a) - (v.z - v.a))) {
@@ -303,7 +308,7 @@ export function createScene(host) {
       ctx.globalAlpha = woven * lit; ctx.fillStyle = ink.muted; ctx.fillRect(b.sx, y, b.span, 1); ctx.fillRect(b.sx, y - 3, 1, 3); ctx.fillRect(b.sx + b.span - 1, y - 3, 1, 3); ctx.fillRect(mid, y, 1, 4);
     }
     const near = smooth(G.s, 34, 50), top = G.ground + lerp(q.plait + 10, 2, G.f);
-    if (near < 1 && !q.phone) for (const f of D.families) if (!f.aside) {
+    if (near < 1) for (const f of D.families) if (!f.aside) {
       ctx.globalAlpha = (1 - near) * Math.max(0.35, host.lit(f.key));
       const x = G.off + G.fx.get(f.id).x;
       f.lines.forEach((s, k) => text(s, x, top + q.name * (1 + k * 1.14), { size: q.name, weight: 600, face: 'serif', color: host.hover === f.key ? ink.accent : ink.ink }));
@@ -379,7 +384,7 @@ export function createScene(host) {
 
   /** Three notes in the empty sky over shorter programs: what the parts of the drawing are. */
   function notes() {
-    const q = L.home, a = (1 - smooth(G.s, q.s0 * 1.05, q.s0 * 1.6)) * smooth(host.rest ?? 1, 0.3, 1) * smooth(host.opening ?? 1, 0.85, 1); if (a <= 0 || q.phone) return;
+    const q = L.home, a = (1 - smooth(G.s, q.s0 * 1.05, q.s0 * 1.6)) * smooth(host.rest ?? 1, 0.3, 1) * smooth(host.opening ?? 1, 0.85, 1); if (a <= 0) return;
     const size = lerp(12, 15, q.big), lead = size * 1.26, inSky = (x0, x1, y1) => seen.filter((v) => v.b.x < x1 && v.b.x + v.b.w > x0).every((v) => L.lineY(G, v.p, v.b, 1) > y1 + 5);
     const say = (id, lines, target, foot = 5) => {
       const f = D.families.find((v) => v.id === id); if (!f) return;
@@ -493,7 +498,7 @@ export function createScene(host) {
     return all[clamp(k + dx, 0, all.length - 1)].key;
   }
 
-  const ready = loadPrograms(model, { signal: host.signal }).then((data) => {
+  const ready = loadPrograms(model, { signal: host.signal, early: host.programs }).then((data) => {
     if (destroyed) return;
     D = data; L = createLayout(D); model.programs = D.facts;
     resize(); host.request();
