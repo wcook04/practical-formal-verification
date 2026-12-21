@@ -1559,3 +1559,30 @@ main > .page .table th .th-sub { display: block; margin-top: 2px; font-size: 0.6
 .pf .chain__key { margin: 0 0 var(--sp-1); font-size: var(--pg-small); color: var(--muted); line-height: 1.45; }
 .pf .chain-figure { max-width: 420px; }
 .pf .own { margin: 0; }
+
+/* ---- Related records (agent PAGES) -------------------------------------- */
+.gr-controls { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); align-items: center; margin: var(--sp-3) 0 var(--sp-1); padding: 10px 14px; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface); font-size: 0.875rem; color: var(--ink-soft); }
+.gr-controls label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.gr-controls select, .gr-controls input { min-height: 34px; font-weight: 400; }
+.gr-out > .pg-note { margin: var(--sp-1) 0 var(--sp-3); }
+.gr-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4) var(--pg-gap); align-items: start; }
+@media (min-width: 1000px) {
+  .gr-layout { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+  .gr-figure { position: sticky; top: calc(var(--topbar-h) + var(--sp-2)); }
+}
+.gr-figure { margin: 0; min-width: 0; }
+.gr-figure .graph-figure { width: 100%; max-height: calc(100vh - var(--topbar-h) - 140px); }
+.gr .graph-figure text { font-family: var(--font-sans); fill: var(--ink-soft); }
+.gr-list { min-width: 0; container-type: inline-size; }
+.gr .edge-groups { columns: 1; }
+@container (min-width: 900px) { .gr .edge-groups { columns: 2; column-gap: var(--sp-4); } }
+.gr-group { break-inside: avoid; margin: 0 0 var(--sp-3); }
+.gr-group .pg-sub { margin: 0 0 4px; }
+.gr .ref-list { margin: 0; padding: 0; list-style: none; }
+.gr-edge { display: grid; grid-template-columns: 1.2em minmax(0, 1fr); column-gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 0.875rem; line-height: 1.4; }
+.gr-edge__dir { color: var(--muted); font-weight: 700; text-align: center; }
+.gr-edge__role { grid-column: 2; font-size: var(--pg-small); color: var(--muted); }
+.gr-end { display: inline; }
+.gr-end__type { margin-right: 6px; font-size: var(--pg-small); color: var(--muted); }
+.gr-end__id { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--code-ink); }
+a .gr-end__id { color: var(--accent); }
