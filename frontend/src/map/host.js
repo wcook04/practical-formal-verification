@@ -306,6 +306,9 @@ export function createMap(canvas, model, hooks = {}) {
       return true;
     }
     if (p.level === 'program' && p.family) { select(`family:${p.family}`, { source: 'up' }); return true; }
+    // Out of a level, a map that scrolls comes back where the reader left it.
+    const above = p.level !== 'whole' ? scene.above?.(flight?.to || cam) : null;
+    if (above) { select(null, { source: 'up' }); move(above, { whole: scene.isHome?.(above) || false }); return true; }
     if (p.level !== 'whole' || selected || !fitted) { select(null, { camera: 'fit', source: 'up' }); return true; }
     return false;
   }
@@ -477,8 +480,10 @@ export function createMap(canvas, model, hooks = {}) {
   // A change of size keeps the reader where they are.
   function resize() {
     if (destroyed) return;
-    const p = place(), whole = fitted;
+    const p = place(), whole = fitted, was = size;
     measure();
+    // The observer tells of a size again one frame after it was read here.
+    if (size.w === was.w && size.h === was.h && size.dpr === was.dpr) return;
     if (host.narrow !== isNarrow) { redraw(p, whole); return; }
     relay(p, whole);
   }
@@ -500,17 +505,22 @@ export function createMap(canvas, model, hooks = {}) {
    * anew. Part of the way down or into the whole map there is no thing to go
    * back to, so the view itself is kept, brought inside the new limits.
    */
-  function stay(p, whole) {
+  function stay(p, whole, from) {
     if (whole) return null;
     const key = keyOf(p);
-    return key ? scene.cameraFor(key, { level: p.level, line: p.line || undefined, insets }) : scene.panned(cam, 0, 0);
+    return key ? scene.cameraFor(key, { level: p.level, line: p.line || undefined, insets }) : scene.panned(from, 0, 0);
   }
   function relay(p, whole) {
-    stopFlight();
+    // A flight under way arrives: it lands where it was going, laid out anew.
+    const f = flight, from = f?.to || cam;
+    flight = null;
+    f?.run.cancel();
+    stopGlide();
     scene.resize();
-    const to = stay(p, whole);
+    const to = stay(p, whole, from);
     cam = to || scene.home();
     fitted = !to;
+    f?.landed(true);
     tellView();
     request();
   }
@@ -575,10 +585,11 @@ export function createMap(canvas, model, hooks = {}) {
       const to = { top: 0, right: 0, bottom: 0, left: 0, ...next };
       if (['top', 'right', 'bottom', 'left'].every((s) => to[s] === insets[s])) return;
       const p = place(), whole = fitted;
+      const from = flight?.to || cam;
       insets = to;
       stopFlight();
       scene.resize();
-      const kept = stay(p, whole);
+      const kept = stay(p, whole, from);
       move(kept || scene.home(), { whole: !kept, step: false, ms: 260 });
     },
     level: () => LEVEL_NUMBER[placeAt().level], isFitted: () => fitted,

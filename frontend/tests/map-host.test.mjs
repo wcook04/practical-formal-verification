@@ -133,6 +133,33 @@ test('a size change during a flight lands at the place it was going to', (t) => 
   assert.equal(f.map.place().comp, 'b');
 });
 
+test('a flight home begun in the frame after a size change ends at home', async (t) => {
+  const f = fixture(t);
+  f.map.flyTo('comp:b'); f.settle();
+  f.size(500, 800); f.window.emit('resize');
+  const landed = f.map.fit(); f.tick();
+  const paints = f.paints();
+  f.observers[0].f();
+  assert.equal(f.paints(), paints);
+  f.settle();
+  assert.equal(await landed, true, 'the size told a second time does not stop it');
+  assert.deepEqual([f.map.place().level, f.map.isFitted()], ['whole', true]);
+  // A size that did change: the flight arrives, in the new size, and says so.
+  const there = f.map.flyTo('comp:a'); f.tick(); f.tick();
+  f.size(480, 800); f.observers[0].f(); f.settle();
+  assert.equal(await there, true);
+  assert.equal(f.map.place().comp, 'a');
+});
+
+test('back up from a level, a map that scrolls returns to where the reader left it', (t) => {
+  const f = fixture(t, { hooks: { scene: (host) => { const s = standIn([])(host); return { ...s, above: () => ({ ...s.home(), y: 70 }), isHome: (cam) => s.isHome(cam) && !cam.y }; } } });
+  f.map.select('comp:a'); f.settle();
+  while (f.map.place().level !== 'whole') { assert.equal(f.map.up(), true); f.settle(); }
+  assert.deepEqual([f.map.view().cam.y, f.map.isFitted()], [70, false]);
+  assert.equal(f.map.up(), true); f.settle();
+  assert.equal(f.map.isFitted(), true, 'and once more goes to the top');
+});
+
 test('reduced motion jumps: one paint, no loop, the same end', async (t) => {
   const f = fixture(t, { still: true, hooks: { skipReveal: false } });
   const there = f.map.flyTo('contract:a_two');
