@@ -20,7 +20,7 @@ export const KINDS = ['decisions', 'predicates', 'outcomes', 'values'];
 const KIND = {
   decisions: {
     one: 'decision', many: 'decisions', title: 'Decisions',
-    plain: 'one choice the component acts on, yes or no or one of several, written by hand',
+    plain: 'one yes-or-no choice the component acts on, written by hand',
   },
   predicates: {
     one: 'compiled predicate', many: 'compiled predicates', title: 'Compiled predicates',
