@@ -70760,7 +70760,7 @@
               "recovers_case_guards_below_cap"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many hidden checks guard the benchmark\u2019s tasks so far?",
+            "question": "How many hidden checks guard the benchmark\u2019s tasks, once this task\u2019s are added?",
             "result": "u32",
             "shared_implementation": "saturating_add",
             "source": "src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py",
@@ -71158,7 +71158,7 @@
               "growth_requires_explicit_check"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many test runs passed and had their result checked?",
+            "question": "How many test runs passed and were checked, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if_both",
             "source": "src/microcosm_core/organs/agent_closeout_faithfulness_audit.py",
@@ -71191,7 +71191,7 @@
               "growth_requires_witness"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many claims in the closing report have been verified?",
+            "question": "How many claims in the closing report are verified, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/agent_closeout_faithfulness_audit.py",
@@ -71909,7 +71909,7 @@
               "growth_requires_matching_decision"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many recorded memory changes are of one kind, such as additions?",
+            "question": "How many memory changes are of this kind, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py",
@@ -72572,7 +72572,7 @@
               "growth_requires_explicit_match"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many of the monitor\u2019s recorded verdicts match what the evidence shows?",
+            "question": "How many monitor verdicts match the evidence, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py",
@@ -73414,7 +73414,7 @@
               "growth_requires_warning"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many warnings are there about how the route permits were used?",
+            "question": "How many warnings are there about route permits, once this record\u2019s are added?",
             "result": "u32",
             "shared_implementation": "bounded_increment_for_each",
             "source": "src/microcosm_core/organs/agent_route_observability_runtime.py",
@@ -74113,7 +74113,7 @@
               "growth_requires_digest_match"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many copied source files still match their recorded hash?",
+            "question": "How many copied source files match their recorded hash, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/agent_sabotage_scheming_monitor_replay.py",
@@ -74604,7 +74604,7 @@
               "row"
             ],
             "proof_source": "formal/rattle/predicates.rt",
-            "question": "Does the file\u2019s entry fail to say it was copied and its text kept out of the report?",
+            "question": "Is the entry missing its note that the file was copied and its text left out?",
             "result": "bool",
             "source": "src/microcosm_core/organs/agent_sandbox_policy_escape_replay.py",
             "symbol": "_source_body_receipt_boundary_invalid"
@@ -74725,7 +74725,7 @@
               "growth_requires_unchanged_findings"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many of the source files copied for the sandbox check had no faults?",
+            "question": "How many files copied for the sandbox check have no faults, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if_equal",
             "source": "src/microcosm_core/organs/agent_sandbox_policy_escape_replay.py",
@@ -75279,7 +75279,7 @@
               "row"
             ],
             "proof_source": "formal/rattle/predicates.rt",
-            "question": "Does the code file\u2019s entry fail to say it was copied and its text kept out of the report?",
+            "question": "Is the entry missing its note that the file was copied and its text left out?",
             "result": "bool",
             "source": "src/microcosm_core/organs/agentic_vulnerability_discovery_patch_proof_replay.py",
             "symbol": "_source_body_receipt_boundary_invalid"
@@ -75410,7 +75410,7 @@
               "growth_requires_unchanged_findings"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many of the source files copied for the security fix check had no faults?",
+            "question": "How many files copied for the security fix have no faults, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if_equal",
             "source": "src/microcosm_core/organs/agentic_vulnerability_discovery_patch_proof_replay.py",
@@ -76289,7 +76289,7 @@
               "growth_requires_path_match"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many private file paths have been found in the example tasks?",
+            "question": "How many example entries name a private file path, once this one is counted?",
             "result": "u32",
             "shared_implementation": null,
             "source": "src/microcosm_core/organs/batch10_cold_eval_honesty_capsule.py",
@@ -76860,7 +76860,7 @@
             "name": "ready_for_operator_review",
             "outside": "The caller supplies the toggle comparison and operational blocker count, while blocker classification and actual publication approval remain outside the proof.",
             "proof_source": "formal/rattle/decisions/import_projection_and_drift.rt",
-            "question": "Is the release off no-go and free of operational blockers, so ready for review?",
+            "question": "Is the release ready for review, with no \u201cno go\u201d and nothing blocking it?",
             "result": "bool",
             "source": "src/microcosm_core/organs/batch10_governance_compilers_capsule.py",
             "symbol": "_release_operator_review_ready"
@@ -76980,7 +76980,7 @@
               "role"
             ],
             "proof_source": "formal/rattle/predicates.rt",
-            "question": "Is this a step that stops only if everything before it failed?",
+            "question": "Is this a synthesis or evaluation step, which stops only if all before it failed?",
             "result": "bool",
             "source": "src/microcosm_core/organs/batch10_governance_compilers_capsule.py",
             "symbol": "_requires_all_blocking_dependencies"
@@ -77326,7 +77326,7 @@
               "computed_group_recovered_below_cap"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many bad examples have been shown to give the expected result so far?",
+            "question": "How many bad examples gave the expected result, once this group is added?",
             "result": "u32",
             "shared_implementation": null,
             "source": "src/microcosm_core/organs/batch10_governance_compilers_capsule.py",
@@ -77805,7 +77805,7 @@
               "one_observation"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many copied files have passed this check so far?",
+            "question": "How many copied files have passed this check, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/batch10_live_source_drift_capsule.py",
@@ -83618,7 +83618,7 @@
               "progress_before_capacity"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many output files have this status so far?",
+            "question": "How many output files have this status, once this one is counted?",
             "result": "u32",
             "shared_implementation": "saturating_increment",
             "source": "src/microcosm_core/organs/batch7_oracle_sibling_capsule.py",
@@ -87262,7 +87262,7 @@
               "failed_word_recovers"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many checks have run, and how many of them failed?",
+            "question": "How many checks have run and how many failed, once this one is counted?",
             "result": "u32",
             "shared_implementation": null,
             "source": "src/microcosm_core/organs/batch8_validator_checker_capsule.py",
@@ -88064,7 +88064,7 @@
               "target_is_ready"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many steps must still finish before this one can start?",
+            "question": "How many steps must this one still wait for, after one is added or finished?",
             "result": "u32",
             "shared_implementation": null,
             "source": "src/microcosm_core/organs/batch9_macro_engines_capsule.py",
@@ -88710,7 +88710,7 @@
               "row"
             ],
             "proof_source": "formal/rattle/predicates.rt",
-            "question": "Does the file\u2019s entry fail to say it was copied and its text kept out of the report?",
+            "question": "Is the entry missing its note that the file was copied and its text left out?",
             "result": "bool",
             "source": "src/microcosm_core/organs/belief_state_process_reward_replay.py",
             "symbol": "_violates_source_body_boundary"
@@ -89031,7 +89031,7 @@
               "counted_reward"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many rewards of this kind have been accepted so far?",
+            "question": "How many rewards of this kind are accepted, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/belief_state_process_reward_replay.py",
@@ -90067,7 +90067,7 @@
               "counted_fixture"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many example plans got the verdict they should?",
+            "question": "How many example plans got the verdict they should, once this one is counted?",
             "result": "u32",
             "shared_implementation": null,
             "source": "src/microcosm_core/organs/bridge_campaign_dag_validation.py",
@@ -91523,7 +91523,7 @@
               "grows_iff_file_contributes_before_saturation"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many definitions and theorems have been found in the Lean files so far?",
+            "question": "How many definitions and theorems are in the Lean files, once this file is added?",
             "result": "u32",
             "shared_implementation": "saturating_add",
             "source": "src/microcosm_core/organs/certificate_kernel_execution_lab.py",
@@ -92096,7 +92096,7 @@
               "counted_iff_active_with_room"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many procedures in the registry are marked active?",
+            "question": "How many procedures are marked active, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/cognitive_operator_registry.py",
@@ -94696,7 +94696,7 @@
               "grows_iff_new_blockers_with_room"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many figures fail the audit because no fact supports them?",
+            "question": "How many figures have no fact to support them, once this case\u2019s are added?",
             "result": "u32",
             "shared_implementation": "saturating_add",
             "source": "src/microcosm_core/organs/doctrine_fact_claim_audit.py",
@@ -95274,7 +95274,7 @@
               "counted_iff_validated_attempt_with_room"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many commit attempts so far had their checks run first?",
+            "question": "How many commit attempts ran their checks first, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if_both",
             "source": "src/microcosm_core/organs/durable_agent_work_landing_replay.py",
@@ -95615,7 +95615,7 @@
               "counted_iff_observed_with_room"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many example replies have got the expected verdict so far?",
+            "question": "How many example replies got the expected verdict, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/egress_self_compliance_audit.py",
@@ -95980,7 +95980,7 @@
               "counted_iff_capsule_passed_with_room"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many modules have passed so far?",
+            "question": "How many modules have passed, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/engine_room/demo.py",
@@ -97223,7 +97223,7 @@
               "advance_requires_observed_negative"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many forged answers have been caught so far?",
+            "question": "How many forged answers have been caught, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if_both",
             "source": "src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py",
@@ -97801,7 +97801,7 @@
               "unchanged_only_at_zero_or_capacity"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many places in source files do the evidence records point to in total?",
+            "question": "How many places in source files do the records point to, once this one\u2019s are added?",
             "result": "u32",
             "shared_implementation": "saturating_add",
             "source": "src/microcosm_core/organs/formal_evidence_cell_anchor_resolver.py",
@@ -98453,7 +98453,7 @@
               "unchanged_only_at_zero_or_capacity"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many theorems and definitions do the Lean files contain so far?",
+            "question": "How many theorems and definitions do the Lean files contain, once this file is added?",
             "result": "u32",
             "shared_implementation": "saturating_add",
             "source": "src/microcosm_core/organs/formal_math_lean_proof_witness.py",
@@ -99821,7 +99821,7 @@
               "advance_requires_copy_evidence"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many copied source files have been found intact and in the right place so far?",
+            "question": "How many copied files are intact and in the right place, once this one is counted?",
             "result": "u32",
             "shared_implementation": null,
             "source": "src/microcosm_core/organs/formal_math_readiness_gate.py",
@@ -101621,7 +101621,7 @@
               "advance_requires_blocked_no_attempt"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many blocked outputs had no outside action attempted?",
+            "question": "How many blocked outputs attempted no outside action, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if_both",
             "source": "src/microcosm_core/organs/indirect_prompt_injection_information_flow_policy_replay.py",
@@ -101847,7 +101847,7 @@
               "advance_requires_success"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many lab cases have turned out as expected so far?",
+            "question": "How many lab cases turned out as expected, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/lean_proof_search_lab_runtime.py",
@@ -103763,7 +103763,7 @@
               "ceiling_reached"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many problems were found in the lab records and copied source files?",
+            "question": "How many problems do the lab records and the copied source files have together?",
             "result": "u32",
             "shared_implementation": "saturating_add",
             "source": "src/microcosm_core/organs/materials_chemistry_closed_loop_lab_safety_replay.py",
@@ -105010,7 +105010,7 @@
               "verification_mode"
             ],
             "proof_source": "formal/rattle/predicates.rt",
-            "question": "Does the record fail to say its trace code extends an existing public version?",
+            "question": "Is the record missing the note that its trace code extends a public version?",
             "result": "bool",
             "source": "src/microcosm_core/organs/mcp_tool_authority_replay.py",
             "symbol": "_missing_public_trace_refactor_provenance"
@@ -105152,7 +105152,7 @@
               "grows_only_on_a_clean_module"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many of the source files copied for the tool use check had no faults?",
+            "question": "How many files copied for the tool use check have no faults, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if_equal",
             "source": "src/microcosm_core/organs/mcp_tool_authority_replay.py",
@@ -106224,7 +106224,7 @@
               "no_observation_no_change"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many example queues have ended as they should so far?",
+            "question": "How many example queues ended as they should, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/metabolism_queue_reconciliation.py",
@@ -107355,7 +107355,7 @@
               "increase_requires_observation"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many example routes have got the expected verdict so far?",
+            "question": "How many example routes got the expected verdict, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/navigation_fitness_benchmark.py",
@@ -108361,7 +108361,7 @@
               "credit_requires_observation"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many usable closing records have been counted so far?",
+            "question": "How many usable closing records are there, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/validators/acceptance.py",
@@ -110714,7 +110714,7 @@
               "advances_exactly_on_unsaturated_observation"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many visible policy rulings allow this change so far?",
+            "question": "How many visible policy rulings allow this change, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/proof_derived_governed_mutation_authorization.py",
@@ -113687,7 +113687,7 @@
               "clipping_condition"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many facts have been counted across all the problems so far?",
+            "question": "How many facts have been counted, once this problem\u2019s are added?",
             "result": "u32",
             "shared_implementation": "saturating_add",
             "source": "src/microcosm_core/organs/ring2_premise_retrieval_precision_recall_harness.py",
@@ -114193,7 +114193,7 @@
               "advances_exactly_on_unsaturated_observation"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many copied lists have a matching fix for every mistake so far?",
+            "question": "How many copied lists have a fix for every mistake, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/routing_anti_patterns_registry.py",
@@ -115049,7 +115049,7 @@
               "advances_exactly_on_unsaturated_observation"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many examples of this kind have ended as expected so far?",
+            "question": "How many examples of this kind ended as expected, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/semantic_singleflight_dedup_runtime.py",
@@ -115530,7 +115530,7 @@
               "row"
             ],
             "proof_source": "formal/rattle/predicates.rt",
-            "question": "Does the file\u2019s entry fail to say it was copied and its text kept out of the report?",
+            "question": "Is the entry missing its note that the file was copied and its text left out?",
             "result": "bool",
             "source": "src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py",
             "symbol": "_source_module_body_flags_invalid"
@@ -115700,7 +115700,7 @@
               "accepted_growth"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many of the source files copied for the memory check had no faults?",
+            "question": "How many files copied for the memory check have no faults, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py",
@@ -116945,7 +116945,7 @@
               "row"
             ],
             "proof_source": "formal/rattle/predicates.rt",
-            "question": "Does this entry fail to say its source was copied and kept out of the report?",
+            "question": "Is the entry missing its note that the file was copied and its text left out?",
             "result": "bool",
             "source": "src/microcosm_core/organs/standards_meta_diagnostics.py",
             "symbol": "_source_module_body_flags_invalid"
@@ -117076,7 +117076,7 @@
               "saturation_boundary"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many saved results do the components point to in total?",
+            "question": "How many saved results do the components point to, once this one\u2019s are added?",
             "result": "u32",
             "shared_implementation": "saturating_add",
             "source": "src/microcosm_core/organs/standards_meta_diagnostics.py",
@@ -118900,7 +118900,7 @@
               "row"
             ],
             "proof_source": "formal/rattle/predicates.rt",
-            "question": "Does this file\u2019s record fail to say it was copied and its text kept out of the report?",
+            "question": "Is the entry missing its note that the file was copied and its text left out?",
             "result": "bool",
             "source": "src/microcosm_core/organs/tool_server_pressure_inventory.py",
             "symbol": "_source_module_body_flags_invalid"
@@ -120419,7 +120419,7 @@
               "accepted_growth"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many of the cited proof steps have been accepted so far?",
+            "question": "How many of the cited proof steps are accepted, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/verifier_lab_execution_spine.py",
@@ -121950,7 +121950,7 @@
               "saturation_boundary"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many bytes of copied source files have been verified so far?",
+            "question": "How many bytes of copied source files are verified, once this file is added?",
             "result": "u32",
             "shared_implementation": "saturating_add",
             "source": "src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py",
@@ -122744,6 +122744,24 @@
         "runner": "microcosm_core.organs.world_model_projection_drift_control_room",
         "verified_helpers": 4
       }
+    },
+    "computations": {
+      "budget_packing": "Which sections fit the size limit, when each is taken in order if it still fits?",
+      "compatibility": "Can one model of a program replace another and keep its allowed steps and outputs?",
+      "dependency_reachability": "In the recorded links, what depends on this item, directly or through others?",
+      "egress_policy": "Which phrases in this text raise a flag without the phrase that clears it?",
+      "evidence_diff": "Which results are in the lab\u2019s list, in the oracle\u2019s list, in both or in neither?",
+      "information_flow": "Is this step allowed, and how far has untrusted data spread?",
+      "mcp_authority": "Is each of these tool calls allowed, and does the batch pass?",
+      "navigation_metrics": "How many expected items did this route find, and which verdict does it get?",
+      "ownership_classification": "Which of these files has a live claim on it, and whose claim comes first?",
+      "premise_ranking": "In what order are these known facts suggested for this proof?",
+      "repair": "After a change, which results can be kept and which tasks must run again?",
+      "replay_admission": "Does every listed component have exactly one replay record that matches in full?",
+      "sandbox_policy": "Is this action allowed in the sandbox, and by which rule?",
+      "tactic_selection": "Which proof method is picked, given the order of preference and what is allowed?",
+      "views": "Can the public part of this report be made without reading any private input?",
+      "walkthrough_validation": "Is the stated time at most ten minutes, with enough steps and evidence?"
     },
     "evidence": {
       "basis": "Retained results from the Rattle coverage run at commit f01812d0b783f49ddfca7f3f02c727cb4af9e7d7. These record observed test and replay runs that the checked proof records do not hold. They are read only when the component index is built.",
@@ -185383,7 +185401,7 @@
               "increments_iff_counted"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many copies so far differ from an original that is still being worked on?",
+            "question": "How many copies differ from an original in progress, once this one is counted?",
             "result": "u32",
             "shared_implementation": "bounded_increment_if",
             "source": "src/microcosm_core/organs/_crown_jewel_common.py",
@@ -185784,7 +185802,7 @@
               "fresh_completion_needs_final_accepted_pair"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "How many results in a row have been accepted so far?",
+            "question": "How many results in a row are accepted, once the next one is checked?",
             "result": "u32",
             "shared_implementation": null,
             "source": "src/microcosm_core/component_replay.py",
@@ -187043,7 +187061,7 @@
       "formal/rattle/evidence/Rattle-replay-modes.csv"
     ],
     "source_sha256": {
-      "core/plain_words.json": "3ea77ac31e23000c53ffb36010626abb587dafab9cf5b1b4f1904461580a6d9a",
+      "core/plain_words.json": "b2f14be7f83c1da325f10dcff23a381db1aaeb55cd9025bc6daacbc7aa806ef8",
       "formal/rattle/arithmetic.rt": "7c23537f334e7c58c7f61c99a071a156643d0a52a65a2e7e363166f0f734c509",
       "formal/rattle/behavior.json": "db6ea8c7b9bb6241468fc5c8f63b092e61121f7395656fc767e0ef2f843202b0",
       "formal/rattle/behavior/agent_reliability_and_safety.rt": "10752cf5c48a8a0968643d372e91f97ba376aef2c212366dabd781c5038bc92d",

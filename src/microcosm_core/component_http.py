@@ -297,6 +297,10 @@ class ComponentSnapshot:
         organs = {row["organ_id"]: row for row in index["nodes"]["organ"]}
         rattle = index.get("rattle")
         self.programs = None
+        for view in (*views["by_proof"].values(), *(item for view in views["by_component"].values() for item in view["proofs"])):
+            view.update(component_rattle.computation_words(rattle, view["proof"]["proof_id"].split("::")[-1]))
+        for identity, view in views.get("cores", {}).items():
+            view.update(component_rattle.computation_words(rattle, identity))
         # Dafny texts are read once, here, for the detail routes; the overview and the lists do not carry them.
         proof_root = resource_root.microcosm_root() if source_root is not None else None
         self.proof_sources = {(kind, identity): component_programs.load_proof_sources(files, proof_root)
@@ -390,6 +394,8 @@ class ComponentSnapshot:
             row = dict(summary_by_id[identity])
             view = views["by_component"][identity]
             outgoing = outgoing_by_component[identity]
+            if rattle is not None and "computations" in rattle:
+                row["proof_questions"] = [item["question"] for item in view["proofs"]]
             row.update(proof_ids=[item["proof"]["proof_id"] for item in view["proofs"]],
                        receipt_refs=[receipt_views[key]
                                      for key in self.receipts_by_component[identity]],

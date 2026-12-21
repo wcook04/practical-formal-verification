@@ -89,6 +89,24 @@
     "voice_to_doctrine_self_improvement_loop": "Checks that each lesson learned names an owner, a check and a closing step before it spreads.",
     "world_model_projection_drift_control_room": "Works out again where a public view disagrees with its source and compares that with a saved list."
   },
+  "computations": {
+    "budget_packing": "Which sections fit the size limit, when each is taken in order if it still fits?",
+    "compatibility": "Can one model of a program replace another and keep its allowed steps and outputs?",
+    "dependency_reachability": "In the recorded links, what depends on this item, directly or through others?",
+    "egress_policy": "Which phrases in this text raise a flag without the phrase that clears it?",
+    "evidence_diff": "Which results are in the lab’s list, in the oracle’s list, in both or in neither?",
+    "information_flow": "Is this step allowed, and how far has untrusted data spread?",
+    "mcp_authority": "Is each of these tool calls allowed, and does the batch pass?",
+    "navigation_metrics": "How many expected items did this route find, and which verdict does it get?",
+    "ownership_classification": "Which of these files has a live claim on it, and whose claim comes first?",
+    "premise_ranking": "In what order are these known facts suggested for this proof?",
+    "repair": "After a change, which results can be kept and which tasks must run again?",
+    "replay_admission": "Does every listed component have exactly one replay record that matches in full?",
+    "sandbox_policy": "Is this action allowed in the sandbox, and by which rule?",
+    "tactic_selection": "Which proof method is picked, given the order of preference and what is allowed?",
+    "views": "Can the public part of this report be made without reading any private input?",
+    "walkthrough_validation": "Is the stated time at most ten minutes, with enough steps and evidence?"
+  },
   "contracts": {
     "accept_audio_clamp_reference": "Was an overloud sound held at the top level of 1, as expected?",
     "accept_audio_empty_reference": "Did an empty sound give a level of 0, as expected?",

@@ -20,7 +20,7 @@ MAX_CONTRACT_TEXT_BYTES = 8 * 1024
 MAX_CASES = 64
 MAX_TEXT_CASES = 12
 MAX_TEXTS_BYTES = 1_000_000
-# One question per contract and one sentence per component, written for readers.
+# One question per contract and per Dafny computation and one sentence per component, written for readers.
 PLAIN_WORDS = "core/plain_words.json"
 PLAIN_WORDS_SCHEMA = "plectis_plain_words_v1"
 MAX_QUESTION = 90
@@ -151,7 +151,11 @@ def _plain_words(section, rules):
     if PLAIN_WORDS not in section["source_sha256"]:
         _require(not any("question" in row for row in rules) and not any("does" in item for item in components),
                  "plain words without their source")
+        _require("computations" not in section, "plain words without their source")
         return
+    computations = section.get("computations")
+    _require(type(computations) is dict and all(_NAME.fullmatch(key) and question_ok(text)
+                                                for key, text in computations.items()), "computation questions")
     for row in rules:
         _require(question_ok(row.get("question")), "question: " + row["name"])
     for organ, item in section["components"].items():
@@ -354,8 +358,8 @@ def _checks(section, rows):
 
 def validate_rattle_section(section, component_ids):
     """Check the retained section against itself and the registered component IDs."""
-    # component_programs checks program_files, which an index saved before contract 1.10.0 lacks.
-    _require(type(section) is dict and set(section) - {"program_files"} == _TOP, "root fields")
+    # An index saved before contract 1.10.0 lacks these two; component_programs checks program_files.
+    _require(type(section) is dict and set(section) - {"program_files", "computations"} == _TOP, "root fields")
     _require(section["section_schema"] == SCHEMA and section["schema"] == "plectis.rattle.decisions.v5"
              and section["status"] == "pass", "schema or status")
     components, details = section["components"], section["rule_details"]
@@ -476,6 +480,10 @@ def validate_index_rattle(index):
     from microcosm_core.component_programs import validate_program_files
     validate_rattle_section(index["rattle"], [row["organ_id"] for row in index["nodes"]["organ"]])
     validate_program_files(index)
+    if "computations" in index["rattle"]:
+        slugs = [row["proof_id"].split("::")[-1] for row in index["nodes"]["proof"]]
+        slugs += [row["core_id"] for row in index.get("explorer", {}).get("cores", [])]
+        _require(sorted(slugs) == sorted(index["rattle"]["computations"]), "computation coverage")
 
 
 def _named_counts(counts):
@@ -508,6 +516,11 @@ def component_words(section, organ):
     """The component's sentence for readers, as fields of its record; none when the index has no plain words."""
     item = section["components"][organ]
     return {"does": item["does"]} if "does" in item else {}
+
+
+def computation_words(section, slug):
+    """The question of one Dafny computation, as a field of its record; none when the index has no plain words."""
+    return {"question": section["computations"][slug]} if section and "computations" in section else {}
 
 
 def component_list_row(section, organ):

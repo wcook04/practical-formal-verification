@@ -367,6 +367,11 @@ def openapi_document():
     for name in ("ComponentSummary", "OverviewComponent", "MapOverviewComponent", "Component"):
         schemas[name]["properties"]["does"] = {**text, "maxLength": 110, "description":
             "One sentence, written for readers, that says what the component does. It is no part of any proof."}
+    for name in ("Proof", "Core"):
+        schemas[name]["properties"]["question"] = {**question, "description": "The question the computation answers, "
+            "written for readers. It is no part of the proof; the recorded statement and the Dafny source state what was proved."}
+    for name in ("OverviewComponent", "MapOverviewComponent"):
+        schemas[name]["properties"]["proof_questions"] = {**texts, "description": "The question of each proof in proof_ids, in that order."}
     for name in ("Overview", "MapOverview"):
         schemas[name]["properties"]["rattle"] = _ref("RattleOverview")
     for name in ("OverviewComponent", "MapOverviewComponent"):

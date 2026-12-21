@@ -98,6 +98,15 @@ def _binding(root: Path, name: str) -> None:
         checker['check_binding'](root, generated)
 
 
+def _core_id(name: str) -> str:
+    return 'replay_admission' if name == 'replay' else name
+
+
+def core_ids() -> list[str]:
+    """The IDs of the workflow computations in the index."""
+    return [_core_id(name) for name in _CORES]
+
+
 def build_workflow_cores(root: Path) -> list[dict]:
     """Check deployed byte bindings and compile four bounded evidence records."""
     root = Path(root).resolve()
@@ -127,7 +136,7 @@ def build_workflow_cores(root: Path) -> list[dict]:
                     negatives.append((metadata[key], metadata[key + '_sha256'], {
                         'verified_tasks': metadata[prefix + 'negative_verified_tasks'],
                         'errors': metadata[prefix + 'negative_errors']}))
-        core_id = 'replay_admission' if name == 'replay' else name
+        core_id = _core_id(name)
         row = {'core_id': core_id, 'proof_id': 'core::dafny::' + core_id, 'language': 'dafny',
                'module': module, 'metadata_ref': base + 'metadata.json', 'guide_ref': base + 'README.md',
                'statement': statement, 'assumptions': assumptions,

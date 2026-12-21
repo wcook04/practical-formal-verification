@@ -502,7 +502,9 @@ def build_rattle_section(root, inventory=None):
                           {name: helper["text"] for name, helper in helpers.items()}, proof_refs, exercised)
     all_rules = [row for item in components.values() for row in item["rules"]] + [
         row for host in shared for row in host["rules"]]
-    words = plain_words(root, [row["name"] for row in all_rules], components)
+    from microcosm_core.projections.component_workflow_cores import core_ids
+    words = plain_words(root, [row["name"] for row in all_rules], components,
+                        [*(path.parent.name for path in (root / "formal/components").glob("*/metadata.json")), *core_ids()])
     for row in all_rules:
         row["question"] = words["contracts"][row["name"]]
     for organ, item in components.items():
@@ -550,6 +552,7 @@ def build_rattle_section(root, inventory=None):
         "functions_scope": FUNCTIONS_SCOPE,
         "checks": checks,
         "program_files": _program_files(root, all_rules),
+        "computations": words["computations"],
         "source_sha256": {ref: _sha(_read(root, ref)) for ref in sorted(
             {*SOURCE_REFS, *proof_refs, TOOLCHAIN, PLAIN_WORDS})},
     }
@@ -557,18 +560,19 @@ def build_rattle_section(root, inventory=None):
     return section
 
 
-def plain_words(root, contracts, components):
-    """Read the reader questions and sentences; each contract and component must have exactly one."""
+def plain_words(root, contracts, components, computations):
+    """Read the reader questions and sentences; each contract, component and computation must have exactly one."""
     def unique(pairs):
         if len(dict(pairs)) != len(pairs):
             raise ValueError("duplicate name in " + PLAIN_WORDS)
         return dict(pairs)
 
     words = json.loads(_read(root, PLAIN_WORDS).decode("utf-8"), object_pairs_hook=unique)
-    if set(words) != {"schema_version", "contracts", "components"} or words["schema_version"] != PLAIN_WORDS_SCHEMA:
+    if set(words) != {"schema_version", "contracts", "components", "computations"} or words["schema_version"] != PLAIN_WORDS_SCHEMA:
         raise ValueError("unsupported fields or schema_version in " + PLAIN_WORDS)
+    question = f"one line of at most {MAX_QUESTION} characters that ends in '?', with no straight quotation mark"
     for key, expected, accepted, rule in (
-            ("contracts", contracts, question_ok, f"one line of at most {MAX_QUESTION} characters that ends in '?', with no straight quotation mark"),
+            ("contracts", contracts, question_ok, question), ("computations", computations, question_ok, question),
             ("components", components, does_ok, f"one line of at most {MAX_DOES} characters, with no straight quotation mark")):
         for problem, names in (("missing", set(expected) - set(words[key])), ("unknown", set(words[key]) - set(expected)),
                                ("not " + rule, {name for name, text in words[key].items() if not accepted(text)})):

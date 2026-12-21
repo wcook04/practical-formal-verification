@@ -558,13 +558,18 @@ component and of a shared host, `rule_index[]` of `/api/v1/rattle`, and the
 rule's own route; `/api/v1/rattle/texts` has it too. `does` is one plain
 sentence per component, on the rows of `/api/v1/components` and of both
 overview views, and on `/api/v1/components/<id>`; `q` on the component list also
-searches it. Both are written for readers, in `core/plain_words.json`. They
-are no part of the proof: the recorded `claim` and the `ensures` clauses state
-what was checked. The index builder records the file's SHA-256 and stops when a
-contract or component has no entry, when a name is unknown, when a question is
+searches it. The 16 Dafny computations have a `question` too: at the top level
+of `/api/v1/proofs/<proof_id>` and `/api/v1/cores/<core_id>`, on their rows in
+the lists and in both overview views (`kernels[]` and `cores[]`), and on
+`proofs[]` of a component; an overview component row has `proof_questions`, in
+the order of its `proof_ids`. All are written for readers, in
+`core/plain_words.json`. They are no part of the proof: the recorded `claim` and
+the `ensures` clauses of a contract, and the recorded `statement` and the Dafny
+source of a computation, state what was checked. The index builder records the file's SHA-256 and stops when a
+contract, component or computation has no entry, when a name is unknown, when a question is
 longer than 90 characters or does not end in "?", when a sentence is longer
 than 110, or when either has a straight apostrophe or quotation mark. The search
-treats `'` and `’` as the same character. An index saved without the file has neither field.
+treats `'` and `’` as the same character. An index saved without the file has none of these fields.
 
 `/api/v1/rattle/texts` has `contracts`, keyed by rule name, and `helpers`, which
 maps the name of each called Rattle function to its text. Each contract has
