@@ -45,7 +45,7 @@ that components share.
 
 | Contracts | Kind | What they settle | Rattle source | Records |
 |---|---|---|---|---|
-| 176 | Decision | One yes-or-no or which-one choice a component acts on, written by hand. Each component has two. | `decisions/`, `behavior/` | `claims.json`, `bindings.json`, `behavior.json` |
+| 176 | Decision | One yes-or-no choice a component acts on, written by hand. Each component has two. | `decisions/`, `behavior/` | `claims.json`, `bindings.json`, `behavior.json` |
 | 250 | Compiled predicate | A true-or-false condition in a component's Python, translated into Rattle by a script. | `predicates.rt` (generated) | `bodies.json` |
 | 299 | Outcome rule | How one stage ends: whether a check passes, a source is accepted or a saved result is reused. | `outcomes/` | `outcomes.json` |
 | 111 | Computed value | A number, such as a total or a distance. Components call 99 and shared code calls 12. | `values.rt` | `values.json` |

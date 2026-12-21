@@ -121,7 +121,7 @@ case above, the script stops with `no witness for require_working`.
 | To prove | Write the contract in | Write the record in | Also |
 |---|---|---|---|
 | How a stage ends (the example) | `outcomes/<family>.rt` | `outcomes.json` | |
-| A number | `values.rt` | `values.json` | Name one rule `exact`: it gives the whole answer. Add a row to `evidence/Rattle-calculations.csv`, which the explorer's builder reads. |
+| A number | `values.rt` | `values.json` | Name one rule `exact`: it gives the whole answer. Add a row to `evidence/Rattle-calculations.csv`, which the explorer's builder reads, and update that file's `sha256` and `rows` in `evidence/manifest.json`. |
 | A condition that already stands alone in a Python function with one `return` | None: put `@verified` on the function | `bodies.json` | Give one example that is true and one that is false. The scripts write the contract in `predicates.rt`. |
 
 Test the caller as well, with values at the edges and with the values that Python keeps
@@ -176,7 +176,14 @@ PLECTIS_RATTLE_BACKEND=native PYTHONPATH=src /tmp/plectis-dev-venv/bin/python -m
 
 ## 4. Update the explorer
 
-The explorer and the API read one file, the component index. Rebuild its Rattle part:
+The explorer and the API read one file, the component index. The program that builds
+it states how many contracts to expect, so first raise the counts in `EXPECTED`, near
+the top of `src/microcosm_core/component_rattle.py`. For the example, raise two:
+`component_contracts` from 824 to 825, and `outcomes` from 299 to 300. A contract for a
+number raises `component_contracts` and both counts called `values`. A contract in
+shared code raises `shared_contracts`, and `values` in the first line if it is a number.
+
+Then rebuild the Rattle part of the index:
 
 ```sh
 PYTHONPATH=src python3 scripts/build/build_code_lens_join_index.py --refresh-rattle
@@ -188,8 +195,13 @@ With the new contract it prints:
 refreshed Rattle section: 878 contracts across 88 components
 ```
 
-If it still says 877, step 2 has not saved a new result: the count comes from
-`verification.json`.
+If it stops, the message says what to put right:
+
+| Message | What to do |
+|---|---|
+| `count mismatch for component_contracts`, or another count | Raise that count in `EXPECTED`. |
+| `invalid Rattle section: preconditions` or `Rattle source differs from the verification record` | The saved result does not cover your change. Go back to step 2. |
+| `retained Rattle evidence differs from its manifest` | Update `sha256` and `rows` in `evidence/manifest.json`. |
 
 If you also changed a component's description, inputs or Dafny proof, rebuild the whole
 index with the [command in the script guide](../../scripts/README.md#component-explorer-snapshot).
@@ -198,7 +210,7 @@ The totals are pinned on purpose, so a new contract makes some tests fail until 
 update them. These hold totals:
 
 ```sh
-PYTHONPATH=src /tmp/plectis-dev-venv/bin/python -m pytest tests/test_component_rattle.py tests/test_rattle_docs.py
+PYTHONPATH=src /tmp/plectis-dev-venv/bin/python -m pytest tests/test_component_rattle.py tests/test_component_programs.py tests/test_rattle_docs.py
 node --test frontend/tests/*.test.mjs
 ```
 

@@ -12,7 +12,7 @@ other explanations and maintenance guides.
 | Rule / `ensures` / postcondition | One statement about the result that must be true whatever the inputs are. |
 | Precondition | A statement about what the inputs must be before a function is called. No Rattle contract has one. Some Dafny computations do. |
 | `u32` | A whole number from 0 to 4,294,967,295. |
-| Decision | A contract for one yes-or-no or which-one choice, written by hand. |
+| Decision | A contract for one yes-or-no choice, written by hand. |
 | Compiled predicate | A contract for a true-or-false condition in a component's Python, which scripts translated into Rattle. |
 | Outcome rule | A contract for how one stage ends, such as whether a source is accepted. |
 | Computed value | A contract for a number, such as a total. |

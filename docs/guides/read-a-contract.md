@@ -29,8 +29,9 @@ def _circular_distance_minutes(a: int, b: int) -> int:
 ```
 
 `decide` calls a proved function by name. The last two lines are ordinary Python.
-They run only when an argument is no time of day, such as a negative number or a
-fraction. They have tests and no proof.
+They run only when an argument is no time of day, such as a negative number, a
+fraction or 1,500. They have tests and no proof, and their answer can differ from the
+contract's. For 1,500 and 3 these lines give -57, and the contract gives 0.
 
 ## The contract
 

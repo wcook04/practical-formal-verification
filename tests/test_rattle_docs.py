@@ -1,5 +1,6 @@
 """Numbers, code and commands quoted in the guides agree with the files they describe."""
 
+import ast
 import csv
 import json
 from pathlib import Path
@@ -42,6 +43,7 @@ def facts() -> dict[str, int]:
         reached = [row["exercise"] for row in csv.DictReader(rows)]
     values = (ROOT / "formal/rattle/values.rt").read_text(encoding="utf-8")
     return {
+        "changeable": int(changes["contracts"]) - int(changes["contractsWithNoChange"]),
         "contracts": TOTALS["contracts"],
         "in_components": RECORD["decision_count"],
         "shared": len(RECORD["shared_rules"]),
@@ -70,7 +72,7 @@ def facts() -> dict[str, int]:
 
 STATED = {
     README: (
-        "with {contracts} of their small functions proved",
+        "They call {contracts} small functions, each proved",
         "**{contracts} contracts in Rattle.**",
         "{in_components} are called inside the {components} components",
         "at least six in each, and {shared} in code they share",
@@ -86,7 +88,8 @@ STATED = {
         "The {examples} worked examples",
         "Rattle refused all {constants}",
         "each of the {values} computed values with `0`",
-        "{change_changes} changes to the {contracts} functions",
+        "{change_changes} changes across {changeable} of the {contracts} functions",
+        "The other {change_contractsWithNoChange} have no symbol it can change",
         "The worked examples notice {change_noticedByExamples}",
         "Another {change_passedButBroken} pass every example",
         "For the last {change_noInputFound} it found no input",
@@ -160,6 +163,20 @@ def test_quoted_code_is_the_code_in_the_repository(path):
         assert code in original, f"{path}: {source}"
         checked += 1
     assert checked == {README: 1, READ: 4, ADD: 0}[path]
+
+
+def test_add_a_contract_names_the_counts_the_index_builder_expects():
+    """The guide says which counts to raise, and from what, for its worked example."""
+    source = (ROOT / "src/microcosm_core/component_rattle.py").read_text(encoding="utf-8")
+    expected = ast.literal_eval(re.search(r"^EXPECTED = (\{.*?\}\})$", source, re.M | re.S)[1])
+    total, ends = expected["component_contracts"], expected["kinds"]["outcomes"]
+    guide = text(ADD)
+    assert f"`component_contracts` from {total} to {total + 1}, and `outcomes` from {ends} to {ends + 1}." in guide
+    builder = (ROOT / "src/microcosm_core/projections/component_rattle_index.py").read_text(encoding="utf-8")
+    assert '"count mismatch for "' in source and '"preconditions")' in source
+    for message in ("Rattle source differs from the verification record",
+                    "retained Rattle evidence differs from its manifest"):
+        assert message in guide and message in builder
 
 
 def test_worked_example_starts_from_a_line_that_exists():

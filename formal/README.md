@@ -4,9 +4,11 @@ Two provers are used here, on different code.
 
 - **Rattle: 877 small functions, each with a written rule.** 824 are called inside
   the 88 components and 53 in code the components share. Each is proved for every
-  value of its inputs. The proofs take Rattle's front end, its proof checker and its
-  logic libraries as correct, and the Python that calls the functions is tested, not
-  proved. Start with [Read a Rattle contract](../docs/guides/read-a-contract.md); the
+  value of its inputs. A script translates the functions into the Python that runs;
+  that script is tested and has no proof. The proofs take Rattle's front end, its
+  proof checker and its logic libraries as correct. The Python that calls the
+  functions has tests and no proof. Start with
+  [Read a Rattle contract](../docs/guides/read-a-contract.md); the
   [Rattle folder's own guide](rattle/README.md) maps the files.
 - **Dafny: 16 larger computations.** Four do the system's own work and are in the
   table below. [Twelve are inside components](components/README.md). Python generated

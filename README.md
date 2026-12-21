@@ -1,14 +1,16 @@
 # Plectis
 
-**Python programs for checking research and software results, with 877 of their
-small functions proved to follow a written rule on every input.**
+**Python programs for checking research and software results. They call 877 small
+functions, each proved to follow a written rule on every input.**
 
 The programs check such things as an AI assistant's claims about finished work, a
 forecast against what happened, or a document against its sources. Inside them, a
 small function answers each of many single questions, such as whether a saved result
 may be reused. For 877 of these functions there is a written rule for the answer, and
 a **program prover** called Rattle has shown that the function follows the rule on
-every input it can take.
+every input it can take. The proved functions are written in Rattle's own language. A
+script translates them into the Python that runs. That script is tested and has no
+proof.
 
 Here is one of the 877. A program needs to know how far apart two times of day are:
 
@@ -37,7 +39,7 @@ Those three rules hold for all 18 million million million pairs of inputs.
 
 - [**See this contract work**](https://wcook04.github.io/practical-formal-verification/explorer/contracts/affinity_clock_distance): change `a` and `b`, and watch which lines run.
 - [**How it works, step by step**](https://wcook04.github.io/practical-formal-verification/explorer/guide): from the clock to the proof and the Python that runs.
-- [**Explore the whole map**](https://wcook04.github.io/practical-formal-verification/explorer/): all 88 programs, drawn line by line, with the proved lines lit.
+- [**Explore the whole map**](https://wcook04.github.io/practical-formal-verification/explorer/): all 88 components, drawn line by line, with the proved lines lit.
 - [Read the documentation](docs/README.md).
 
 <!-- contract-page-screenshot: the place for assets/explorer-contract.png -->
@@ -47,9 +49,9 @@ Those three rules hold for all 18 million million million pairs of inputs.
 | **877 contracts in Rattle.** A contract is a small function with its rules. 824 are called inside the 88 components (the programs), at least six in each, and 53 in code they share. | `make verify-rattle`, on a Mac with an Apple chip: [setup and what to expect](docs/guides/add-a-contract.md#rerun-the-proofs) |
 | **16 larger computations in Dafny**, a second language with its own prover, such as working out which results to rerun after a change. | `make verify-operations verify-components DAFNY=/path/to/dafny`, with Dafny 4.11.0. CI runs it on every pull request. |
 
-The Python around these functions reads files, prepares the inputs and uses the
-answers. That Python has tests and no proof, so no component is proved from start to
-finish.
+The proofs cover the Rattle and Dafny source. Other Python reads the files,
+prepares the inputs and uses the answers. It has tests and no proof, so no component
+is proved from start to finish.
 [What is proved and what is trusted](docs/guides/what-is-proved.md) gives the file or
 command behind each claim, and what the proofs depend on.
 
