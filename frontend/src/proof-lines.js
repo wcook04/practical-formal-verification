@@ -89,7 +89,7 @@ const ownLab = (host, api) => sketch(host, 'Claims on files, in the order they w
   put1('answer', { x: W / 2, y: H - foot / 2, w: Math.min(W - 24, 420 * k), h: 40 * k, words: ANSWERS[out.action], cls: `px-answer ${out.action !== right.action ? 'is-bad' : 'is-yes'}` });
 });
 export const ownerLab = {
-  title: 'Who owns the files to be changed', hint: 'Click a claim to change its state, a file to change whether it is generated, or ↑ to reorder.',
+  title: 'Which files have a live claim on them', hint: 'Click a claim to change its state, a file to change whether it is generated, or ↑ to reorder.',
   initial: OWN, ...ownershipClassification, mount: ownLab, expose: { FirstClaimMutant: OWN, ReversedPriority: OWN },
   say({ input, out, right }) {
     if (out.action !== right.action) return `The broken copy answers “${ANSWERS[out.action]}”. A live claim is there, so the answer must be “${ANSWERS[right.action]}”.`;
@@ -184,7 +184,7 @@ const tacticDraw = (host, api) => sketch(host, 'Preferences in order and the can
   });
 });
 export const tacticLab = {
-  title: 'Which tactic to use on a goal', hint: 'Click a tick to change it, or a preference to name another tactic.',
+  title: 'Which tactic is picked for a goal', hint: 'Click a tick to change it, or a preference to name another tactic.',
   initial: TACTIC, ...tacticSelection, mount: tacticDraw, expose: { UnprobedMutant: TACTIC },
   say({ input, out }) {
     if (out.index < 0) return 'No candidate is known, available and allowed, so nothing is chosen.';

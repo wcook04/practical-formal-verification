@@ -93,19 +93,19 @@ const walkDraw = (host, api) => sketch(host, 'Five steps, what each holds, and t
   // The time against the limit.
   const a = 58 * k, b = W - 20 * k, X = (m) => a + (m / 15) * (b - a), ty = H - 46 * k, t = input.numerator / 10, over = t > 10 || t <= 0;
   words('l0', nx + 4 * k, ty + 4 * k, 'time', 'pfx-axis'); line('axis', `M${a} ${ty + 12 * k}H${b}`, 'is-axis'); line('bar', `M${a} ${ty}H${X(t)}`, `px-bar ${over ? 'is-over' : ''}`); line('limit', `M${X(10)} ${ty - 17 * k}V${ty + 16 * k}`, 'is-limit');
-  words('lim', X(10) + 6 * k, ty - 9 * k, 'limit', 'pfx-axis'); [0, 5, 10, 15].forEach((v) => words(`x${v}`, X(v), ty + 26 * k, String(v), 'pfx-tick', MID)); words('xl', (a + b) / 2, H - 4 * k, 'minutes the walkthrough takes', 'pfx-axis', MID);
+  words('lim', X(10) + 6 * k, ty - 9 * k, 'limit', 'pfx-axis'); [0, 5, 10, 15].forEach((v) => words(`x${v}`, X(v), ty + 26 * k, String(v), 'pfx-tick', MID)); words('xl', (a + b) / 2, H - 4 * k, 'stated time, in minutes', 'pfx-axis', MID);
   const knob = own('time', () => { const el = svg('g', { class: 'px-knob' }, svg('rect', { class: 'pfx-hit', x: -13, y: -16, width: 26, height: 32 }), svg('rect', { x: -3, y: -10, width: 6, height: 20, rx: 3 })); el.show = slider(el, { label: () => 'Minutes', value: () => api.input.numerator, set: (v) => api.set({ numerator: v }), min: 0, max: 150, step: 1, big: 10, say: (v) => `${minutes(v)} minutes`, from: (e) => ((pointAt(art.el, e).x - el.geo[0]) / (el.geo[1] - el.geo[0])) * 150 }); return el; });
   knob.geo = [a, b]; knob.setAttribute('transform', `translate(${X(t)} ${ty})`); knob.show();
   words('tv', t > 8 && t < 12 ? X(t) - 10 * k : X(t) + 9 * k, ty - 13 * k, minutes(input.numerator), over ? 'px-bad' : 'px-strong', { 'text-anchor': t > 8 && t < 12 ? 'end' : 'start' });
 });
 export const walkLab = {
-  title: 'Can a reader finish it, with nothing missing', hint: 'Click a step or anything in it to take it out or put it back. Drag the time.',
+  title: 'Is the stated time short enough, and nothing missing', hint: 'Click a step or anything in it to take it out or put it back. Drag the time.',
   initial: WALK, ...walkthroughValidation, mount: walkDraw,
   expose: { MissingEvidenceMutant: { ...WALK, steps: swap(STEPS, 1, { ...STEPS[1], evidence: [] }) }, MissingTimeLimitMutant: { ...WALK, numerator: 125 } },
   say({ input, out, right, copy }) {
     const gap = input.steps.find((s) => KINDS.some((c) => !s[c].length)), t = input.numerator;
-    if (out.accepted !== right.accepted) return copy === 'MissingTimeLimitMutant' ? `The broken copy accepts a walkthrough of ${minutes(t)} minutes. The limit is ten.` : `The broken copy accepts it although “${gap?.id}” has no evidence.`;
-    if (out.accepted) return `Accepted: ${input.steps.length} steps, ${out.commands} different commands and ${out.evidence} different pieces of evidence in ${minutes(t)} minutes.`;
+    if (out.accepted !== right.accepted) return copy === 'MissingTimeLimitMutant' ? `The broken copy accepts a stated time of ${minutes(t)} minutes. The limit is ten.` : `The broken copy accepts it although “${gap?.id}” has no evidence.`;
+    if (out.accepted) return `Accepted: ${input.steps.length} steps, ${out.commands} different commands and ${out.evidence} different pieces of evidence, stated time ${minutes(t)} minutes.`;
     const why = t > 100 ? `${minutes(t)} minutes is over the limit of ten` : t <= 0 ? 'the time must be above zero' : input.steps.length < 5 ? 'it has fewer than five steps' : gap ? `“${gap.id}” has no ${{ commands: 'command', inspect: 'thing to look at', evidence: 'evidence' }[KINDS.find((c) => !gap[c].length)]}` : out.commands < 4 ? 'it has fewer than four different commands' : 'it has fewer than four different pieces of evidence';
     return `Not accepted: ${why}.`;
   },
@@ -136,7 +136,7 @@ const replayDraw = (host, api) => sketch(host, 'Components, and the rerun of eac
   put1('answer', { x: W / 2, y: H - foot / 2, w: Math.min(W - 24, 380 * k), h: 40 * k, words: out.accepted ? 'the check passes' : 'the check fails', cls: `px-answer ${out.accepted !== right.accepted ? 'is-bad' : out.accepted ? 'is-yes' : 'is-block'}` });
 });
 export const replayLab = {
-  title: 'One good rerun for every component', hint: 'Click a rerun or a value to change it. Four components and four of the conditions are shown.',
+  title: 'One matching rerun for every component', hint: 'Click a rerun or a value to change it. Four components and four of the conditions are shown.',
   initial: REPLAY, ...replayAdmission, mount: replayDraw,
   expose: { MissingCoverageMutant: { ...REPLAY, rows: swap(REPLAY.rows, 1, RERUN(PARTS[0])) }, StaleInputMutant: { ...REPLAY, rows: swap(REPLAY.rows, 2, { ...REPLAY.rows[2], inputAfter: 'i2' }) } },
   say({ input, out, right, copy }) {

@@ -77,7 +77,7 @@ const compatDraw = (host, api) => sketch(host, 'Two state machines given the sam
 });
 const COMPAT_OF = (word, leaks, wrong) => ({ ...COMPAT, word, candidate: NEW(leaks, wrong) });
 export const compatLab = {
-  title: 'Can one editor replace the other', hint: 'A document editor and a replacement for it, given the same inputs. Click an input or a rule at the foot to change it.',
+  title: 'Can one model of an editor replace another', hint: 'Models of a document editor and of its replacement, given the same inputs. Click an input or a rule at the foot to change it.',
   initial: COMPAT, ...compatibility, mount: compatDraw,
   expose: { CompatibilityOutputMutant: COMPAT_OF([0, 1, 3], false, true), ReplayStaleInputMutant: COMPAT_OF([0, 1, 1], false, false), ReplayMissedDifferenceMutant: COMPAT_OF([0, 1, 2, 3], true, false) },
   say({ input, out, right }) {
@@ -131,7 +131,7 @@ function viewsMount(host, api) {
   };
 }
 export const viewsLab = {
-  title: 'What a public report can give away', hint: 'Click public or private on a line, or change a field. The bright lines are the cut-down report.',
+  title: 'Can private fields change the public output', hint: 'Click public or private on a line, or change a field. The bright lines are the cut-down report.',
   initial: VIEW(), ...views, mount: viewsMount,
   expose: { IgnoreControl: VIEW(['public', 'private', 'private', 'public', 'public', 'public']), RetainPrivateRead: VIEW() },
   say({ input, out, right, copy }) {

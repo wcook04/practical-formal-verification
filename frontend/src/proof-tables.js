@@ -134,7 +134,7 @@ function rankMount(host, api) {
   return { update(next) { state = next; art.measure(); art.draw(true); }, destroy() { art.stop(); move.stop(); } };
 }
 export const rankLab = {
-  title: 'Which lemmas to try first', hint: 'Lemma names, scored by the words they share with a query. Click a word, a count, a bonus or a tick to change it.',
+  title: 'In what order lemmas are suggested', hint: 'Lemma names, scored by the words they share with a query. Click a word, a count, a bonus or a tick to change it.',
   initial: RANK, ...premiseRanking, mount: rankMount, expose: { SplitFilterMutant: RANK },
   say({ input, out }) {
     const stray = out.order.find((e) => !input.candidates[e.index].eligible);
