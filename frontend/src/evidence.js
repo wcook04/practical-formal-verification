@@ -426,7 +426,7 @@ export function callerWords(ref) {
 
 // The four computations at the centre, named for what they do.
 export const CORE_NAMES = {
-  replay_admission: ['Replay checker', 'judges reruns of every component'],
+  replay_admission: ['Replay checker', 'accepts or refuses reruns of every component'],
   repair: ['Repair planner', 'plans what to rerun after a change'],
   compatibility: ['Compatibility check', 'checks a replacement behaves the same'],
   views: ['Public views', 'makes reports without private data'],
