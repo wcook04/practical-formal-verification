@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -56,6 +57,7 @@ def test_overview_totals_kinds_and_shared_hosts(snapshot, schemas):
         assert totals == {"components": 88, "contracts": 877, "component_contracts": 824, "shared_contracts": 53,
                           "values": 111, "value_postconditions": 428, "arithmetic_helpers": 13,
                           "function_bodies": 2978, "bodies_with_contract": 615, "verified_helpers": 233,
+                          "functions_inventoried": 2978, "functions_calling_a_contract": 615,
                           "components_proved_end_to_end": 0, "examples": 4816, "tests_per_backend": 1127,
                           "replays_admitted": 84, "replays_total": 88}
         assert {row["id"]: row["count"] for row in rattle["kinds"]} == KINDS
@@ -83,6 +85,8 @@ def test_overview_totals_kinds_and_shared_hosts(snapshot, schemas):
             assert summary["replay"] == ("metadata_or_build_witness_only" if row["organ_id"] in REPLAY_LIMITED
                                          else "admitted_both_backends")
             assert "rules" not in summary and "flow" not in summary
+            assert summary["functions_inventoried"] == summary["function_bodies"]
+            assert summary["functions_calling_a_contract"] == summary["bodies_with_contract"]
         assert sum(row["rattle"]["contracts"] for row in rows) == 824
         assert sum(row["rattle"]["function_bodies"] for row in rows) == 2978
         shared_postconditions = sum(len(rule.get("postconditions", []))
@@ -216,6 +220,59 @@ def test_component_functions_match_the_scope_inventory(snapshot, schemas):
         assert b"functions_scope" not in text and b'"functions":' not in text
 
 
+def test_checks_repeat_the_proof_record_and_the_retained_evidence(snapshot):
+    checks = {row["id"]: row for row in data(snapshot, "/api/v1/rattle")["checks"]}
+    assert tuple(checks) == component_rattle.CHECK_IDS
+    facts = {key: row["facts"] for key, row in checks.items()}
+    record = json.loads((ROOT / "formal/rattle/verification.json").read_text())
+    results = record["results"]
+    assert facts["constant_boolean_bodies"] == {
+        "contracts": 751, "rejected_with_body_true": results["rejected_constant_returns"]["true"],
+        "rejected_with_body_false": results["rejected_constant_returns"]["false"]}
+    assert facts["zero_value_bodies"]["rejected_with_body_zero"] == results["rejected_value_returns"] == 111
+    texts = "".join(path.read_text(encoding="utf-8") for path in (ROOT / "formal/rattle").rglob("*.rt"))
+    assert not re.search(r"^\s*requires\b", texts, re.M)
+    assert facts["preconditions"]["contracts_with_a_precondition"] == 0
+    mutants = facts["wrong_implementations"]["rejected"]
+    assert [row["contract"] for row in mutants] == ["fits_recipe_section", "replay_state"]
+    for row in mutants:
+        assert results[row["record"].removeprefix("results.")] is True
+        assert row["original"] in texts and row["replacement"] != row["original"]
+    assert facts["native_against_portable"]["comparisons"] == results["native_comparisons"]
+    assert facts["body_parity"]["comparisons"] == results["body_parity"]["comparisons"]
+    assert facts["outputs_before_integration"]["python_outputs"] == sum(results["python_comparisons"].values()) == 547
+    assert facts["toolchain"]["source_revision"] == record["toolchain"]["source_revision"]
+    assert facts["toolchain"]["release"] in (ROOT / "formal/rattle/README.md").read_text()
+    assert [row["target"] for row in facts["theorems"]["runs"]] == ["x86_64-linux", "arm64-macos", "arm64-macos"]
+    assert facts["ordinary_replay"] == {"component_contracts": 824, "reached_on_an_ordinary_replay": 662,
+                                        "reached_only_by_caller_tests": 162}
+    for row in checks.values():
+        assert row["statement"].endswith(".") and "\u2014" not in row["statement"]
+        assert all((ROOT / source["ref"]).is_file() for source in row["sources"])
+    assert b'"checks":' not in snapshot.map_overview and b'"checks":' not in snapshot.overview
+
+
+def test_value_names_come_from_the_calling_module(raw, snapshot):
+    from microcosm_core import receipts
+    from microcosm_core.organs._crown_jewel_common import _NegativeDisposition
+    from microcosm_core.engine_room import metabolism_runtime as queue
+    rules = {rule["name"]: rule for host in data(snapshot, "/api/v1/rattle")["shared"] for rule in host["rules"]}
+    named = {name: rule["value_names"] for name, rule in rules.items() if "value_names" in rule}
+    assert set(named) == {"write_transition", "metabolism_queue_write_effect", "queue_attempt_after_effect",
+                          "queue_effect_row_count", "crown_negative_disposition", "replay_state", "json_prefix_encoding"}
+    assert not any("value_names" in rule for item in raw["rattle"]["components"].values() for rule in item["rules"])
+    for slot in ("phase", "result"):
+        assert len(named["write_transition"][slot]) == 11
+        assert all(getattr(receipts, name) == int(number) for number, name in named["write_transition"][slot].items())
+    effects = named["metabolism_queue_write_effect"]
+    assert all(getattr(queue, name) == int(number) for slot in ("operation", "result")
+               for number, name in effects[slot].items())
+    assert {name: int(number) for number, name in effects["state"].items()} == queue._JOB_STATE_CODES
+    assert named["crown_negative_disposition"]["result"] == {str(int(item)): item.name for item in _NegativeDisposition}
+    assert named["replay_state"]["result"]["0"] == "pass" and len(named["replay_state"]["result"]) == 10
+    assert data(snapshot, "/api/v1/rattle/rules/write_transition")["value_names"] == named["write_transition"]
+
+
 def test_rule_detail_cases_are_bounded(snapshot):
     rule = data(snapshot, "/api/v1/rattle/rules/replay_producer")
     assert rule["case_count"] == 128 and len(rule["cases"]) == 64
@@ -246,6 +303,7 @@ def test_coverage_gains_three_rattle_facets(snapshot, schemas):
 
 
 @pytest.mark.parametrize("attack", ["count", "kind_count", "text", "owner", "replay", "end_to_end", "extra",
+                                    "check_fact", "check_missing", "value_name",
                                     "helper_text", "helper_missing", "function_count", "function_rule"])
 def test_altered_rattle_section_fails_closed(raw, attack):
     index = copy.deepcopy(raw)
@@ -264,6 +322,12 @@ def test_altered_rattle_section_fails_closed(raw, attack):
         section["replay_limited"] = section["replay_limited"][:3]
     elif attack == "end_to_end":
         component["proved_end_to_end"] = True
+    elif attack == "check_fact":
+        section["checks"][1]["facts"]["rejected_with_body_true"] = 750
+    elif attack == "check_missing":
+        section["checks"].pop()
+    elif attack == "value_name":
+        section["shared"][0]["rules"][0]["value_names"] = {"body_scan_clear": {"0": "NO", "1": "YES"}}
     elif attack == "helper_text":
         helper = section["helpers"]["saturating_add"]
         helper["text"] = helper["text"].replace("base + added\n", "base\n")
@@ -320,6 +384,8 @@ def test_cases_origin_says_where_examples_come_from(snapshot):
     predicate = data(snapshot, "/api/v1/rattle/rules/"
                      "body_agent_benchmark_integrity_anti_gaming_replay_cached_bundle_schema_matches")
     assert predicate["cases_origin"] == "projected_python_examples"
+    assert "Python examples listed for this contract" in predicate["cases_note"]
+    assert "python_cases" not in predicate["cases_note"]
     assert "formal/rattle/bodies.json" in predicate["python_cases_note"]
     assert data(snapshot, "/api/v1/rattle/rules/packed_total")["cases_origin"] == "checker_examples"
     rows = data(snapshot, "/api/v1/rattle")["rule_index"]

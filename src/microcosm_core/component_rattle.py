@@ -32,7 +32,10 @@ _CALL = re.compile(r"\b([a-z][a-z0-9_]*)\(")
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _TOP = {"schema", "status", "section_schema", "totals", "kinds", "shared_kinds", "proof_domain", "authority_ceiling",
         "anti_claim", "open", "replay_limited", "shared", "hashes", "source_refs", "evidence", "components",
-        "rule_details", "case_notes", "helpers", "functions_scope", "source_sha256"}
+        "rule_details", "case_notes", "helpers", "functions_scope", "checks", "source_sha256"}
+CHECK_IDS = ("preconditions", "constant_boolean_bodies", "zero_value_bodies", "wrong_implementations", "axioms",
+             "examples", "native_against_portable", "body_parity", "outputs_before_integration", "toolchain",
+             "theorems", "tests_per_backend", "ordinary_replay")
 # Authority fields that a public surface must never carry with the JSON value
 # true (tests/test_secret_exclusion_scan.py scans for the same names). Python
 # examples taken from negative fixtures are served as Python text instead.
@@ -81,7 +84,7 @@ def _count(value):
 
 def _rule(row, kinds):
     _require(type(row) is dict and _RULE <= set(row) and set(row) <= _RULE | {
-        "expression", "parameters", "postconditions", "shared_implementation", "arguments"}, "rule fields")
+        "expression", "parameters", "postconditions", "shared_implementation", "arguments", "value_names"}, "rule fields")
     name = row["name"]
     _require(type(name) is str and _NAME.fullmatch(name) and len(name) <= 160, "rule name")
     _require(row["kind"] in kinds, "rule kind: " + name)
@@ -103,6 +106,13 @@ def _rule(row, kinds):
     _require(("expression" in row) == (row["kind"] == "predicates") == ("parameters" in row), "predicate fields: " + name)
     if "expression" in row:
         _require(_text(row["expression"], 2000) and _texts(row["parameters"], 16, 80), "predicate expression: " + name)
+    if "value_names" in row:
+        types = {**row["inputs"], "result": row["result"]}
+        _require(type(row["value_names"]) is dict and row["value_names"] and all(
+            types.get(slot) == "u32" and type(names) is dict and 1 < len(names) <= 64 and all(
+                type(number) is str and number.isdecimal() and str(int(number)) == number and int(number) < 2 ** 32
+                and _text(label, 80) for number, label in names.items())
+            for slot, names in row["value_names"].items()), "value names: " + name)
     is_value = row["kind"] == "values"
     _require(("postconditions" in row) == is_value == ("arguments" in row) == ("shared_implementation" in row),
              "value fields: " + name)
@@ -251,6 +261,44 @@ def _detail(name, detail, row, owner, notes):
         _require(_note(notes, detail["python_cases_note_ref"]), "python case note: " + name)
 
 
+def _checks(section, rows):
+    """The recorded checks must agree with the retained contracts and with each other."""
+    checks, totals, sources = section["checks"], section["totals"], section["source_sha256"]
+    _require(type(checks) is list and [row.get("id") for row in checks] == list(CHECK_IDS), "check rows")
+    for row in checks:
+        _require(set(row) == {"id", "statement", "facts", "sources"} and _text(row["statement"], 600)
+                 and type(row["facts"]) is dict and row["facts"] and type(row["sources"]) is list and row["sources"]
+                 and all(set(item) == {"ref", "where"} and item["ref"] in sources and _texts(item["where"], 16, 120)
+                         for item in row["sources"]), "check fields: " + row["id"])
+    facts = {row["id"]: row["facts"] for row in checks}
+    booleans = sum(row["result"] == "bool" for row in rows)
+    _require(facts["preconditions"] == {
+        "contracts": totals["contracts"], "contracts_with_a_precondition": 0,
+        "shared_functions": totals["arithmetic_helpers"], "shared_functions_with_a_precondition": 0}, "preconditions")
+    _require(facts["constant_boolean_bodies"] == {"contracts": booleans, "rejected_with_body_true": booleans,
+                                                  "rejected_with_body_false": booleans}, "constant Boolean bodies")
+    _require(facts["zero_value_bodies"] == {"contracts": totals["values"], "rejected_with_body_zero": totals["values"]},
+             "zero value bodies")
+    names = {row["name"] for row in rows}
+    _require(all(item["contract"] in names for item in facts["wrong_implementations"]["rejected"]),
+             "wrong implementations")
+    _require(facts["examples"] == {"examples": totals["examples"], "interpreted_examples": totals["examples"]},
+             "checked examples")
+    _require(facts["body_parity"]["predicates"] == sum(row["kind"] == "predicates" for row in rows), "body parity")
+    before = facts["outputs_before_integration"]
+    _require(before["python_outputs"] == sum(before["by_component"].values())
+             and set(before["by_component"]) <= set(section["components"]), "outputs before integration")
+    _require({row["label"] + "_theorem": row["theorem_sha256"] for row in facts["theorems"]["runs"]}
+             == {key: section["hashes"][key] for key in ("linux_theorem", "macos_theorem", "library_theorem")},
+             "theorem digests")
+    _require(facts["tests_per_backend"]["tests_per_backend"] == totals["tests_per_backend"], "tests per backend")
+    component_rows = [row for item in section["components"].values() for row in item["rules"]]
+    replayed = sum(row["in_ordinary_replay"] is True for row in component_rows)
+    _require(facts["ordinary_replay"] == {
+        "component_contracts": len(component_rows), "reached_on_an_ordinary_replay": replayed,
+        "reached_only_by_caller_tests": len(component_rows) - replayed}, "ordinary replay split")
+
+
 def validate_rattle_section(section, component_ids):
     """Check the retained section against itself and the registered component IDs."""
     _require(type(section) is dict and set(section) == _TOP, "root fields")
@@ -357,6 +405,7 @@ def validate_rattle_section(section, component_ids):
              and all(_SHA.fullmatch(value or "") for value in sources.values()), "source hashes")
     for text in [row["contract_text"] for row in details.values()] + list(section["helpers"].values()):
         _require(sources.get(text["source"]) == text["source_sha256"], "contract source binding")
+    _checks(section, all_rules)
     evidence = section["evidence"]
     _require(type(evidence) is dict and set(evidence) == {"basis", "origin", "files"} and _text(evidence["basis"], 800)
              and type(evidence["files"]) is list and all(
@@ -372,11 +421,18 @@ def validate_index_rattle(index):
     validate_rattle_section(index["rattle"], [row["organ_id"] for row in index["nodes"]["organ"]])
 
 
+def _named_counts(counts):
+    """Add the two counts under names that say what they count; the older names stay."""
+    return {**counts, "functions_calling_a_contract": counts["bodies_with_contract"],
+            "functions_inventoried": counts["function_bodies"]}
+
+
 def overview(section):
     """The top-level object served in /overview (both views)."""
     result = {key: copy.deepcopy(section[key]) for key in (
         "schema", "status", "totals", "kinds", "shared_kinds", "proof_domain", "authority_ceiling", "anti_claim",
         "open", "replay_limited", "hashes", "source_refs")}
+    result["totals"] = _named_counts(result["totals"])
     result["shared"] = [{key: copy.deepcopy(value) for key, value in host.items() if key != "rules"}
                         for host in section["shared"]]
     result["evidence"] = copy.deepcopy(section["evidence"])
@@ -385,7 +441,7 @@ def overview(section):
 
 def component_summary(section, organ):
     item = section["components"][organ]
-    result = {key: copy.deepcopy(item[key]) for key in SUMMARY_FIELDS}
+    result = _named_counts({key: copy.deepcopy(item[key]) for key in SUMMARY_FIELDS})
     result["rule_names"] = [row["name"] for row in item["rules"]]
     result["rule_kinds"] = [row["kind"] for row in item["rules"]]
     return result
@@ -401,10 +457,11 @@ def component_detail(section, organ):
 
 
 def listing(section):
-    """The /rattle object: the overview object plus each shared host's rules."""
+    """The /rattle object: the overview object, each shared host's rules, the rule index and the recorded checks."""
     result = overview(section)
     result["shared"] = copy.deepcopy(section["shared"])
     result["rule_index"] = rule_rows(section)
+    result["checks"] = copy.deepcopy(section["checks"])
     return result
 
 

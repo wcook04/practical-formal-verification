@@ -315,7 +315,9 @@ full claim or its requirements.
 ## Rattle contracts
 
 Contract version 1.7.0 adds the Rattle proof records; 1.8.0 adds the
-`fixture` form of a Python example (below). Rattle proves contracts at
+`fixture` form of a Python example; 1.9.0 adds `helpers`, `functions`,
+`functions_scope`, `checks`, `value_names`, `functions_calling_a_contract` and
+`functions_inventoried` (all below) and changes no existing field. Rattle proves contracts at
 its intermediate representation (MIR) for every value of the declared Boolean
 and unsigned 32-bit inputs; Python supplies the observations. The backend calls
 877 of them: 824 component rules across all 88 components and 53 shared rules.
@@ -336,9 +338,15 @@ reads, once and at build time:
   Python caller and checks them against the source, exactly as the proof check does;
 - `plectis.rattle.coverage()` and `behavior()` for each component's rules in
   order, its entry point, execution path, open behaviour and the inventory of
-  2,978 Python function bodies (615 with a direct rule, 233 marked helpers);
+  2,978 Python functions. 615 of them call at least one contract and 233 have
+  the `plectis.rattle.verified` decorator. No Python function has a proof of
+  its own semantics;
 - `formal/rattle/verification.json` for the schema, status, theorem hashes,
-  `anti_claim` and `authority_ceiling`;
+  `anti_claim` and `authority_ceiling`, and for the results of the proof run;
+- `scripts/check/rattle_toolchain.py`, read as syntax and never run, for the
+  pinned toolchain, the proof runs and the named wrong implementations. The
+  build fails if its SHA-256 differs from the one in the proof record;
+- the Python module that calls each shared rule, for names of numbered states;
 - three retained evidence files under `formal/rattle/evidence/`, each checked
   against the SHA-256 in `manifest.json`. `Rattle-calculations.csv` is copied
   unchanged from the coverage run; `Rattle-rule-exercise.csv` and
@@ -370,9 +378,18 @@ kind counts 176, 250, 299 and 99. Requests read the encoded snapshot only.
 `anti_claim`, `open`, `replay_limited`, `shared`, `hashes`, `source_refs` and
 `evidence`. `totals` holds `components`, `contracts`, `component_contracts`,
 `shared_contracts`, `values`, `value_postconditions`, `arithmetic_helpers`,
+`functions_inventoried`, `functions_calling_a_contract`,
 `function_bodies`, `bodies_with_contract`, `verified_helpers`,
 `components_proved_end_to_end`, `examples`, `tests_per_backend`,
 `replays_admitted` and `replays_total`.
+
+`functions_inventoried` is the number of Python functions in the static
+inventory, and `functions_calling_a_contract` is the number of them that call at
+least one contract. `function_bodies` and `bodies_with_contract` are the older
+names of the same two counts. A contract is proved; the Python function that
+calls it is not. `verified_helpers` counts the inventoried functions with the
+`plectis.rattle.verified` decorator, whose Boolean return expression was
+compiled to a Rattle predicate.
 
 | Kind | Coverage groups | Count | Meaning |
 |---|---|---|---|
@@ -388,12 +405,30 @@ Each of the ten `shared` hosts has `host_id`, `label`, `contracts`, `values`,
 empty for `priority`, `projection` and `budget`, which have no host record.
 
 Each overview component row gains `rattle` with `contracts`, `by_kind`,
-`postconditions`, `function_bodies`, `bodies_with_contract`,
+`postconditions`, `functions_inventoried`, `functions_calling_a_contract`,
+`function_bodies`, `bodies_with_contract`,
 `verified_helpers`, `replay` (`admitted_both_backends` or
 `metadata_or_build_witness_only`), `proved_end_to_end`, `rule_names` and
 `rule_kinds`. Rules are listed decisions first, then predicates, outcomes and
-values. `/api/v1/components/<organ_id>` adds `entry`, `runner`, `flow`, `open`
-and `rules`.
+values. `/api/v1/components/<organ_id>` adds `entry`, `runner`, `flow`, `open`,
+`rules`, `functions` and `functions_scope`.
+
+`functions` lists the component's inventoried Python functions in line order,
+from `src/plectis/rattle/_scope.json`. Each has `name` (a nested function is
+written `outer.inner`), `line`, `contracts` (the rules it calls),
+`verified_helper`, `entry` (true for the component's entry function), `loops`,
+`conditionals`, `reads` and `effects`. `reads` counts the places that read
+input by category: `field_read`, `index_read`, `attribute_read` and `decode`.
+`effects` counts the places that look like an effect by category, such as
+`file_read`, `file_write`, `clock` and `process`. The scope checker identifies
+these from API names and literal operations and does not confirm that an effect
+happens. A category with no such place is absent.
+
+`functions_scope` says what the inventory covers: the entry function and every
+function in the same Python file that `scripts/check/rattle_scope.py` reaches
+from it by following function names. Functions outside it can also call
+contracts, and 84 of the 824 component rules are called only from such
+functions, so those rules appear in no `contracts` list.
 
 A rule has `name`, `kind`, `symbol`, `source`, `line`, `inputs` (name to
 `bool` or `u32`), `input_order`, `result`, `claim`, `outside`, `proof_source`,
@@ -405,11 +440,28 @@ Python argument expressions). `line` is the line of the rule's call in its
 Python caller (the definition line for a compiled predicate).
 `in_ordinary_replay` is `null` for the 41 shared rules the evidence does not label.
 
+Seven shared rules also have `value_names`: `write_transition`,
+`metabolism_queue_write_effect`, `queue_attempt_after_effect`,
+`queue_effect_row_count`, `crown_negative_disposition`, `replay_state` and
+`json_prefix_encoding`. It maps an input name, or `result`, to
+`{number: name}`, for example `{"result": {"3": "_REPLACE_TARGET"}}`. The builder
+reads the names from the syntax of the calling module: a module-level constant,
+an `IntEnum` member or an entry of a module-level table that the module compares
+with, passes as or looks up with that value. The names are written by the
+authors of the Python code and no proof covers them. A number with no name in
+the source has no entry.
+
 `/api/v1/rattle/rules/<name>` adds `owner` (`{"type": "component", "id": ...}`
 or `{"type": "shared", "id": <host_id>}`), `contract_text` (`source`,
-`line_start`, `line_end`, `text`, `source_sha256`, `sha256`), `cases`,
+`line_start`, `line_end`, `text`, `source_sha256`, `sha256`), `helpers`, `cases`,
 `case_count`, `cases_origin` and `cases_note` and, for predicates, `python_cases`,
-`python_case_count` and `python_cases_note`. `cases_origin` is
+`python_case_count` and `python_cases_note`. `helpers` has the text of every
+other Rattle function that the contract's body calls, in name order, with the
+fields of `contract_text` and `name`. 72 value contracts call one of the 13
+functions in `formal/rattle/arithmetic.rt`, and `packed_total` calls the contract
+`fits_recipe_section`; the list is empty for the other 804 contracts. The saved
+index stores each text once in the section's `helpers`, which a rule detail names
+in `helper_refs`. `cases_origin` is
 `authored_examples` (written by hand in the rule's record file),
 `projected_python_examples` (a predicate's hand-written Python examples passed
 through the input projection), `exhaustive` (every combination of Boolean inputs,
@@ -429,7 +481,31 @@ its `arguments` is the argument as Python source text, for example
 `/api/v1/rattle` also has `rule_index`: one row per
 rule (`name`, `kind`, `owner_type`, `owner_id`, `symbol`, `claim`,
 `in_ordinary_replay`), components by ID and then shared hosts, for listing and
-search. It is not part of the overview. A
+search. It is not part of the overview.
+
+`/api/v1/rattle` also has `checks`, which records what was run to test the
+contracts. Each row has `id`, `statement` (plain sentences), `facts` (the
+recorded values) and `sources` (each a file `ref` and the keys, functions or
+columns `where` the values are). The server runs none of these checks, and the
+builder reads every number from the named files.
+
+| `id` | Recorded facts |
+|---|---|
+| `preconditions` | No contract, and no shared function a contract calls, has a precondition |
+| `constant_boolean_bodies` | The 751 Boolean contracts, each rejected with its body replaced by `true` and by `false` |
+| `zero_value_bodies` | The 111 value contracts, each rejected with its body replaced by 0 |
+| `wrong_implementations` | Two named wrong implementations that were rejected, with the original and replacement text |
+| `axioms` | The proof runs added no axioms |
+| `examples` | The examples proved, and run by Rattle's interpreter |
+| `native_against_portable` | Input rows on which the native library and the generated Python agreed |
+| `body_parity` | Python arguments on which each compiled predicate agreed with its original expression |
+| `outputs_before_integration` | Python outputs recorded before Rattle was added, and their commit |
+| `toolchain` | The Rattle release, source revision and pinned SHA-256 digests |
+| `theorems` | The target and theorem digest of each proof run |
+| `tests_per_backend` | The tests recorded for each backend in the coverage run |
+| `ordinary_replay` | Component contracts reached on an ordinary replay, and only by tests of their callers |
+
+A
 malformed name returns `400 invalid_parameters`, an unknown one
 `404 unknown_id`. Both Rattle routes support HEAD, gzip and ETag.
 

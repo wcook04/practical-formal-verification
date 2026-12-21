@@ -250,12 +250,23 @@ def openapi_document():
         result={"enum": ["bool", "u32"]}, claim=text, outside=text, proof_source=text, examples=count,
         in_ordinary_replay={"type": ["boolean", "null"]})
     schemas["RattleRule"]["properties"].update(expression=text, parameters=texts, postconditions=texts,
-        shared_implementation={"type": ["string", "null"]}, arguments=texts)
+        shared_implementation={"type": ["string", "null"]}, arguments=texts,
+        value_names={"type": "object", "additionalProperties": {"type": "object", "additionalProperties": text},
+                     "description": "Names that the caller's Python module gives to the numbers of an input, or of "
+                     "\"result\", as {input or \"result\": {number: name}}. Present only where the source has them."})
+    inventoried = {**count, "description": "Number of Python functions in the static inventory. An inventoried "
+                   "function has no proof of its own semantics."}
+    calling = {**count, "description": "Number of inventoried Python functions that call at least one proved Rattle "
+               "contract. The contract is proved; the Python function that calls it is not."}
+    helper_count = {**count, "description": "Number of inventoried functions with the plectis.rattle.verified "
+                    "decorator. Each is a Boolean helper whose return expression was compiled to a Rattle predicate."}
+    function_counts = dict(function_bodies=inventoried, bodies_with_contract=calling,
+                           functions_inventoried=inventoried, functions_calling_a_contract=calling)
     rattle_summary = dict(contracts=count, by_kind={"type": "object", "additionalProperties": count},
-        postconditions=count, function_bodies=count, bodies_with_contract=count, replay=replay_mode,
+        postconditions=count, **function_counts, replay=replay_mode,
         proved_end_to_end={"const": False}, rule_names=texts, rule_kinds=texts)
     schemas["RattleComponentSummary"] = _object(**rattle_summary)
-    schemas["RattleComponentSummary"]["properties"]["verified_helpers"] = count
+    schemas["RattleComponentSummary"]["properties"]["verified_helpers"] = helper_count
     schemas["RattleComponentDetail"] = _object(**rattle_summary, entry=text, flow=texts, open=texts,
                                                rules=_array(_ref("RattleRule")))
     schemas["RattleComponentDetail"]["properties"]["runner"] = text
@@ -285,8 +296,9 @@ def openapi_document():
     rattle_top = dict(schema={"const": "plectis.rattle.decisions.v5"}, status=text,
         totals=_object(**{key: count for key in (
             "components", "contracts", "component_contracts", "shared_contracts", "values", "value_postconditions",
-            "arithmetic_helpers", "function_bodies", "bodies_with_contract", "verified_helpers",
-            "components_proved_end_to_end", "examples", "tests_per_backend", "replays_admitted", "replays_total")}),
+            "arithmetic_helpers",
+            "components_proved_end_to_end", "examples", "tests_per_backend", "replays_admitted", "replays_total")},
+            **function_counts, verified_helpers=helper_count),
         kinds=_array(kind_row), authority_ceiling=text, anti_claim=text, open=texts, replay_limited=texts,
         hashes=_object(**{key: sha for key in ("scope_sha256", "predicate_sha256", "linux_theorem",
                                                "macos_theorem", "library_theorem")}),
@@ -296,6 +308,14 @@ def openapi_document():
     schemas["Rattle"]["properties"]["rule_index"] = _array(_object(
         name=text, kind=text, owner_type={"enum": ["component", "shared"]}, owner_id=text,
         symbol={"type": ["string", "null"]}, claim=text, in_ordinary_replay={"type": ["boolean", "null"]}))
+    schemas["RattleCheck"] = _object(
+        id=text, statement={**text, "description": "One or two sentences; every number is read from the sources."},
+        facts={**record, "description": "The recorded values. The keys depend on the check."},
+        sources=_array(_object(ref=text, where={**texts, "description": "Keys of a record, or names of functions, "
+                                                "constants or columns in the file; empty means the whole file."})))
+    schemas["Rattle"]["properties"]["checks"] = {**_array(_ref("RattleCheck")), "description": "What the proof run "
+        "and the coverage run recorded about the contracts. The server runs none of these checks."}
+    schemas["Rattle"]["required"].append("checks")
     for name in ("RattleOverview", "Rattle"):
         schemas[name]["properties"].update(shared_kinds=_array(kind_row), proof_domain=text, evidence=record)
     source_text = dict(source=text, line_start={"type": "integer", "minimum": 1},

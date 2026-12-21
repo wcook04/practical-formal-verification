@@ -68959,7 +68959,7 @@
     "case_notes": [
       "Examples written by hand in formal/rattle/claims.json. Changing each input alone must change the answer in at least one pair of examples. The proof run proves the stated answer for every example, and the installed backend is checked against each. None of them comes from a replay run.",
       "Examples written by hand in formal/rattle/behavior.json. Changing each input alone must change the answer in at least one pair of examples. The proof run proves the stated answer for every example, and the installed backend is checked against each. None of them comes from a replay run.",
-      "The Rattle inputs obtained by passing each Python example in python_cases through the input projection; examples that give the same inputs appear once. The proof run proves the stated answer for every example, and the installed backend is checked against each. None of them comes from a replay run.",
+      "The Rattle inputs obtained by passing each of the Python examples listed for this contract through the input projection; examples that give the same inputs appear once. The proof run proves the stated answer for every example, and the installed backend is checked against each. None of them comes from a replay run.",
       "Python argument values written by hand in formal/rattle/bodies.json. Each is checked by calling the original Python function, which must return the stated answer. None of them comes from a replay run.",
       "Examples written by hand in formal/rattle/outcomes.json. Changing each input alone must change the answer in at least one pair of examples. The proof run proves the stated answer for every example, and the installed backend is checked against each. None of them comes from a replay run.",
       "Examples written by hand in formal/rattle/values.json. Changing each input alone must change the answer in at least one pair of examples. The proof run proves the stated answer for every example, and the installed backend is checked against each. None of them comes from a replay run.",
@@ -68973,6 +68973,467 @@
       "Examples generated in scripts/check/check_rattle.py: each type family with and without content, four boundary rows and two absent fields. The proof run proves the stated answer for every example, and the installed backend is checked against each. None of them comes from a replay run.",
       "Examples generated in scripts/check/check_rattle.py for six chosen magnitudes, negative and nonnegative, with each answer computed from the rule's formula. The proof run proves the stated answer for every example, and the installed backend is checked against each. None of them comes from a replay run.",
       "Four examples written into scripts/check/check_rattle.py. The proof run proves the stated answer for every example, and the installed backend is checked against each. None of them comes from a replay run."
+    ],
+    "checks": [
+      {
+        "facts": {
+          "contracts": 877,
+          "contracts_with_a_precondition": 0,
+          "shared_functions": 13,
+          "shared_functions_with_a_precondition": 0
+        },
+        "id": "preconditions",
+        "sources": [
+          {
+            "ref": "formal/rattle/arithmetic.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/behavior/agent_reliability_and_safety.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/behavior/architecture_and_navigation.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/behavior/entry_and_reveal.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/behavior/formal_math_and_proof.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/behavior/import_projection_and_drift.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/behavior/research_and_science_replays.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/behavior/work_landing_and_continuity.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/decisions/agent_reliability_and_safety.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/decisions/architecture_and_navigation.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/decisions/entry_and_reveal.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/decisions/formal_math_and_proof.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/decisions/import_projection_and_drift.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/decisions/research_and_science_replays.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/decisions/work_landing_and_continuity.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/effects.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/lifecycle.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/outcomes/agent_reliability_and_safety.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/outcomes/architecture_and_navigation.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/outcomes/entry_and_reveal.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/outcomes/formal_math_and_proof.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/outcomes/import_projection_and_drift.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/outcomes/research_and_science_replays.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/outcomes/work_landing_and_continuity.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/packing.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/predicates.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/projection.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/replay.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/shared.rt",
+            "where": []
+          },
+          {
+            "ref": "formal/rattle/values.rt",
+            "where": []
+          }
+        ],
+        "statement": "No contract has a precondition. The 877 contracts and the 13 shared functions they call have ensures clauses only, so each contract covers every value of its declared inputs."
+      },
+      {
+        "facts": {
+          "contracts": 751,
+          "rejected_with_body_false": 751,
+          "rejected_with_body_true": 751
+        },
+        "id": "constant_boolean_bodies",
+        "sources": [
+          {
+            "ref": "formal/rattle/verification.json",
+            "where": [
+              "boolean_count",
+              "results.rejected_constant_returns"
+            ]
+          },
+          {
+            "ref": "scripts/check/rattle_toolchain.py",
+            "where": [
+              "verify",
+              "check_rejections"
+            ]
+          }
+        ],
+        "statement": "Each of the 751 contracts with a Boolean result was tried with its body replaced by true and then by false. The prover rejected every one with a counterexample."
+      },
+      {
+        "facts": {
+          "contracts": 111,
+          "rejected_with_body_zero": 111
+        },
+        "id": "zero_value_bodies",
+        "sources": [
+          {
+            "ref": "formal/rattle/verification.json",
+            "where": [
+              "value_count",
+              "results.rejected_value_returns"
+            ]
+          },
+          {
+            "ref": "scripts/check/rattle_toolchain.py",
+            "where": [
+              "verify",
+              "check_rejections"
+            ]
+          }
+        ],
+        "statement": "Each of the 111 computed-value contracts was tried with its body replaced by 0. The prover rejected every one with a counterexample to its exact equation."
+      },
+      {
+        "facts": {
+          "rejected": [
+            {
+              "contract": "fits_recipe_section",
+              "label": "ignore_spent",
+              "original": "item <= budget - used",
+              "record": "results.budget_mutant_rejected",
+              "replacement": "item <= budget"
+            },
+            {
+              "contract": "replay_state",
+              "label": "wrong_priority",
+              "original": "    if has_accepted_pass { return 0; }\n    if source_changed { return 1; }",
+              "record": "results.replay_priority_mutant_rejected",
+              "replacement": "    if source_changed { return 1; }\n    if has_accepted_pass { return 0; }"
+            }
+          ]
+        },
+        "id": "wrong_implementations",
+        "sources": [
+          {
+            "ref": "formal/rattle/verification.json",
+            "where": [
+              "results.budget_mutant_rejected",
+              "results.replay_priority_mutant_rejected"
+            ]
+          },
+          {
+            "ref": "scripts/check/rattle_toolchain.py",
+            "where": [
+              "verify"
+            ]
+          }
+        ],
+        "statement": "Two named wrong implementations were tried and rejected: one replaces the budget test with a test that ignores the amount already spent, and one swaps the first two checks of the replay state."
+      },
+      {
+        "facts": {
+          "axiom_files": 0,
+          "proof_runs": [
+            "linux",
+            "macos",
+            "library"
+          ]
+        },
+        "id": "axioms",
+        "sources": [
+          {
+            "ref": "scripts/check/rattle_toolchain.py",
+            "where": [
+              "run"
+            ]
+          },
+          {
+            "ref": "formal/rattle/verification.json",
+            "where": [
+              "status"
+            ]
+          }
+        ],
+        "statement": "The proof runs added no axioms. The check script stops with an error if the prover writes an axiom file."
+      },
+      {
+        "facts": {
+          "examples": 4816,
+          "interpreted_examples": 4816
+        },
+        "id": "examples",
+        "sources": [
+          {
+            "ref": "formal/rattle/verification.json",
+            "where": [
+              "example_count",
+              "results.interpreted_examples"
+            ]
+          },
+          {
+            "ref": "scripts/check/rattle_toolchain.py",
+            "where": [
+              "trial_program",
+              "verify"
+            ]
+          }
+        ],
+        "statement": "All 4,816 Rattle examples were proved in the same program as the contracts. That program was also run by Rattle's interpreter for its intermediate representation (MIR)."
+      },
+      {
+        "facts": {
+          "comparisons": 46568
+        },
+        "id": "native_against_portable",
+        "sources": [
+          {
+            "ref": "formal/rattle/verification.json",
+            "where": [
+              "results.native_comparisons"
+            ]
+          },
+          {
+            "ref": "scripts/check/rattle_toolchain.py",
+            "where": [
+              "compare_library"
+            ]
+          }
+        ],
+        "statement": "The native macOS library and the generated Python gave the same answer on 46,568 rows of inputs: the contracts' examples, every combination of Boolean inputs with the numbers 0, 1 and 4294967295, and each number in an example plus one and minus one where that fits in 32 bits."
+      },
+      {
+        "facts": {
+          "comparisons": 47124,
+          "predicates": 250,
+          "same_exception": 6490,
+          "used_the_original_expression": 18969
+        },
+        "id": "body_parity",
+        "sources": [
+          {
+            "ref": "formal/rattle/verification.json",
+            "where": [
+              "results.body_parity"
+            ]
+          },
+          {
+            "ref": "scripts/check/rattle_toolchain.py",
+            "where": [
+              "body_parity"
+            ]
+          }
+        ],
+        "statement": "For the 250 compiled predicates, the original Python expression and the version that calls Rattle agreed on 47,124 lists of Python arguments. On 6,490 of them both raised the same exception. On 18,969 the version that calls Rattle used the original expression, because the input projection does not cover those arguments."
+      },
+      {
+        "facts": {
+          "by_component": {
+            "bridge_phase_continuity_runtime": 12,
+            "concurrency_mission_control": 8,
+            "mechanistic_interpretability_circuit_attribution_replay": 7,
+            "mission_transaction_work_spine": 8,
+            "provider_context_recipe_budget_policy": 160,
+            "public_reveal_walkthrough": 216,
+            "tactic_portfolio_availability_probe": 8,
+            "target_shape_tactic_routing_gate": 8,
+            "tool_server_pressure_inventory": 120
+          },
+          "commit": "f2e161880e",
+          "packing_totals": 160,
+          "python_outputs": 547
+        },
+        "id": "outputs_before_integration",
+        "sources": [
+          {
+            "ref": "formal/rattle/verification.json",
+            "where": [
+              "results.python_comparisons",
+              "results.packing_steps"
+            ]
+          },
+          {
+            "ref": "scripts/check/rattle_toolchain.py",
+            "where": [
+              "verify"
+            ]
+          }
+        ],
+        "statement": "547 outputs of Python functions in 9 components and 160 running totals of the budget packing loop were recorded at commit f2e161880e, before Rattle was added. The check requires the current Python to give the same outputs, and the proof run proves that the contracts return them."
+      },
+      {
+        "facts": {
+          "project": "xymoxy/rattle",
+          "release": "v0.1.4-arm64-macos",
+          "sha256": {
+            "build/libantt_facade.dylib": "6cb1bdf3f3be88c7c9ae2adb16c582df4b65dbbc1b25bda87eb5c8999c32101e",
+            "build/rattle": "d495e2714fe033d5f216598cbd0d5310f93709d8720b687519ecd0c218fd68c6",
+            "logic": "7687711a4d6877d1e9086934145c6e92cda9b10fcd5c7fcdbdb13c5b9ca1f985",
+            "rattle/bootstrap/macos/generate_mounts.py": "89ab35deddca12272c0e8cbc6f37175a19b1dfa9a31d891c01b1d3ff2dd22b3b",
+            "rattle/bootstrap/macos/generate_sources.py": "ff02e07ae1da01d0bc45239b38c3ceae044a1b19237aceb4ba4e6a61b6e5bc90",
+            "rattle/bootstrap/macos/prove_macos.py": "b189ede9254cf717b0a016c06c3d54c4a9f29e458fb48f8756e8c46bfefa1f64"
+          },
+          "source_revision": "23e1d86d50aeb44bf79bbd6028bfda08609e6bea"
+        },
+        "id": "toolchain",
+        "sources": [
+          {
+            "ref": "scripts/check/rattle_toolchain.py",
+            "where": [
+              "PINS",
+              "check_tools",
+              "run"
+            ]
+          },
+          {
+            "ref": "formal/rattle/verification.json",
+            "where": [
+              "toolchain"
+            ]
+          }
+        ],
+        "statement": "The proofs were run with xymoxy/rattle v0.1.4-arm64-macos. The check script compares the compiler, the AnTT library and the driver scripts with recorded SHA-256 digests before it runs them, and the list of logic libraries after each accepted proof run."
+      },
+      {
+        "facts": {
+          "runs": [
+            {
+              "label": "linux",
+              "target": "x86_64-linux",
+              "theorem_sha256": "79d8ccd404c47d3502ad3981df5510d0e08364efe5e6b6fa3876357b059deda6"
+            },
+            {
+              "label": "macos",
+              "target": "arm64-macos",
+              "theorem_sha256": "79d8ccd404c47d3502ad3981df5510d0e08364efe5e6b6fa3876357b059deda6"
+            },
+            {
+              "label": "library",
+              "target": "arm64-macos",
+              "theorem_sha256": "e11d1d6582b22f318b5f38bf571909bbba6c1991dca40daafa836b24ede078b2"
+            }
+          ]
+        },
+        "id": "theorems",
+        "sources": [
+          {
+            "ref": "formal/rattle/verification.json",
+            "where": [
+              "results.linux_theorem",
+              "results.macos_theorem",
+              "results.library_theorem"
+            ]
+          },
+          {
+            "ref": "scripts/check/rattle_toolchain.py",
+            "where": [
+              "run"
+            ]
+          }
+        ],
+        "statement": "The contracts and their examples were proved for two targets, and both runs gave the same theorem digest. The contracts were proved again when the native macOS library was built."
+      },
+      {
+        "facts": {
+          "commit": "f01812d0b783f49ddfca7f3f02c727cb4af9e7d7",
+          "tests_per_backend": 1127
+        },
+        "id": "tests_per_backend",
+        "sources": [
+          {
+            "ref": "formal/rattle/evidence/manifest.json",
+            "where": [
+              "report_facts.tests_per_backend"
+            ]
+          }
+        ],
+        "statement": "The coverage run at commit f01812d0b7 recorded 1,127 tests for each of the two backends, the native library and the generated Python."
+      },
+      {
+        "facts": {
+          "component_contracts": 824,
+          "reached_on_an_ordinary_replay": 662,
+          "reached_only_by_caller_tests": 162
+        },
+        "id": "ordinary_replay",
+        "sources": [
+          {
+            "ref": "formal/rattle/evidence/Rattle-rule-exercise.csv",
+            "where": [
+              "exercise"
+            ]
+          },
+          {
+            "ref": "formal/rattle/evidence/manifest.json",
+            "where": [
+              "basis"
+            ]
+          }
+        ],
+        "statement": "Of the 824 component contracts, 662 were reached on an ordinary public replay in the recorded coverage run. The other 162 were reached only by tests of their callers."
+      }
     ],
     "components": {
       "agent_benchmark_integrity_anti_gaming_replay": {
@@ -179091,7 +179552,15 @@
             "result": "u32",
             "shared_implementation": null,
             "source": "src/microcosm_core/organs/_crown_jewel_common.py",
-            "symbol": "validate_negative_cases"
+            "symbol": "validate_negative_cases",
+            "value_names": {
+              "result": {
+                "0": "REJECTED",
+                "1": "EVALUATOR_MISSING",
+                "2": "ACCEPTED",
+                "3": "STATUS_UNSUPPORTED"
+              }
+            }
           },
           {
             "arguments": [
@@ -179614,7 +180083,21 @@
             "proof_source": "formal/rattle/replay.rt",
             "result": "u32",
             "source": "src/microcosm_core/component_replay.py",
-            "symbol": "_component_execution_state"
+            "symbol": "_component_execution_state",
+            "value_names": {
+              "result": {
+                "0": "pass",
+                "1": "source_changed",
+                "2": "input_changed",
+                "3": "receipt_changed",
+                "4": "missing_input",
+                "5": "tool_unavailable",
+                "6": "missing_native_witness",
+                "7": "admission_rejected",
+                "8": "unknown",
+                "9": "blocked"
+              }
+            }
           }
         ],
         "sources": [
@@ -179989,7 +180472,35 @@
             "proof_source": "formal/rattle/effects.rt",
             "result": "u32",
             "source": "src/microcosm_core/receipts.py",
-            "symbol": "_next_receipt_write_phase"
+            "symbol": "_next_receipt_write_phase",
+            "value_names": {
+              "phase": {
+                "0": "_PREPARE_WRITE",
+                "1": "_CREATE_TEMPORARY",
+                "10": "_INVALID_WRITE_PHASE",
+                "2": "_SERIALIZE_TEMPORARY",
+                "3": "_REPLACE_TARGET",
+                "4": "_NOTIFY_OBSERVERS",
+                "5": "_CLEANUP_BEFORE_REPLACE",
+                "6": "_CLEANUP_AFTER_REPLACE",
+                "7": "_WRITE_DONE",
+                "8": "_WRITE_FAILED_BEFORE_REPLACE",
+                "9": "_WRITE_FAILED_AFTER_REPLACE"
+              },
+              "result": {
+                "0": "_PREPARE_WRITE",
+                "1": "_CREATE_TEMPORARY",
+                "10": "_INVALID_WRITE_PHASE",
+                "2": "_SERIALIZE_TEMPORARY",
+                "3": "_REPLACE_TARGET",
+                "4": "_NOTIFY_OBSERVERS",
+                "5": "_CLEANUP_BEFORE_REPLACE",
+                "6": "_CLEANUP_AFTER_REPLACE",
+                "7": "_WRITE_DONE",
+                "8": "_WRITE_FAILED_BEFORE_REPLACE",
+                "9": "_WRITE_FAILED_AFTER_REPLACE"
+              }
+            }
           },
           {
             "arguments": [
@@ -180086,7 +180597,30 @@
             "proof_source": "formal/rattle/effects.rt",
             "result": "u32",
             "source": "src/microcosm_core/engine_room/metabolism_runtime.py",
-            "symbol": "_plan_queue_write"
+            "symbol": "_plan_queue_write",
+            "value_names": {
+              "operation": {
+                "1": "_CLAIM_JOB",
+                "2": "_START_RUN",
+                "3": "_COMPLETE_RUN"
+              },
+              "result": {
+                "0": "_NO_QUEUE_EFFECT",
+                "1": "_RECORD_RUN_COMPLETION",
+                "2": "_CLAIM_JOB_AND_LEASE",
+                "3": "_INSERT_RUN_AND_MARK_RUNNING",
+                "5": "_COMPLETE_RUN_AND_JOB",
+                "6": "_FAIL_RUN_AND_JOB"
+              },
+              "state": {
+                "1": "queued",
+                "2": "claimed",
+                "3": "running",
+                "4": "recoverable",
+                "5": "completed",
+                "6": "failed"
+              }
+            }
           },
           {
             "arguments": [
@@ -180118,7 +180652,13 @@
             "result": "u32",
             "shared_implementation": null,
             "source": "src/microcosm_core/engine_room/metabolism_runtime.py",
-            "symbol": "_expected_queue_attempts"
+            "symbol": "_expected_queue_attempts",
+            "value_names": {
+              "effect": {
+                "0": "_NO_QUEUE_EFFECT",
+                "2": "_CLAIM_JOB_AND_LEASE"
+              }
+            }
           },
           {
             "arguments": [
@@ -180151,7 +180691,18 @@
             "result": "u32",
             "shared_implementation": null,
             "source": "src/microcosm_core/engine_room/metabolism_runtime.py",
-            "symbol": "_check_queue_write_count"
+            "symbol": "_check_queue_write_count",
+            "value_names": {
+              "effect": {
+                "0": "_NO_QUEUE_EFFECT",
+                "1": "_RECORD_RUN_COMPLETION",
+                "2": "_CLAIM_JOB_AND_LEASE",
+                "3": "_INSERT_RUN_AND_MARK_RUNNING",
+                "4": "_RECOVER_JOB_AND_CLEAR_LEASE",
+                "5": "_COMPLETE_RUN_AND_JOB",
+                "6": "_FAIL_RUN_AND_JOB"
+              }
+            }
           }
         ],
         "sources": [
@@ -180208,7 +180759,19 @@
             "proof_source": "formal/rattle/effects.rt",
             "result": "u32",
             "source": "src/microcosm_core/schemas.py",
-            "symbol": "_decode_json_bytes"
+            "symbol": "_decode_json_bytes",
+            "value_names": {
+              "result": {
+                "0": "utf-8",
+                "1": "utf-8-sig",
+                "2": "utf-16-le",
+                "3": "utf-16-be",
+                "4": "utf-16",
+                "5": "utf-32-le",
+                "6": "utf-32-be",
+                "7": "utf-32"
+              }
+            }
           },
           {
             "claim": "A code point is ignorable in a whitespace-only physical JSONL row exactly when it belongs to the whitespace ranges used by Python's edge stripping.",
@@ -180612,6 +181175,7 @@
       "formal/rattle/values.json": "5447195ee4ba4464a7c8dbfff21ef724fb2419fe266a5db51f92c62763a10630",
       "formal/rattle/values.rt": "abc290ca15f4637bc61808effdad28d8a83b0df516577605dd1ccf8b8b4ad5f9",
       "formal/rattle/verification.json": "44d42fe1c3a5bc395e80dab6eab64e773e2e371b0470d76d6bcc09ca4078c9f0",
+      "scripts/check/rattle_toolchain.py": "c318aeb17b192c8521d9c65e1a4fc3624adf8c1c219d50c33ade1109fe04a9ea",
       "src/plectis/rattle/_generated.py": "4de709caa17da6ce391a27dfa89c143ad07acbd922e658e8dec06cc55b1c7943",
       "src/plectis/rattle/_scope.json": "635270961732e01232ee301db6ed23a0f4bb1103b9286bec518f4aeb7934135f"
     },

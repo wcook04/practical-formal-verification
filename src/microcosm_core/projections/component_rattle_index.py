@@ -20,6 +20,9 @@ from microcosm_core.component_rattle import (
     COMPONENT_KINDS, KIND_ORDER, MAX_CASES, MAX_CONTRACT_TEXT_BYTES, MAX_PYTHON_CASES, SCHEMA,
     SHARED_KINDS, validate_rattle_section,
 )
+from microcosm_core.projections.component_rattle_checks import (
+    TOOLCHAIN, build_checks, value_names,
+)
 
 EVIDENCE = "formal/rattle/evidence/"
 REPLAY_MODES = {"admitted and traced": "admitted_both_backends",
@@ -279,8 +282,8 @@ def _cases_origin(decision):
         return "authored_examples", ("Examples written by hand in formal/rattle/effects.json, with distinct inputs "
                                      "and more than one answer." + PROVED + NO_REPLAY)
     if group == "bodies":
-        return "projected_python_examples", ("The Rattle inputs obtained by passing each Python example in "
-                "python_cases through the input projection; examples that give the same inputs appear once." + PROVED + NO_REPLAY)
+        return "projected_python_examples", ("The Rattle inputs obtained by passing each of the "
+                "Python examples listed for this contract through the input projection; examples that give the same inputs appear once." + PROVED + NO_REPLAY)
     if name == "replay_state":
         return "authored_examples", ("Examples written by hand in formal/rattle/replay_cases.json. Each must follow "
                 "the fixed order and all ten results must appear." + PROVED + NO_REPLAY)
@@ -381,6 +384,13 @@ def build_rattle_section(root, inventory=None):
                "inputs": dict(decision.args), "input_order": list(decision.args), "result": result_type, "claim": claim, "outside": outside,
                "proof_source": _proof_ref(decision), "examples": len(decision.cases),
                "in_ordinary_replay": None}
+        if not decision.organ and row["symbol"]:
+            if row["source"] not in parsed:
+                parsed[row["source"]] = ast.parse(_read(root, row["source"]).decode("utf-8"))
+            names = value_names(parsed[row["source"]], decision.name, row["symbol"], list(decision.args.items()),
+                                result_type)
+            if names:
+                row["value_names"] = names
         if kind == "predicates":
             row["expression"] = details["expression"]
             row["parameters"] = list(details["parameters"])
@@ -481,6 +491,10 @@ def build_rattle_section(root, inventory=None):
         raise ValueError("shared Rattle rules without a host: " + ", ".join(sorted(set(shared_owner) - used)))
 
     results = verification["results"]
+    toolchain = _read(root, TOOLCHAIN)
+    checks = build_checks(toolchain.decode("utf-8"), _sha(toolchain), verification, manifest,
+                          {decision.name: decision.code for decision in inventory},
+                          {name: helper["text"] for name, helper in helpers.items()}, proof_refs, exercised)
     all_rules = [row for item in components.values() for row in item["rules"]] + [
         row for host in shared for row in host["rules"]]
     kind_counts = {kind: sum(item["by_kind"][kind] for item in components.values()) for kind in COMPONENT_KINDS}
@@ -524,7 +538,8 @@ def build_rattle_section(root, inventory=None):
         "case_notes": case_notes,
         "helpers": helpers,
         "functions_scope": FUNCTIONS_SCOPE,
-        "source_sha256": {ref: _sha(_read(root, ref)) for ref in sorted({*SOURCE_REFS, *proof_refs})},
+        "checks": checks,
+        "source_sha256": {ref: _sha(_read(root, ref)) for ref in sorted({*SOURCE_REFS, *proof_refs, TOOLCHAIN})},
     }
     validate_rattle_section(section, registry)
     return section
