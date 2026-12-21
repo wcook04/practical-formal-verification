@@ -25,18 +25,55 @@ const luminance = (c) => 0.2126 * linear(c[0]) + 0.7152 * linear(c[1]) + 0.0722 
 /** The contrast of two colours, 1 to 21. */
 export const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
-/** Every colour of one kind's cloth, from three [r, g, b] colours. */
+// A colour's lightness, and its two hue axes, as the eye judges them (OKLab).
+const power = (v) => Math.sign(v) * Math.abs(v) ** (1 / 3);
+function toLab(c) {
+  const [r, g, b] = c.map(linear);
+  const l = power(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = power(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = power(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+function fromLab([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+}
+/** The colour at another lightness: the same hue, and as much of its strength as a screen can show there. */
+function atLightness(colour, L) {
+  const [, a, b] = toLab(colour);
+  for (let k = 1; ; k -= 0.01) {
+    const v = fromLab([L, a * k, b * k]);
+    if (k <= 0 || (Math.min(...v) >= 0 && Math.max(...v) <= 1)) return v.map((x) => Math.round(255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)));
+  }
+}
+
+/**
+ * Where the kinds' own lightness, on the dark page, is moved to: dark enough
+ * that a light thread stands 3:1 from them, light enough to stand 3:1 from
+ * the page. Their order is kept, gold lightest and rust deepest, because for
+ * some readers lightness is what tells those two apart.
+ */
+const OWN = [0.62, 0.78], CLOTH = [0.54, 0.61];
+const clothLightness = (L) => CLOTH[0] + (Math.max(0, Math.min(1, (L - OWN[0]) / (OWN[1] - OWN[0])))) * (CLOTH[1] - CLOTH[0]);
+const mixed = new Map();
+/**
+ * Every colour of one kind's cloth, from three [r, g, b] colours. On a dark
+ * page the kinds' own colours are too bright to lay light threads on, so the
+ * coloured threads are the same hue, darker.
+ */
 export function weaveInks({ ground, ink, kind, dark = brightness(ground) < 0.5 }) {
+  const key = [ground, ink, kind, dark].join();
+  if (mixed.has(key)) return mixed.get(key);
   // Three close steps of each thread, so the cloth looks spun and not printed.
-  const spun = (base) => [0, 1, 2].map((i) => mix(base, i === 1 ? ground : ink, i ? 0.075 : 0).map(Math.round));
-  const yes = mix(kind, dark ? [251, 240, 220] : [255, 246, 226], 0.9);
-  // A bright kind on a dark page is deepened a little, or the light threads
-  // would hardly show on it.
-  if (dark) for (let i = 0; i < 12 && contrast(yes, kind) < 2.05 && contrast(kind, ground) > 3.2; i += 1) kind = [kind[0] * 0.98, kind[1] * 0.962, kind[2] * 0.95];
-  return {
-    under: mix(kind, dark ? ground : ink, dark ? 0.6 : 0.28).map(Math.round), no: spun(kind), yes: spun(yes),
-    ramp: [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => spun(mix(kind, yes, t))), dot: ground, ring: ink,
+  const spun = (base, step) => [0, 1, 2].map((i) => mix(base, i === 1 ? ground : ink, i ? step : 0).map(Math.round));
+  const base = dark ? atLightness(kind, clothLightness(toLab(kind)[0])) : kind;
+  const light = mix(kind, dark ? [251, 240, 220] : [255, 246, 226], dark ? 0.96 : 0.9);
+  const step = dark ? 0.04 : 0.075, no = spun(base, step), yes = spun(light, dark ? 0.025 : step);
+  const inks = {
+    under: mix(base, dark ? ground : ink, dark ? 0.6 : 0.28).map(Math.round), no, yes,
+    ramp: [no, ...[0.2, 0.4, 0.6, 0.8].map((t) => spun(mix(base, light, t), step)), yes], dot: ground, ring: ink,
   };
+  if (mixed.size > 60) mixed.clear();
+  mixed.set(key, inks);
+  return inks;
 }
 
 /** Thread and gap together, in CSS pixels, for a picture this wide. */

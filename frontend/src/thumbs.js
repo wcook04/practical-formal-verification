@@ -28,6 +28,7 @@ const SIZES = [16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768];   // devic
 const DOTS_FROM = 48;                    // CSS pixels
 const KEPT_PIXELS = 24e6;                // finished pictures held at once
 const IN_FLIGHT = 24;
+const TURN = 4;                          // milliseconds of drawing at a time on the page's own thread
 
 const studio = createStudio();
 const pictures = new Map();              // key -> { bitmap, w, h, owner }, oldest use first
@@ -42,13 +43,13 @@ let held = 0, sequence = 0, loading = null, oneByOne = false, served = null, pri
 /** Every contract's text, in one request. Resolves to the number loaded. */
 export function loadRuleTexts() {
   hands();                               // the worker starts while the texts are on their way
-  loading ??= getEnvelope(apiPath('rattle', 'texts')).then(({ data }) => {
+  loading ??= getEnvelope(apiPath('rattle', 'texts')).then(async ({ data }) => {
+    await breath();                      // reading the reply was a turn's work
     const list = Object.entries(data.contracts).map(([name, record]) => normalText(name, record, data.helpers));
     served = data;
     studio.add(list);
-    tell({ type: 'add', texts: list });
-    tell({ type: 'compare' });
     changed();
+    hand(list);
     pump();
     return list.length;
   }).catch((error) => {
@@ -58,6 +59,16 @@ export function loadRuleTexts() {
     throw error;
   });
   return loading;
+}
+/** The texts go to the worker a part at a time: copying them all at once takes half a frame. */
+async function hand(list) {
+  for (let i = 0; i < list.length; i += 80) {
+    await breath();
+    tell({ type: 'add', texts: list.slice(i, i + 80) });
+  }
+  tell({ type: 'compare' });
+  handed = true;
+  pump();
 }
 /** The served { contracts, helpers }, from the same request; null where the server has no combined route. */
 export const contractTexts = () => loadRuleTexts().then(() => served);
@@ -81,20 +92,23 @@ function askFor(name) {
 
 // A worker takes a while to start on a busy machine. Until it says it is
 // ready the page draws for itself, so the first pictures do not wait.
-let worker, ready = false;
+let worker, awake = false, handed = false;
+const ready = () => awake && (handed || oneByOne);
+/** Lets the page draw and answer before the next piece of work. */
+const breath = () => new Promise((go) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); go(); }; port2.postMessage(0); });
 function hands() {
   if (worker !== undefined) return worker;
   try {
     worker = new Worker(new URL('./thumb-worker.js', import.meta.url), { type: 'module' });
     worker.addEventListener('message', ({ data }) => {
-      if (data.type === 'ready') { ready = true; pump(); return; }
+      if (data.type === 'ready') { awake = true; pump(); return; }
       if (data.type === 'compare') { prints = data.prints; groups = null; changed(); return; }
       if (data.type === 'sheet') { sheets.get(data.id)?.(data.bitmap); sheets.delete(data.id); return; }
       finish(data.id, data.bitmap, data.problem);
     });
     // No module workers, or the file is blocked: go on without one.
     worker.addEventListener('error', () => {
-      worker = null; ready = false;
+      worker = null; awake = false;
       for (const [id, job] of flying) { flying.delete(id); wanted.set(job.key, job); }
       inFlight.clear();
       for (const [id, done] of sheets) { sheets.delete(id); done(null); }
@@ -138,7 +152,7 @@ function pump() {
     if (failed.has(job.name)) { wanted.delete(job.key); continue; }
     if (!studio.has(job.name)) { if (oneByOne) askFor(job.name); continue; }
     wanted.delete(job.key);
-    if (ready) {
+    if (ready()) {
       job.id = ++sequence;
       flying.set(job.id, job); inFlight.add(job.key);
       worker.postMessage({ type: 'draw', id: job.id, ...part(job) });
@@ -152,8 +166,8 @@ function turn() {
   turning = true;
   (globalThis.requestIdleCallback ?? ((f) => setTimeout(f, 16)))(() => {
     turning = false;
-    if (ready) { pump(); return; }
-    const until = performance.now() + 6;
+    if (ready()) { pump(); return; }
+    const until = performance.now() + TURN;
     for (const job of [...wanted.values()].reverse()) {
       if (performance.now() > until) break;
       if (!studio.has(job.name)) continue;
@@ -297,7 +311,7 @@ export function ruleAtlas({ w, h = w, ratio = ratioNow() }) {
       const palettes = Object.fromEntries(Object.entries(inks.kinds).map(([kind, colour]) => [kind, { ground: inks.ground, ink: inks.ink, kind: colour }]));
       const order = { names, w: dw, h: dh, unit: ratio, palettes, across };
       let bitmap;
-      if (ready) {
+      if (ready()) {
         const id = ++sequence;
         bitmap = await new Promise((done) => { sheets.set(id, done); worker.postMessage({ type: 'sheet', id, ...order }); });
       }
@@ -315,8 +329,8 @@ async function sheetHere(order) {
   canvas.width = across * (w + 1); canvas.height = Math.ceil(names.length / across) * (h + 1);
   const ctx = canvas.getContext('2d');
   for (let at = 0; at < names.length;) {
-    await new Promise((go) => setTimeout(go, 0));
-    const until = performance.now() + 6;
+    await breath();
+    const until = performance.now() + TURN;
     for (; at < names.length && performance.now() < until; at += 1) {
       const one = studio.sheet({ ...order, names: [names[at]], across: 1 });
       ctx.putImageData(new ImageData(one.bytes, one.W, one.H), (at % across) * (w + 1), Math.floor(at / across) * (h + 1));

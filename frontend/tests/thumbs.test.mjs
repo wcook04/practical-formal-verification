@@ -146,16 +146,22 @@ test('one stretch of yes stays one stretch at any size', () => {
   }
 });
 
-test('a light thread stands out from the coloured ones in both themes', () => {
+test('light threads, coloured threads and the page stand apart, and the kinds keep their order of lightness', () => {
   for (const [theme, ground, ink] of [['dark', [28, 21, 38], [242, 230, 212]], ['light', [248, 240, 226], [25, 21, 32]]]) {
+    const depth = {};
     for (const [kind, colour] of Object.entries(KIND_INKS[theme])) {
       const inks = weaveInks({ ground, ink, kind: colour });
-      assert.ok(contrast(inks.yes[0], inks.no[0]) >= 2, `${kind}, ${theme}: light on coloured`);
-      assert.ok(contrast(inks.no[0], ground) >= 3, `${kind}, ${theme}: coloured on the page`);
+      assert.ok(contrast(inks.yes[0], inks.no[0]) >= 3, `${kind}, ${theme}: light on coloured`);
+      // On the dark page this holds for every pair of the threads' tones.
+      if (theme === 'dark') for (const y of inks.yes) for (const n of inks.no) assert.ok(contrast(y, n) >= 2.98, `${kind}: ${y} on ${n}`);
+      for (const n of inks.no) assert.ok(contrast(n, ground) >= 3, `${kind}, ${theme}: coloured on the page`);
       assert.equal(inks.ramp.length, 6);
       assert.deepEqual(inks.ramp[0], inks.no);
       assert.deepEqual(inks.ramp[5], inks.yes);
+      depth[kind] = contrast(inks.no[0], ground);
     }
+    // Gold and rust look alike to some readers but for their lightness.
+    assert.ok(Math.abs(depth.decisions - depth.values) > 1, `${theme}: decisions ${depth.decisions}, values ${depth.values}`);
   }
   assert.ok(threadPitch(20) < threadPitch(50) && threadPitch(50) < threadPitch(400));
 });
