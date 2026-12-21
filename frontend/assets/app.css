@@ -1505,11 +1505,14 @@ main .dafny .tok-o { color: var(--vs-op); font-weight: 400; }
 .cat .row__title { font-size: var(--pg-body); font-weight: 600; line-height: 1.35; }
 .cat .row__sub { font-size: 0.875rem; line-height: 1.45; color: var(--ink-soft); max-width: var(--pg-measure); }
 .cat .row:target > a { box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
-@container (min-width: 1300px) {
-  .cat .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--pg-gap); }
+/* Rows two abreast from 900px of column, three from 1700px; each description
+   uses its whole row. */
+@container (min-width: 900px) {
+  .cat .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sp-5); }
   .cat .rows__group { grid-column: 1 / -1; }
 }
-@container (min-width: 2000px) { .cat .rows { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 1700px) { .cat .rows { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cat .row__sub { max-width: none; }
 .cat .more { margin-top: var(--sp-3); }
 .cat-side .pg-h { margin-bottom: var(--sp-2); }
 .cat-filters > summary { list-style: none; cursor: default; }
