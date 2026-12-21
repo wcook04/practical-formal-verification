@@ -1,0 +1,497 @@
+// The map's drawing: 88 Python programs, line by line, and the contracts they
+// use woven under them. One line of Python is one line of a tower; a lit line
+// is one that uses a proved contract; the same contracts hang below as cloth,
+// one cell each, in the picture of its rule. One camera carries the reader
+// from all of it to the text of a line (programs-layout.js holds the sums).
+// The engine (host.js) owns the canvas, the input and what is chosen.
+
+import { tween } from '../motion.js';
+import { lineFacts, paintStrip, tiePath } from '../programpaint.js';
+import { createCloth, createContractView } from './cloth.js';
+import { isDark, mixOklab } from './color.js';
+import { loadClaims, loadPrograms, loadSource, rowsOf } from './programs-data.js';
+import { COLUMNS, MAXN, clamp, createLayout, lerp, smooth } from './programs-layout.js';
+import { createWords } from './programs-words.js';
+
+const nf = new Intl.NumberFormat('en-GB');
+const CLASS = [null, 'code', 'comment', 'string', 'keyword', 'name', 'number'];
+
+export function createScene(host) {
+  const { ctx, model } = host;
+  const cloth = createCloth(host);
+  let D = null, L = null, ink = {}, W = 1, H = 1, G = null, seen = [], destroyed = false;
+  const strips = new Map(), sources = new Map(), claims = new Map(), widths = new Map();
+  const shared = { contracts: (model.rattle?.shared || []).reduce((n, v) => n + v.ruleNames.length, 0), cores: model.cores.length };
+  const words = createWords(host), focus = createContractView(host, cloth);
+
+  /* ---- Ink and type ----------------------------------------------------------- */
+  function palette() {
+    const i = host.inks, css = getComputedStyle(document.documentElement);
+    const get = (n, other) => css.getPropertyValue(n).trim() || other;
+    const dark = isDark(i.page), blend = (a, b, t) => mixOklab(a, b, t) || a;
+    ink = {
+      ...i, dark, kind: { ...i.kind, shared: get('--kind-shared', dark ? '#ada193' : '#746a5f'), dafny: get('--weave-red-glow', i.red), unknown: i.soft },
+      strip: blend(i.page, i.ink, dark ? 0.1 : 0.075), stripHot: blend(i.page, i.ink, dark ? 0.2 : 0.16), code: blend(i.page, i.ink, 0.045), codeUse: blend(i.page, i.ink, 0.1),
+    };
+    ink.py = { code: get('--vs-fg', i.ink), comment: get('--vs-comment', i.muted), string: get('--vs-str', i.ink), keyword: get('--vs-keyword', i.ink), name: get('--vs-fn', i.ink), number: get('--vs-num', i.ink) };
+    ink.word = Object.fromEntries(Object.entries(ink.kind).map(([k, v]) => [k, blend(i.ink, v, dark ? 0.75 : 0.85)]));
+    strips.clear(); cloth.palette?.(); focus.palette?.();
+  }
+  const font = (size, weight = 400, face = 'sans') => `${weight} ${size}px ${host.fonts[face]}`;
+  function widthOf(s) { const k = `${ctx.font}|${s}`; let w = widths.get(k); if (w === undefined) { w = ctx.measureText(s).width; if (widths.size > 12000) widths.clear(); widths.set(k, w); } return w; }
+  function text(s, x, y, { size = 13, weight = 400, face = 'sans', color = ink.ink, align = 'left', alpha = 1 } = {}) {
+    const old = ctx.globalAlpha;
+    ctx.font = font(size, weight, face); ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = color; ctx.globalAlpha = old * alpha;
+    ctx.fillText(s, x, y); ctx.globalAlpha = old;
+  }
+  function wrap(s, max) {
+    const out = []; let line = '';
+    for (const w of s.replace(/([\w])-(?=\w{3})/g, '$1-\u200b').split(/[ \u200b]/)) {
+      const next = line ? (line.endsWith('-') ? line + w : `${line} ${w}`) : w;
+      if (!line || widthOf(next) <= max) line = next; else { out.push(line); line = w; }
+    }
+    if (line) out.push(line);
+    return out;
+  }
+
+  /** A phrase in two lines, broken where they come out most even. */
+  function halves(s) {
+    const w = s.split(' '); let best = [s], least = Infinity;
+    for (let k = 1; k < w.length; k += 1) { const two = [w.slice(0, k).join(' '), w.slice(k).join(' ')], m = Math.max(...two.map(widthOf)); if (m < least) { least = m; best = two; } }
+    return best;
+  }
+
+  /* ---- Size -------------------------------------------------------------------- */
+  function resize() {
+    ({ w: W, h: H } = host.size);
+    if (!L) return;
+    const big = clamp((W - 1100) / 1400, 0, 1), size = lerp(13, 18.5, big);
+    ctx.font = font(size, 600, 'serif');
+    for (const f of D.families) {
+      f.lines = halves(f.name); f.min = Math.max(...f.lines.map(widthOf)) + 14 * big;
+    }
+    L.resize({ w: W, h: H, insets: host.insets, names: (p, s) => { ctx.font = font(s, 500); p.halves = halves(p.title); return Math.max(...p.halves.map(widthOf)); } });
+  }
+
+  function stripOf(p) {
+    let c = strips.get(p.i);
+    if (!c) strips.set(p.i, c = paintStrip(sources.get(p.i)?.runs || p.rows || (p.rows = rowsOf(p)), { cols: COLUMNS, ink: ink.ink, dark: ink.dark }));
+    return c;
+  }
+  /** The text of a program, asked for when the reader comes near it. */
+  function fetchSource(p) {
+    if (sources.has(p.i)) return;
+    sources.set(p.i, null);
+    Promise.all(p.files.map((f) => loadSource(f, { signal: host.signal }))).then((parts) => {
+      const src = { runs: [], lines: [], functions: [], missing: null };
+      parts.forEach((part, k) => {
+        const f = p.files[k];
+        if (!part.lines) { src.missing = part.reason; for (let l = 0; l < f.lines; l += 1) { src.runs.push([]); src.lines.push(''); } return; }
+        src.functions.push(...part.functions.map(([a, z, name, known]) => ({ a: a + f.from, z: z + f.from, name, known })));
+        const facts = lineFacts(part.text);
+        for (let l = 0; l < f.lines; l += 1) { src.runs.push(facts.runs[l] || []); src.lines.push(part.lines[l] ?? ''); }
+      });
+      const uses = p.items.map((r) => r.line);
+      for (const f of src.functions) f.uses = uses.some((l) => l >= f.a && l <= f.z);
+      sources.set(p.i, src); strips.delete(p.i); host.request();
+    }).catch(() => { if (!host.signal?.aborted) sources.delete(p.i); });
+    loadClaims(p, { signal: host.signal }).then((m) => { claims.set(p.i, m); host.request(); }).catch(() => {});
+  }
+
+  /* ---- The drawing ---------------------------------------------------------------- */
+  // Pointing at a program, or at one of its contracts, brings out how its
+  // lines and its cells belong together; the others step back.
+  let aim = null, turn = null, held = new Map();
+  function follow() {
+    const key = host.chosen || host.spot, r = key && D.items.get(key), p = r ? D.programs[r.p] : key ? D.byKey.get(key) : null;
+    const to = p && !p.aside ? p.i : null;
+    if (to === aim) return;
+    aim = to; turn?.cancel();
+    const from = new Map(held);
+    if (to !== null && !from.has(to)) from.set(to, 0);
+    turn = tween((k) => {
+      held = new Map();
+      for (const [i, v] of from) { const w = lerp(v, i === to ? 1 : 0, k); if (w > 0.001) held.set(i, w); }
+      host.request();
+    }, { ms: 200 });
+  }
+  /** From each lit line of one program out and round to its cell. */
+  function belongs() {
+    for (const [i, on] of held) {
+      const q = seen.find((v) => v.p.i === i), a = on * (1 - smooth(G.t, 0, 0.25)); if (!q || a <= 0) continue;
+      const { p, b, c, m } = q, left = b.x + b.w / 2 > W * 0.86, side = left ? -1 : 1, one = D.items.get(host.hover) || null, snap = host.size.dpr || 1;
+      for (const cell of c) {
+        const r = cell.r, y = m.at.get(r), pic = pictureBox(cell), y1 = pic.y + pic.h / 2;
+        const x = b.sx + L.columnOf(p, r.line) * b.colw + (left ? 0 : b.sw), x1 = left ? pic.x : pic.x + pic.w, out = (b.span - (x - b.sx)) * (left ? 0 : 1) + 8 + (y1 - y) * 0.2;
+        const own = !one || one.kind === undefined || one === r;
+        ctx.globalAlpha = a * (own ? 0.95 : 0.28); ctx.strokeStyle = ink.kind[r.kind]; ctx.lineWidth = own && one ? 2.2 : 1.3;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x + side * out, y, x1 + side * out, y1, x1 + side / snap, y1); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function draw(cam) {
+    if (!L) { waiting(); return; }
+    G = L.geometry(cam); follow(); late = null;
+    seen = D.programs.filter((p) => { const x = G.off + G.x[p.i]; return x < W + 20 && x + G.w[p.i] > -20 && (!p.aside || G.t > 0.5) && (G.t <= 0.985 || p.i === cam.p); })
+      .map((p) => { const b = L.boxes(G, p); return { p, b, c: L.cells(G, p, b), m: L.marks(G, p, b), lit: host.lit(p.key), away: G.t > 0.6 && p.i !== cam.p ? 1 - smooth(G.t, 0.6, 0.95) : 1 }; });
+    axes();
+    for (const q of seen) tower(q);
+    ground();
+    for (const q of seen) marks(q);
+    for (const q of seen) { strands(q); tie(q); }
+    if (G.t < 0.5) { belongs(); wires(); notes(); }
+    outline();
+    const near = G.t > 0.3 ? seen.find((q) => q.p.i === cam.p) : null;
+    if (near) { fetchSource(near.p); names(near); reading(near); }
+    late?.();
+    words.place(near && cam.o < 1 ? { ...near, G, H, claims: claims.get(near.p.i), stay, alpha: smooth(G.t, 0.75, 1) * (1 - cam.o), box: L.home } : null);
+    contract(cam, near);
+  }
+  const roomFor = () => { const q = L.home, i = host.insets; return { x: (i.left || 0) + lerp(20, 60, q.big), y: q.top + 8, w: W - (i.left || 0) - (i.right || 0) - 2 * lerp(20, 60, q.big), h: H - q.top - q.bottom - 16 }; };
+  /** One contract, opened out of its cell over the program it stands in. */
+  let opened = null;
+  function contract(cam, near) {
+    const name = cam.o > 0 ? cam.c : null;
+    if (!name) { if (opened) { focus.close(); opened = null; } return; }
+    const c = near?.c.find((v) => v.r.name === name), pic = c ? pictureBox(c) : { x: W / 2, y: H / 2, w: 40, h: 40 };
+    ctx.globalAlpha = smooth(cam.o, 0, 0.5); ctx.fillStyle = ink.page; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+    opened = name;
+    focus.draw(name, roomFor(), cam.o, pic);
+  }
+  /** A cell's picture. While its card goes up past the top, the picture waits there. */
+  const stay = (q) => (G.t > 0.98 ? Math.max(q.y, Math.min(L.home.top + 8, q.y + q.h - 76)) : q.y);
+  const pictureBox = (q) => ({ x: q.x, y: stay(q), w: lerp(q.w, Math.min(q.h, q.w * 0.42, 190), G.t), h: lerp(q.h, Math.min(q.h, q.w * 0.42, 190), G.t) - (stay(q) - q.y > 0 ? Math.max(0, Math.min(190, q.h) + stay(q) - q.y - q.h) : 0) });
+  function waiting() { text('Reading 88 programs', W / 2, H / 2, { size: 15, color: ink.muted || host.inks.muted, align: 'center' }); }
+
+  /** Two scales at the left: lines of Python above, contracts below. */
+  function axes() {
+    const q = { ...L.home, left: Math.round(G.off) }, a = 1 - smooth(G.s, q.s0 * 1.05, q.s0 * 1.8);
+    if (a <= 0 || q.phone) return;
+    ctx.globalAlpha = a;
+    const sy = G.fits(D.programs[0]), gy = G.ground, x1 = G.off + G.total, small = lerp(11.5, 13.5, q.big);
+    const rule = (y) => { ctx.fillStyle = ink.hair; ctx.fillRect(q.left, Math.round(y), x1 - q.left, 1); };
+    for (let n = 1000; n < MAXN; n += 1000) { rule(gy - n * sy); text(nf.format(n), q.left - 7, gy - n * sy + 4, { size: small, color: ink.muted, align: 'right' }); }
+    for (let n = 5; n <= 20; n += 5) { const y = gy + G.band + n * q.r0; if (q.hang) { ctx.fillStyle = ink.line; ctx.fillRect(q.left - 4, Math.round(y), 5, 1); } else rule(y); text(String(n), q.left - 7, y + 3, { size: small, color: ink.muted, align: 'right' }); }
+    const say = (rows, y) => rows.forEach((v, k) => text(v, q.left - 12 - (rows.small ? 0 : small * 3.1), y + k * small * 1.24, { size: small, weight: k && rows.small ? 400 : 600, color: k && rows.small ? ink.muted : ink.soft, align: 'right' }));
+    say(['Lines of', 'Python'], gy - (MAXN / 2) * sy - 4); say(['Contracts', 'used'], gy + G.band + 10 * q.r0 - 4);
+    say(Object.assign(['Shared code', `${shared.contracts} contracts,`, `${shared.cores} Dafny proofs`], { small: true }), gy + 5 + q.plait / 2 - small * 0.9);
+    ctx.globalAlpha = 1;
+  }
+
+  /** The opening: each program is written from its first line, left to right across the map. */
+  const written = (p) => { const k = host.opening ?? 1; return k >= 1 ? 1 : smooth(k, 0.22 * (G.x[p.i] / G.total), 0.45 + 0.22 * (G.x[p.i] / G.total)); };
+  function tower({ p, b, lit, away }) {
+    const upTo = Math.ceil(p.n * written(p));
+    const strip = stripOf(p), hot = host.hover === p.key && G.t < 0.6, base = lit * away, src = sources.get(p.i);
+    const plate = b.u > 0 ? mixOklab(ink.strip, ink.code, b.u) : hot ? ink.stripHot : ink.strip;
+    for (let j = 0; j < p.m; j += 1) {
+      const l0 = j * MAXN + 1, l1 = Math.min(upTo, (j + 1) * MAXN); if (l1 < l0) break;
+      const x = b.sx + j * b.colw, y0 = L.lineY(G, p, b, l0), n = l1 - l0 + 1;
+      if (y0 > H || y0 + n * b.sy < 0) continue;
+      ctx.globalAlpha = base; ctx.fillStyle = plate; ctx.fillRect(x, y0, b.sw, n * b.sy);
+      const words = smooth(b.sy, 7, 10.5) * (p.i === G.cam.p && src && !src.missing ? 1 : 0);
+      if (words < 1) {
+        const top = Math.max(0, Math.floor(-y0 / b.sy)), end = Math.min(n, Math.ceil((H - y0) / b.sy));
+        if (end > top) {
+          ctx.globalAlpha = base * (1 - words); ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(strip, 0, l0 - 1 + top, COLUMNS, end - top, x, y0 + top * b.sy, (b.sw * COLUMNS) / b.cols, (end - top) * b.sy);
+        }
+      }
+      if (words > 0) lines(p, b, x, y0, words * base, src);
+    }
+    ctx.globalAlpha = base;
+    // Where a component's second file begins.
+    for (const f of p.files) if (f.from) { const y = L.lineY(G, p, b, f.from + 1), x = b.sx + L.columnOf(p, f.from + 1) * b.colw; ctx.fillStyle = ink.page; ctx.fillRect(x, y - 1, b.sw, 2); }
+    if (p.m > 1 && G.t < 0.5) goesOn(p, b, base * (1 - smooth(G.t, 0.1, 0.5)));
+    ctx.globalAlpha = 1;
+  }
+  let late = null;
+  /** The Python itself, in the colours of an editor, with its line numbers. */
+  function lines(p, b, x, y0, alpha, src) {
+    const size = Math.min(b.sy * 0.72, (b.sw - 12) / b.cols / 0.602);
+    ctx.font = font(size, 400, 'mono');
+    const step = ctx.measureText('0'.repeat(50)).width / 50, a = Math.max(0, Math.floor(-y0 / b.sy)), z = Math.min(p.n, Math.ceil((H - y0) / b.sy));
+    ctx.save(); ctx.beginPath(); ctx.rect(x, 0, b.sw, H); ctx.clip();
+    ctx.globalAlpha = alpha; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    for (let l = a; l < z; l += 1) for (const [col, n, cls] of src.runs[l]) { ctx.fillStyle = ink.py[CLASS[cls]]; ctx.fillText(src.lines[l].substr(col, n), x + 8 + col * step, y0 + (l + 0.5) * b.sy); }
+    ctx.restore();
+    // A line longer than the page goes on past its edge; pointed at, it is shown whole.
+    const fit = Math.floor((b.sw - 12) / step), on = host.hoverLine?.comp === p.id ? p.files.find((f) => f.id === host.hoverLine.file)?.from + host.hoverLine.line - 1 : -1;
+    ctx.globalAlpha = alpha;
+    for (let l = a; l < z; l += 1) if (src.lines[l].length > fit) { ctx.fillStyle = ink.muted; ctx.fillText('\u203a', x + b.sw + 2, y0 + (l + 0.5) * b.sy); }
+    if (on >= a && on < z && src.lines[on].length > fit) {
+      const y = y0 + on * b.sy, first = src.runs[on][0]?.[0] || 0, long = (src.lines[on].length - first) * step + 16, left = Math.min(x + first * step, W - long - 8);
+      late = () => { ctx.globalAlpha = 1; ctx.strokeStyle = ink.muted; ctx.lineWidth = 1; ctx.strokeRect(left + 0.5, y - 2.5, long - 1, b.sy + 5); ctx.font = font(size, 400, 'mono'); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = ink.card; ctx.fillRect(left + 1, y - 2, long - 2, b.sy + 4); for (const [col, n, cls] of src.runs[on]) { ctx.fillStyle = ink.py[CLASS[cls]]; ctx.fillText(src.lines[on].substr(col, n), left + 8 + (col - first) * step, y + 0.5 * b.sy); } };
+    }
+    ctx.globalAlpha = alpha; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = ink.muted;
+    for (let l = a; l < z; l += 1) ctx.fillText(String(l + 1 - p.files.findLast((f) => l >= f.from).from), x - 10, y0 + (l + 0.5) * b.sy);
+  }
+  /** Function names beside the strip: those that use a contract first, then the longest. */
+  function names({ p, b, lit, away }) {
+    const a = smooth(G.t, 0.55, 0.95) * (1 - smooth(b.u, 0.05, 0.6)) * lit * away, src = sources.get(p.i);
+    if (a <= 0 || !src || L.home.phone) return;
+    const size = 12.5, high = size * 1.16, taken = [];
+    ctx.font = font(size, 400, 'mono');
+    for (const f of src.functions.filter((v) => v.known || v.uses).sort((v, w) => w.uses - v.uses || (w.z - w.a) - (v.z - v.a))) {
+      // A name too long for its margin goes on under itself, broken at an underscore.
+      const rows = ['']; for (const w of f.name.split(/(?<=_)/)) { if (rows.at(-1) && widthOf(rows.at(-1) + w) > b.nameW) rows.push(w); else rows[rows.length - 1] += w; }
+      const y0 = L.lineY(G, p, b, f.a), y = y0 + Math.min(7, ((f.z - f.a) * b.sy) / 2), foot = y + (rows.length - 1) * high;
+      if (y < L.home.top + 6 || foot > H - 8 || taken.some(([v, w]) => y < w + high && foot > v - high)) continue;
+      taken.push([y, foot]);
+      ctx.globalAlpha = a;
+      rows.forEach((s, k) => text(s, b.sx - 14, y + 4 + k * high, { size, face: 'mono', align: 'right', color: f.uses ? ink.ink : ink.muted }));
+      ctx.fillStyle = f.uses ? ink.muted : ink.line; ctx.fillRect(b.sx - 7, y0 + 1, f.uses ? 2 : 1, Math.max(2, (f.z - f.a + 1) * b.sy - 2));
+    }
+    ctx.globalAlpha = 1;
+  }
+  /** While the text is read, the file and the function it is in stay named above it. */
+  function reading({ p, b }) {
+    if (b.u < 0.3) return;
+    const src = sources.get(p.i), top = L.home.top + 30, line = clamp(Math.ceil((top - L.lineY(G, p, b, 1)) / b.sy) + 1, 1, p.n);
+    ctx.globalAlpha = smooth(b.u, 0.3, 0.8); ctx.fillStyle = ink.page; ctx.fillRect(b.x, 0, b.sx + b.sw + 10 - b.x, top);
+    const file = p.files.findLast((f) => line > f.from), f = src?.functions.filter((v) => v.a <= line && v.z >= line).at(-1);
+    ctx.font = font(13, 400, 'mono');
+    const long = f ? `${file.name}  \u203a  ${f.name}` : file.name, s = src?.missing ? `${file.name}: the text differs from the recorded file, so it is not shown` : widthOf(long) < b.sw ? long : f.name;
+    text(s, b.sx + 8, top - 10, { size: 13, face: 'mono', color: ink.soft }); ctx.globalAlpha = 1;
+  }
+
+  /** A program too long for one column: torn where it goes on, and bracketed with its true length. */
+  function goesOn(p, b, alpha) {
+    const teeth = (x, y, up) => {
+      const n = Math.max(2, Math.round(b.sw / 5)), w = b.sw / n, d = Math.min(4, w * 0.9);
+      ctx.fillStyle = ink.page; ctx.beginPath(); ctx.moveTo(x - 0.5, y - up);
+      for (let k = 0; k <= n; k += 1) { ctx.lineTo(x + k * w, y); if (k < n) ctx.lineTo(x + (k + 0.5) * w, y + up * d); }
+      ctx.lineTo(x + b.sw + 0.5, y - up); ctx.fill();
+    };
+    ctx.globalAlpha = alpha;
+    for (let j = 0; j < p.m; j += 1) {
+      const x = b.sx + j * b.colw;
+      if (j) teeth(x, L.lineY(G, p, b, j * MAXN + 1), 1);
+      if (j < p.m - 1) teeth(x, b.gy, -1);
+    }
+    const y = Math.round(L.lineY(G, p, b, 1)) - 6;
+    ctx.fillStyle = ink.muted; ctx.fillRect(b.sx, y, b.span, 1.5); ctx.fillRect(b.sx, y, 1.5, 4); ctx.fillRect(b.sx + b.span - 1.5, y, 1.5, 4);
+    const size = lerp(11.5, 14, L.home.big);
+    text(`${nf.format(p.n)} lines`, b.sx + b.span / 2, y - 6, { size, weight: 600, color: ink.soft, align: 'center' });
+  }
+
+  /** What stands between the towers and the cloth: the plait, the names. */
+  function plaitBox() { const q = L.home; return { x: q.left, y: G.ground + 5, w: G.total, h: q.plait }; }
+  function ground() {
+    const q = L.home, flat = 1 - smooth(G.t, 0.1, 0.6), woven = 1 - smooth(G.f, 0.05, 0.4);
+    if (woven > 0) { const v = plaitBox(); ctx.globalAlpha = 1; cloth.plait({ ...v, x: G.off, w: G.total }, { alpha: woven }); }
+    if (woven < 1 && flat > 0) { ctx.globalAlpha = flat * (1 - woven); ctx.fillStyle = ink.muted; for (const p of seen) ctx.fillRect(p.b.x, Math.round(G.ground), p.b.w, 1); }
+    // One strip of cloth hangs from the whole of a program that takes several columns.
+    if (woven > 0) for (const { p, b, lit, c } of seen) if (p.m > 1) {
+      const y = Math.round(c[0].y - c[0].r.slot * q.r0) - 4, mid = Math.round(b.x + b.w / 2);
+      ctx.globalAlpha = woven * lit; ctx.fillStyle = ink.muted; ctx.fillRect(b.sx, y, b.span, 1); ctx.fillRect(b.sx, y - 3, 1, 3); ctx.fillRect(b.sx + b.span - 1, y - 3, 1, 3); ctx.fillRect(mid, y, 1, 4);
+    }
+    const near = smooth(G.s, 34, 50), top = G.ground + lerp(q.plait + 10, 2, G.f);
+    if (near < 1 && !q.phone) for (const f of D.families) if (!f.aside) {
+      ctx.globalAlpha = (1 - near) * Math.max(0.35, host.lit(f.key));
+      const x = G.off + G.fx.get(f.id).x;
+      f.lines.forEach((s, k) => text(s, x, top + q.name * (1 + k * 1.14), { size: q.name, weight: 600, face: 'serif', color: host.hover === f.key ? ink.accent : ink.ink }));
+    }
+    if (near > 0 && flat > 0) for (const { p, b, lit } of seen) {
+      const room = b.w - G.s * 0.1 - 4; let size = clamp(G.s * 0.15, 10.5, 15), rows, fits = false;
+      for (; !fits && size >= 10.5; size -= 0.75) { ctx.font = font(size, 600); rows = wrap(p.title, room); fits = rows.length <= Math.floor((G.band - 4) / (size * 1.13)) && rows.every((s) => widthOf(s) <= room + 2); }
+      size += 0.75;
+      ctx.globalAlpha = near * flat * lit;
+      if (fits) rows.forEach((s, k) => text(s, b.x + G.s * 0.1, top + size * (1.1 + k * 1.13), { size, weight: 600, color: host.hover === p.key ? ink.accent : ink.ink }));
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function marks({ p, b, m, away }) {
+    const upTo = p.n * written(p);
+    const wide = smooth(b.sw, 70, 200);
+    for (const r of [...p.items].sort((a, z) => (a.kind === 'dafny') - (z.kind === 'dafny'))) {
+      const y = m.at.get(r), x = b.sx + L.columnOf(p, r.line) * b.colw;
+      if (y < -20 || y > H + 20 || r.line > upTo) continue;
+      const a = away * host.lit(r.key);
+      if (r.kind === 'dafny') { ctx.globalAlpha = 1; cloth.knot(r.key, lerp(x + b.sw / 2, x + b.sw + 2, wide), y, lerp(clamp(b.sw * 0.42, 3.4, 9), 10, wide), { alpha: a }); continue; }
+      ctx.fillStyle = ink.kind[r.kind];
+      if (wide > 0 && b.sy > 5) { ctx.globalAlpha = a * wide * 0.2; ctx.fillRect(x, y - m.high / 2, b.sw, m.high); }
+      ctx.globalAlpha = a * (1 - wide * smooth(b.sy, 3, 8)); ctx.fillRect(x, y - m.high / 2, b.sw, m.high);
+      ctx.globalAlpha = a * wide; ctx.fillRect(x + b.sw - 4, y - m.high / 2, 8, m.high);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Then each lit line lets its cell down into the cloth. */
+  const dropped = (p, r) => { const k = host.opening ?? 1, a = 0.42 + 0.16 * (G.x[p.i] / G.total) + 0.008 * r.slot; return k >= 1 ? 1 : smooth(k, a, a + 0.26); };
+  /** The cloth: one cell for each contract, and the component's name below. */
+  function strands({ p, b, c, away, lit, m }) {
+    const snap = host.size.dpr || 1, put = (v) => Math.round(v * snap) / snap, still = !host.moving;
+    for (const q of c) {
+      const { r } = q; let { x, y, w, h: tall } = pictureBox(q);
+      const drop = dropped(p, r);
+      if (drop <= 0) continue;
+      if (drop < 1) { y = lerp(m.at.get(r) - m.high / 2, y, drop); tall = lerp(m.high, tall, drop); x = lerp(b.sx + L.columnOf(p, r.line) * b.colw, x, drop); }
+      if (x > W || x + w < 0 || y > H || y + tall < 0) continue;
+      const a = away * host.lit(r.key);
+      ctx.globalAlpha = 1;
+      if (r.kind === 'dafny') { cloth.knot(r.key, x + w / 2, y + tall / 2, clamp(Math.min(w, tall) * 0.5, 3.5, 34), { alpha: a }); continue; }
+      if (still) { const x1 = put(x + w), y1 = put(y + tall); x = put(x); y = put(y); w = x1 - x; tall = y1 - y; }
+      if (!cloth.cell(r.name, x, y, w, tall, { alpha: a, detail: smooth(Math.min(w, tall), 34, 60) })) { ctx.globalAlpha = a; ctx.fillStyle = ink.kind[r.kind]; ctx.fillRect(x, y, w, tall); ctx.globalAlpha = 1; }
+    }
+    const hang = (1 - smooth(G.f, 0.05, 0.4)) * away;
+    if (L.home.hang && hang > 0) {
+      const end = G.ground + G.band + (p.stack.length + p.dafny * 1.35) * L.home.r0 + 7;
+      ctx.save(); ctx.globalAlpha = hang * lit * smooth(host.opening ?? 1, 0.75, 1); ctx.translate(b.x + b.w / 2, end); ctx.rotate(-Math.PI / 2);
+      const size = L.home.hang; ctx.font = font(size, 500);
+      const one = widthOf(p.title) < H - L.home.foot - end, z = one ? size : Math.min(size, G.s * 0.52), color = host.hover === p.key ? ink.accent : ink.soft;
+      if (one) text(p.title, 0, size * 0.35, { size, weight: 500, align: 'right', color });
+      else p.halves.forEach((v, k) => text(v, 0, z * (k ? 0.86 : -0.12), { size: z, weight: 500, align: 'right', color }));
+      ctx.restore();
+    }
+  }
+
+  /** From each line to its contract, once the two stand side by side. */
+  function tie({ p, b, c, m }) {
+    const a = smooth(G.t, 0.55, 0.95); if (a <= 0 || p.i !== G.cam.p) return;
+    for (const q of c) {
+      const pic = pictureBox(q), y = m.at.get(q.r), x1 = q.x - 6, y1 = q.y + pic.h / 2, t = tiePath(b.sx + b.sw + 4, y, x1, y1);
+      if (Math.min(y, y1) > H || Math.max(y, y1) < 0) continue;
+      ctx.globalAlpha = a * 0.8 * host.lit(q.r.key); ctx.strokeStyle = ink.kind[q.r.kind]; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(...t.a); ctx.bezierCurveTo(...t.b, ...t.c, ...t.d); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Three notes in the empty sky over shorter programs: what the parts of the drawing are. */
+  function notes() {
+    const q = L.home, a = (1 - smooth(G.s, q.s0 * 1.05, q.s0 * 1.6)) * smooth(host.rest ?? 1, 0.3, 1) * smooth(host.opening ?? 1, 0.85, 1); if (a <= 0 || q.phone) return;
+    const size = lerp(12, 15, q.big), lead = size * 1.26, inSky = (x0, x1, y1) => seen.filter((v) => v.b.x < x1 && v.b.x + v.b.w > x0).every((v) => L.lineY(G, v.p, v.b, 1) > y1 + 5);
+    const say = (id, lines, target, foot = 5) => {
+      const f = D.families.find((v) => v.id === id); if (!f) return;
+      ctx.font = font(size, 600); const w = Math.max(...lines.map(widthOf)), k = target(f); if (!k) return;
+      const { p, b } = k, y = k.line ? L.lineY(G, p, b, k.line) : L.lineY(G, p, b, 1), x = b.sx + b.sw / 2, y0 = G.sky + size, y1 = y0 + (lines.length - 1) * lead;
+      const box = G.fx.get(id), left = clamp(x - 6, G.off + box.x, G.off + box.x + box.w - w);
+      if (!inSky(left, left + w, y1)) return;
+      ctx.globalAlpha = a;
+      lines.forEach((s, i) => text(s, left, y0 + i * lead, { size, weight: i ? 400 : 600, color: i ? ink.soft : ink.ink }));
+      ctx.fillStyle = ink.muted; ctx.fillRect(Math.round(x), y1 + foot, 1, Math.max(0, y - y1 - foot - 3));
+    };
+    const at = (p) => seen.find((v) => v.p === p);
+    say('architecture_and_navigation', ['One program', 'as tall as its code is long'], (f) => at(f.list[6]));
+    say('import_projection_and_drift', ['A lit line', 'uses a proved function;', 'drawn thicker than it is'], (f) => { const k = at(f.list.filter((p) => !p.dafny).at(-4)); return k && { ...k, line: Math.min(...k.p.stack.map((r) => r.line)) }; });
+    ctx.globalAlpha = 1;
+  }
+
+  /** The connections a component's own record declares, from the chosen one only. */
+  function wires() {
+    const k = host.layer?.('connections') || 0, from = k > 0 && seen.find((v) => v.p.key === host.chosen); if (!from) return;
+    const x0 = from.b.x + from.b.w / 2, y = G.ground + 1;
+    ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.5;
+    for (const id of host.wired(from.p.id)) {
+      const to = seen.find((v) => v.p.id === id); if (!to) continue;
+      const x1 = to.b.x + to.b.w / 2, deep = Math.min(L.home.plait + 8, 12 + Math.abs(x1 - x0) * 0.12);
+      ctx.globalAlpha = k * 0.9; ctx.beginPath(); ctx.moveTo(x0, y); ctx.bezierCurveTo(x0, y + deep * 1.33, x1, y + deep * 1.33, x1, y); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Round what is under the pointer or chosen, and from a cell up to its line. */
+  function outline() {
+    for (const key of new Set([host.chosen, host.hover])) {
+      if (!key) continue;
+      const own = G.t < 0.4 && seen.find((v) => v.p.key === key);
+      if (own) { const v = boxOf(G.cam, key); ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.5; if (key === host.chosen) ctx.strokeRect(v.x - 1, v.y - 3, v.w + 2, v.h + 6); continue; }
+      const r = D.items.get(key), q = r && seen.find((v) => v.p.i === r.p);
+      if (!q || G.t > 0.4) continue;
+      const cell = pictureBox(q.c.find((v) => v.r === r)), y = q.m.at.get(r), x = q.b.sx + L.columnOf(q.p, r.line) * q.b.colw;
+      ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.5; ctx.globalAlpha = 1;
+      if (r.kind !== 'dafny') ctx.strokeRect(x - 1.5, y - q.m.high / 2 - 1.5, q.b.sw + 3, q.m.high + 3);
+      ctx.strokeRect(cell.x - 1.5, cell.y - 1.5, cell.w + 3, cell.h + 3);
+    }
+  }
+
+  /* ---- What is where ------------------------------------------------------------------ */
+  function pick(cam, x, y, slop = 4) {
+    if (!L || cam.o > 0.5) return null;
+    const g = L.geometry(cam), q = L.home;
+    if (g.f < 0.2) {
+      const v = { x: g.off, y: g.ground + 5, w: g.total, h: q.plait };
+      if (y > v.y - 2 && y < v.y + v.h + 2) { const k = cloth.plaitParts(v).find((o) => x >= o.x - 1 && x <= o.x + o.w + 1 && y >= o.y - slop && y <= o.y + o.h + slop); return k ? { key: k.key, part: 'ground' } : null; }
+    }
+    const p = L.programAt(g, x);
+    if (g.s < 34 && y > g.ground + (g.f < 0.2 ? q.plait + 6 : 0) && y < g.ground + g.band - 2) {
+      const f = D.families.find((v) => { const o = g.fx.get(v.id); return !v.aside && x >= g.off + o.x && x < g.off + o.x + o.box; });
+      return f ? { key: f.key, part: 'name' } : null;
+    }
+    if (!p) return null;
+    const b = L.boxes(g, p), cs = L.cells(g, p, b);
+    for (const c of cs) if (x >= c.x - 1 && x <= c.x + c.w + 1 && y >= c.y - 1 && y <= c.y + c.h + 1) return { key: c.r.key, part: 'cell', line: c.r.line, file: c.r.file };
+    const m = L.marks(g, p, b); let best = null, least = Math.max(slop, m.high);
+    for (const r of p.items) { const mx = b.sx + L.columnOf(p, r.line) * b.colw, d = Math.abs(m.at.get(r) - y); if (x >= mx - 3 && x <= mx + b.sw + 12 && d <= least) { least = d; best = r; } }
+    if (best) return { key: best.key, part: 'mark', line: best.line, file: best.file };
+    if (y > g.ground) return { key: p.key, part: 'name' };
+    const col = clamp(Math.floor((x - b.sx) / (b.colw || 1e9)), 0, p.m - 1);
+    const line = Math.floor((y - L.lineY(g, p, b, g.t > 0.5 ? 1 : col * MAXN + 1)) / b.sy) + 1 + (g.t > 0.5 ? 0 : col * MAXN);
+    if (line < 1 || line > p.n) return g.t < 0.5 && y < g.ground && line < 1 ? { key: p.key, part: 'above' } : null;
+    const f = p.files.findLast((v) => line > v.from);
+    return { key: p.key, part: 'source', line, file: f.id };
+  }
+  function boxOf(cam, key) {
+    if (!L) return null;
+    const g = L.geometry(cam), r = D.items.get(key), p = r ? D.programs[r.p] : D.byKey.get(key);
+    if (p?.aside && g.t < 0.5) { const o = cloth.plaitParts({ x: g.off, y: g.ground + 5, w: g.total, h: L.home.plait }).find((v) => v.key === key); return o ? { x: o.x, y: o.y, w: o.w, h: o.h } : null; }
+    if (r) { const b = L.boxes(g, p), c = L.cells(g, p, b).find((v) => v.r === r); return { x: c.x, y: c.y, w: c.w, h: c.h }; }
+    if (p) {
+      const b = L.boxes(g, p), y = L.lineY(g, p, b, 1); if (g.t > 0.5) return { x: b.x, y, w: b.w, h: g.ground - y };
+      let end = Math.max(g.ground, ...L.cells(g, p, b).map((c) => c.y + c.h));
+      if (L.home.hang && g.f < 0.2) { ctx.font = font(L.home.hang, 500); const long = widthOf(p.title), room = H - L.home.foot - end - 7; end += 7 + (long < room ? long : Math.max(...p.halves.map(widthOf))); }
+      return { x: b.x, y, w: b.w, h: end - y };
+    }
+    const f = D.families.find((v) => v.key === key);
+    if (f && !f.aside) { const o = g.fx.get(f.id); return { x: g.off + o.x, y: g.sky, w: o.w, h: H - L.home.foot - g.sky }; }
+    return null;
+  }
+
+  function cameraFor(key, { level, line, insets } = {}) {
+    if (!L) return null;
+    const one = Array.isArray(key) ? key[0] : key;
+    if (one === 'all') return L.homeCam(insets);
+    const f = D.families.find((v) => v.key === one || v.id === one); if (f && !f.aside) return L.familyCam(f.id, insets);
+    const r = D.items.get(one);
+    if (r) return r.kind === 'dafny' || level === 'program' ? (level === 'lines' ? L.lineCam(r.p, r.line) : L.programCam(r.p)) : level === 'lines' ? L.lineCam(r.p, r.line) : L.contractCam(r);
+    const p = D.byKey.get(one); if (!p) return L.homeCam(insets);
+    if (level === 'family' && !p.aside) return L.familyCam(p.family, insets);
+    return level === 'lines' || line ? L.lineCam(p.i, line || p.items[0]?.line || 1) : L.programCam(p.i);
+  }
+  function placeOf(cam) {
+    if (!L) return { level: 'whole', family: null, comp: null, contract: null, line: null };
+    const v = L.place(cam), p = v.p;
+    return { level: v.level, family: p && !p.aside ? p.family : null, comp: p?.comp && v.level !== 'family' ? p.id : null, contract: v.level === 'contract' ? cam.c : null, line: v.line };
+  }
+  function next(cam, key, dx, dy) {
+    if (!L) return null;
+    const v = L.place(cam), r = D.items.get(key), p = r ? D.programs[r.p] : D.byKey.get(key) || v.p || D.programs[0];
+    if (v.level === 'family' && dx) { const fs = D.families.filter((f) => !f.aside), k = fs.findIndex((f) => f.id === p.family); return fs[clamp(k + dx, 0, fs.length - 1)].key; }
+    if (dy) { const list = v.level === 'whole' ? [...p.stack, ...p.computed] : p.items, k = r ? list.indexOf(r) : dy > 0 ? -1 : list.length; return list[clamp(k + dy, 0, list.length - 1)]?.key || null; }
+    const all = D.programs.filter((o) => o.aside === p.aside), k = all.indexOf(p);
+    return all[clamp(k + dx, 0, all.length - 1)].key;
+  }
+
+  const ready = loadPrograms(model, { signal: host.signal }).then((data) => {
+    if (destroyed) return;
+    D = data; L = createLayout(D); model.programs = D.facts;
+    resize(); host.request();
+  });
+  palette();
+  resize();
+  return {
+    ready, resize, palette, draw, pick, boxOf, cameraFor, placeOf, next,
+    home: (o) => (L ? L.homeCam(o?.insets) : { p: 0, fx: 0, s: 1, vz: 1, L: 1, X: 0, Y: 0, o: 0, c: null }),
+    isHome: (cam) => !L || cam.s < L.home.s0 + 0.01,
+    between: (a, b) => (L ? L.between(a, b) : { ms: 1, at: () => ({ ...b }) }),
+    zoomed: (cam, k, x, y) => (L ? L.zoomed(cam, k, x, y) : cam),
+    panned: (cam, dx, dy) => (L ? L.panned(cam, dx, dy) : cam),
+    scrolled: (cam, dx, dy) => (!L ? null : L.reading(cam) ? L.panned(cam, 0, -dy) : Math.abs(dx) > Math.abs(dy) * 1.2 ? L.panned(cam, -dx, 0) : null),
+    input: (event, cam, phase, spot) => (L && cam.o > 0.5 ? focus.input(event, roomFor(), phase, spot) : false),
+    destroy() { destroyed = true; words.destroy(); focus.destroy?.(); cloth.destroy?.(); },
+  };
+}
