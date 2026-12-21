@@ -75,8 +75,8 @@ export function classWords(facet, value) {
 export function classDescription(facet, value) {
   return LABELS.get(`${facet}\u0000${value}`)?.description || '';
 }
-/** A group's name as a phrase: its commas kept, one capital. */
-export function phrase(name) { const s = String(name).replace(/ & /g, ' and ').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+/** A group's name as a phrase: its commas and initials kept, one capital. */
+export function phrase(name) { const s = String(name).replace(/ & /g, ' and ').replace(/\b[A-Z][a-z]+/g, (w) => w.toLowerCase()); return s.charAt(0).toUpperCase() + s.slice(1); }
 /** The one way the site writes a family's name. */
 export const familyName = (family) => phrase(classWords('family', family));
 
