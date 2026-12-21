@@ -1,15 +1,19 @@
-# Formal executable cores
+# Proved code
 
-The [Rattle backend](rattle/README.md) proves component decisions,
-[predicates compiled from Python](rattle/predicates.rt), [input
-projections](rattle/projection.rt), [component and shared calculations](rattle/values.rt),
-[effect protocols](rattle/effects.rt) and a budget update on normalized inputs. All 88 components call Rattle.
-The behavior inventory describes each route, the observations it supplies
-and the remaining Python proof obligations.
+Two provers are used here, on different code.
 
-Four workflow and replay decision cores, plus twelve [component computations](components/README.md),
-have Dafny specifications. Their generated Python is called by the public APIs
-and component paths.
+- **Rattle: 877 small functions, each with a written rule.** 824 are called inside
+  the 88 components and 53 in code the components share. Each is proved for every
+  value of its inputs. The proofs take Rattle's front end, its proof checker and its
+  logic libraries as correct, and the Python that calls the functions is tested, not
+  proved. Start with [Read a Rattle contract](../docs/guides/read-a-contract.md); the
+  [Rattle folder's own guide](rattle/README.md) maps the files.
+- **Dafny: 16 larger computations.** Four do the system's own work and are in the
+  table below. [Twelve are inside components](components/README.md). Python generated
+  by Dafny from the proved source is what the public functions and the components call.
+
+[What is proved and what is trusted](../docs/guides/what-is-proved.md) gives the file
+or command behind each statement. The rest of this page is about the Dafny proofs.
 
 | Core | What is established for valid supplied inputs | What is outside the proof |
 |---|---|---|

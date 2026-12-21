@@ -35,10 +35,10 @@ fn affinity_clock_distance(a: u32, b: u32) -> u32
 
 Those three rules hold for all 18 million million million pairs of inputs.
 
-[**See this contract work**](https://wcook04.github.io/practical-formal-verification/explorer/contracts/affinity_clock_distance) ·
-[**How it works, step by step**](https://wcook04.github.io/practical-formal-verification/explorer/guide) ·
-[**Explore the whole map**](https://wcook04.github.io/practical-formal-verification/explorer/) ·
-[Documentation](docs/README.md)
+- [**See this contract work**](https://wcook04.github.io/practical-formal-verification/explorer/contracts/affinity_clock_distance): change `a` and `b`, and watch which lines run.
+- [**How it works, step by step**](https://wcook04.github.io/practical-formal-verification/explorer/guide): from the clock to the proof and the Python that runs.
+- [**Explore the whole map**](https://wcook04.github.io/practical-formal-verification/explorer/): all 88 programs, drawn line by line, with the proved lines lit.
+- [Read the documentation](docs/README.md).
 
 <!-- contract-page-screenshot: the place for assets/explorer-contract.png -->
 

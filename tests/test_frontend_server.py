@@ -286,7 +286,7 @@ def test_http11_revalidation_and_head_keep_the_connection_framed(backend):
         assert response.getheader("Content-Length") == str(len(body))
         client.request("GET", "/src/main.js")
         response = client.getresponse()
-        assert response.status == 200 and b"render()" in response.read()
+        assert response.status == 200 and b"async function render(" in response.read()
         assert client.sock is socket
     finally:
         client.close()

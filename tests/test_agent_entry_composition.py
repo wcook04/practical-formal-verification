@@ -141,7 +141,7 @@ def test_agent_entry_card_composes_type_a_route_task_route_and_macro_floor() -> 
     assert payload["read_run_order"][3]["kind"] == "accepted_organ_glance"
     assert payload["read_run_order"][3]["read"] == [
         ORGAN_GLANCE_REF,
-        "ORGANS.md#microcosm-at-a-glance--every-organ-in-one-line",
+        "ORGANS.md#plectis-at-a-glance--every-organ-in-one-line",
     ]
     discoverability_route = payload["organ_discoverability_matrix_route"]
     assert discoverability_route["run"] == ORGAN_DISCOVERABILITY_MATRIX_COMMAND
@@ -2235,7 +2235,7 @@ def test_agent_entry_card_cli_writes_projection_and_receipt(tmp_path: Path) -> N
         "family_count": 7,
         "organ_count": expected_organ_count,
         "capsule_join_status_counts": expected_join_status_counts,
-        "drilldown": "ORGANS.md#microcosm-at-a-glance--every-organ-in-one-line",
+        "drilldown": "ORGANS.md#plectis-at-a-glance--every-organ-in-one-line",
     }
     assert set(receipt["viewer_modes"]) == {"type_a_agent", "human"}
     assert all(row["status"] == "pass" for row in receipt["entry_experience_checks"])
