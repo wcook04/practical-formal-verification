@@ -1,0 +1,2 @@
+from RattleIntegers.Proofs.Integer use integers
+pub ruleset default_tactic = (integers)

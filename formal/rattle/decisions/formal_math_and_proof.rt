@@ -1,0 +1,181 @@
+// batch4_proof_authority_runtime
+fn pass_copied_proof_source_scan(token_scan_clear: bool, missing_anchors: u32) -> bool
+    ensures { result ≡ (token_scan_clear && eqb missing_anchors 0) }
+{
+    if missing_anchors != 0 { return false; }
+    token_scan_clear
+}
+
+// certificate_kernel_execution_lab
+fn certificate_visibility_finding(oracle_visible: bool, provider_visible: bool) -> bool
+    ensures { result ≡ (oracle_visible || provider_visible) }
+{
+    if oracle_visible { return true; }
+    provider_visible
+}
+
+// corpus_readiness_mathlib_absence_gate
+fn corpus_consumer_allowed(corpus_absent: bool, needs_mathlib: bool, mathlib_available: bool) -> bool
+    ensures { result ≡ ((not corpus_absent) && ((not needs_mathlib) || mathlib_available)) }
+{
+    if corpus_absent { return false; }
+    if !needs_mathlib { return true; }
+    mathlib_available
+}
+
+// finite_erdos_denominator_certificate_strike
+fn record_certificate_rejection(rejected: bool, expected_codes_present: bool) -> bool
+    ensures { result ≡ (rejected && expected_codes_present) }
+{
+    if !rejected { return false; }
+    expected_codes_present
+}
+
+// formal_evidence_cell_anchor_resolver
+fn find_anchor_marker(has_marker: bool, verbatim: bool, heading: bool, tokens: bool) -> bool
+    ensures { result ≡ ((not has_marker) || verbatim || heading || tokens) }
+{
+    if !has_marker { return true; }
+    if verbatim { return true; }
+    if heading { return true; }
+    tokens
+}
+
+// formal_math_lean_proof_witness
+fn accept_witness_exact_copy(declared_match: bool, manifest_agrees: bool, observed_source: bool, observed_agrees: bool) -> bool
+    ensures { result ≡ (declared_match && manifest_agrees && observed_source && observed_agrees) }
+{
+    if !declared_match { return false; }
+    if !manifest_agrees { return false; }
+    if !observed_source { return false; }
+    observed_agrees
+}
+
+// formal_math_premise_retrieval
+fn report_premise_miss(expected: u32, found: u32) -> bool
+    ensures { result ≡ ((ltb 0 expected) && (not (eqb expected found))) }
+{
+    if expected == 0 { return false; }
+    expected != found
+}
+
+// formal_math_readiness_gate
+fn flag_mathlib_overclaim(explicit_claim: bool, available: bool, probe_passed: bool) -> bool
+    ensures { result ≡ (explicit_claim || (available && (not probe_passed))) }
+{
+    if explicit_claim { return true; }
+    if probe_passed { return false; }
+    available
+}
+
+// formal_math_verifier_trace_repair_loop
+fn flag_promotion_mismatch(promoted: bool, refs_match: bool, compile_passed: bool, repair_succeeded: bool) -> bool
+    ensures { result ≡ (promoted && ((not refs_match) || (not compile_passed) || (not repair_succeeded))) }
+{
+    if !promoted { return false; }
+    if !refs_match { return true; }
+    if !compile_passed { return true; }
+    !repair_succeeded
+}
+
+// lean_proof_search_lab_runtime
+fn accept_lab_failure(expectation_met: bool, observed_fail: bool, kind_required: bool, kind_matches: bool) -> bool
+    ensures { result ≡ (expectation_met && observed_fail && ((not kind_required) || kind_matches)) }
+{
+    if !expectation_met { return false; }
+    if !observed_fail { return false; }
+    if !kind_required { return true; }
+    kind_matches
+}
+
+// lean_std_premise_index
+fn premise_citations_dense(source_refs: u32, runtime_refs: u32, receipt_refs: u32) -> bool
+    ensures { result ≡ (leb 3 source_refs && leb 3 runtime_refs && leb 1 receipt_refs) }
+{
+    if source_refs < 3 { return false; }
+    if runtime_refs < 3 { return false; }
+    receipt_refs >= 1
+}
+
+// mathematical_strategy_atlas_hypothesis_scorer
+fn atlas_candidate_before(left_score: u32, right_score: u32, left_order: u32, right_order: u32, id_before: bool) -> bool
+    ensures { result ≡ (ltb right_score left_score || (eqb left_score right_score && (ltb left_order right_order || (eqb left_order right_order && id_before)))) }
+{
+    if left_score > right_score { return true; }
+    if left_score < right_score { return false; }
+    if left_order < right_order { return true; }
+    if left_order > right_order { return false; }
+    id_before
+}
+
+// proof_derived_governed_mutation_authorization
+fn supports_mutation_consensus(public_proof: bool, declared_chain_matches: bool, visible_verdicts: u32) -> bool
+    ensures { result ≡ (public_proof && declared_chain_matches && leb 2 visible_verdicts) }
+{
+    if visible_verdicts < 2 { return false; }
+    if !declared_chain_matches { return false; }
+    public_proof
+}
+
+// proof_diagnostic_evidence_spine
+fn meets_taxonomy_floor(taxonomy_check: bool, taxonomy_report: bool, representative_failures: bool, ledger: bool) -> bool
+    ensures { result ≡ ((not taxonomy_check) || (taxonomy_report && representative_failures && ledger)) }
+{
+    if !taxonomy_check { return true; }
+    if !taxonomy_report || !representative_failures { return false; }
+    ledger
+}
+
+// ring2_premise_retrieval_precision_recall_harness
+fn credits_retrieval_hit(hits: u32, needed: u32, proof_passed: bool) -> bool
+    ensures { result ≡ (proof_passed && ltb 0 needed && leb needed hits) }
+{
+    if needed == 0 { return false; }
+    if hits < needed { return false; }
+    proof_passed
+}
+
+// tactic_portfolio_availability_probe
+fn classify_missing_mathlib_failure(failed: bool, required: bool, available: bool) -> bool
+    ensures { result ≡ (failed && required && (not available)) }
+{
+    if !failed { return false; }
+    if !required { return false; }
+    !available
+}
+
+// target_shape_tactic_routing_gate
+fn allow_target_shape_tactic(known: bool, available: bool, allowed: bool) -> bool
+    ensures { result ≡ (known && available && allowed) }
+{
+    if !known { return false; }
+    if !available { return false; }
+    allowed
+}
+
+// undeclared_library_prior_symbol_classifier
+fn escalate_undeclared_prior(overbudget: bool, undeclared: bool) -> bool
+    ensures { result ≡ ((not overbudget) && undeclared) }
+{
+    if overbudget { return false; }
+    undeclared
+}
+
+// verifier_lab_execution_spine
+fn accept_evolve_rerun(forbidden: bool, leakage: bool, baseline: u32, rerun: u32) -> bool
+    ensures { result ≡ ((not forbidden) && (not leakage) && ltb 0 rerun && leb baseline rerun) }
+{
+    if forbidden { return false; }
+    if leakage { return false; }
+    if rerun == 0 { return false; }
+    rerun >= baseline
+}
+
+// verifier_lab_kernel
+fn flag_provider_proof_authority(explicit: bool, counted: bool, suffix: bool) -> bool
+    ensures { result ≡ (explicit || counted || suffix) }
+{
+    if explicit { return true; }
+    if counted { return true; }
+    suffix
+}

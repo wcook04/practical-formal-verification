@@ -1,5 +1,9 @@
 # Formal executable cores
 
+The separate [Rattle study](rattle/README.md) proves a decision from each of
+the 88 components on normalized inputs. It includes example comparisons with
+Python. The component implementations and Dafny checks below remain in use.
+
 Four workflow and replay decision cores, plus twelve [component computations](components/README.md),
 have Dafny specifications. Their generated Python is called by the public APIs
 and component paths.

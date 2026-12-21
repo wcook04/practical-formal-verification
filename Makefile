@@ -1,5 +1,6 @@
 PYTHON ?= python3
 DAFNY ?= dafny
+RATTLE_ROOT ?= ../rattle
 TMPDIR ?= /tmp
 PYTEST_TMP_KEY ?= $(shell "$(PYTHON)" -c 'import hashlib, os; print(hashlib.sha256(os.getcwd().encode()).hexdigest()[:12])')
 PYTEST_TMP_KEY := $(PYTEST_TMP_KEY)
@@ -127,7 +128,7 @@ PUBLIC_TESTS += $(addprefix tests/test_proof_diagnostic_evidence_spine.py::, \
 	test_public_ref_path_boundary_source_floor_directory_symlink_is_not_opened)
 PUBLIC_TESTS += tests/test_refresh_source_module_manifest.py
 PUBLIC_TESTS += $(filter-out tests/test_component_replays.py,$(wildcard tests/test_component_*.py))
-PUBLIC_TESTS += tests/test_legacy_kernel_checkers.py
+PUBLIC_TESTS += tests/test_legacy_kernel_checkers.py tests/test_rattle.py
 PUBLIC_TESTS += tests/test_doctrine_source_projection.py
 PUBLIC_TESTS += tests/test_cognitive_operator_registry.py tests/test_proof_derived_governed_mutation_authorization.py
 PUBLIC_TESTS += tests/test_world_model_projection_drift_control_room.py
@@ -149,6 +150,7 @@ help:
 		"  make operations-test     test the portable operation APIs" \
 		"  make verify-operations   recheck proofs with DAFNY=/path/to/dafny" \
 		"  make verify-components   recheck component proofs with DAFNY=/path/to/dafny" \
+		"  make verify-rattle       recheck decision contracts with RATTLE_ROOT=/path/to/rattle" \
 		"  make install             create temp venv and install test extras" \
 		"  make test                run public entry and safety tests" \
 		"  make test-all            run full suite with pytest receipt writes blocked" \
@@ -260,6 +262,10 @@ verify-operations:
 verify-components:
 	@"$(PYTHON)" scripts/check/check_component_kernels.py --dafny "$(DAFNY)"
 
+.PHONY: verify-rattle
+verify-rattle:
+	@"$(PYTHON)" -B scripts/check/check_rattle.py --verify "$(RATTLE_ROOT)"
+
 ci: check test smoke package-smoke
 
 component-replays: install
@@ -271,6 +277,7 @@ check preflight:
 	@"$(PYTHON)" scripts/check/check_views_kernel.py
 	@"$(PYTHON)" scripts/check/check_replay_kernel.py
 	@"$(PYTHON)" scripts/check/check_component_kernels.py
+	@"$(PYTHON)" -B scripts/check/check_rattle.py
 	@"$(PYTHON)" scripts/check/check_repository_layout.py
 	@$(SMOKE_ENV) PYTHONPATH=src "$(PYTHON)" -c "from microcosm_core.runtime_shell import _load_evidence_class_registry; from pathlib import Path; _load_evidence_class_registry(Path('.'))"
 	@"$(PYTHON)" scripts/check/check_lean_proof_trust.py

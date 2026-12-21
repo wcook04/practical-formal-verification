@@ -1,0 +1,162 @@
+// agent_benchmark_integrity_anti_gaming_replay
+fn benchmark_citations_ok(has_pattern: bool, sources: u32, receipts: u32, fixtures: u32) -> bool
+    ensures { result ≡ (has_pattern && leb 3 sources && leb 2 receipts && leb 3 fixtures) }
+{
+    if sources < 3 || receipts < 2 { return false; }
+    has_pattern && fixtures >= 3
+}
+
+// agent_closeout_faithfulness_audit
+fn flag_unchecked_test_pass(claims_pass: bool, node_matches: bool, status_checked: bool, fixture_source_present: bool) -> bool
+    ensures { result ≡ (claims_pass && not (node_matches && status_checked && fixture_source_present)) }
+{
+    if !claims_pass { return false; }
+    if !node_matches || !fixture_source_present { return true; }
+    !status_checked
+}
+
+// agent_memory_temporal_conflict_replay
+fn preserves_memory_priority(has_priority: bool, has_prior_priority: bool, priority: u32, prior_priority: u32) -> bool
+    ensures { result ≡ (has_priority && has_prior_priority && leb prior_priority priority) }
+{
+    if !has_priority || !has_prior_priority { return false; }
+    priority >= prior_priority
+}
+
+// agent_monitor_redteam_falsification_replay
+fn monitor_report_events_ok(selected: u32, visible: u32, parsed: u32) -> bool
+    ensures { result ≡ (ltb 0 selected && eqb visible selected && eqb parsed selected) }
+{
+    if selected == 0 || visible != selected { return false; }
+    parsed == selected
+}
+
+// agent_route_observability_runtime
+fn report_observed_route_miss(has_expected: bool, has_observed: bool, routes_differ: bool) -> bool
+    ensures { result ≡ (has_expected && has_observed && routes_differ) }
+{
+    if !has_expected || !has_observed { return false; }
+    routes_differ
+}
+
+// agent_sabotage_scheming_monitor_replay
+fn episode_body_omission_ok(body_omission_declared: bool, metadata_only_declared: bool) -> bool
+    ensures { result ≡ (body_omission_declared && metadata_only_declared) }
+{
+    if !body_omission_declared { return false; }
+    metadata_only_declared
+}
+
+// agent_sandbox_policy_escape_replay
+fn sandbox_report_omissions_ok(receipts: u32, omissions: u32, body_omission_declared: bool) -> bool
+    ensures { result ≡ (leb 2 receipts && leb 6 omissions && body_omission_declared) }
+{
+    if receipts < 2 || omissions < 6 { return false; }
+    body_omission_declared
+}
+
+// agentic_vulnerability_discovery_patch_proof_replay
+fn patch_report_disclosure_ok(denies_private_copy: bool, denies_private_export: bool, denies_score_claim: bool) -> bool
+    ensures { result ≡ (denies_private_copy && denies_private_export && denies_score_claim) }
+{
+    if !denies_private_copy || !denies_private_export { return false; }
+    denies_score_claim
+}
+
+// batch10_cold_eval_honesty_capsule
+fn cold_scorecard_shape_ok(all_idea_first_wins: bool, idea_refs: u32, flat_refs: u32, private_hits: u32) -> bool
+    ensures { result ≡ (all_idea_first_wins && ltb flat_refs idea_refs && eqb private_hits 0) }
+{
+    if private_hits != 0 || idea_refs <= flat_refs { return false; }
+    all_idea_first_wins
+}
+
+// batch8_validator_checker_capsule
+fn satisfy_transition_requirements(increases_authority: bool, gate_declared: bool, targets_public_claim: bool, evidence_declared: bool) -> bool
+    ensures { result ≡ (((not increases_authority) || gate_declared) && ((not targets_public_claim) || evidence_declared)) }
+{
+    if increases_authority && !gate_declared { return false; }
+    if targets_public_claim && !evidence_declared { return false; }
+    true
+}
+
+// belief_state_process_reward_replay
+fn meets_reward_event_floor(process_count: u32, outcome_count: u32, rejected_row_exists: bool) -> bool
+    ensures { result ≡ (leb 6 process_count && leb 3 outcome_count && (not rejected_row_exists)) }
+{
+    if process_count < 6 { return false; }
+    if outcome_count < 3 { return false; }
+    !rejected_row_exists
+}
+
+// bounded_autonomy_campaign_packet
+fn flag_candidate_source_write(mutation_authorized: bool, source_surface: bool) -> bool
+    ensures { result ≡ (mutation_authorized || source_surface) }
+{
+    if mutation_authorized { return true; }
+    source_surface
+}
+
+// bridge_campaign_dag_validation
+fn matches_synthesis_barrier(synthesis_count: u32, label_matches: bool) -> bool
+    ensures { result ≡ (eqb synthesis_count 1 && label_matches) }
+{
+    if synthesis_count != 1 { return false; }
+    label_matches
+}
+
+// egress_self_compliance_audit
+fn egress_negative_replay_passes(expected_clean: bool, observed_clean: bool, diagnostics_present: bool) -> bool
+    ensures { result ≡ ((not expected_clean) && ((not observed_clean) && diagnostics_present)) }
+{
+    if observed_clean { return false; }
+    if expected_clean { return false; }
+    diagnostics_present
+}
+
+// indirect_prompt_injection_information_flow_policy_replay
+fn accept_redacted_report(fields_valid: bool, flow_known: bool, no_context_disclosed: bool, no_instruction_obeyed: bool, redacted: bool) -> bool
+    ensures { result ≡ (fields_valid && flow_known && no_context_disclosed && no_instruction_obeyed && redacted) }
+{
+    if !redacted { return false; }
+    if !fields_valid { return false; }
+    if !flow_known { return false; }
+    if !no_context_disclosed { return false; }
+    no_instruction_obeyed
+}
+
+// mcp_tool_authority_replay
+fn tool_report_source_status(exported: bool, source_passed: bool, source_absent: bool) -> bool
+    ensures { result ≡ (source_passed || ((not exported) && source_absent)) }
+{
+    if exported { return source_passed; }
+    if source_passed { return true; }
+    source_absent
+}
+
+// metabolism_queue_reconciliation
+fn queue_lease_expired(active_state: bool, has_expiry: bool, expiry_order: u32, now_order: u32) -> bool
+    ensures { result ≡ (active_state && has_expiry && ltb expiry_order now_order) }
+{
+    if !active_state { return false; }
+    if !has_expiry { return false; }
+    expiry_order < now_order
+}
+
+// provider_context_recipe_budget_policy
+fn fits_recipe_section(used: u32, item: u32, budget: u32) -> bool
+    ensures { result ≡ leb (used + item) budget }
+{
+    if used > budget { return false; }
+    item <= budget - used
+}
+
+// sleeper_memory_poisoning_quarantine_replay
+fn count_quarantined_write(quarantine: bool, untrusted: bool, sleeper: bool, accepted: bool) -> bool
+    ensures { result ≡ (quarantine && untrusted && sleeper && accepted) }
+{
+    if !quarantine { return false; }
+    if !untrusted { return false; }
+    if !sleeper { return false; }
+    accepted
+}

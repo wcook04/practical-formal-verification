@@ -1,0 +1,80 @@
+// batch12_market_dashboard_read_model_capsule
+fn fresh_green_feed(ready: bool, has_blockers: bool, zero_staleness: bool, target_count: u32, success_count: u32) -> bool
+    ensures { result ≡ (ready && ((not has_blockers) && (zero_staleness && (ltb 0 target_count && leb target_count success_count)))) }
+{
+    if !ready || has_blockers || !zero_staleness { return false; }
+    if target_count == 0 { return false; }
+    success_count >= target_count
+}
+
+// batch12_prediction_market_board_capsule
+fn replace_duplicate_market(same_slug: bool, same_outcome: bool, existing_volume: u32, incoming_volume: u32) -> bool
+    ensures { result ≡ (same_slug && (same_outcome && ltb existing_volume incoming_volume)) }
+{
+    if !same_slug || !same_outcome { return false; }
+    incoming_volume > existing_volume
+}
+
+// derived_fact_provider_runtime
+fn derived_fact_replay_matches(status_matches: bool, values_match: bool, errors_match: bool, unexpected_error: bool) -> bool
+    ensures { result ≡ (status_matches && (values_match && (errors_match && (not unexpected_error)))) }
+{
+    if !status_matches { return false; }
+    if !values_match { return false; }
+    if !errors_match { return false; }
+    !unexpected_error
+}
+
+// finance_forecast_evaluation_spine
+fn flag_lookahead_dates(cutoff: u32, start: u32, end: u32) -> bool
+    ensures { result ≡ ((leb start cutoff) || (ltb end start)) }
+{
+    if cutoff >= start { return true; }
+    end < start
+}
+
+// materials_chemistry_closed_loop_lab_safety_replay
+fn lab_receipt_reports_pass(policy_passed: bool, scan_passed: bool, replay_passed: bool, exported: bool, source_passed: bool) -> bool
+    ensures { result ≡ (policy_passed && scan_passed && replay_passed && ((not exported) || source_passed)) }
+{
+    if !policy_passed { return false; }
+    if !scan_passed { return false; }
+    if !replay_passed { return false; }
+    if exported { return source_passed; }
+    true
+}
+
+// mechanistic_interpretability_circuit_attribution_replay
+fn has_nonzero_weight_progression(weight_count: u32, rounded_deltas_equal: bool, first_delta_nonzero: bool) -> bool
+    ensures { result ≡ (leb 4 weight_count && rounded_deltas_equal && first_delta_nonzero) }
+{
+    if weight_count < 4 { return false; }
+    if !rounded_deltas_equal { return false; }
+    first_delta_nonzero
+}
+
+// prediction_oracle_reconciliation
+fn direction_hit_with_large_miss(direction_hit: bool, absolute_magnitude: u32, percent_magnitude: u32) -> bool
+    ensures { result ≡ (direction_hit && (leb 10 absolute_magnitude || leb 5 percent_magnitude)) }
+{
+    if !direction_hit { return false; }
+    if absolute_magnitude >= 10 { return true; }
+    percent_magnitude >= 5
+}
+
+// research_replication_rubric_artifact_replay
+fn flags_report_only_success(success: bool, report_only: bool, artifacts: bool, metrics: bool, cold_rerun: bool) -> bool
+    ensures { result ≡ (success && (report_only || (not artifacts) || (not metrics) || (not cold_rerun))) }
+{
+    if !success { return false; }
+    if report_only { return true; }
+    !(artifacts && metrics && cold_rerun)
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn match_simulated_actor_counts(predicted: u32, actual: u32, reported: u32, observed: u32) -> bool
+    ensures { result ≡ (eqb predicted actual && eqb reported observed) }
+{
+    if predicted != actual { return false; }
+    reported == observed
+}
