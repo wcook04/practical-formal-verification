@@ -569,13 +569,15 @@ def list_checks(browser, base, check, out):
         check(f"the contracts sorted by {way.lower()} add up to 877", sum(heads) == 877, str(heads))
     page.locator(".fld").get_by_role("radio", name="What the rule says", exact=True).click()
     tall = page.locator(".fld").bounding_box()["height"]
+    lit = int(page.locator('.fld__head[data-id="any"] .fld__headn').inner_text())
     page.locator('.fld__head[data-id="any"]').click()
     page.wait_for_timeout(200)
-    lit = int(page.locator('.fld__head[data-id="any"] .fld__headn').inner_text())
     check("a heading of the figure filters the list and the address", "rule=any" in page.url
-          and page.locator(".lb-count").inner_text() == f"{lit} of 877 match" and page.locator('.fld__head[data-id="every"].is-empty').count() == 1, page.url)
-    check("the figure keeps its height while filtered", page.locator(".fld").bounding_box()["height"] == tall)
-    check("a pressed heading keeps the keyboard's place", page.evaluate("document.activeElement?.dataset?.id") == "any")
+          and page.locator(".lb-count").inner_text() == f"{lit} of 877 match", page.url)
+    strip = page.locator(".fld__plot").bounding_box()["height"]
+    check("a filter folds the figure to a strip, and the first result is in view", strip == 72 and page.locator(".fld").bounding_box()["height"] < tall
+          and page.locator(".ctl-row").first.bounding_box()["y"] <= 380, f"strip {strip}, first row {page.locator('.ctl-row').first.bounding_box()['y']}")
+    check("a pressed heading hands the keyboard to its filter in the bar", page.evaluate("!!document.activeElement.closest('.lb-pick--rule')"))
     page.locator(".fld__plot").focus()
     page.keyboard.press("ArrowRight")
     first = page.locator(".fld__card .fld__cardname").inner_text()
@@ -591,7 +593,8 @@ def list_checks(browser, base, check, out):
     page.wait_for_selector(".back-pill")
     check("Enter opens the contract the card named", page.url.split("?")[0].endswith(f"/contracts/{named}"), page.url)
     page.go_back()
-    page.wait_for_selector(".fld__head", timeout=60000)
+    page.wait_for_selector(".fld.is-folded", timeout=60000)
+    page.wait_for_selector(".lb-pick--rule.is-set")
     check("Back returns to the filtered list", "rule=any" in page.url and page.locator(".lb-pick--rule.is-set").count() == 1)
 
     # The pointer finds a picture and its link.
@@ -639,6 +642,22 @@ def list_checks(browser, base, check, out):
         page.locator(".lb-reset").click()
         talls = page.evaluate("[...new Set([...document.querySelectorAll('.ctl-row')].map(e => Math.round(e.getBoundingClientRect().height)))]")
         check("every row of the list has one height", max(talls) - min(talls) <= 1, str(talls))
+    unasked = page.evaluate("async () => (await (await fetch('/api/v1/rattle')).json()).data.rule_index.filter(r => !r.question).map(r => r.name)")
+    check("every contract has its question", not unasked, ", ".join(unasked[:5]))
+    check("no row shows the name of a script object", "[object" not in page.locator("main").inner_text())
+    page.wait_for_selector(".ctl-rule .rl", state="attached")
+    page.fill("#ct-find", "result <= 720")
+    page.wait_for_function("document.querySelector('.lb-count').textContent.includes('of 877')")
+    check("the search reads the rules as they are written, with typed signs", page.locator("#c-affinity_clock_distance").count() == 1, page.locator(".lb-count").inner_text())
+    page.fill("#ct-find", "zzzz")
+    page.wait_for_selector(".ctl-empty")
+    tried = re.findall("“([^”]+)”", page.locator(".ctl-empty").inner_text().split("Try", 1)[-1])
+    found = {}
+    for word in tried:
+        page.fill("#ct-find", word)
+        page.wait_for_selector(".ctl-row")
+        found[word] = page.locator(".ctl-row").count()
+    check("every word the empty page suggests finds a contract", len(tried) >= 2 and all(found.values()), str(found))
     page.fill("#ct-find", "zzzz")
     page.wait_for_selector(".ctl-empty")
     page.locator(".ctl-empty button").last.click()
@@ -669,16 +688,30 @@ def list_checks(browser, base, check, out):
     check("a press on it opens the contract, with the way back to the row", page.url.split("?")[0].endswith(f"/contracts/{spot[2]}")
           and "/catalogue#cat-" in page.locator(".back-pill").get_attribute("href"), page.url)
 
-    # The coverage chart: read, sort and open a column.
+    # Coverage: the bar of every function, the four standings, then the contracts by component.
     page.goto(f"{base}/coverage", wait_until="load")
     page.wait_for_selector(".cov-col")
+    page.wait_for_selector(".fbar[data-read]", timeout=90000)
+    counts = page.evaluate("async () => { const t = (await (await fetch('/api/v1/rattle')).json()).data.totals; return [t.functions_inventoried, t.functions_calling_a_contract]; }")
+    head = page.locator(".cov").inner_text()
+    check("the coverage page says first that no Python body is proved, and gives the functions on one scale",
+          "No Python function body is itself proved." in head and all(f"{n:,}" in head for n in (counts[0], counts[1], counts[0] - counts[1])), f"{counts} {head[:200]}")
+    before = page.evaluate("document.documentElement.scrollHeight")
+    box = page.locator(".fbar__plot").bounding_box()
+    page.mouse.move(box["x"] + box["width"] * 0.52, box["y"] + 30)
+    page.wait_for_timeout(200)
+    said = page.locator(".fbar__read").inner_text()
+    check("a stroke names its function and the contract it calls, and moves nothing", "line " in said and "It calls" in said and page.evaluate("document.documentElement.scrollHeight") == before, said)
+    page.mouse.move(2, 2)
+    check("the bar holds every function once", page.evaluate("document.querySelector('.fbar').dataset.strokes") == str(counts[0]))
+    ways = page.locator(".way").all_inner_texts()
+    check("the page counts what is proved, run and trusted apart", len(ways) == 5 and all(n in w for n, w in zip(("877", "16", "84", "4", "None."), ways)), " | ".join(ways)[:300])
     tall = page.locator(".covfig").bounding_box()["height"]
     page.locator(".cov-plot").focus()
     page.keyboard.press("ArrowRight")
     title = page.locator(".cov-read__title strong").inner_text()
-    page.keyboard.press("ArrowDown")
-    says = page.locator(".cov-read__say").inner_text()
-    check("the chart is read by keyboard, a column and a row at a time", title and "Python functions" in says, f"{title}: {says}")
+    says = page.locator(".covfig").inner_text()
+    check("the chart is read by keyboard, a column at a time", title and "functions call one" in says, f"{title}: {says[:200]}")
     check("reading a column moves nothing", page.locator(".covfig").bounding_box()["height"] == tall)
     page.locator(".covfig").get_by_role("radio", name="Contracts", exact=True).click()
     order = page.evaluate("() => [...document.querySelectorAll('.cov-col')].map(c => [c.transform.baseVal[0].matrix.e, c.querySelectorAll('.cov-cell').length]).sort((a, b) => a[0] - b[0]).map(c => c[1])")
@@ -697,7 +730,7 @@ def list_checks(browser, base, check, out):
     for width, height in ((390, 844), (820, 1100), (2560, 1313)):
         ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light", reduced_motion="reduce")
         page = ctx.new_page()
-        for path, ready in (("contracts", ".fld__head"), ("catalogue", ".cat-row"), ("coverage", ".covtab")):
+        for path, ready in (("contracts", ".fld__head"), ("catalogue", ".cat-row"), ("coverage", ".way--whole")):
             page.goto(f"{base}/{path}", wait_until="load")
             page.wait_for_selector(ready, timeout=60000, state="attached")
             page.wait_for_timeout(300)
@@ -723,10 +756,28 @@ def contract_instrument(page, base, check) -> None:
     check("a contract's first screen holds the whole picture, every ensures clause, the running function and the result",
           seen["stage"]["width"] >= 420 and seen["picture"]["bottom"] <= seen["height"] and seen["rules"] < seen["height"]
           and seen["code"]["bottom"] <= seen["height"] and seen["result"] < seen["height"], json.dumps(seen)[:300])
-    check("the domain is stated beside the inputs, with the limit on the Python that supplies them",
-          "No precondition" in text(".ins-domain") and "has no proof" in text(".ins-domain"), text(".ins-domain"))
+    check("the domain is stated beside the inputs, and what is proved and what is only tested stands under the name and with the proof",
+          "No precondition" in text(".ins-domain") and "Proved in Rattle" in text(".ctp-trust") and "has no proof" in text(".ctp-trust")
+          and "Python that reads the inputs and uses the answer is tested and not proved" in text("#s-reach"), text(".ctp-trust"))
     check("the picture says how many inputs the proof covers and how many the examples try",
-          "Proved on all 18,446,744,073,709,551,616 pairs" in text(".pic__says") and "try 9 of them" in text(".pic__says"), text(".pic__says"))
+          "Proved on all 18,446,744,073,709,551,616 pairs" in text(".pic__says") and "9 worked examples are among them" in text(".pic__says"), text(".pic__says"))
+    named = page.evaluate("""() => ({ cases: document.querySelector('.pic').dataset.cases.split(' '),
+      names: [...document.querySelectorAll('.pic__names [data-case], .pic__cases [data-case]')].map((e) => [e.dataset.case, e.textContent.replaceAll('\u2009', ' ')]) })""")
+    check("each case of the rule is written on the picture, in its own region",
+          all(any(k == i and words for i, words in named["names"]) for k in named["cases"])
+          and all(any(want.replace(" ", "") in words.replace(" ", "") for _, words in named["names"]) for want in ("b − a", "1440 − (b − a)", "a − b", "1440 − (a − b)", "0, a ≥ 1440", "0, b ≥ 1440")), json.dumps(named)[:400])
+    fill = page.locator(".pic__fill").bounding_box()
+    page.mouse.move(fill["x"] + fill["width"] * 0.9, fill["y"] + fill["height"] * 0.5)
+    page.wait_for_timeout(250)
+    lit = page.evaluate("""() => ({ code: [...document.querySelectorAll('.ins-code .is-case')].map((e) => e.textContent).join(' '), row: [...document.querySelectorAll('.ins-cases tr.is-lit')].map((e) => e.textContent), veil: getComputedStyle(document.querySelector('.pic__veil')).opacity })""")
+    check("pointing at a region lights its part of the ensures clause and its row in the rule table",
+          "1440" in lit["code"] and len(lit["row"]) == 1 and lit["row"][0].startswith("0") and lit["veil"] == "0", json.dumps(lit))
+    page.locator(".ins-cases tr").first.hover()
+    page.wait_for_timeout(350)
+    lit = page.evaluate("""() => ({ code: [...document.querySelectorAll('.ins-code .is-case')].map((e) => e.textContent).join(' '), names: [...document.querySelectorAll('.pic__names .is-lit')].map((e) => e.textContent), veil: getComputedStyle(document.querySelector('.pic__veil')).opacity })""")
+    check("pointing at a row of the rule table lights its region and its part of the clause",
+          lit["names"] == ["b − a"] and lit["veil"] == "1" and "b - a" in lit["code"], json.dumps(lit))
+    page.mouse.move(2, 2)
 
     page.locator(".ins-chip").nth(4).click()
     check("choosing a worked example runs it: 23:59 and 00:01 are 2 minutes apart",
@@ -762,6 +813,7 @@ def contract_instrument(page, base, check) -> None:
 
     frame = "[...document.querySelectorAll('.ins-code, .ins-play, .ins-change, .pic__stage')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; })"
     rest = page.evaluate(frame)
+    mine = page.evaluate("[...document.querySelectorAll('#s-inputs input')].map((e) => e.value)")
     page.locator(".ins-miss").click()
     page.wait_for_selector(".ins-diff")
     page.wait_for_timeout(900)
@@ -772,6 +824,8 @@ def contract_instrument(page, base, check) -> None:
     check("showing the mistake moves nothing on the page", page.evaluate(frame) == rest, f"{rest} {page.evaluate(frame)}")
     page.locator(".ins-back").click()
     page.wait_for_timeout(300)
+    check("putting it back restores the inputs the reader had", page.evaluate("[...document.querySelectorAll('#s-inputs input')].map((e) => e.value)") == mine, str(mine))
+    check("the function can be opened in Break it", page.locator(".ins-change__more a").get_attribute("href").endswith("/break?of=affinity_clock_distance&from=%2Fcontracts%2Faffinity_clock_distance"))
     check("putting it back restores the proved function",
           page.locator(".ins-diff").count() == 0 and page.locator(".ins-rule.is-broken").count() == 0 and page.locator(".ins-sym.is-changed").count() == 0)
     page.locator('.ins-sym[tabindex="0"]').focus()
@@ -805,13 +859,25 @@ def contract_instrument(page, base, check) -> None:
     page.keyboard.press("Enter")
     page.wait_for_timeout(200)
     check("the picture opens on a part that holds the input in the table, and moves to a number typed outside it",
-          "every pair from 0 to" in opened and " 0 of the worked examples" not in opened and page.locator(".pic__cellbox").count() == 2
+          "every pair from 0 to" in opened and ", 0 in this part" not in opened and page.locator(".pic__cellbox").count() == 2
           and page.locator(".pic__bad").count() == 0 and text(".pic__says") != opened, f"{opened} / {text('.pic__says')}")
     page.goto(f"{base}/contracts/body_public_reveal_walkthrough_walkthrough_budget_minutes_valid", wait_until="load")
     page.wait_for_selector("#s-python")
     about = text("#s-python")
     check("a compiled predicate says that a mistake in its Python line would be in both, and what happens to a value it does not cover",
-          said in about and "would be in both" in about and "tested and has no proof" in about and "original Python line runs instead" in about, about[:200])
+          said in about and "would be in both" in about and "tested and has no proof" in about and "original Python line answers by itself" in about, about[:200])
+    if page.evaluate("async (u) => Boolean((await (await fetch(u)).json()).data.input_plan)", f"{base}/api/v1/rattle/rules/body_public_reveal_walkthrough_walkthrough_budget_minutes_valid"):
+        page.wait_for_function(ready, timeout=60000)
+        codes = text(".ct-keyparts")
+        check("every number a compiled predicate takes is named, and one table gives the Python value, its numbers and the result",
+              "any other integer" in codes and "above 0, up to 10" in codes and page.locator(".ct-plan tbody tr").count() == 7
+              and "not sent to Rattle" in page.locator(".ct-plan tbody tr").last.inner_text(), codes[:200])
+        top = page.locator(".pic__stage").bounding_box()["y"]
+        page.locator(".ins-miss").click()
+        page.wait_for_selector(".ins-diff")
+        page.wait_for_timeout(900)
+        check("a mistake that shows only on numbers no Python value gives is said to be one, and the picture stays where it was",
+              "No Python value gives these inputs" in text(".ins-change") and page.locator(".pic__stage").bounding_box()["y"] == top, text(".ins-change")[:300])
     page.set_viewport_size(before)
 
 
@@ -1025,9 +1091,12 @@ def main(argv=None):
         page.goto(f"{base}/coverage", wait_until="load")
         page.wait_for_selector(".cov-col")
         cells = page.evaluate("() => [...document.querySelectorAll('.cov-col')].map(c => c.querySelectorAll('.cov-cell').length)")
-        rows = [int(t.replace(",", "")) for t in page.locator(".covbar__n").all_inner_texts()]
-        check("the coverage chart has a column for each component and a cell for each contract, and the families add up to the same",
-              len(cells) == 88 and sum(cells) == 824 and len(rows) == 7 and sum(rows) == 824, f"{len(cells)} columns, {sum(cells)} cells, families {rows}")
+        # The bar names each family once, with how many of its functions call a contract; the columns stand under the same seven.
+        parts = [[int(n.replace(",", "")) for n in re.findall(r"[\d,]*\d", t)[-2:]] for t in page.locator(".fbar__name .figures").all_inner_texts()]
+        heads = page.locator(".cov-heads__one").count()
+        check("the coverage chart has a column for each component and a cell for each contract, and the families of the bar add up to its two numbers",
+              len(cells) == 88 and sum(cells) == 824 and heads == 7 and len(parts) == 7 and [sum(p[0] for p in parts), sum(p[1] for p in parts)] == [615, 2978],
+              f"{len(cells)} columns, {sum(cells)} cells, {heads} families, {parts}")
 
         # A superseded mount cannot install a hidden map or replace the new page.
         navigation = page.evaluate("""async () => {

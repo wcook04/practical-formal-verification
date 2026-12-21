@@ -11,9 +11,12 @@
 
 import { h, put } from '../dom.js';
 import { segmented } from '../controls.js';
-import { markAt, sideBySide, stepFrom, underneath, unsorted } from '../field-layout.js';
+import { inAStrip, markAt, sideBySide, stepFrom, underneath, unsorted } from '../field-layout.js';
 import { EASE, reduced, tween, whenSeen } from '../motion.js';
 import * as thumbs from '../thumbs.js';
+
+// While something is searched or filtered the figure is this high, and shows only what was found.
+const STRIP = 72;
 
 /**
  * `ways` is [{ id, label, axis, groups: [{ id, label, mark? }] }], the ways
@@ -50,7 +53,7 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
       h('div', { class: 'fld__sort' }, h('span', { class: 'fld__sortlabel', 'aria-hidden': 'true' }, 'Sorted by'), arrange)),
     h('div', { class: 'fld__stage' }, plot, heads, xTitle), live);
 
-  const way = () => ways.find((w) => w.id === how);
+  const way = () => ways.find((w) => w.id === how), folded = () => Boolean(lit);
   function groupsNow() {
     const by = new Map(way().groups.map((g) => [g.id, new Map()]));
     for (const [i, m] of order()) {
@@ -84,7 +87,9 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
     const width = plot.clientWidth;
     if (!width || !ready) return;
     const had = layout;
-    layout = (width >= 900 && sideBySide(groupsNow(), width, roomy())) || underneath(groupsNow(), width, { pitch: width < 500 ? 17.8 : 21 });
+    const strip = folded();
+    el.classList.toggle('is-folded', strip);
+    layout = strip ? inAStrip(order().filter(([, m]) => lit.has(m.c)).map(([i]) => i), width, STRIP) : (width >= 900 && sideBySide(groupsNow(), width, roomy())) || underneath(groupsNow(), width, { pitch: width < 500 ? 17.8 : 21 });
     moving?.cancel();
     moving = null;
     letGo();
@@ -93,14 +98,14 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
     el.dataset.mode = layout.mode;
     headings();
     axisWords();
-    if (walk && had && !reduced()) travel(spot.map((p) => ({ ...p })), 950);
+    if (walk && had && !strip && had.mode !== 'strip' && !reduced()) travel(spot.map((p) => ({ ...p })), 950);
     else { still(); paint(); }
   }
   /** Under the figure: what the columns are, and how many of the pictures differ. */
   function axisWords() {
     const all = new Map(marks.map((m) => { const p = thumbs.samePicture(m.c.name); return [p?.[0], p?.length]; }));
     const once = [...all.values()].filter((n) => n === 1).length;
-    put(xTitle, layout.mode === 'under' ? null : `${way().axis}, one square to a rule. `,
+    put(xTitle, layout.mode !== 'side' ? null : `${way().axis}, one square to a rule. `,
       all.has(undefined) ? null : `The ${total} rules make ${all.size} different pictures, and ${once} of those belong to one contract alone.`);
   }
   const tile = () => layout.pitch - Math.max(1.5, Math.min(3, layout.pitch * 0.1));
@@ -138,6 +143,7 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
     pen.clearRect(0, 0, canvas.width, canvas.height);
     const snap = (v) => Math.round(v * ratio) / ratio;
     for (let i = 0; i < marks.length; i += 1) {
+      if (layout.mode === 'strip' && !layout.at.has(i)) continue;
       const p = spot[i], x = snap(p.x - p.s / 2), y = snap(p.y - p.s / 2), s = snap(p.s);
       pen.globalAlpha = !lit || lit.has(marks[i].c) ? 1 : 0.14;
       if (!thumbs.drawThumb(pen, marks[i].c.name, x, y, s, { px: !moving })) { pen.fillStyle = inks.blank; pen.fillRect(x, y, s, s); }
@@ -155,7 +161,7 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
   // then the equal ones are put together, once, unless one is being read.
   let grouped = false;
   const again = () => {
-    if (!grouped && layout && !moving && now < 0 && thumbs.samePicture(marks[0].c.name)) { grouped = true; settle(); return; } if (asked || moving) return; asked = true; requestAnimationFrame(() => { asked = false; paint(); });
+    if (!grouped && layout && layout.mode !== 'strip' && !moving && now < 0 && thumbs.samePicture(marks[0].c.name)) { grouped = true; settle(); return; } if (asked || moving) return; asked = true; requestAnimationFrame(() => { asked = false; paint(); });
   };
   const stopReady = thumbs.whenReady(again);
   const themes = new MutationObserver(() => { inks = null; again(); });
@@ -184,7 +190,7 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
     heads.classList.toggle('fld__heads--over', layout.mode === 'under');
     heads.classList.toggle('has-runs', layout.mode === 'side' && layout.groups.some((g) => g.runs.filter((r) => r.label).length > 1));
     // As high as its tallest heading, in this and every other way of standing.
-    heads.style.height = layout.mode === 'under' ? '' : `${Math.max(...[...heads.querySelectorAll('.fld__head')].map((b) => b.offsetTop + b.offsetHeight))}px`;
+    heads.style.height = layout.mode !== 'side' ? '' : `${Math.max(...[...heads.querySelectorAll('.fld__head')].map((b) => b.offsetTop + b.offsetHeight))}px`;
   }
 
   /* ---- Pointing, choosing, opening ------------------------------------------------- */
@@ -245,7 +251,7 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
   /* ---- Size and first sight ----------------------------------------------------------- */
   let last = '';
   const watch = new ResizeObserver(() => {
-    const at = `${plot.clientWidth}x${roomy()}`;
+    const at = `${plot.clientWidth}x${folded() ? STRIP : roomy()}`;
     if (ready && at !== last) { last = at; settle(); }
   });
   watch.observe(plot);
@@ -254,7 +260,7 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
   let unseen = () => {};
   /** Once, when first seen: the pictures stand in the order of the components, then sort themselves. */
   function reveal() {
-    if (memory.seen || reduced()) { memory.seen = true; return; }
+    if (memory.seen || reduced() || folded()) { memory.seen = true; return; }
     memory.seen = true;
     const mixed = unsorted(marks.length, plot.clientWidth, layout), s = tile();
     const from = marks.map((_, i) => ({ ...mixed.get(i), s }));
@@ -266,8 +272,13 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
     el,
     /** Light the contracts in `kept` (a Set, or null for all) and press the headings that are filters. */
     update(kept, next) {
+      const was = folded();
       lit = kept;
       state = next;
+      // A search folds the figure to a strip of what it found, so that the first result is in view.
+      el.classList.toggle('is-folded', folded());
+      if (ready && (was || folded())) { settle(); return; }
+      if (!ready) plot.style.height = `${folded() ? STRIP : roomy()}px`;
       if (now >= 0 && !allowed(now)) letGo();
       if (layout) { headings(); paint(); }
     },

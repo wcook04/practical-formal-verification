@@ -3,24 +3,28 @@
 // checks that tell one component from another. No DOM here.
 
 import { FAMILY_ORDER } from './evidence.js';
+import { typed } from './rule-line.js';
 
 /** The words of a search, each once, in lower case. */
 export const searchWords = (q) => [...new Set(String(q || '').toLowerCase().split(/\s+/).filter(Boolean))];
 
+/** Lower case, with both apostrophes read as one. */
+const plainly = (text) => String(text ?? '').toLowerCase().replaceAll('’', "'");
+
 /** Whether every word stands somewhere in the text. No words match everything. */
 export function matches(text, words) {
   if (!words.length) return true;
-  const low = String(text || '').toLowerCase();
-  return words.every((w) => low.includes(w));
+  const low = plainly(text);
+  return words.every((w) => low.includes(plainly(w)));
 }
 
 /** The text cut where a word of the search stands: [{ text, hit }], in order. */
 export function pieces(text, words) {
-  const s = String(text ?? ''), low = s.toLowerCase();
+  const s = String(text ?? ''), low = plainly(s);
   // Lower case can change a string's length in a few scripts; then nothing is marked.
   if (!words.length || low.length !== s.length) return [{ text: s, hit: false }];
   const on = new Uint8Array(s.length);
-  for (const w of words) for (let at = low.indexOf(w); at >= 0; at = low.indexOf(w, at + 1)) on.fill(1, at, at + w.length);
+  for (const w of words.map(plainly)) for (let at = low.indexOf(w); at >= 0; at = low.indexOf(w, at + 1)) on.fill(1, at, at + w.length);
   const out = [];
   for (let i = 0; i < s.length;) {
     let j = i;
@@ -54,14 +58,38 @@ export function ownersInOrder(contracts, kinds) {
     || b.contracts.length - a.contracts.length || a.title.localeCompare(b.title, 'en-GB'));
 }
 
+/** What a contract is asked, in one plain question; without one, the recorded sentence, or its name. */
+export const asks = (c) => c.question || c.claim || c.name;
+
+/** A sentence from a little before a word in it, so that the word shows on one line. */
+export function around(text, word, before = 36) {
+  const at = plainly(text).indexOf(plainly(word));
+  if (at <= before) return text;
+  const from = text.indexOf(' ', at - before) + 1;
+  return from && from <= at ? `… ${text.slice(from)}` : `… ${text.slice(at)}`;
+}
+
+/**
+ * While searching: the piece of a further rule or of the recorded sentence with the word, where
+ * nothing else that the row shows has it. Null when the row needs no more.
+ */
+export function whyFound(c, words) {
+  const shown = [asks(c), c.name, c.symbol, c.ownerTitle, c.rules?.[0]].join('\n');
+  for (const text of [...(c.rules || []).slice(1), c.claim]) {
+    const missing = words.find((w) => !matches(shown, [w]) && matches(text, [w]));
+    if (missing) return around(text, missing);
+  }
+  return null;
+}
+
 /** The contracts a state selects, in the order given. */
 export function selectContracts(all, state) {
-  const words = searchWords(state.q);
+  const words = searchWords(typed(state.q));
   return all.filter((c) => (!state.rule || c.shape === state.rule)
     && (!state.kind || c.kind === state.kind)
     && (!state.family || (state.family === 'shared' ? c.owner.type === 'shared' : c.family === state.family))
     && (!state.owner || c.owner.id === state.owner)
-    && (!words.length || matches([c.name, c.symbol, c.claim, c.ownerTitle, c.owner.id].join('\n'), words)));
+    && (!words.length || matches([c.question, c.name, ...(c.rules || []), c.symbol, c.claim, c.ownerTitle, c.owner.id].join('\n'), words)));
 }
 
 /* ---- Components ------------------------------------------------------------ */
@@ -95,7 +123,7 @@ export function selectComponents(all, state) {
   return all.filter((c) => (!state.family || c.family === state.family)
     && (!state.evidence_class || c.evidenceClass === state.evidence_class)
     && (!check || check.test(c))
-    && (!words.length || matches([c.title, c.id, c.summary, c.plain].join('\n'), words)))
+    && (!words.length || matches([c.title, c.id, c.does, c.summary, c.plain, ...(c.rattle?.rules || []).map((x) => x.name)].join('\n'), words)))
     .sort(sort.compare);
 }
 
@@ -125,16 +153,27 @@ export function sentenceFor(text, words, title = '') {
 }
 
 /**
- * What a component's row shows for a search: its sentence, a sentence of the
- * longer summary where only that has the word, and whether the word stands
- * only in the component's ID, which the row then shows.
+ * What a component's row shows: the one sentence of what it does and, for a
+ * search, where the word stands when that sentence and the title do not have
+ * it: a piece of a longer sentence, the name of one of its contracts, or its ID. A record without
+ * the one sentence shows a sentence of its summary.
  */
 export function rowText(c, words) {
+  const one = c.does && c.does !== c.summary ? c.does : '';
+  if (one) {
+    const missing = words.find((w) => !matches(`${c.title}\n${one}`, [w]));
+    if (!missing) return { said: one, found: null, id: false };
+    const other = sentences(`${c.plain || ''} ${c.summary || ''}`).find((x) => matches(x, [missing]));
+    const rule = other ? null : (c.rattle?.rules || []).find((x) => matches(x.name, [missing]));
+    return { said: one, found: other ? around(other, missing) : null, id: !other && !rule, ...(rule ? { rule: rule.name } : {}) };
+  }
   const seen = (text) => words.some((w) => matches(`${c.title}\n${text}`, [w]));
   const said = sentenceFor(c.plain || c.summary, words, c.title);
-  if (!words.length || seen(said)) return { said, id: false };
-  const other = sentences(c.summary).find((s) => seen(s));
-  return other ? { said: other, id: false } : { said, id: true };
+  if (!words.length || seen(said)) return { said, found: null, id: false };
+  const other = sentences(c.summary).find((x) => seen(x));
+  if (other) return { said: other, found: null, id: false };
+  const rule = (c.rattle?.rules || []).find((x) => words.some((w) => matches(x.name, [w])));
+  return { said, found: null, id: !rule, ...(rule ? { rule: rule.name } : {}) };
 }
 
 /**

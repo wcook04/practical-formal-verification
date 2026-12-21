@@ -60,6 +60,15 @@ export function underneath(groups, width, { pitch = 17, heading = 30, gap = 16 }
   return { mode: 'under', pitch, rows: 0, height: y - gap, at, groups: placed };
 }
 
+/** The marks that a filter keeps, as large as fits a low strip, in lines from the left. */
+export function inAStrip(marks, width, height, { maxPitch = 36 } = {}) {
+  let pitch = maxPitch;
+  while (pitch > 5 && Math.ceil(marks.length / Math.floor(width / pitch)) * pitch > height) pitch -= 0.25;
+  const across = Math.max(1, Math.floor(width / pitch)), lines = Math.ceil(marks.length / across);
+  const at = new Map(marks.map((m, i) => [m, { x: ((i % across) + 0.5) * pitch, y: (Math.floor(i / across) + 0.5) * pitch + (height - lines * pitch) / 2 }]));
+  return { mode: 'strip', pitch, rows: lines, height, at, groups: [] };
+}
+
 /** All the marks as one even field of the same size as `like`, in the order given: how they stand before they are sorted. */
 export function unsorted(count, width, like) {
   const at = new Map();

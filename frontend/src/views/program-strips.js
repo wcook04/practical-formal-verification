@@ -74,6 +74,7 @@ export function programStrips({ programs, kindOf, sizes }) {
         pen.globalAlpha = el.now && el.now !== m ? 0.35 : 1;
         pen.beginPath(); pen.arc(m.x, y, r + 3, 0, 7); pen.fillStyle = inks.page; pen.fill();
         pen.beginPath(); pen.arc(m.x, y, r, 0, 7); pen.strokeStyle = inks.dafny; pen.lineWidth = el.now === m ? 4 : 2.75; pen.stroke();
+        pen.beginPath(); pen.arc(m.x, y, r * 0.36, 0, 7); pen.fillStyle = inks.dafny; pen.fill();
       }
       pen.globalAlpha = 1;
     });

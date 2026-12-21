@@ -1,3 +1,5 @@
+import { ensuresOf, ruleText, signatureOf, typed } from '../src/rule-line.js';
+import { strokeAt, strokeOrder, strokePlaces } from '../src/stroke-layout.js';
 // The three list pages without a browser: the search and the sorts, the
 // sorting of rules by what they say (checked against what the functions
 // return), where the pictures stand, and the words on the picks' axes.
@@ -6,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { markAt, sideBySide, stepFrom, underneath, unsorted } from '../src/field-layout.js';
-import { ownersInOrder, pieces, rowText, searchWords, selectComponents, selectContracts, sentenceFor, sortChecks, workOf } from '../src/lists.js';
+import { asks, ownersInOrder, pieces, rowText, searchWords, selectComponents, selectContracts, sentenceFor, sortChecks, whyFound, workOf } from '../src/lists.js';
 import { SHAPE, shapeOf, shapeOfText, shapesOf } from '../src/rule-shape.js';
 import { U32_MAX, edgeValues, runContract, truthTable } from '../src/rattle-eval.js';
 import { foldStrip, lineRows, markUnder, programsById, shapeBytes } from '../src/strip-layout.js';
@@ -162,10 +164,30 @@ test('a component row says what the component does, or the sentence that was sea
 
 test('a component found by its summary or its ID shows where the word stands', () => {
   const c = { id: 'gate_seven', title: 'Checks records', plain: 'Records go stale. It rejects old ones.', summary: 'Compares dates. Writes a ledger.' };
-  assert.deepEqual(rowText(c, []), { said: 'It rejects old ones.', id: false });
-  assert.deepEqual(rowText(c, ['stale']), { said: 'Records go stale.', id: false });
-  assert.deepEqual(rowText(c, ['ledger']), { said: 'Writes a ledger.', id: false });
-  assert.deepEqual(rowText(c, ['seven']), { said: 'It rejects old ones.', id: true });
+  const text = (said, found = null, id = false) => ({ said, found, id });
+  assert.deepEqual(rowText(c, []), text('It rejects old ones.'));
+  assert.deepEqual(rowText(c, ['stale']), text('Records go stale.'));
+  assert.deepEqual(rowText(c, ['ledger']), text('Writes a ledger.'));
+  assert.deepEqual(rowText(c, ['seven']), text('It rejects old ones.', null, true));
+  // The summary standing in for a missing sentence changes nothing.
+  assert.deepEqual(rowText({ ...c, does: c.summary }, []), text('It rejects old ones.'));
+  const d = { ...c, does: 'Turns away records that are out of date.' };
+  assert.deepEqual(rowText(d, []), text(d.does));
+  assert.deepEqual(rowText(d, ['turns']), text(d.does));
+  assert.deepEqual(rowText(d, ['ledger']), text(d.does, 'Writes a ledger.'));
+  assert.deepEqual(rowText(d, ['seven']), text(d.does, null, true));
+});
+
+test('a contract leads with its question, is found by its words, and says where else a word stands', () => {
+  const c = { name: 'clock_gap', claim: 'The recorded value is the shorter way round the dial between the two given minutes.', question: 'How far apart are two times of day?', kind: 'values', symbol: 'gap', ownerTitle: 'Clock', owner: { id: 'clock', type: 'component' } };
+  assert.equal(asks(c), c.question);
+  assert.equal(asks({ ...c, question: '' }), c.claim);
+  assert.equal(asks({ name: 'clock_gap' }), 'clock_gap');
+  const other = { ...c, name: 'other', question: 'Is the file there?', claim: 'x' };
+  assert.deepEqual(selectContracts([c, other], { q: 'times apart' }), [c]);
+  assert.equal(whyFound(c, ['times']), null);
+  assert.equal(whyFound(c, ['dial']), '… value is the shorter way round the dial between the two given minutes.');
+  assert.equal(whyFound(c, ['recorded']), c.claim);
 });
 
 test('components sort and filter by what is recorded, and equal checks are kept together', () => {
@@ -198,4 +220,34 @@ test('a program is folded at the scale, and each picture stands under the line t
   assert.equal(markUnder(folds[0], x.at, true, 10), x);
   assert.equal(markUnder(folds[0], d.x + 3, false, 10), d);
   assert.equal(markUnder(folds[0], d.x + 3, true, 10), null);
+});
+
+test('the bar of functions gives every function one place, one scale and one mark under a point', () => {
+  const parts = [{ id: 'a', family: 'x', functions: 5, calling: 2 }, { id: 'b', family: 'x', functions: 4, calling: 1 }, { id: 'c', family: 'y', functions: 40, calling: 0 }];
+  const order = strokeOrder(parts, ['x', 'y']);
+  assert.equal(order.length, 49);
+  assert.deepEqual(order.slice(0, 4).map((m) => [m.id, m.calls]), [['a', true], ['a', true], ['b', true], ['a', false]]);
+  const groups = ['x', 'y'].map((id) => ({ id, marks: order.flatMap((m, i) => (m.family === id ? [i] : [])) }));
+  const l = strokePlaces(groups, 200, { least: 60 });
+  assert.equal(l.at.size, 49);
+  assert.equal(new Set([...l.at.values()].map((p) => `${p.x},${p.y}`)).size, 49);
+  assert.ok(l.groups[0].w >= 60 && l.groups[1].x + l.groups[1].w <= 200.01, JSON.stringify(l.groups));
+  for (const [m, p] of l.at) assert.equal(strokeAt(l, p.x + l.pitch / 2, p.y + 2), m);
+  assert.equal(strokeAt(l, l.groups[0].x + l.groups[0].drawn + 1, 2), -1);
+});
+
+test('the rules of a contract are read as they are written, and a search understands typed signs', () => {
+  const text = 'contract fn gap(a: u32, b: u32) -> u32 {\n  cond (leb a b) (b - a) (a - b)\n}\nensures bounded { result ≤ 720 }\nensures {\n  result ≡ a &&\n  { b } }';
+  assert.equal(signatureOf(text), 'fn gap(a: u32, b: u32) -> u32');
+  assert.deepEqual(ensuresOf(text).map(ruleText), ['ensures bounded { result ≤ 720 }', 'ensures { result ≡ a && { b } }']);
+  assert.equal(typed('result == a <= b'), 'result ≡ a ≤ b');
+  const c = { name: 'gap', claim: '', owner: { id: 'one' }, rules: ['ensures { result ≡ a }', 'ensures bounded { result ≤ 720 }'] };
+  assert.deepEqual(selectContracts([c], { q: 'result <= 720' }), [c]);
+  assert.equal(whyFound(c, ['bounded']), 'ensures bounded { result ≤ 720 }');
+});
+
+test('a component is found by the name of a contract it calls', () => {
+  const c = { id: 'one', title: 'Clock', does: 'Reads times.', summary: 'Reads times.', plain: '', family: 'x', checks: {}, rattle: { contracts: 1, functionBodies: 1, withContract: 1, rules: [{ name: 'affinity_clock_distance' }] } };
+  assert.deepEqual(selectComponents([c], { q: 'affinity_clock_distance' }), [c]);
+  assert.equal(rowText(c, ['affinity_clock_distance']).rule, 'affinity_clock_distance');
 });

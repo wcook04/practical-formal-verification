@@ -1,21 +1,28 @@
-// Coverage: what is checked in each of the 88 components, on one chart. A
-// column is a component. Its proved contracts stand above the line, its
-// Python functions hang below it with the ones that call a contract solid,
-// and the checks that only some components have are marked underneath. Checks
-// that every component has are said once in words and drawn nowhere.
+// Coverage: what is proved, what is only run, and what is taken on trust.
+// First every Python function of the components on one scale, with the ones
+// that call a proved contract lit and the sentence that none of them is
+// itself proved. Then the four standings, each with its own number, mark and
+// picture: a filled mark is a proof, an outlined one something that was run,
+// a dashed one nothing at all. Then the contracts of each component on an
+// axis of their own, and the components that differ. What may be said is set
+// down in docs/guides/what-is-proved.md; every number is counted from the
+// served records.
 
 import { segmented } from '../controls.js';
 import { getModel } from '../data.js';
-import { contractGlyph, h, put, svg } from '../dom.js';
-import { TRACKS, count, familyName, setLabels } from '../evidence.js';
+import { h, put, svg } from '../dom.js';
+import { count, setLabels } from '../evidence.js';
 import { withTerms } from '../glossary.js';
-import { byFamily, selectComponents, shareOf, sortChecks } from '../lists.js';
-import { EASE, reduced, tween, whenSeen } from '../motion.js';
-import { KINDS, kindCount, kindTitle, listWords } from '../rattle.js';
+import { byFamily, selectComponents } from '../lists.js';
+import { EASE, reduced, tween } from '../motion.js';
+import { loadRattle } from '../rattle.js';
 import { failure } from './component.js';
+import { functionBar } from './function-bar.js';
+import { dafnyRing, familyWords } from './listparts.js';
 
 const number = (n) => Number(n ?? 0).toLocaleString('en-GB');
 const hrefOf = (c) => `/components/${encodeURIComponent(c.id)}?${new URLSearchParams({ from: '/coverage' })}`;
+const proofHref = (id) => `/proofs/${encodeURIComponent(id)}?${new URLSearchParams({ from: '/coverage' })}`;
 const bodies = (c) => c.rattle?.functionBodies || 0;
 const calling = (c) => c.rattle?.withContract || 0;
 const contracts = (c) => c.rattle?.contracts || 0;
@@ -24,9 +31,11 @@ const sum = (list, of) => list.reduce((n, c) => n + of(c), 0);
 export async function mountCoverage(root, { signal, memory = {} } = {}) {
   const page = h('div', { class: 'page page--wide cov' }, h('p', { class: 'muted', role: 'status' }, 'Loading the checks…'));
   root.append(page);
-  let model;
+  let model, rules;
   try {
-    model = await getModel({ signal });
+    const [m, rattle] = await Promise.all([getModel({ signal }), loadRattle({ signal })]);
+    model = m;
+    rules = rattle?.data?.rule_index || [];
     setLabels(model.filters);
   } catch (error) {
     if (signal?.aborted) return () => {};
@@ -38,81 +47,104 @@ export async function mountCoverage(root, { signal, memory = {} } = {}) {
 
   const all = selectComponents(model.components, {}), total = all.length;
   const families = [...new Set(all.map((c) => c.family))].sort(byFamily);
-  const checks = sortChecks(all, TRACKS);
+  const rule = new Map(rules.map((r) => [r.name, r]));
+  // Of each component's contracts, the ones that the rerun of its public example reached.
+  const reached = new Map();
+  for (const r of rules) if (r.owner_type === 'component' && r.in_ordinary_replay === true) reached.set(r.owner_id, (reached.get(r.owner_id) || 0) + 1);
+  const n = {
+    functions: sum(all, bodies), calling: sum(all, calling), component: sum(all, contracts), contracts: model.rattle?.totals?.contracts ?? rules.length,
+    reached: [...reached.values()].reduce((a, b) => a + b, 0), kernels: model.kernels.length, cores: model.cores.length,
+  };
+  n.shared = n.contracts - n.component;
   const dafny = all.filter((c) => c.checks.proof), lean = all.filter((c) => c.checks.lean), single = all.filter((c) => c.checks.backends === false);
-  const functions = sum(all, bodies), called = sum(all, calling);
-  const figure = coverageFigure({ all, families, model, memory });
+  const twice = total - single.length;
 
-  const recorded = checks.same.some((t) => t.id === 'replay') && checks.same.some((t) => t.id === 'saved') ? 'All have a {replay|rerun} set up and saved results from earlier runs.' : '';
-  const names = (list) => h('ul', { class: 'cov-names' }, list.map((c) => h('li', {}, h('a', { href: hrefOf(c), 'data-route': '' }, c.title))));
-  const few = (id, title, list, words) => (list.length ? h('section', { class: 'cov-few', id }, h('h3', {}, title), h('p', {}, withTerms(words)), names(list)) : null);
+  const bar = functionBar({
+    components: all.map((c) => ({ id: c.id, title: c.title, family: c.family, functions: bodies(c), calling: calling(c) })), families, memory, signal, hrefOf,
+    asked: (name) => rule.get(name)?.question || '', kindOf: (name) => rule.get(name)?.kind || 'shared',
+  });
+  const chart = contractChart({ all, families, reached, memory, n });
+
+  /* ---- The four standings ------------------------------------------------------ */
+  const way = (id, mark, name, figure, unit, words, picture) => h('li', { class: `way way--${id}` },
+    h('span', { class: 'way__mark', 'aria-hidden': 'true' }, mark),
+    h('div', { class: 'way__name' }, h('h2', { class: 'way__title' }, name)),
+    h('p', { class: 'way__n' }, h('b', { class: 'figures' }, figure), h('span', {}, unit)),
+    words ? h('p', { class: 'way__words' }, words) : null, picture);
+  const square = (cls) => h('i', { class: `covm ${cls}` });
+  const ways = h('ol', { class: 'ways', 'aria-label': 'What each part rests on' },
+    way('rattle', square('is-proof'), 'Proved in Rattle', number(n.contracts), 'contracts',
+      withTerms(`Each {contract} holds for every Boolean and every whole number up to 4,294,967,295 (u32) it can be given, with no {precondition}. ${number(n.component)} are in components, ${n.shared} in shared code.`),
+      dots(n.contracts, { split: n.component, cls: 'is-proof', label: '' })),
+    way('dafny', dafnyRing(18), 'Proved in Dafny', String(n.kernels + n.cores), 'computations',
+      withTerms(`Larger pieces of work, such as ranking or packing, proved in {dafny|Dafny}. ${n.kernels} are in components and ${n.cores} in shared code. Some have preconditions.`),
+      h('span', { class: 'way__rings', 'aria-hidden': 'true' }, Array.from({ length: n.kernels }, () => dafnyRing(18)), h('i', { class: 'way__gap' }), Array.from({ length: n.cores }, () => dafnyRing(18)))),
+    way('run', square('is-run'), 'Run and compared', String(twice), `of ${total} components`,
+      withTerms(`Each was {replay|rerun} twice, with the generated {generated|Python version} and with the {backend|compiled library}, and accepted both times. In one recorded run the public examples reached ${number(n.reached)} of the ${number(n.component)} contracts in components. Only tests reach the other ${number(n.component - n.reached)}.`),
+      h('span', { class: 'way__runs' }, dots(total, { split: total, cls: 'is-run', not: single.length }),
+        h('span', { class: 'way__share', role: 'img', 'aria-label': `${n.reached} contracts reached by the public examples, ${n.component - n.reached} only by tests` },
+          h('span', { style: `flex-grow:${n.reached}` }, `${number(n.reached)} by public examples`), h('span', { class: 'is-less', style: `flex-grow:${n.component - n.reached}` }, `${number(n.component - n.reached)} by tests`)))),
+    way('trust', square('is-none'), 'Taken on trust', String(TRUSTED.length), 'parts without a proof',
+      null,
+      h('ul', { class: 'way__trust' }, TRUSTED.map((t) => h('li', {}, t)))),
+    h('li', { class: 'way way--whole' }, h('span', { class: 'way__mark', 'aria-hidden': 'true' }, square('is-none')), h('h2', { class: 'way__title' }, 'Proved end to end'), h('p', { class: 'way__none' }, h('b', {}, 'None.'), ' No component is proved from the files it opens to the result it writes.')));
+
+  /* ---- The components that differ ------------------------------------------------- */
+  const names = (list) => h('ul', { class: 'cov-names' }, list.map((c) => h('li', {}, h('a', { href: hrefOf(c), 'data-route': '' }, c.title), does(c) ? h('span', { class: 'cov-names__does' }, does(c)) : null)));
+  const few = (id, title, words, list) => h('section', { class: 'cov-few', id }, h('h3', {}, title), h('p', {}, withTerms(words)), list);
 
   put(page,
     h('header', { class: 'cov-head' },
-      h('h1', { class: 'page-title' }, 'What is proved and checked in each component'),
-      h('p', { class: 'page-lede' }, withTerms(`All ${total} components call small functions whose {contract|contracts} are {proved} in {rattle|Rattle}: ${number(called)} of their ${number(functions)} Python functions do so. The rest of the Python is tested and not proved. ${recorded}`))),
-    figure.el,
-    h('div', { class: 'cov-under' },
-      h('section', { class: 'cov-families', 'aria-labelledby': 'h-fam' }, h('h2', { class: 'pg-h', id: 'h-fam' }, 'By family'), familyTable(all, families)),
-      h('section', { class: 'cov-exceptions', 'aria-labelledby': 'h-few' }, h('h2', { class: 'pg-h', id: 'h-few' }, 'Where the components differ'),
-        few('s-not-both', `${single.length} were not rerun with both versions of Rattle`, single, `The other ${total - single.length} were rerun twice, with the generated {generated|Python version} and with the {backend|compiled library}, and the result was accepted both times. For the ${single.length} below, the rerun covers only their recorded details or their build.`),
-        few('s-dafny', `${dafny.length} also contain a computation proved in Dafny`, dafny, 'A larger piece of work, such as ranking or packing, written and proved in {dafny|Dafny}. The prover rejected every {mutant|broken copy} tried, and the component calls the Python generated from the proof.'),
-        few('s-lean', `${lean.length} have a saved run of Lean`, lean, '{lean|Lean} checks mathematical proofs. These components run it on example proofs and save what it said, which is about the mathematics in the example.'))));
-  figure.start();
-  return () => figure.destroy();
+      h('h1', { class: 'page-title' }, 'What is proved, what is run and what is trusted'),
+      h('p', { class: 'page-lede cov-lede' }, h('strong', {}, 'No Python function body is itself proved.'), ...[withTerms(` The ${total} {component|components} hold ${number(n.functions)} {function|Python functions}, and some of them call small functions that are {proved}.`)].flat())),
+    h('div', { class: 'cov-first' }, bar.el, ways),
+    chart.el,
+    h('p', { class: 'cov-shared' }, 'Shared code has ', h('a', { href: '/contracts?family=shared', 'data-route': '' }, `${n.shared} more contracts`), ` and ${n.cores} more Dafny proofs: `,
+      model.cores.map((c, i) => [i ? ', ' : '', h('a', { href: proofHref(c.proofId || c.id), 'data-route': '' }, CORES[c.id.split('::').at(-1)] || c.id.split('::').at(-1).replaceAll('_', ' '))]), '.'),
+    h('section', { class: 'cov-exceptions', 'aria-labelledby': 'h-few' }, h('h2', { class: 'pg-h', id: 'h-few' }, 'Where the components differ'),
+      h('div', { class: 'cov-fews' },
+        few('s-dafny', `${dafny.length} also contain a computation proved in Dafny`, 'The prover rejected every {mutant|broken copy} tried, and the component calls the Python that Dafny generated from the proof.', names(dafny)),
+        h('div', {}, few('s-not-both', `${single.length} were not rerun with both versions of Rattle`, `For these ${single.length}, the rerun covers only their recorded details or their build.`, names(single)),
+          few('s-lean', `${lean.length} ran Lean on example proofs`, '{lean|Lean} checks mathematical proofs. What it said is saved, and is about the mathematics in the example. It says nothing about the component’s own code.', names(lean))))));
+  bar.start();
+  chart.start();
+  return () => { bar.destroy(); chart.destroy(); };
 }
 
-/** One row for each family: its size, its contracts by kind on one scale, and the part of its functions that call one. */
-function familyTable(all, families) {
-  const rows = families.map((f) => { const list = all.filter((c) => c.family === f); return { f, list, n: sum(list, contracts), bodies: sum(list, bodies), calling: sum(list, calling) }; });
-  const most = Math.max(...rows.map((r) => r.n));
-  return [h('p', { class: 'cov-key cov-key--line' }, h('span', { class: 'cov-key__lead' }, 'Proved contracts:'), KINDS.map((k) => h('span', { class: `kind--${k}` }, contractGlyph(k), kindTitle(k).toLowerCase())),
-    h('span', { class: 'cov-key__phone' }, 'The thin bar is the part of its Python functions that call one.')),
-  h('table', { class: 'covtab' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Family'), h('th', { scope: 'col', class: 'covtab__wide' }, 'Proved contracts, by kind'), h('th', { scope: 'col' }, 'Python functions that call one'))),
-    h('tbody', {}, rows.map((r) => {
-      const by = Object.fromEntries(KINDS.map((k) => [k, sum(r.list, (c) => c.rattle?.byKind[k] || 0)]));
-      return h('tr', {},
-        h('th', { scope: 'row' }, h('a', { href: `/catalogue?family=${encodeURIComponent(r.f)}`, 'data-route': '' }, familyName(r.f)), h('span', { class: 'covtab__sub figures' }, count(r.list.length, 'component'))),
-        h('td', { class: 'covtab__wide' }, h('span', { class: 'covbar', role: 'img', 'aria-label': `${r.n} contracts: ${listWords(KINDS.filter((k) => by[k]).map((k) => kindCount(k, by[k])))}` },
-          KINDS.map((k) => h('span', { class: `covbar__part kind--${k}`, style: `width:${((100 * by[k]) / most).toFixed(2)}%`, title: kindCount(k, by[k]) }, by[k] / most > 0.05 ? h('span', { class: 'figures' }, String(by[k])) : null)),
-          h('span', { class: 'covbar__n figures' }, String(r.n)))),
-        h('td', {}, h('span', { class: 'cov-share' }, h('span', { class: 'cov-share__track', 'aria-hidden': 'true' }, h('span', { class: 'cov-share__part', style: `width:${((100 * r.calling) / r.bodies).toFixed(1)}%` })),
-          h('span', { class: 'cov-share__n figures' }, `${number(r.calling)} of ${number(r.bodies)} functions`))));
-    })))];
+/** What a reader has to take as correct. Tests cover part of the first two. */
+const TRUSTED = ['The Python that opens files, reads the inputs and calls the contracts', 'The script that translates the proved functions into Python', 'Rattle’s compiler and its proof checker', 'Dafny, its solver and its compiler to Python'];
+
+/** The four Dafny proofs of the shared code, by what they work out. */
+const CORES = { compatibility: 'whether an interface stays compatible', repair: 'which repair to choose', replay_admission: 'whether to accept a rerun', views: 'what a public view may show' };
+
+/** The one sentence of what a component does, where its record has one. */
+const does = (c) => (c.does && c.does !== c.summary ? c.does : '');
+
+/** A field of small squares, one for each thing counted: `split` starts a second part, the last `not` are dashed. */
+function dots(total, { split = total, cls, not = 0 }) {
+  const small = total > 200, pitch = small ? 5 : 11, side = small ? 3.6 : 7.5, wide = 420, across = Math.floor(wide / pitch), gap = split < total ? 2 : 0;
+  // Columns fill from the top, so a part's width is its share.
+  const rows = small ? 11 : 3, place = (i) => { const late = i >= split, k = late ? i - split : i; return { x: ((late ? Math.ceil(split / rows) + gap : 0) + Math.floor(k / rows)) * pitch, y: (k % rows) * pitch }; };
+  const w = place(total - 1).x + pitch, by = small ? Math.min(1, wide / w) : 1;
+  if (small) return h('span', { class: 'way__dots', 'aria-hidden': 'true' }, svg('svg', { viewBox: `0 0 ${w} ${rows * pitch}`, width: w * by, height: rows * pitch * by, class: `covd ${cls}` },
+    svg('path', { d: Array.from({ length: total }, (_, i) => { const p = place(i); return `M${p.x} ${p.y}h${side}v${side}h${-side}z`; }).join('') })));
+  return h('span', { class: 'way__dots', 'aria-hidden': 'true' }, svg('svg', { viewBox: `0 0 ${across * pitch} ${Math.ceil(total / across) * pitch}`, width: across * pitch, height: Math.ceil(total / across) * pitch, class: `covd ${cls}` },
+    Array.from({ length: total }, (_, i) => svg('rect', { x: (i % across) * pitch + 1, y: Math.floor(i / across) * pitch + 1, width: side, height: side, class: i >= total - not ? 'is-not' : '' }))));
 }
 
-/* ---- The chart ---------------------------------------------------------------- */
+/* ---- The contracts of each component ------------------------------------------- */
 
-const SORTS = [
-  { value: 'family', label: 'Family' },
-  { value: 'contracts', label: 'Contracts', said: 'most contracts first', compare: (a, b) => contracts(b) - contracts(a) },
-  { value: 'functions', label: 'Functions', said: 'most Python functions first', compare: (a, b) => bodies(b) - bodies(a) },
-  { value: 'share', label: 'Share calling a contract', said: 'largest share of functions calling a contract first', compare: (a, b) => shareOf(b) - shareOf(a) },
-];
+function contractChart({ all, families, reached, memory, n }) {
+  const total = all.length, most = Math.max(...all.map(contracts)), got = (c) => reached.get(c.id) || 0;
+  let sort = memory.sort === 'contracts' ? 'contracts' : 'family';
+  let at = [], place = [], geo = null, now = -1, keyed = false, moving = null, columns = [];
 
-function coverageFigure({ all, families, model, memory }) {
-  const total = all.length, most = Math.max(...all.map(contracts)), mostBodies = Math.max(...all.map(bodies));
-  const kernel = (c) => (c.kernelId ? model.kernelById.get(c.kernelId) : null);
-  let sort = SORTS.some((s) => s.value === memory.sort) ? memory.sort : 'family';
-  let at = [], place = [], geo = null, now = -1, row = 0, keyed = false, moving = null, heads = [];
-
+  // A filled mark is a proof, an outlined one something that was run.
   const ROWS = [
-    { id: 'contracts', name: 'Proved contracts', sub: `${number(sum(all, contracts))} in all`,
-      say: (c) => `${count(contracts(c), 'proved contract')}: ${listWords(KINDS.filter((k) => c.rattle?.byKind[k]).map((k) => kindCount(k, c.rattle.byKind[k])))}.` },
-    { id: 'functions', name: 'Python functions', sub: `${number(sum(all, calling))} of ${number(sum(all, bodies))} call a contract`,
-      say: (c) => `${calling(c)} of its ${count(bodies(c), 'Python function')} ${calling(c) === 1 ? 'calls' : 'call'} a proved contract.` },
-    { id: 'dafny', name: 'Computation proved in Dafny', on: (c) => c.checks.proof === true,
-      say: (c) => { const k = kernel(c); return k ? `A larger computation is proved in Dafny${k.mutants.length ? `; the prover rejected ${count(k.mutants.length, 'broken copy', 'broken copies')} of it` : ''}.` : 'No computation proved in Dafny.'; } },
-    { id: 'both', name: 'Rerun with both versions', on: (c) => c.checks.backends !== false,
-      say: (c) => (c.checks.backends === false ? 'Not rerun with both versions of Rattle.' : 'Rerun with the generated Python version and with the compiled library. Both results were accepted.') },
-    { id: 'lean', name: 'Saved run of Lean', on: (c) => c.checks.lean === true, say: (c) => (c.checks.lean ? 'Has a saved run of Lean on example proofs.' : 'No saved run of Lean.') },
-    { id: 'whole', name: 'Proved end to end', sub: `0 of ${total}`, words: 'No component. The Python around the proved functions is tested and not proved.',
-      say: () => 'It is not proved end to end: the Python around its proved functions is tested and not proved.' },
+    { id: 'dafny', name: 'Proved in Dafny', on: (c) => c.checks.proof === true, proof: true },
+    { id: 'both', name: 'Rerun with both versions', on: (c) => c.checks.backends !== false },
+    { id: 'lean', name: 'Lean run on example proofs', on: (c) => c.checks.lean === true },
   ];
-  const MARKS = ROWS.slice(2);
-  for (const r of ROWS) if (r.on) r.sub = `${all.filter(r.on).length} of ${total}`;
-
   const readout = h('div', { class: 'cov-read', role: 'status', 'aria-live': 'polite' });
   const labels = h('div', { class: 'cov-labels' });
   const under = h('div', { class: 'cov-heads', 'aria-hidden': 'true' });
@@ -120,41 +152,26 @@ function coverageFigure({ all, families, model, memory }) {
   const go = h('a', { class: 'cov-go', 'data-route': '', tabindex: '-1', 'aria-hidden': 'true', hidden: true });
   const drawing = svg('svg', { class: 'cov-svg', 'aria-hidden': 'true', focusable: 'false' });
   const plot = h('div', { class: 'cov-plot', tabindex: '0', role: 'application', 'aria-roledescription': 'chart of components',
-    'aria-label': `The checks of all ${total} components, one column each. Left and Right move from component to component, Up and Down from check to check, Enter opens the component. The components page lists the same facts as rows.` }, drawing, go);
-  const arrange = segmented({ value: sort, label: 'Sort the components by', options: SORTS.map(({ value, label }) => ({ value, label })), onChange: (v) => { sort = v; memory.sort = v; hold(-1); positions(); walk(); } });
+    'aria-label': `The contracts of all ${total} components, one column each. Left and Right move from component to component, Enter opens it. The components page lists the same facts as rows.` }, drawing, go);
+  const arrange = segmented({ value: sort, label: 'Sort the components by', options: [{ value: 'family', label: 'Family' }, { value: 'contracts', label: 'Contracts' }], onChange: (v) => { sort = v; memory.sort = v; hold(-1); positions(); walk(); } });
   const el = h('figure', { class: 'covfig', 'aria-labelledby': 'cov-title' },
-    h('figcaption', { class: 'covfig__top' }, h('h2', { class: 'fld__title', id: 'cov-title' }, `The ${total} components, one column each`),
+    h('figcaption', { class: 'covfig__top' }, h('h2', { class: 'fld__title', id: 'cov-title' }, `The ${number(n.component)} contracts in the ${total} components`),
       h('div', { class: 'fld__sort' }, h('span', { class: 'fld__sortlabel', 'aria-hidden': 'true' }, 'Sorted by'), arrange)),
     readout, h('div', { class: 'covfig__stage' }, labels, plot, under, xTitle));
-  // Its height is held before it can be measured, so nothing below it moves.
-  plot.style.height = `${Math.max(360, Math.min(760, window.innerHeight - 380))}px`;
-
-  /** Where each row stands, from the room there is. */
-  function measure() {
-    const width = plot.clientWidth, room = Math.max(360, Math.min(760, window.innerHeight - (plot.getBoundingClientRect().top + window.scrollY) - 74));
-    const one = width > 1700 ? 30 : 24, tops = [0];
-    for (let k = 0; k < MARKS.length; k += 1) tops.push(tops.at(-1) + one);
-    const line = tops.at(-1) + 14;
-    const unit = (room - line - 16) / (most + mostBodies * 0.21);
-    const up = most * unit, down = mostBodies * unit * 0.21;
-    const base = 8 + up, marks = base + 6 + down + 14;
-    return { width, unit, per: unit * 0.21, base, top: 8, floor: base + 6, down, marks, tops, height: marks + tops.at(-1) };
-  }
-  const rowSpan = (i) => (i === 0 ? [geo.top - 6, geo.base + 3] : i === 1 ? [geo.base + 3, geo.marks - 7] : [geo.marks + geo.tops[i - 2], geo.marks + geo.tops[i - 1]]);
 
   function positions() {
-    const s = SORTS.find((x) => x.value === sort), gap = sort === 'family' ? Math.max(10, geo.width * 0.013) : 0;
-    const list = s.compare ? [...all].sort((a, b) => s.compare(a, b) || a.title.localeCompare(b.title, 'en-GB')) : all;
+    const gap = sort === 'family' ? Math.max(10, geo.width * 0.013) : 0, gaps = gap * (families.length - 1);
+    const list = sort === 'family' ? all : [...all].sort((a, b) => contracts(b) - contracts(a) || a.title.localeCompare(b.title, 'en-GB'));
     // A small family keeps room for its name.
     const sizes = sort === 'family' ? families.map((f) => all.filter((c) => c.family === f).length) : [];
-    const loose = Math.min(26, (geo.width - gap * (families.length - 1)) / total), extra = sizes.map((n) => Math.max(0, 50 - gap - n * loose));
-    const pitch = Math.min(26, (geo.width - gap * (families.length - 1) - extra.reduce((a, b) => a + b, 0)) / total);
+    const loose = (geo.width - gaps) / total, extra = sizes.map((k) => Math.max(0, 60 - gap - k * loose));
+    const pitch = Math.min(26, (geo.width - gaps - extra.reduce((a, b) => a + b, 0)) / total);
+    const stretch = sort === 'family' && pitch === 26 ? Math.max(0, (geo.width - gaps - extra.reduce((a, b) => a + b, 0) - 26 * total) / (families.length - 1)) : 0;
     geo.pitch = pitch;
-    const stretch = sort === 'family' && pitch === 26 ? (geo.width - gap * (families.length - 1) - 26 * total) / (families.length - 1) : 0;
-    let x = 0, last = null;
-    place = new Array(total);
     geo.order = [];
-    heads = [];
+    place = new Array(total);
+    const heads = [];
+    let x = 0, last = null;
     for (const c of list) {
       if (sort === 'family' && c.family !== last) { if (last !== null) x += gap + stretch + extra[families.indexOf(last)]; last = c.family; heads.push({ f: c.family, x, w: 0 }); }
       const i = all.indexOf(c);
@@ -163,45 +180,32 @@ function coverageFigure({ all, families, model, memory }) {
       x += pitch;
       if (heads.length) heads.at(-1).w = x - heads.at(-1).x;
     }
-    put(under, heads.map((g, i) => h('span', { class: `cov-heads__one${i === heads.length - 1 ? ' is-last' : ''}`, style: `left:${g.x.toFixed(1)}px;width:${(i === heads.length - 1 ? g.w : heads[i + 1].x - g.x - 6).toFixed(1)}px` }, familyName(g.f), ' ', h('span', { class: 'figures' }, `${all.filter((c) => c.family === g.f).length}`))));
-    under.classList.toggle('is-sorted', sort !== 'family');
-    xTitle.textContent = sort === 'family' ? 'Components, by family; in each family the one with most contracts first' : `Components, ${s.said}`;
+    put(under, heads.map((g, i) => h('span', { class: `cov-heads__one${i === heads.length - 1 ? ' is-last' : ''}`, style: `left:${g.x.toFixed(1)}px;width:${(i === heads.length - 1 ? g.w : heads[i + 1].x - g.x - 6).toFixed(1)}px` }, familyWords(g.f), ' ', h('span', { class: 'figures' }, String(all.filter((c) => c.family === g.f).length)))));
+    xTitle.textContent = sort === 'family' ? 'Components, by family; in each family the one with most contracts first' : 'Components, most contracts first';
   }
 
-  let columns = [];
-  const band = svg('rect', { class: 'cov-band' }), stripe = svg('rect', { class: 'cov-stripe' });
   function build() {
-    geo = measure();
+    const width = plot.clientWidth, unit = width > 1700 ? 14 : 11, base = 8 + most * unit, row = 26;
+    geo = { width, unit, base, marks: base + 16, height: base + 16 + row * ROWS.length };
     positions();
     at = [...place];
-    drawing.setAttribute('viewBox', `0 0 ${geo.width} ${geo.height}`);
-    drawing.setAttribute('width', geo.width);
+    drawing.setAttribute('viewBox', `0 0 ${width} ${geo.height}`);
+    drawing.setAttribute('width', width);
     drawing.setAttribute('height', geo.height);
-    const w = Math.max(4, geo.pitch - Math.max(1.5, geo.pitch * 0.18)), { unit, per } = geo;
-    const line = (y, cls = '') => svg('line', { x1: 0, x2: geo.width, y1: y, y2: y, class: `cov-line ${cls}` });
-    columns = all.map((c, i) => {
-      const by = c.rattle?.byKind || {}, parts = [];
-      let y = geo.base;
-      for (const k of KINDS) for (let n = 0; n < (by[k] || 0); n += 1) { y -= unit; parts.push(svg('rect', { x: 0, y: y + 0.75, width: w, height: unit - 1.5, rx: Math.min(2, unit / 5), class: `cov-cell kind--${k}` })); }
-      parts.push(svg('rect', { x: 0, y: geo.floor, width: w, height: bodies(c) * per, class: 'cov-body' }), svg('rect', { x: 0, y: geo.floor, width: w, height: Math.max(1, calling(c) * per), class: 'cov-calls' }));
-      MARKS.forEach((r, k) => {
-        if (!r.on) return;
-        const mid = geo.marks + (geo.tops[k] + geo.tops[k + 1]) / 2, s = Math.min(w, 13), on = r.on(c);
-        if (on) parts.push(svg('rect', { x: (w - s) / 2, y: mid - s / 2, width: s, height: s, rx: 1.5, class: 'cov-ran' }));
-      });
-      return svg('g', { class: 'cov-col', transform: `translate(${place[i].toFixed(2)} 0)` }, parts);
-    });
-    put(drawing, stripe, band,
-      [10, 20].filter((v) => v <= most).map((v) => line(geo.base - v * unit, 'is-grid')), [40, 80].filter((v) => v <= mostBodies + 4).map((v) => line(geo.floor + v * per, 'is-grid')),
-      line(geo.base, 'is-base'), line(geo.floor, 'is-base'), MARKS.map((r, k) => line(geo.marks + geo.tops[k], 'is-row')), columns,
-      // No component has this: an open, dashed row that says so.
-      svg('rect', { x: 0.5, y: geo.marks + geo.tops.at(-2) + 3, width: geo.width - 1, height: geo.tops.at(-1) - geo.tops.at(-2) - 4, rx: 3, class: 'cov-unknown' }),
-      svg('text', { x: geo.width / 2, y: geo.marks + (geo.tops.at(-2) + geo.tops.at(-1)) / 2 + 1, class: 'cov-unknown__say' }, MARKS.at(-1).words));
-    put(labels, ROWS.map((r, i) => { const [a, b] = rowSpan(i); return h('div', { class: `cov-label cov-label--${r.id}`, 'data-row': String(i), style: `top:${a.toFixed(1)}px;height:${(b - a).toFixed(1)}px` }, h('span', { class: 'cov-label__name' }, r.name), h('span', { class: 'cov-label__sub figures' }, r.sub),
-      r.id === 'contracts' ? h('span', { class: 'cov-key' }, [...KINDS].reverse().map((k) => h('span', { class: `kind--${k}` }, contractGlyph(k), `${kindTitle(k)} `, h('span', { class: 'figures' }, number(sum(all, (c) => c.rattle?.byKind[k] || 0)))))) : null,
-      r.id === 'functions' ? h('span', { class: 'cov-key' }, h('span', {}, h('i', { class: 'cov-chip cov-chip--calls' }), 'calls a proved contract'), h('span', {}, h('i', { class: 'cov-chip' }), 'does not')) : null); }),
-      [[0, geo.base], [10, geo.base - 10 * unit], [20, geo.base - 20 * unit]].filter(([v]) => v <= most).map(([v, y]) => h('span', { class: 'cov-tick figures', style: `top:${y.toFixed(1)}px` }, String(v))),
-      [40, 80].filter((v) => v <= mostBodies + 4).map((v) => h('span', { class: 'cov-tick figures', style: `top:${(geo.floor + v * per).toFixed(1)}px` }, String(v))));
+    const w = Math.max(3, geo.pitch - Math.max(1.5, geo.pitch * 0.18));
+    const line = (y, cls = '') => svg('line', { x1: 0, x2: width, y1: y, y2: y, class: `cov-line ${cls}` });
+    const mid = (k) => geo.marks + row * (k + 0.5), s = Math.min(w, 13);
+    columns = all.map((c, i) => svg('g', { class: 'cov-col', transform: `translate(${place[i].toFixed(2)} 0)` },
+      Array.from({ length: contracts(c) }, (_, k) => svg('rect', { x: 0, y: base - (k + 1) * unit + 0.75, width: w, height: unit - 1.5, rx: 1.5, class: `cov-cell${k < got(c) ? '' : ' is-tests'}` })),
+      ROWS.map((r, k) => (!r.on(c) ? null : r.proof
+        ? svg('g', { class: 'cov-ring', transform: `translate(${w / 2} ${mid(k)}) scale(${Math.min(0.85, (geo.pitch + 3) / 18)})` }, svg('circle', { r: 6.9 }), svg('circle', { r: 2.3, class: 'is-dot' }))
+        : svg('rect', { x: (w - s) / 2 + 0.75, y: mid(k) - s / 2 + 0.75, width: s - 1.5, height: s - 1.5, class: 'cov-run' })))));
+    put(drawing, svg('rect', { class: 'cov-band' }), [10, 20].filter((v) => v <= most).map((v) => line(base - v * unit, 'is-grid')), line(base, 'is-base'), ROWS.map((r, k) => line(geo.marks + row * k, 'is-row')), columns);
+    put(labels,
+      h('div', { class: 'cov-label', style: 'top:0' }, h('span', { class: 'cov-label__name' }, 'Contracts in the component'),
+        h('span', { class: 'cov-key' }, h('span', {}, 'All are proved.'), h('span', {}, h('i', { class: 'cov-chip' }), `${number(n.reached)} reached by the public examples`), h('span', {}, h('i', { class: 'cov-chip is-tests' }), `${number(n.component - n.reached)} reached only by tests`))),
+      ROWS.map((r, k) => h('div', { class: 'cov-label cov-label--row', style: `top:${geo.marks + row * k}px;height:${row}px` }, h('span', { class: 'cov-label__name' }, r.name), h('span', { class: 'cov-label__sub figures' }, `${all.filter(r.on).length} of ${total}`))),
+      [0, 10, 20].filter((v) => v <= most).map((v) => h('span', { class: 'cov-tick figures', style: `top:${(base - v * unit).toFixed(1)}px` }, String(v))));
     plot.style.height = labels.style.height = `${geo.height}px`;
     hold(-1);
   }
@@ -219,71 +223,52 @@ function coverageFigure({ all, families, model, memory }) {
     }, { ms: 900, ease: EASE.linear, done: () => { moving = null; still(); } });
   }
 
-  /* ---- Pointing, choosing, opening ------------------------------------------------- */
   function rest() {
-    put(readout, h('p', { class: 'cov-read__title' }, 'Above the line, its proved contracts. Below it, its Python functions.'),
-      h('p', { class: 'cov-read__say' }, 'Point at a column, or use the arrow keys, to read one component. Press it to open the component.'));
+    put(readout, h('p', { class: 'cov-read__title' }, 'One block, one contract. The marks under a column show what else its component has.'),
+      h('p', { class: 'cov-read__say' }, 'A ring is a proof and an outlined square is something that was run. Point at a column, or use the arrow keys, to read one component.'));
   }
-  function hold(i, r = row) {
-    if (i === now && r === row && i >= 0) return;
-    now = i; row = r;
+  function hold(i) {
+    if (i === now && i >= 0) return;
+    now = i;
     el.classList.toggle('has-one', i >= 0);
-    for (const l of labels.querySelectorAll('.cov-label')) l.classList.toggle('is-on', i >= 0 && Number(l.dataset.row) === row);
     go.hidden = i < 0;
     if (i < 0) { rest(); return; }
-    const c = all[i], [a, b] = rowSpan(row), w = geo.pitch;
+    const c = all[i], w = geo.pitch, less = contracts(c) - got(c), band = drawing.querySelector('.cov-band');
     for (const [k, v] of Object.entries({ x: place[i] - w * 0.09, y: 0, width: w, height: geo.height })) band.setAttribute(k, v);
-    for (const [k, v] of Object.entries({ x: 0, y: a, width: geo.width, height: b - a })) stripe.setAttribute(k, v);
     go.setAttribute('href', h('a', { href: hrefOf(c) }).getAttribute('href'));
     Object.assign(go.style, { left: `${place[i] - 1}px`, width: `${Math.max(w, 12)}px`, height: `${geo.height}px` });
-    put(readout, h('p', { class: 'cov-read__title' }, h('strong', {}, c.title), ' ', h('span', { class: 'cov-read__family' }, familyName(c.family))),
-      h('p', { class: 'cov-read__say' }, h('span', { class: 'cov-read__row' }, `${ROWS[row].name}. `), ROWS[row].say(c)));
+    put(readout, h('p', { class: 'cov-read__title' }, h('strong', {}, c.title), ' ', does(c) ? h('span', { class: 'cov-read__does' }, does(c)) : null),
+      h('p', { class: 'cov-read__say' }, `${count(contracts(c), 'contract')}, ${less ? `${less} of them reached only by tests` : 'all reached by the public example'}. ${calling(c)} of ${count(bodies(c), 'function')} ${calling(c) === 1 ? 'calls' : 'call'} one. `
+        + `${c.checks.proof ? 'One computation proved in Dafny. ' : ''}${c.checks.backends === false ? 'Not rerun with both versions of Rattle.' : 'Rerun with both versions of Rattle.'}${c.checks.lean ? ' Runs Lean on example proofs.' : ''}`));
   }
   function columnAt(x) {
     let best = -1, d = Infinity;
     place.forEach((p, i) => { const e = Math.abs(p + geo.pitch / 2 - x); if (e < d) { d = e; best = i; } });
     return d < geo.pitch * 0.5 + 9 ? best : -1;
   }
-  const rowAt = (y) => { for (let i = 0; i < ROWS.length; i += 1) if (y < rowSpan(i)[1]) return i; return ROWS.length - 1; };
-  plot.addEventListener('pointermove', (e) => { if (!geo || moving || e.pointerType === 'touch') return; keyed = false; const r = plot.getBoundingClientRect(); hold(columnAt(e.clientX - r.left), rowAt(e.clientY - r.top)); });
+  plot.addEventListener('pointermove', (e) => { if (!geo || moving || e.pointerType === 'touch') return; keyed = false; hold(columnAt(e.clientX - plot.getBoundingClientRect().left)); });
   plot.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && !keyed) hold(-1); });
   // By touch the first press reads the column and the second, on the same one, opens it.
   plot.addEventListener('click', (e) => {
     if (e.pointerType !== 'touch') return;
-    const r = plot.getBoundingClientRect(), i = columnAt(e.clientX - r.left), k = rowAt(e.clientY - r.top);
+    const i = columnAt(e.clientX - plot.getBoundingClientRect().left);
     if (i >= 0 && i === now) return;
     e.preventDefault(); e.stopPropagation();
-    hold(i, k);
+    hold(i);
   }, true);
   plot.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || !geo) return;
     if (e.key === 'Escape') { if (now < 0) return; e.stopPropagation(); hold(-1); return; }
     if (e.key === 'Enter' && now >= 0) { e.preventDefault(); go.click(); return; }
-    const where = geo.order.indexOf(now), step = { ArrowLeft: -1, ArrowRight: 1 }[e.key], turn = { ArrowUp: -1, ArrowDown: 1 }[e.key];
-    if (step === undefined && turn === undefined && e.key !== 'Home' && e.key !== 'End') return;
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step && e.key !== 'Home' && e.key !== 'End') return;
     e.preventDefault();
     keyed = true;
-    if (now < 0) { hold(geo.order[0], 0); return; }
-    if (turn) hold(now, Math.max(0, Math.min(ROWS.length - 1, row + turn)));
-    else hold(geo.order[e.key === 'Home' ? 0 : e.key === 'End' ? total - 1 : Math.max(0, Math.min(total - 1, where + step))], row);
+    hold(geo.order[now < 0 || e.key === 'Home' ? 0 : e.key === 'End' ? total - 1 : Math.max(0, Math.min(total - 1, geo.order.indexOf(now) + step))]);
   });
   plot.addEventListener('blur', () => { if (keyed) { keyed = false; hold(-1); } });
 
-  let size = '';
-  const watch = new ResizeObserver(() => { const next = `${plot.clientWidth}x${window.innerHeight}`; if (plot.clientWidth && next !== size) { size = next; moving?.cancel(); moving = null; build(); } });
-  let unseen = () => {};
-  return {
-    el,
-    start() {
-      rest();
-      watch.observe(plot);
-      // Once, when first seen: the functions that call a contract are drawn over all of them.
-      unseen = whenSeen(plot, () => {
-        if (memory.seen || reduced()) { memory.seen = true; return; }
-        memory.seen = true;
-        tween((k) => { columns.forEach((g, i) => g.querySelector('.cov-calls').setAttribute('height', Math.max(1, calling(all[i]) * geo.per * k))); }, { ms: 900, ease: EASE.out });
-      }, { share: 0.3 });
-    },
-    destroy() { watch.disconnect(); unseen(); moving?.cancel(); },
-  };
+  let size = 0;
+  const watch = new ResizeObserver(() => { if (plot.clientWidth && plot.clientWidth !== size) { size = plot.clientWidth; moving?.cancel(); moving = null; build(); } });
+  return { el, start() { rest(); if (plot.clientWidth) { size = plot.clientWidth; build(); } watch.observe(plot); }, destroy() { watch.disconnect(); moving?.cancel(); } };
 }

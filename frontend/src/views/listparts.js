@@ -2,8 +2,21 @@
 // searched words marked, the sticky bar of filters, and the row a reader has
 // just come back to.
 
-import { h } from '../dom.js';
+import { contractGlyph, h, svg } from '../dom.js';
+import { familyName } from '../evidence.js';
 import { pieces } from '../lists.js';
+import { tokensOf } from '../rattle-eval.js';
+import { KINDS } from '../rattle.js';
+
+/** A family's name as the map writes it: "Entry and reveal". */
+export const familyWords = familyName;
+
+/** A kind's mark as in the map's key: a square in its colour. The kinds found only in shared code keep a sign of their own. */
+export const kindMark = (kind) => (KINDS.includes(kind) ? h('i', { class: 'kmark', 'aria-hidden': 'true' }) : contractGlyph(kind));
+
+/** The double ring by which the map marks a computation proved in Dafny. */
+export const dafnyRing = (size = 14) => svg('svg', { class: 'dring', viewBox: '0 0 18 18', width: size, height: size, 'aria-hidden': 'true' },
+  svg('circle', { cx: 9, cy: 9, r: 6.9, fill: 'none', stroke: 'currentColor', 'stroke-width': 3 }), svg('circle', { cx: 9, cy: 9, r: 2.3, fill: 'currentColor' }));
 
 /** Text with the searched words marked. */
 export const marked = (text, words) => pieces(text, words).map((p) => (p.hit ? h('mark', { class: 'hit' }, p.text) : p.text));
@@ -12,6 +25,21 @@ export const marked = (text, words) => pieces(text, words).map((p) => (p.hit ? h
 export function markedCode(name, words, cls = '') {
   const broken = (s) => s.split(/(?<=[_/])/).flatMap((part, i) => (i ? [h('wbr'), part] : [part]));
   return h('code', { class: `ct-wbr${cls ? ` ${cls}` : ''}` }, pieces(name, words).map((p) => (p.hit ? h('mark', { class: 'hit' }, broken(p.text)) : broken(p.text))));
+}
+
+const WORDS = new Set(['fn', 'ensures', 'cond', 'not', 'true', 'false']);
+/** Rattle text on one line in the site's code colours, with the searched words marked. */
+export function rattleCode(text, words = [], cls = '') {
+  const tokens = tokensOf(text), out = [];
+  let at = 0;
+  tokens.forEach((k, i) => {
+    if (k.at > at) out.push(text.slice(at, k.at));
+    const { t } = k, name = /^[A-Za-z_]/.test(t);
+    const paint = WORDS.has(t) ? 'k' : t === 'u32' || t === 'bool' ? 't' : /^\d/.test(t) ? 'n' : /^(leb|ltb|eqb|min)$/.test(t) || tokens[i - 1]?.t === 'fn' || (name && tokens[i + 1]?.t === '(') ? 'f' : name ? 'v' : 'o';
+    out.push(h('span', { class: `rl-${paint}` }, marked(t, words)));
+    at = k.at + t.length;
+  });
+  return h('code', { class: `rl ${cls}`.trim() }, out);
 }
 
 /** The search box of a list. `onSearch` runs a moment after the typing stops. */

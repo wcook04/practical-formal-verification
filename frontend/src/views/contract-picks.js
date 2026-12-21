@@ -1,4 +1,4 @@
-// Five contracts to open first, each with the picture of its rule and plain
+// Five contracts to open first, the first of them large at the top of the page, each with the picture of its rule and plain
 // words on the two sides of it. The picture is worked out from the contract's
 // own text (thumbs.js). The words on its sides are written here, so
 // tests/lists.test.mjs checks them: each names a stretch of an axis and the
@@ -51,18 +51,28 @@ const side = (name, { title, at }) => [
   h('span', { class: `sided__title sided__title--${name}` }, title),
 ];
 
-/** The five, for the contracts in `all`. Null when none of them is there. */
+/** The first of them large, beside its text: how a picture, a rule and a proof belong together. */
+export function specimen({ all, hrefOf, code }) {
+  const p = PICKS[0], c = all.find((x) => x.name === p.name);
+  if (!c) return null;
+  return h('a', { class: `spec kind--${c.kind}`, 'data-of': c.name, href: hrefOf(c), 'data-route': '' },
+    h('span', { class: 'sided', style: '--size:132px', 'aria-hidden': 'true' }, h('span', { class: 'sided__plane' }, thumbFor(p.name, { size: 132, label: false }), side('x', p.x), side('y', p.y))),
+    h('span', { class: 'spec__words' }, h('span', { class: 'spec__asks' }, c.question || p.question), code,
+      h('span', { class: 'spec__proved' }, 'Proved in Rattle for every pair of u32 inputs. It has no precondition. ', p.see, ' Each dot is a worked example.')));
+}
+
+/** The others, for the contracts in `all`. Null when none of them is there. */
 export function contractPicks({ all, hrefOf }) {
   const by = new Map(all.map((c) => [c.name, c]));
-  const shown = PICKS.map((p) => ({ ...p, c: by.get(p.name) })).filter((p) => p.c);
+  const shown = PICKS.slice(1).map((p) => ({ ...p, c: by.get(p.name) })).filter((p) => p.c);
   if (!shown.length) return null;
   return h('section', { class: 'picks', 'aria-labelledby': 'h-picks' },
-    h('h2', { class: 'pg-h', id: 'h-picks' }, `${{ 5: 'Five', 4: 'Four', 3: 'Three' }[shown.length] || 'Some'} to open first`),
+    h('h2', { class: 'pg-h', id: 'h-picks' }, `${{ 4: 'Four', 3: 'Three' }[shown.length] || 'Some'} to open first`),
     h('ul', { class: 'picks__list' }, shown.map((p) => h('li', { class: `pick kind--${p.c.kind}` },
       h('a', { class: 'pick__go', href: hrefOf(p.c), 'data-route': '' },
         h('span', { class: 'sided', style: `--size:${SIZE}px`, 'aria-hidden': 'true' }, h('span', { class: 'sided__plane' }, thumbFor(p.name, { size: SIZE, label: false }), side('x', p.x), side('y', p.y))),
         h('span', { class: 'pick__words' },
-          h('span', { class: 'pick__question' }, p.question),
+          h('span', { class: 'pick__question' }, p.c.question || p.question),
           h('span', { class: 'pick__rule' }, p.rule),
           h('span', { class: 'pick__see' }, p.see),
           h('span', { class: 'pick__kind' }, contractGlyph(p.c.kind), `${kindOne(p.c.kind)} in ${p.c.owner.type === 'shared' ? `shared code, ${p.c.ownerTitle}` : p.c.ownerTitle}`)))))),

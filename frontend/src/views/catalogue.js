@@ -8,16 +8,16 @@
 import { apiPath, getEnvelope } from '../api.js';
 import { getModel } from '../data.js';
 import { listbox } from '../controls.js';
-import { contractGlyph, h, put, svg } from '../dom.js';
-import { BACKING_ORDER, CLASS_OF_BACKING, classWords, count, familyName, setLabels } from '../evidence.js';
+import { h, put } from '../dom.js';
+import { BACKING_ORDER, CLASS_OF_BACKING, classWords, count, setLabels } from '../evidence.js';
 import { withTerms } from '../glossary.js';
-import { CHECK_FILTERS, COMPONENT_SORTS, byFamily, rowText, searchWords, selectComponents, sentences } from '../lists.js';
+import { CHECK_FILTERS, COMPONENT_SORTS, byFamily, rowText, searchWords, selectComponents } from '../lists.js';
 import { EASE, MS, reduced, tween } from '../motion.js';
 import { KINDS, contractHref, kindCount, kindOne, kindTitle, listWords, loadRattle } from '../rattle.js';
 import { programsById } from '../strip-layout.js';
 import { thumbFor } from '../thumbs.js';
 import { failure } from './component.js';
-import { backToResults, marked, markedCode, searchBox, welcomeBack } from './listparts.js';
+import { backToResults, dafnyRing, familyWords, kindMark, marked, markedCode, searchBox, welcomeBack } from './listparts.js';
 import { PER, programStrips } from './program-strips.js';
 
 const KEYS = ['q', 'family', 'evidence_class', 'check', 'sort'];
@@ -30,7 +30,6 @@ const PROGRAM = {
   verified_macro_body_import: 'Runs a copy of published code',
 };
 const programWords = (id) => PROGRAM[id] || classWords('evidence_class', id);
-const ring = () => svg('svg', { class: 'cat-ring', viewBox: '0 0 12 12', width: 12, height: 12, 'aria-hidden': 'true' }, svg('circle', { cx: 6, cy: 6, r: 4.2 }));
 const rowId = (id) => `cat-${String(id).replace(/[^A-Za-z0-9_.-]/g, '_')}`;
 
 export async function mountCatalogue(root, { url, signal, memory = {} }) {
@@ -58,9 +57,9 @@ export async function mountCatalogue(root, { url, signal, memory = {} }) {
   let words = [];
 
   /* ---- The bar ----------------------------------------------------------------- */
-  const search = searchBox({ id: 'cat-find', value: state.q, label: 'Search components', placeholder: 'Search names and descriptions', onSearch: (q) => { state.q = q; commit(); } });
+  const search = searchBox({ id: 'cat-find', value: state.q, label: 'Search components', placeholder: 'Search: a word, a component, a contract', onSearch: (q) => { state.q = q; commit(); } });
   const present = (get) => new Set(all.map(get));
-  const familyOptions = [{ value: '', label: 'every family' }, ...[...present((c) => c.family)].sort(byFamily).map((f) => ({ value: f, label: familyName(f) }))];
+  const familyOptions = [{ value: '', label: 'every family' }, ...[...present((c) => c.family)].sort(byFamily).map((f) => ({ value: f, label: familyWords(f) }))];
   const classes = BACKING_ORDER.map((b) => CLASS_OF_BACKING[b]).filter((id) => present((c) => c.evidenceClass).has(id));
   const classOptions = [{ value: '', label: 'any' }, ...classes.map((id) => ({ value: id, label: programWords(id) }))];
   const checkOptions = [{ value: '', label: 'any' }, ...CHECK_FILTERS.map((f) => ({ value: f.id, label: f.label }))];
@@ -90,7 +89,7 @@ export async function mountCatalogue(root, { url, signal, memory = {} }) {
   }
   function others(c) {
     return [
-      c.kernelId ? h('span', { class: 'cat-also cat-also--dafny' }, ring(), 'One proof in Dafny too') : null,
+      c.kernelId ? h('span', { class: 'cat-also cat-also--dafny' }, dafnyRing(14), 'One proof in Dafny too') : null,
       c.checks.lean ? h('span', { class: 'cat-also' }, 'A saved run of Lean') : null,
       c.checks.backends === false ? h('span', { class: 'cat-also cat-also--not' }, 'No rerun with both Rattle versions') : null,
     ].filter(Boolean);
@@ -98,12 +97,13 @@ export async function mountCatalogue(root, { url, signal, memory = {} }) {
   const query = () => { const p = new URLSearchParams(); for (const k of KEYS) if (state[k].trim()) p.set(k, state[k].trim()); const s = p.toString(); return s ? `?${s}` : ''; };
   const here = (c) => `/catalogue${query()}#${rowId(c.id)}`;
   function row(c) {
-    const why = sentences(c.plain || c.summary)[0], { said, id } = rowText(c, words);
+    const { said, found, id, rule } = rowText(c, words);
     const bodies = c.rattle?.functionBodies || 0, withOne = c.rattle?.withContract || 0, also = others(c);
     return h('li', { class: 'row cat-row', id: rowId(c.id), 'data-id': c.id },
       h('div', { class: 'cat-row__what' },
         h('a', { class: 'row__title', href: `/components/${encodeURIComponent(c.id)}?${new URLSearchParams({ from: here(c) })}`, 'data-route': '', onclick: () => { memory.last = c.id; } }, marked(c.title, words)),
-        h('span', { class: 'row__sub' }, why && why !== said ? h('span', { class: 'cat-why' }, marked(why, words), ' ') : null, marked(said, words), id ? [' ', markedCode(c.id, words)] : null)),
+        h('span', { class: 'row__sub' }, marked(said, words)),
+        found || id || rule ? h('span', { class: 'row__sub cat-found' }, found ? marked(found, words) : rule ? ['Calls ', markedCode(rule, words)] : markedCode(c.id, words)) : null),
       strip(c),
       h('p', { class: 'cat-row__facts figures' },
         h('span', { class: 'cat-facts__main' }, h('b', { class: 'cat-n' }, String(c.rattle?.contracts || 0)), ` ${count(c.rattle?.contracts || 0, 'contract').replace(/^\S+ /, '')}, `, h('b', {}, num(c.lines)), ' lines'),
@@ -117,8 +117,8 @@ export async function mountCatalogue(root, { url, signal, memory = {} }) {
   const columns = h('div', { class: 'cat-columns' },
     h('span', { class: 'cat-columns__what' }, 'What it does'),
     h('div', { class: 'cat-columns__strip' },
-      h('div', { class: 'cat-columns__says' }, h('p', {}, h('b', {}, 'Its Python, first line to last.'), ' Coloured lines call proved functions. Below, the pictures of their rules.'),
-        h('p', { class: 'cat-key' }, KINDS.map((k) => h('span', { class: `cat-key__kind kind--${k}` }, h('i', { 'aria-hidden': 'true' }), kindTitle(k).toLowerCase())), h('span', { class: 'cat-key__kind' }, ring(), 'proved in Dafny'))),
+      h('div', { class: 'cat-columns__says' }, h('p', {}, h('b', {}, 'Its Python, first line to last.'), ' Grey: each line’s length. Coloured: it calls the proved function drawn below.'),
+        h('p', { class: 'cat-key' }, KINDS.map((k) => h('span', { class: `cat-key__kind kind--${k}` }, kindMark(k), kindTitle(k).toLowerCase())), h('span', { class: 'cat-key__kind' }, dafnyRing(14), 'proved in Dafny'))),
       h('div', { class: 'cat-axis figures', 'aria-label': `Scale: lines of Python, 0 to ${num(PER)}` }, ticks.map((t, i) => h('span', { style: `left:${(t / PER) * 100}%` }, i === ticks.length - 1 ? `${num(t)} lines` : num(t))))),
     h('span', { class: 'cat-columns__facts' }, 'Size and checks'));
   const results = h('section', { class: 'cat-list', 'aria-label': 'Components' }, columns, list, empty);
@@ -136,10 +136,11 @@ export async function mountCatalogue(root, { url, signal, memory = {} }) {
   }
   function tell() {
     const { mark } = read, kind = kinds.get(mark.name);
-    const claim = mark.dafny ? 'A larger computation of this program, proved in Dafny.' : claims?.get(mark.name) || '';
+    const rule = claims?.get(mark.name), asked = !mark.dafny && rule?.question;
+    const claim = mark.dafny ? 'A larger computation of this program, proved in Dafny.' : asked || rule?.claim || '';
     put(card, h('div', { class: mark.dafny ? '' : 'fld__cardtop' }, mark.dafny ? null : thumbFor(mark.name, { size: 88 }),
-      h('div', {}, claim ? h('p', { class: 'fld__cardrule' }, claim) : null,
-        mark.dafny ? null : h('p', { class: `fld__cardkind kind--${kind}` }, contractGlyph(kind), kindOne(kind)),
+      h('div', {}, claim ? h('p', { class: `fld__cardrule${asked ? ' is-question' : ''}` }, claim) : null,
+        mark.dafny ? null : h('p', { class: `fld__cardkind kind--${kind}` }, kindMark(kind), kindOne(kind)),
         h('p', { class: 'fld__cardsame' }, `Line ${num(mark.fileLine)} of ${mark.file}`))));
   }
   function point(e) {
@@ -153,7 +154,7 @@ export async function mountCatalogue(root, { url, signal, memory = {} }) {
     strips.light(el, at.mark);
     if (!claims) {
       claims = new Map();
-      loadRattle({ signal }).then((reply) => { claims = new Map((reply?.data?.rule_index || []).map((x) => [x.name, x.claim])); if (read) { tell(); place(at); } }).catch(() => {});
+      loadRattle({ signal }).then((reply) => { claims = new Map((reply?.data?.rule_index || []).map((x) => [x.name, x])); if (read) { tell(); place(at); } }).catch(() => {});
     }
     tell();
     place(at);
@@ -191,7 +192,7 @@ export async function mountCatalogue(root, { url, signal, memory = {} }) {
     for (const c of hits) {
       if (grouped && c.family !== last) {
         const mine = hits.filter((x) => x.family === c.family);
-        parts.push(h('li', { class: 'cat-family', 'data-family': c.family }, h('span', { class: 'cat-family__name' }, familyName(c.family)),
+        parts.push(h('li', { class: 'cat-family', 'data-family': c.family }, h('span', { class: 'cat-family__name' }, familyWords(c.family)),
           h('span', { class: 'cat-family__n figures' }, `${count(mine.length, 'component')}, ${count(mine.reduce((n, x) => n + (x.rattle?.contracts || 0), 0), 'contract')}`)));
         last = c.family;
       }
@@ -240,7 +241,7 @@ export async function mountCatalogue(root, { url, signal, memory = {} }) {
 
   put(page,
     h('header', { class: 'cat-head' },
-      h('h1', { class: 'page-title' }, `${total} Python programs, each with one job`),
+      h('h1', { class: 'page-title' }, `${total} Python programs and the proved functions they call`),
       h('p', { class: 'page-lede' }, withTerms(`Each program, or {component}, calls small functions whose {contract|contracts} are {proved} in {rattle|Rattle}: ${num(totals.component_contracts)} contracts in all. No program is proved {endtoend|end to end}.`))),
     bar, results);
   draw();
