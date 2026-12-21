@@ -54,6 +54,7 @@ separate work; this brief requires a local application.
 | Proof detail | `/proofs/{proof_id}` | Show the modeled statement, assumptions, limits, generated-code and caller references, retained verification and fresh-check state separately. |
 | Coverage | `/coverage` | Label each measure with its denominator and meaning. Keep overlapping presence measures separate. Show whole-claim coverage as unknown when the API does. |
 | Related records | `/graph?type=organ&id=…` | Start at the selected component and one hop. Identify nodes by both type and ID; label edge kinds. Offer a plain list alongside any graph. Show truncation and bounds. |
+| Rattle contracts | `/overview` `rattle`, `/rattle`, `/rattle/rules/<name>` | Lead with the totals and the four kinds; draw a component's rules from `rule_names` and `rule_kinds` in the order given. Open a rule to show its `claim`, `outside`, `contract_text` and examples (`arguments` follow `input_order`). State `anti_claim` once where it applies. See [Rattle contracts](../reference/component-http-api.md#rattle-contracts). |
 
 Use the component ID as the route key and the returned title as display text.
 The list uses `organ_id`; the detail uses `component_id`. These refer to the
@@ -108,6 +109,9 @@ order usable at a narrow viewport without requiring a graph.
 | `current_backend_binding.status = not_checked` | This HTTP read did not compare current source bytes | Current code matches retained evidence |
 | `fresh_prover` / `fresh_replay` not recorded | No fresh result supplied by this view | Failure or success |
 | Artifact `availability = available` | The index records an available public artifact | Its contents prove the claim or are current |
+| Rattle rule in a component | The backend calls a contract Rattle proved for every value of its declared Boolean and unsigned 32-bit inputs | The calling Python function or the component is proved; `proved_end_to_end` is false for all 88 |
+| `in_ordinary_replay = false` | Only focused caller tests reached the rule in the retained run | The rule failed or is unproved |
+| `replay = metadata_or_build_witness_only` | The retained run limited this component's replay to metadata or build-witness tests | The component's Rattle contracts are unproved |
 | Artifact `availability = unavailable` | The referenced record is absent from this snapshot | An empty or fabricated document |
 
 Do not collapse these facts into a green “verified component” badge or a single

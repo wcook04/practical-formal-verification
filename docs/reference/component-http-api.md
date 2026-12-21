@@ -43,6 +43,8 @@ material; they do not permit reading those files through this service. Local
 | `/api/v1/graph` | Typed neighborhood; required `type`, `id`; optional `depth`, `max_edges`, `direction`, `edge_kind` |
 | `/api/v1/doctrine` | All 49 doctrine rules (axioms, principles, failure modes) with citing components and related rule IDs; unpaged; no query parameters |
 | `/api/v1/doctrine/<rule_id>` | One rule (`AX-n`, `P-n` or `AP-n`): its source statement, axiom routing and support where present, and each component citation |
+| `/api/v1/rattle` | The 877 proved Rattle contracts: totals, kinds, the ten shared hosts with their full rules, limits and hashes; no query parameters |
+| `/api/v1/rattle/rules/<name>` | One Rattle rule: its claim, what stays outside the proof, its owner, the rule's own text from its `.rt` file and its recorded examples |
 
 Component and claim IDs come from the existing component registry and join
 index. This API creates no new registry. Graph type and ID together identify a
@@ -309,3 +311,104 @@ dated review must exist first. Clause mappings bind to the SHA-256 of the exact
 UTF-8 `claim_ceiling` text. Mapping every declared clause still leaves whole-claim
 coverage unknown; a mapping records evidence association, not a proof of the
 full claim or its requirements.
+
+## Rattle contracts
+
+Contract version 1.7.0 adds the Rattle proof records. Rattle proves contracts at
+its intermediate representation (MIR) for every value of the declared Boolean
+and unsigned 32-bit inputs; Python supplies the observations. The backend calls
+877 of them: 824 component rules across all 88 components and 53 shared rules.
+No component is proved end to end, and every view says so through
+`proved_end_to_end: false`, `components_proved_end_to_end: 0`, `anti_claim` and
+`authority_ceiling` (copied from `formal/rattle/verification.json`).
+
+### Where the records come from
+
+`scripts/build/build_code_lens_join_index.py --refresh-rattle` rebuilds only the
+top-level `rattle` section of the saved index; a full `--claim-assurance` build
+writes it too. The builder
+([`component_rattle_index.py`](../../src/microcosm_core/projections/component_rattle_index.py))
+reads, once and at build time:
+
+- the rule inventory produced by `scripts/check/check_rattle.py` (`inventory()`),
+  which parses every `formal/rattle/**/*.rt` rule with its claim, cases and
+  Python caller and checks them against the source, exactly as the proof check does;
+- `plectis.rattle.coverage()` and `behavior()` for each component's rules in
+  order, its entry point, execution path, open behaviour and the inventory of
+  2,978 Python function bodies (615 with a direct rule, 233 marked helpers);
+- `formal/rattle/verification.json` for the schema, status, theorem hashes,
+  `anti_claim` and `authority_ceiling`;
+- three retained evidence files under `formal/rattle/evidence/`, each checked
+  against the SHA-256 in `manifest.json`. `Rattle-calculations.csv` is copied
+  unchanged from the coverage run; `Rattle-rule-exercise.csv` and
+  `Rattle-replay-modes.csv` are extracted from that run's report. They supply
+  what the proof records do not hold: whether an ordinary public replay ran each
+  component rule and calculation, which four public replays were limited to
+  metadata or build-witness tests, and the 1,127 focused tests per backend.
+
+The rule text served for each rule is the exact line range of its `.rt` file,
+at most 8 KiB, with the file's SHA-256 and the text's own SHA-256. Recorded
+examples are capped at 64 per rule (`case_count` gives the full number); for a
+compiled predicate the raw Python examples are capped at 32.
+
+The validator
+([`component_rattle.py`](../../src/microcosm_core/component_rattle.py)) runs when
+the index is built and again when a snapshot loads. It recomputes every total
+from the records and fails on any disagreement, and on any count other than 88
+components, 824 component rules, 53 shared rules, 111 computed values and
+kind counts 176, 250, 299 and 99. Requests read the encoded snapshot only.
+
+### Fields
+
+`overview.rattle` (both the full overview and `view=map`) has `schema`,
+`status`, `totals`, `kinds`, `shared_kinds`, `proof_domain`, `authority_ceiling`,
+`anti_claim`, `open`, `replay_limited`, `shared`, `hashes`, `source_refs` and
+`evidence`. `totals` holds `components`, `contracts`, `component_contracts`,
+`shared_contracts`, `values`, `value_postconditions`, `arithmetic_helpers`,
+`function_bodies`, `bodies_with_contract`, `verified_helpers`,
+`components_proved_end_to_end`, `examples`, `tests_per_backend`,
+`replays_admitted` and `replays_total`.
+
+| Kind | Coverage groups | Count | Meaning |
+|---|---|---|---|
+| `decisions` | `decisions`, `behavior` | 176 | A yes-or-no decision the component makes |
+| `predicates` | `bodies` | 250 | A Boolean helper body compiled to Rattle |
+| `outcomes` | `outcomes` | 299 | A yes-or-no stage result |
+| `values` | `values` | 99 | A computed number with an exact equation and named postconditions |
+
+Shared rules have their own kinds in `shared_kinds`: `decisions` 19,
+`protocol` 15, `priority` 4, `projection` 2, `packing` 1 and `values` 12.
+Each of the ten `shared` hosts has `host_id`, `label`, `contracts`, `values`,
+`by_kind`, `sources`, `flow`, `open` and `rule_names`. `flow` and `open` are
+empty for `priority`, `projection` and `budget`, which have no host record.
+
+Each overview component row gains `rattle` with `contracts`, `by_kind`,
+`postconditions`, `function_bodies`, `bodies_with_contract`,
+`verified_helpers`, `replay` (`admitted_both_backends` or
+`metadata_or_build_witness_only`), `proved_end_to_end`, `rule_names` and
+`rule_kinds`. Rules are listed decisions first, then predicates, outcomes and
+values. `/api/v1/components/<organ_id>` adds `entry`, `runner`, `flow`, `open`
+and `rules`.
+
+A rule has `name`, `kind`, `symbol`, `source`, `line`, `inputs` (name to
+`bool` or `u32`), `input_order`, `result`, `claim`, `outside`, `proof_source`,
+`examples` and `in_ordinary_replay`. Responses sort object keys, so argument
+order lives in `input_order`; each case is `{"arguments": [...], "result": ...}`
+in that order. Predicates add `expression` and `parameters`; values add
+`postconditions`, `shared_implementation` (or `null`) and `arguments` (the
+Python argument expressions). `line` is the line of the rule's call in its
+Python caller (the definition line for a compiled predicate).
+`in_ordinary_replay` is `null` for the 41 shared rules the evidence does not label.
+
+`/api/v1/rattle/rules/<name>` adds `owner` (`{"type": "component", "id": ...}`
+or `{"type": "shared", "id": <host_id>}`), `contract_text` (`source`,
+`line_start`, `line_end`, `text`, `source_sha256`, `sha256`), `cases`,
+`case_count` and, for predicates, `python_cases` and `python_case_count`. A
+malformed name returns `400 invalid_parameters`, an unknown one
+`404 unknown_id`. Both Rattle routes support HEAD, gzip and ETag.
+
+`/api/v1/coverage` gains three component-presence facets in the existing metric
+shape: `rattle_contracts` (88 of 88, `record_count` 824), `rattle_values`
+(components with a computed-value contract, 88 of 88, `record_count` 99) and
+`rattle_replay_both_backends` (84 of 88, from the retained run). Whole-claim
+coverage stays `not_exhaustively_mapped`.
