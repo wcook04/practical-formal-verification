@@ -9,6 +9,7 @@ other explanations and maintenance guides.
 | Term | Meaning here |
 |---|---|
 | Contract | A small function written in Rattle, with the rules its answer must follow. There are 877. |
+| Plain question | What a contract's function answers, in everyday words, such as "How far apart are two times of day?" For a true-or-false function, "yes" means it returns true. It is written for readers and is no part of the proof. The API calls it `question`. Each component has a plain sentence too, `does` in the API. |
 | Rule / `ensures` / postcondition | One statement about the result that must be true whatever the inputs are. |
 | Precondition | A statement about what the inputs must be before a function is called. No Rattle contract has one. Some Dafny computations do. |
 | `u32` | A whole number from 0 to 4,294,967,295. |

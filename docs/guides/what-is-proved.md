@@ -11,10 +11,12 @@ contract on every input it can take. Python in all 88 components calls these
 functions. Sixteen larger computations are proved in a second language, Dafny.
 The Python that calls them is tested. No component is proved from end to end.
 
-The tables use four words:
+The tables use these words:
 
 - **Proved**: a prover showed it for every input, all at once.
+- **Checked**: a script or search inspected the files.
 - **Tested**: a program compared results on the inputs counted in the row.
+- **Recorded once**: saved from one earlier run.
 - **Trusted**: taken as correct. Tests may cover part of it, and nothing here
   checks all of it.
 - **Open**: nobody has done it, or no record says that anybody has.
@@ -72,9 +74,10 @@ still meet the contract.
 | Copies with one deliberate mistake fail to verify. | Tested | The `negative` folders under [`formal/`](../../formal/); the same command runs them. |
 | Dafny, Boogie, the Z3 solver and Dafny's Python compiler are sound. | Trusted | The trust paragraph in `formal/README.md`. |
 
-One calculation is proved in both languages. When a component packs sections into
-a byte budget, a Rattle function and a Dafny function both work out whether the
-next section fits. [The caller](../../src/microcosm_core/organs/provider_context_recipe_budget_policy.py)
+One calculation is proved in both languages: does the next section fit in the space
+that is left? When the budget and every section size are `u32` numbers, a Rattle
+function and a Dafny function both work it out. Otherwise only Dafny's is used.
+[The caller](../../src/microcosm_core/organs/provider_context_recipe_budget_policy.py)
 stops with an error if the two answers differ.
 
 ## What runs automatically

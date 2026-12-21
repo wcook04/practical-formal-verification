@@ -47,8 +47,8 @@ checkout path and the Python version, so two checkouts never share one.
 ## Check your change
 
 ```bash
-make check      # recorded hashes, component registry, Lean source rules; no install
-make test       # the public test suite
+make check      # run this first: hashes, component registry, Lean source rules; no install
+make test       # the public test suite: thousands of tests, hours on a laptop
 make ci         # check, test, example commands and a fresh package install
 make validate   # make ci, then compare the generated doctrine tables with their source
 ```

@@ -74,7 +74,9 @@ The remaining files:
 from plectis.rattle import backend, coverage, decide
 
 print(backend())                                   # python
+# Does the next section fit in the space that is left?
 print(decide("fits_recipe_section", 6, 6, 10))     # False
+# How much of the byte budget is used after trying to add one more section?
 print(decide("packed_total", 6, 4, 10))            # 10
 for rule in coverage()["provider_context_recipe_budget_policy"][:3]:
     print(rule["name"], "-", rule["claim"])

@@ -12,7 +12,7 @@ every input it can take. The proved functions are written in Rattle's own langua
 script translates them into the Python that runs. That script is tested and has no
 proof.
 
-Here is one of the 877. A program needs to know how far apart two times of day are:
+Here is one of the 877. It answers the question **How far apart are two times of day?**
 
 ```text
 fn affinity_clock_distance(a: u32, b: u32) -> u32
@@ -27,7 +27,9 @@ fn affinity_clock_distance(a: u32, b: u32) -> u32
     ensures coincidence { (eqb result 0) ≡ ((not (ltb a 1440)) || (not (ltb b 1440)) || eqb a b) }
 ```
 
-`a` and `b` are minutes since midnight, and each `ensures` is a rule about the result:
+`a` and `b` are minutes since midnight. `cond t x y` means `x` if `t` is true,
+otherwise `y`. `ltb`, `leb` and `eqb` mean less than, at most and equal to. Each
+`ensures` is a rule about the result:
 
 - **exact**: the answer is the shorter way round the clock, so 23:50 to 00:10 is 20
   minutes. A number that is no time of day gives 0.
@@ -37,7 +39,7 @@ fn affinity_clock_distance(a: u32, b: u32) -> u32
 
 Those three rules hold for all 18 million million million pairs of inputs.
 
-- [**See this contract work**](https://wcook04.github.io/practical-formal-verification/explorer/contracts/affinity_clock_distance): change `a` and `b`, and watch which lines run.
+- [**See this function and its rules work**](https://wcook04.github.io/practical-formal-verification/explorer/contracts/affinity_clock_distance): change `a` and `b`, and watch which lines run.
 - [**How it works, step by step**](https://wcook04.github.io/practical-formal-verification/explorer/guide): from the clock to the proof and the Python that runs.
 - [**Explore the whole map**](https://wcook04.github.io/practical-formal-verification/explorer/): all 88 components, drawn line by line, with the proved lines lit.
 - [Read the documentation](docs/README.md).
@@ -47,7 +49,7 @@ Those three rules hold for all 18 million million million pairs of inputs.
 | What is proved | How to check it |
 |---|---|
 | **877 contracts in Rattle.** A contract is a small function with its rules. 824 are called inside the 88 components (the programs), at least six in each, and 53 in code they share. | `make verify-rattle`, on a Mac with an Apple chip: [setup and what to expect](docs/guides/add-a-contract.md#rerun-the-proofs) |
-| **16 larger computations in Dafny**, a second language with its own prover, such as working out which results to rerun after a change. | `make verify-operations verify-components DAFNY=/path/to/dafny`, with Dafny 4.11.0. CI runs it on every pull request. |
+| **16 larger computations in Dafny**, a second language with its own prover, such as working out which results to rerun after a change. | `make verify-operations verify-components DAFNY=/path/to/dafny`, with Dafny 4.11.0. GitHub reruns these proofs on every pull request. |
 
 The proofs cover the Rattle and Dafny source. Other Python reads the files,
 prepares the inputs and uses the answers. It has tests and no proof, so no component
@@ -75,9 +77,9 @@ PYTHONPATH=src python3 examples/operations/evaluation.py --format text
 
 The program prints `8 reused, 3 rerun, 1 blocked`. It keeps eight earlier
 results, runs the three affected tasks again and blocks an action that cannot
-safely be repeated. It also rejects an old worker trying to overwrite a newer
-result. The example runs locally in a temporary directory, without calling an
-AI model. The [walkthrough](docs/guides/verification-study.md) explains the
+safely be repeated. It also refuses a late result that would overwrite a newer
+one. The example runs locally in a temporary directory, without calling an AI
+model. The [walkthrough](docs/guides/verification-study.md) explains the
 inputs, decisions and output.
 
 The calculation that picks what to rerun is one of the sixteen proved in Dafny. You
@@ -507,9 +509,11 @@ contributions belong in the [companion repository](https://github.com/wcook04/pl
 From the clone root:
 
 ```bash
-make check   # recorded hashes, generated Python and registry; no installation
-make ci      # tests, command smoke tests and a fresh package installation
+make check   # run this first: hashes, generated Python and registry; no installation
+make ci      # the public test suite, command smoke tests and a fresh package installation
 ```
+
+The public test suite has thousands of tests and can take hours on a laptop.
 
 `make ci` creates temporary environments and installs build and test
 dependencies, so it may need network access. `make help` lists narrower checks.

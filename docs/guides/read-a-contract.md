@@ -11,8 +11,9 @@ called Rattle.
 
 ## The question Python asks
 
-How far apart are 23:50 and 00:10? The answer is 20 minutes, although the two
-clock times are 1,420 minutes apart if you subtract them.
+This contract answers the question **How far apart are two times of day?** For 23:50
+and 00:10 the answer is 20 minutes, although the two clock times are 1,420 minutes
+apart if you subtract them.
 
 One [component](../../paper_modules/batch11_saturation_engines_capsule.md) scores
 earlier runs of a data feed, and a run made near the opening or closing of the New
@@ -70,6 +71,17 @@ The notation is small:
 | `ltb a b`, `leb a b`, `eqb a b` | is `a` less than `b`, at most `b`, equal to `b`? The answer is true or false. |
 | `≡` | is equal to |
 | `&&`, `\|\|`, `not` | and, or, not |
+
+### The plain question
+
+Every contract also has a question in everyday words, and the explorer shows it above
+the rules. For a true-or-false function, "yes" means that the function returns true.
+The questions are in [`core/plain_words.json`](../../core/plain_words.json). They were
+written for readers and compared with the rules in a second pass.
+
+The question is no part of the proof. Rattle never reads it, and what was proved is the
+`ensures` text. A question can also be less exact than the rule: this one does not say
+that 1,440 or more gives 0. If the two disagree, the rule is what holds.
 
 ## The function
 

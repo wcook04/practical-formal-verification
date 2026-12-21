@@ -43,11 +43,11 @@ make verify-operations DAFNY=/absolute/path/to/dafny
 make verify-components DAFNY=/absolute/path/to/dafny
 ```
 
-The checkers verify the source, regenerate deployed Python and compare its
-bytes, and demand rejection of a deliberately broken specification. The
-per-core guides record the exact version, source hashes and trust boundary.
-`make check` runs only hash binding; it does not rerun the prover. CI has a
-separate proof job using the official Linux distribution and a pinned checksum.
+The checkers verify the source, regenerate the deployed Python and compare its
+bytes, and require all 30 altered copies in the `negative` folders to fail. Each
+folder's `metadata.json` records the source hashes; its guide states what is trusted.
+For the Dafny code, `make check` compares recorded hashes and runs no prover. CI has
+a separate proof job using the official Linux distribution and a pinned checksum.
 
 Workers validate a release-pinned manifest and file inventory, capture the
 source bytes, then import a private copy in an isolated Python process. Package

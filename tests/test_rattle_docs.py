@@ -173,10 +173,27 @@ def test_add_a_contract_names_the_counts_the_index_builder_expects():
     guide = text(ADD)
     assert f"`component_contracts` from {total} to {total + 1}, and `outcomes` from {ends} to {ends + 1}." in guide
     builder = (ROOT / "src/microcosm_core/projections/component_rattle_index.py").read_text(encoding="utf-8")
-    assert '"count mismatch for "' in source and '"preconditions")' in source
+    assert all(f'"{message}' in source for message in ("count mismatch for ", 'preconditions")', "ordinary replay split"))
     for message in ("Rattle source differs from the verification record",
                     "retained Rattle evidence differs from its manifest"):
         assert message in guide and message in builder
+
+
+def test_quoted_questions_are_the_recorded_ones():
+    questions = json.loads((ROOT / "core/plain_words.json").read_text(encoding="utf-8"))["contracts"]
+    distance = questions["affinity_clock_distance"]
+    assert f"**{distance}**" in text(README) and f"**{distance}**" in text(READ)
+    assert distance in text("docs/reference/terminology.md")
+    folder = (ROOT / FOLDER).read_text(encoding="utf-8")
+    for name in ("fits_recipe_section", "packed_total"):
+        assert f'# {questions[name]}\nprint(decide("{name}"' in folder
+    example = re.search(r'"saturation_working_run_missing": "([^"]*)"', text(ADD))[1]
+    assert len(example) <= 90 and example.endswith("?")
+
+
+def test_formal_readme_counts_the_altered_dafny_copies():
+    copies = list((ROOT / "formal").glob("**/negative/*.dfy"))
+    assert f"all {len(copies)} altered copies" in text("formal/README.md")
 
 
 def test_worked_example_starts_from_a_line_that_exists():

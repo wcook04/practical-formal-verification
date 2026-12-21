@@ -116,6 +116,20 @@ Each case lists the inputs in order, then the answer. For every input there must
 cases in which only that input changes and the answer changes too. Without the last
 case above, the script stops with `no witness for require_working`.
 
+**Write its question** in `core/plain_words.json`, under `contracts`. It is the first
+thing a reader of the explorer sees:
+
+```json
+"saturation_working_run_missing": "Was a working run required, and this run's status not green?"
+```
+
+Use everyday words, at most 90 characters, and end with a question mark. For a
+true-or-false function, "yes" must be the answer exactly when the function returns
+true. For a number, the number is the answer. No script can check that, so compare the
+question with the rule and the examples yourself. The program that builds the
+explorer's index refuses a contract without a question. The question is
+[no part of the proof](read-a-contract.md#the-plain-question).
+
 ### Other kinds of contract
 
 | To prove | Write the contract in | Write the record in | Also |
@@ -176,12 +190,33 @@ PLECTIS_RATTLE_BACKEND=native PYTHONPATH=src /tmp/plectis-dev-venv/bin/python -m
 
 ## 4. Update the explorer
 
-The explorer and the API read one file, the component index. The program that builds
-it states how many contracts to expect, so first raise the counts in `EXPECTED`, near
-the top of `src/microcosm_core/component_rattle.py`. For the example, raise two:
-`component_contracts` from 824 to 825, and `outcomes` from 299 to 300. A contract for a
-number raises `component_contracts` and both counts called `values`. A contract in
-shared code raises `shared_contracts`, and `values` in the first line if it is a number.
+The explorer and the API read one file, the component index. Change two things before
+you rebuild it.
+
+**Say how the contract is reached.** Add a row to
+`formal/rattle/evidence/Rattle-rule-exercise.csv` with the component, the contract and
+one of two words: `Replay` if the component's public example calls the contract,
+`Caller test` if only tests do. For the example:
+
+```text
+batch11_saturation_engines_capsule,saturation_working_run_missing,Replay
+```
+
+Then update that file's `sha256` and `rows` in `evidence/manifest.json`. This command
+prints the hash:
+
+```sh
+shasum -a 256 formal/rattle/evidence/Rattle-rule-exercise.csv
+```
+
+**Raise the counts.** The program that builds the index states how many contracts to
+expect, in `EXPECTED` near the top of `src/microcosm_core/component_rattle.py`. For the
+example, raise two: `component_contracts` from 824 to 825, and `outcomes` from 299 to
+300. A contract for a number raises `component_contracts` and both counts called
+`values`.
+
+A contract in shared code has no row in that file. It raises `shared_contracts`, and
+also `values` in the first line if it is a number.
 
 Then rebuild the Rattle part of the index:
 
@@ -201,6 +236,8 @@ If it stops, the message says what to put right:
 |---|---|
 | `count mismatch for component_contracts`, or another count | Raise that count in `EXPECTED`. |
 | `invalid Rattle section: preconditions` or `Rattle source differs from the verification record` | The saved result does not cover your change. Go back to step 2. |
+| `core/plain_words.json: contracts missing`, `unknown` or `not one line of at most 90 characters that ends in '?'` | Add or correct the question of the contract it names. |
+| `invalid Rattle section: ordinary replay split` | Add the contract's row to `Rattle-rule-exercise.csv`. |
 | `retained Rattle evidence differs from its manifest` | Update `sha256` and `rows` in `evidence/manifest.json`. |
 
 If you also changed a component's description, inputs or Dafny proof, rebuild the whole
@@ -210,7 +247,7 @@ The totals are pinned on purpose, so a new contract makes some tests fail until 
 update them. These hold totals:
 
 ```sh
-PYTHONPATH=src /tmp/plectis-dev-venv/bin/python -m pytest tests/test_component_rattle.py tests/test_component_programs.py tests/test_rattle_docs.py
+PYTHONPATH=src /tmp/plectis-dev-venv/bin/python -m pytest tests/test_component_rattle.py tests/test_component_programs.py tests/test_component_plain_words.py tests/test_rattle_docs.py
 node --test frontend/tests/*.test.mjs
 ```
 
