@@ -120,10 +120,11 @@ case above, the script stops with `no witness for require_working`.
 thing a reader of the explorer sees:
 
 ```json
-"saturation_working_run_missing": "Was a working run required, and this run's status not green?"
+"saturation_working_run_missing": "Was a working run required, and is this run’s status not green?"
 ```
 
-Use everyday words, at most 90 characters, and end with a question mark. For a
+Use everyday words, at most 90 characters, and end with a question mark. Type curly
+quotation marks and apostrophes (’); the straight ones are refused. For a
 true-or-false function, "yes" must be the answer exactly when the function returns
 true. For a number, the number is the answer. No script can check that, so compare the
 question with the rule and the examples yourself. The program that builds the
@@ -218,15 +219,19 @@ example, raise two: `component_contracts` from 824 to 825, and `outcomes` from 2
 A contract in shared code has no row in that file. It raises `shared_contracts`, and
 also `values` in the first line if it is a number.
 
-Then rebuild the Rattle part of the index:
+Then rebuild the index. The first command rebuilds all of it, which is needed because
+the Python that calls the contract has changed. The second rebuilds the Rattle part
+again, checks the whole index and prints the total:
 
 ```sh
+PYTHONPATH=src python3 scripts/build/build_code_lens_join_index.py --claim-assurance --registered-runners
 PYTHONPATH=src python3 scripts/build/build_code_lens_join_index.py --refresh-rattle
 ```
 
-With the new contract it prints:
+With the new contract they print:
 
 ```text
+wrote receipts/code_lens/code_lens_join_index_v0.json: 88 component claims with explicit v3 assurance
 refreshed Rattle section: 878 contracts across 88 components
 ```
 
@@ -236,12 +241,14 @@ If it stops, the message says what to put right:
 |---|---|
 | `count mismatch for component_contracts`, or another count | Raise that count in `EXPECTED`. |
 | `invalid Rattle section: preconditions` or `Rattle source differs from the verification record` | The saved result does not cover your change. Go back to step 2. |
-| `core/plain_words.json: contracts missing`, `unknown` or `not one line of at most 90 characters that ends in '?'` | Add or correct the question of the contract it names. |
+| `core/plain_words.json: contracts missing`, `unknown` or `not one line of at most 90 characters` | Add or correct the question of the contract it names. |
 | `invalid Rattle section: ordinary replay split` | Add the contract's row to `Rattle-rule-exercise.csv`. |
+| `invalid program files: hash differs from the artifact record` | Run the first command before the second. |
 | `retained Rattle evidence differs from its manifest` | Update `sha256` and `rows` in `evidence/manifest.json`. |
 
-If you also changed a component's description, inputs or Dafny proof, rebuild the whole
-index with the [command in the script guide](../../scripts/README.md#component-explorer-snapshot).
+Later, if you change only a question or an example, the second command is enough. The
+[script guide](../../scripts/README.md#component-explorer-snapshot) says more about the
+first.
 
 The totals are pinned on purpose, so a new contract makes some tests fail until you
 update them. These hold totals:

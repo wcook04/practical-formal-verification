@@ -188,7 +188,7 @@ def test_quoted_questions_are_the_recorded_ones():
     for name in ("fits_recipe_section", "packed_total"):
         assert f'# {questions[name]}\nprint(decide("{name}"' in folder
     example = re.search(r'"saturation_working_run_missing": "([^"]*)"', text(ADD))[1]
-    assert len(example) <= 90 and example.endswith("?")
+    assert len(example) <= 90 and example.endswith("?") and "'" not in example
 
 
 def test_formal_readme_counts_the_altered_dafny_copies():
