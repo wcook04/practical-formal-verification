@@ -22,7 +22,7 @@
 // about 500 pixels wide, or only its middle square: the rule stands whole
 // inside that square. The same input gives the same bytes.
 //
-// With --families it draws the seven pictures of the pages that are not one
+// With --families it draws six pictures of the pages that are not one
 // contract or one component into frontend/assets/share (share_families.mjs).
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

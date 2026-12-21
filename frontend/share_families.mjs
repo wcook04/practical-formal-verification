@@ -4,7 +4,9 @@
 //
 //   node frontend/share_pictures.mjs --families <export folder> [folder to write to]
 //
-// Seven files of 1200 by 630 in frontend/assets/share, kept with the source.
+// Files of 1200 by 630 in frontend/assets/share, kept with the source. Six are
+// drawn here; break.png is the break page's own still picture (src/break-share.js),
+// saved from a browser with its title added.
 // Every number, square and stroke is worked out here from the exported
 // records with the modules the pages use. Each file holds its title as text,
 // and tests/share-pictures.test.mjs fails when a number in it is no longer the
@@ -13,9 +15,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHOSEN, changeOf } from './src/break-set.js';
 import { changedBy } from './src/break-model.js';
-import { countWrong } from './src/break-regions.js';
 import { FAMILY_ORDER } from './src/evidence.js';
 import { DAY } from './src/guide-geometry.js';
 import { STOPS, WRONG, countMarks, emptyDay, rowRunner, sampleDay } from './src/guide-plane.js';
@@ -218,39 +218,6 @@ export function createFamilies(cards, { folder }) {
       return out;
     },
 
-    // The changed symbol, the tests, and the answers round the first wrong input.
-    break() {
-      const { out, title } = page('break', [[58, 1]], { last: 'The answer is wrong.', left: 'Each square: one pair of inputs, and the answer' }), entry = CHOSEN[0], contract = parsed(entry.name), change = changeOf(entry, mutants(contract)), changed = changedBy(contract, change);
-      const cases = contracts[entry.name].cases, count = countWrong(contract, changed), answer = (c, a, b) => { return Number(runContract(c, { a, b }).result); };
-      const passing = cases.filter((c) => answer(changed, ...c.arguments) === c.result).length, tall = 8, across = 9, cell = 45, x0 = RIGHT - across * cell, y0 = title.foot + 26;
-      if (passing !== cases.length) throw new Error('share pictures: the change on the break page no longer passes every example');
-      // The line, with the old symbol struck out above the new one.
-      const code = contract.lines[change.line].trim(), before = code.slice(0, code.indexOf(entry.change[1])), after = code.slice(before.length + entry.change[1].length), size = 38, y = y0 + 84;
-      const wide = x0 - LEFT - 44;
-      out.rect(LEFT, y0, LEFT + wide, y + 32, mix(inks.ground, inks.ink, 0.07));
-      const lead = widthOf('sans', before, size), old = widthOf('sans', entry.change[1], size * 0.9), now = widthOf('sans', entry.change[2], size), bx = LEFT + 20 + lead;
-      write(out, 'sans', before, size, LEFT + 20, y, inks.ink);
-      out.rect(bx - 4, y - 33, bx + now + 14, y + 11, inks.dafny);
-      write(out, 'sans', entry.change[2], size, bx + 5, y, inks.ground);
-      write(out, 'sans', after, size, bx + now + 14, y, inks.ink);
-      write(out, 'sans', entry.change[1], size * 0.9, bx + 5 + (now - old) / 2, y - 45, inks.soft);
-      out.rect(bx + (now - old) / 2 - 1, y - 57, bx + 11 + (now + old) / 2, y - 54, inks.dafny);
-      // One tick for each test.
-      const ty = y + 80;
-      cases.forEach((_, i) => { const cx = LEFT + 18 + i * 46; out.disc(cx, ty, 18, inks.soft, 15.5); for (const [ax, ay, ex, ey] of [[-8, 0, -2, 6], [-2, 6, 8, -6]]) out.fill(stroke(cx + ax, ty + ay, cx + ex, ty + ey, 3.4), inks.ink); });
-      write(out, 'sans', `${cases.length} tests, all pass`, 30, LEFT, ty + 60, inks.ink);
-      write(out, 'serif', number(count), 84, LEFT - 3, ty + 158, inks.dafny);
-      write(out, 'sans', 'inputs give a wrong answer', 30, LEFT + widthOf('serif', number(count), 84) + 16, ty + 158, inks.ink);
-      // One square for each pair of inputs, with the changed function's answer.
-      const a0 = 1440 - 4, dim = mix(inks.ground, inks.ink, 0.1);
-      for (let b = 0; b < tall; b += 1) for (let i = 0; i < across; i += 1) {
-        const a = a0 + i, said = answer(changed, a, b), wrong = said !== answer(contract, a, b), x = x0 + i * cell, yy = y0 + (tall - 1 - b) * cell, n = number(said);
-        out.rect(x + 1, yy + 1, x + cell - 1, yy + cell - 1, wrong ? inks.dafny : dim);
-        write(out, 'sans', n, wrong ? 28 : 23, x + (cell - widthOf('sans', n, wrong ? 28 : 23)) / 2, yy + cell / 2 + (wrong ? 9.8 : 8), wrong ? inks.ground : inks.muted);
-      }
-      return out;
-    },
-
     // One program of each of several families, all to one scale, as on the list.
     catalogue() {
       const { out, title } = page('catalogue', [[47, 1]]), n = 3;
@@ -336,7 +303,7 @@ export function drawFamilies(folder, to = fileURLToPath(new URL('./assets/share'
   const { draw, words } = createFamilies(readExport(folder), { folder });
   mkdirSync(to, { recursive: true });
   let bytes = 0;
-  for (const key of Object.keys(words)) { const file = png(draw[key](), { title: words[key] }); writeFileSync(join(to, `${key}.png`), file); bytes += file.length; }
+  for (const key of Object.keys(words)) if (draw[key]) { const file = png(draw[key](), { title: words[key] }); writeFileSync(join(to, `${key}.png`), file); bytes += file.length; }
   console.log(`share pictures: ${Object.keys(words).length} pages, ${Math.round(bytes / 1000)} KB`);
   return 0;
 }
