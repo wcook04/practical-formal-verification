@@ -1,0 +1,295 @@
+// The guided walk of the map: a big card and one lit thing at a time. The
+// camera flies to each stop, everything else goes dark, and the card says in
+// a few words what the light is on. The reader sets the pace: Next, Back,
+// the arrow keys, or a press anywhere on the dark part. Closing puts the map
+// back exactly as it was.
+//
+// Ported from Frontier Essay Reader (web/src/tour/Tour.tsx, tour.css), whose
+// card moves about a page. Here the drawing moves and the card stays, so
+// Next is always under the pointer. The map is reached only through the
+// engine's own methods (light, flyTo, boxOf, hold, view, setView, clear).
+//
+//   const walk = mountTour(root, { engine, data });   // once the map is drawn
+//   walk.start();   // or startTour(), from anywhere on the page
+//   walk.destroy(); // when the page goes
+
+import { apiPath, getEnvelope } from './api.js';
+import { h, svg } from './dom.js';
+import { closePop, term } from './glossary.js';
+import { EASE, reduced, tween } from './motion.js';
+import { EDGE, cardPlace, dimPath, isSheet, keyAction, leaderOf, litBox, roomOf, spring, stepFrom } from './tour-logic.js';
+import { SHOWN, spoken, walkSteps } from './tour-steps.js';
+
+let current = null;
+/** Start the walk of the map now on the page. False when there is none. */
+export const startTour = () => Boolean(current?.start());
+
+/**
+ * Make the walk ready for one map.
+ *
+ * root: the page's own element (holds the canvas). engine: createMap()'s
+ * return value. data: the model the map was drawn from. onStart runs before
+ * the first stop (bring the map into view, close a sheet) and onEnd({ left })
+ * after the last, `left` true when the reader went to another page.
+ */
+export function mountTour(root, { engine, data, onStart = null, onEnd = null }) {
+  let rule = null, asked = null, reading = false, run = null;
+  // The one record the walk needs beyond the map's own data.
+  const warm = () => {
+    if (!asked) {
+      reading = true;
+      asked = getEnvelope(apiPath('rattle', 'rules', SHOWN.contract)).then(
+        (env) => { if (!env.revision || !data.revision || env.revision === data.revision) rule = env.data; },
+        () => { asked = null; },
+      ).finally(() => { reading = false; });
+    }
+    return asked;
+  };
+
+  const walk = {
+    get running() { return Boolean(run); },
+    /** Read what the walk needs early, for instance when the pointer comes to its button. */
+    warm,
+    start() {
+      if (run || !engine) return false;
+      warm();
+      onStart?.();
+      run = open({ root, engine, steps: (giveUp) => walkSteps(data, rule, { pending: reading && !giveUp }), record: reading ? asked : null, done: (left) => { run = null; onEnd?.({ left }); } });
+      return true;
+    },
+    stop() { run?.close(); },
+    destroy() { run?.close({ left: true }); if (current === walk) current = null; },
+  };
+  current = walk;
+  return walk;
+}
+
+function open({ root, engine, steps: read, record, done }) {
+  const doc = document.documentElement;
+  const canvas = root.querySelector('canvas');
+  const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+  const began = { view: engine.view(), scroll: window.scrollY, width: innerWidth, height: innerHeight };
+  let steps = read(), at = 0, shut = false, place = null, box = null, speeds = [0, 0, 0, 0], tallest = 0;
+  let clock = null, then = 0, flight = 0, settle = 0;
+
+  /* ---- What stands on the page ------------------------------------------- */
+  const shade = svg('path', { class: 'tour-dim__shade', 'fill-rule': 'evenodd', fill: 'url(#tour-light)' });
+  const glow = svg('radialGradient', { id: 'tour-light', gradientUnits: 'userSpaceOnUse' },
+    svg('stop', { offset: 0, class: 'tour-dim__near' }), svg('stop', { offset: 0.5, class: 'tour-dim__mid' }), svg('stop', { offset: 1, class: 'tour-dim__far' }));
+  const lead = svg('path', { class: 'tour-lead', pathLength: 1 });
+  const dim = svg('svg', { class: 'tour-dim', 'aria-hidden': 'true' }, svg('defs', {}, glow), shade, lead);
+  const ring = h('div', { class: 'tour-ring', 'aria-hidden': 'true', hidden: '' });
+
+  const title = h('h2', { id: 'tour-title', class: 'tour__title' });
+  const caption = h('p', { class: 'tour__caption' });
+  const say = h('p', { class: 'tour__say' });
+  const doors = h('p', { class: 'tour__doors', hidden: '' });
+  const dots = h('p', { class: 'tour__dots', 'aria-hidden': 'true' });
+  const back = h('button', { type: 'button', class: 'tour__btn tour__back', onclick: () => move(-1) }, 'Back');
+  const next = h('button', { type: 'button', class: 'tour__btn tour__next', onclick: () => move(1) }, 'Next');
+  const shutBtn = h('button', { type: 'button', class: 'tour__close', 'aria-label': 'Close the walk', title: 'Close (Esc)', onclick: () => close() },
+    svg('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': 'true' }, svg('path', { d: 'M3 3l8 8M11 3l-8 8', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' })));
+  const live = h('p', { class: 'sr-only', 'aria-live': 'polite' });
+  const text = h('div', { class: 'tour__text', id: 'tour-text' }, caption, say);
+  const card = h('div', { class: 'tour', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tour-title', 'aria-describedby': 'tour-text', tabindex: '-1', 'data-waiting': '' },
+    h('div', { class: 'tour__head' }, title, shutBtn), text, doors, h('div', { class: 'tour__foot' }, dots, back, next), live);
+
+  /* ---- Words -------------------------------------------------------------- */
+  function write(step) {
+    title.textContent = step.title;
+    caption.textContent = step.caption;
+    say.replaceChildren(...step.say.map((part) => (typeof part === 'string' ? document.createTextNode(part)
+      : Array.isArray(part) ? term(part[0], part[1]) : h('b', { class: 'tour__number' }, part.number))));
+    doors.hidden = !step.doors?.length;
+    doors.replaceChildren(...(step.doors || []).map((d) => h('a', { class: `tour__door${d.main ? ' tour__door--main' : ''}`, href: d.href, 'data-route': '', onclick: (e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) close({ left: true }); } }, d.words)));
+    const last = stepFrom(steps, at, 1) === null;
+    dots.replaceChildren(...steps.map((_, i) => h('span', { 'data-on': i === at, 'data-done': i < at })));
+    // A hidden Back keeps its place, so Next is where it was.
+    back.style.visibility = stepFrom(steps, at, -1) === null ? 'hidden' : '';
+    next.textContent = last ? 'Finish' : 'Next';
+    next.classList.toggle('tour__next--quiet', last);
+  }
+  /** The card's bottom edge is set for its tallest stop, and short stops keep the common height. */
+  function measure() {
+    const now = at;
+    card.style.minHeight = '';
+    card.style.width = '';
+    card.dataset.mode = isSheet(view()) ? 'sheet' : 'side';
+    const rect = canvas.getBoundingClientRect();
+    // Over the panel the card is never wider than the panel leaves it.
+    if (rect.left > 330 && rect.left < card.offsetWidth + 2 * EDGE) card.style.width = `${Math.floor(rect.left - 2 * EDGE)}px`;
+    const heights = steps.map((step, i) => { at = i; write(step); return card.offsetHeight; });
+    at = now;
+    write(steps[at]);
+    tallest = Math.max(...heights);
+    card.style.minHeight = `${Math.max(...heights.slice(0, -1), 0)}px`;
+  }
+
+  /* ---- The light ----------------------------------------------------------- */
+  const view = () => ({ width: innerWidth, height: innerHeight, top: Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) });
+  const area = () => { const r = canvas.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
+  const wanted = () => (place ? litBox(engine.boxOf(steps[at].ring), roomOf(area(), place.insets, view())) : null);
+
+  function draw(glide) {
+    const now = performance.now();
+    const dt = Math.min(0.032, (now - then) / 1000);
+    then = now;
+    const to = wanted(), v = view();
+    if (!to || !box || !glide) { box = to; speeds = [0, 0, 0, 0]; } else {
+      const out = ['left', 'top', 'width', 'height'].map((side, i) => { const [x, s] = spring(box[side], to[side], speeds[i], dt); speeds[i] = s; return x; });
+      box = { left: out[0], top: out[1], width: Math.max(0, out[2]), height: Math.max(0, out[3]) };
+    }
+    shade.setAttribute('d', dimPath(v, box));
+    ring.hidden = !box;
+    if (box) {
+      Object.assign(ring.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+      glow.setAttribute('cx', Math.round(box.left + box.width / 2));
+      glow.setAttribute('cy', Math.round(box.top + box.height / 2));
+      glow.setAttribute('r', Math.round(Math.max(v.width, v.height) * 0.62 + Math.max(box.width, box.height) / 2));
+    }
+    const line = box && place?.mode === 'side' ? leaderOf({ left: place.left, top: place.top, width: card.offsetWidth, height: card.offsetHeight }, box) : null;
+    lead.setAttribute('d', line ? `M${line.x1} ${line.y}H${line.x2}` : '');
+  }
+  /** Follow the thing while the camera and the light are moving, then stop. */
+  function follow(ms) {
+    clock?.cancel();
+    then = performance.now();
+    clock = tween(() => draw(!reduced()), { ms, ease: EASE.linear, done: () => draw(false) });
+  }
+
+  /* ---- Moving -------------------------------------------------------------- */
+  function show({ jump = false } = {}) {
+    const step = steps[at];
+    write(step);
+    place = cardPlace(view(), area(), { width: card.offsetWidth, height: card.offsetHeight, tallest });
+    Object.assign(card.style, { left: `${place.left}px`, top: `${place.top}px` });
+    card.dataset.mode = place.mode;
+    engine.light(step.light);
+    const mine = ++flight;
+    const landed = engine.flyTo(step.fly, { insets: place.insets, ...(step.share ? { share: step.share } : {}), ...(jump ? { ms: 0 } : {}) });
+    follow(jump ? 60 : 1400);
+    Promise.resolve(landed).then(() => {
+      if (shut || mine !== flight) return;
+      follow(jump ? 0 : 520);
+      ring.replaceChildren(h('span', { class: 'tour-ring__pulse' }));
+    });
+    delete card.dataset.waiting;
+    live.textContent = `Stop ${at + 1} of ${steps.length}. ${step.title}, ${step.caption}. ${spoken(step)}`;
+  }
+  /** The shown contract's record has come, or will not: its stop is filled in, or dropped. */
+  function reread(giveUp = false) {
+    const { id } = steps[at];
+    steps = read(giveUp);
+    at = Math.max(0, steps.findIndex((s) => s.id === id));
+    measure();
+  }
+  record?.then(() => { if (!shut) reread(); });
+  async function move(by) {
+    if (shut) return;
+    closePop();
+    let to = stepFrom(steps, at, by);
+    if (to !== null && !steps[to].say.length) {
+      // Its record is still on the way: a second and a half for it, then on without it.
+      const from = at;
+      await Promise.race([record, new Promise((go) => { setTimeout(go, 1500); })]);
+      if (shut || at !== from) return;
+      if (!steps[to].say.length) reread(true);
+      to = stepFrom(steps, at, by);
+    }
+    if (to === null) { if (by === 1) close(); return; }
+    at = to;
+    show();
+    next.focus({ preventScroll: true });
+  }
+
+  /* ---- Keys, focus, the window --------------------------------------------- */
+  const stops = () => [...card.querySelectorAll('a[href], button, [tabindex="0"]')].filter((el) => el.offsetParent && el.style.visibility !== 'hidden');
+  function onKey(event) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const inPop = document.querySelector('.pop');
+    if (event.key === 'Tab') {
+      const all = stops(), i = all.indexOf(document.activeElement);
+      event.preventDefault(); event.stopPropagation();
+      all[(i + (event.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
+      return;
+    }
+    event.stopPropagation();
+    if (event.key === 'Escape' && inPop) { event.preventDefault(); closePop(); return; }
+    if ((event.key === 'Enter' || event.key === ' ') && card.contains(document.activeElement) && document.activeElement !== card) return;
+    const action = event.key === 'Enter' ? 'next' : keyAction(event.key);
+    event.preventDefault();
+    if (!action || (event.repeat && action !== 'close')) return;
+    if (action === 'close') close(); else move(action === 'next' ? 1 : -1);
+  }
+  const onFocus = (event) => { if (!card.contains(event.target) && !event.target.closest?.('.pop')) next.focus({ preventScroll: true }); };
+  function onResize() {
+    clearTimeout(settle);
+    draw(false);
+    // The drawing refits itself to the new window first.
+    settle = setTimeout(() => { if (!shut) { measure(); show({ jump: true }); } }, 140);
+  }
+  const onScroll = () => draw(false);
+  const away = () => close({ left: true });
+  const held = [...document.querySelectorAll('.topbar, main, .skip-link')].filter((el) => !el.inert);
+
+  dim.addEventListener('pointerdown', (e) => e.preventDefault());
+  dim.addEventListener('click', (e) => { if (document.querySelector('.pop')) { closePop(); return; } ripple(e.clientX, e.clientY); move(1); });
+
+  /* ---- Open and close ------------------------------------------------------- */
+  function close({ left = false } = {}) {
+    if (shut) return;
+    shut = true;
+    clock?.cancel();
+    clearTimeout(settle);
+    closePop();
+    removeEventListener('keydown', onKey, true);
+    removeEventListener('resize', onResize);
+    removeEventListener('scroll', onScroll, true);
+    removeEventListener('popstate', away);
+    document.removeEventListener('focusin', onFocus);
+    for (const el of held) el.inert = false;
+    doc.classList.remove('is-touring');
+    engine.hold(false);
+    const parts = [dim, ring, card];
+    if (left || reduced()) for (const el of parts) el.remove();
+    else {
+      for (const el of parts) el.dataset.leaving = '';
+      setTimeout(() => { for (const el of parts) el.remove(); }, 260);
+    }
+    if (!left) {
+      engine.clear();
+      // The saved camera belongs to the window it was saved in.
+      const same = began.width === innerWidth && began.height === innerHeight;
+      if (began.view.fitted || !same) engine.fit(); else engine.setView(began.view);
+      if (window.scrollY !== began.scroll) window.scrollTo(0, began.scroll);
+      (opener?.isConnected ? opener : canvas)?.focus({ preventScroll: true });
+    }
+    done(left);
+  }
+
+  doc.classList.add('is-touring');
+  // Under full screen only what is inside the shown element can be seen.
+  (document.fullscreenElement || document.body).append(dim, ring, card);
+  const top = canvas.getBoundingClientRect();
+  if (top.top < 0 || top.bottom > innerHeight) window.scrollTo(0, Math.max(0, window.scrollY + top.top - view().top - 1));
+  for (const el of held) el.inert = true;
+  engine.hold(true);
+  measure();
+  addEventListener('keydown', onKey, true);
+  addEventListener('resize', onResize);
+  addEventListener('scroll', onScroll, true);
+  addEventListener('popstate', away);
+  document.addEventListener('focusin', onFocus);
+  shade.setAttribute('d', dimPath(view(), null));
+  show();
+  next.focus({ preventScroll: true });
+  return { close };
+}
+
+/** A ring where the reader pressed, so the press is seen to have counted. */
+function ripple(x, y) {
+  if (reduced() || (!x && !y)) return;
+  const mark = h('div', { class: 'tour-click', style: `left:${Math.round(x)}px;top:${Math.round(y)}px` });
+  document.body.append(mark);
+  setTimeout(() => mark.remove(), 520);
+}

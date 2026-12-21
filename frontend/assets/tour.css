@@ -1,0 +1,112 @@
+/* The guided walk of the map (src/tour.js): the rest of the page darkened,
+   the thing in hand in a hole of light, and one big card whose buttons never
+   move. Ported from Frontier Essay Reader (web/src/tour/tour.css) onto this
+   site's tokens. On an upright narrow window the card is a sheet at the foot. */
+
+:root { --tour-line: var(--link-ext); }
+
+.tour-dim { position: fixed; inset: 0; z-index: 1100; width: 100vw; height: 100dvh; cursor: pointer; animation: tour-fade 260ms var(--ease-out) backwards; }
+/* Lightest round the lit thing and deeper away from it; tour.js moves the middle with the light. */
+.tour-dim__near { stop-color: rgb(var(--ink-rgb)); stop-opacity: 0.46; }
+.tour-dim__mid { stop-color: rgb(var(--ink-rgb)); stop-opacity: 0.58; }
+.tour-dim__far { stop-color: rgb(var(--ink-rgb)); stop-opacity: 0.68; }
+:root[data-theme="dark"] .tour-dim__near { stop-opacity: 0.5; }
+:root[data-theme="dark"] .tour-dim__mid { stop-opacity: 0.66; }
+:root[data-theme="dark"] .tour-dim__far { stop-opacity: 0.78; }
+
+/* The map's own buttons and key step back, so only the drawing is in the light. */
+.explorer__stage > :not(canvas), .explorer__controls > * { transition: opacity var(--motion-state) var(--ease-out); }
+html.is-touring :is(.explorer__stage > :not(canvas), .explorer__controls > *) { opacity: 0; }
+
+/* From the card to what it is about. */
+.tour-lead { fill: none; stroke: var(--tour-line); stroke-width: 1.5; }
+
+.tour-ring {
+  position: fixed; z-index: 1101; border: 1.5px solid var(--tour-line); border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--tour-line) 16%, transparent), 0 0 26px color-mix(in oklab, var(--tour-line) 26%, transparent);
+  animation: tour-fade 240ms var(--ease-out) backwards;
+}
+.tour-ring[hidden] { display: none; }
+/* One pulse each time the camera lands. */
+.tour-ring__pulse { position: absolute; inset: -2px; border: 2px solid var(--tour-line); border-radius: inherit; opacity: 0; animation: tour-pulse 700ms var(--ease-out) both; }
+
+.tour-click { position: fixed; z-index: 1103; width: 0; height: 0; pointer-events: none; }
+.tour-click::before { content: ""; position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--tour-line); animation: tour-click 460ms var(--ease-out) both; }
+
+.tour {
+  position: fixed; z-index: 1102; box-sizing: border-box;
+  display: flex; flex-direction: column;
+  width: clamp(20rem, 25vw, 31rem); max-width: calc(100vw - 24px); margin: 0; padding: 1.25rem 1.4rem 1.2rem;
+  border: 1px solid var(--tour-line); border-radius: 14px;
+  background: var(--surface); color: var(--ink); font-family: var(--font-sans);
+  box-shadow: 0 1px 0 rgba(var(--ink-rgb), 0.06), 0 14px 40px -14px rgba(var(--ink-rgb), 0.5);
+  transition: opacity 200ms var(--ease-out), transform 320ms var(--ease-emph);
+}
+.tour[data-waiting] { opacity: 0; transform: translateY(10px) scale(0.97); }
+.tour:focus { outline: none; }
+.tour__head { display: flex; align-items: flex-start; gap: 0.75rem; }
+.tour__title { margin: 0; font-family: var(--font-serif); font-size: clamp(1.75rem, 1.2rem + 1.15vw, 2.6rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
+.tour__close {
+  flex: none; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; margin: -0.35rem -0.55rem 0 auto; padding: 0;
+  border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
+}
+.tour__close:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 9%, transparent); }
+.tour__text { flex: 1 1 auto; }
+.tour__caption { margin: 0.4rem 0 0; font-size: clamp(1.2rem, 0.95rem + 0.5vw, 1.55rem); font-weight: 600; line-height: 1.25; color: var(--tour-line); }
+.tour__say { margin: 0.7rem 0 0; font-size: clamp(1.0625rem, 0.95rem + 0.25vw, 1.25rem); line-height: 1.5; color: var(--ink-soft); text-wrap: pretty; }
+.tour__number { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.tour__doors { display: grid; gap: 0.5rem; margin: 1.1rem 0 0; }
+.tour__doors[hidden] { display: none; }
+.tour__door {
+  display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: 0 1.1rem; border-radius: var(--r-pill);
+  border: 1px solid var(--rule-control); color: var(--ink); font-size: 1.0625rem; font-weight: 600; text-decoration: none;
+  transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
+}
+.tour__door::after { content: "→"; font-family: var(--font-sans); transition: transform var(--motion-fast) var(--ease-out); }
+.tour__door:hover { border-color: var(--tour-line); text-decoration: none; }
+.tour__door:hover::after { transform: translateX(3px); }
+.tour__door--main { border-color: var(--ink); background: var(--ink); color: var(--page); }
+.tour__door--main:hover { background: color-mix(in oklab, var(--ink) 88%, var(--page)); }
+
+.tour__foot { display: flex; align-items: center; gap: 0.4rem; margin: 1.15rem 0 0; }
+.tour__dots { display: flex; align-items: center; gap: 5px; margin: 0 auto 0 0; }
+.tour__dots span { width: 7px; height: 7px; border-radius: 4px; background: color-mix(in oklab, var(--muted) 45%, transparent); transition: width 260ms var(--ease-move), background-color 260ms var(--ease-out); }
+.tour__dots span[data-done] { background: color-mix(in oklab, var(--tour-line) 60%, transparent); }
+.tour__dots span[data-on] { width: 26px; background: var(--tour-line); }
+.tour__btn {
+  min-height: 2.75rem; padding: 0 1rem; border: 1px solid transparent; border-radius: var(--r-pill); background: none; color: var(--ink);
+  font: inherit; font-size: 1.0625rem; font-weight: 600; cursor: pointer;
+  transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out);
+}
+.tour__back:hover { border-color: var(--rule-control); }
+.tour__next { min-width: 5.75rem; border-color: var(--ink); background: var(--ink); color: var(--page); }
+.tour__next:hover { background: color-mix(in oklab, var(--ink) 86%, var(--page)); }
+/* Beside two ways onward, Finish is the quiet one. */
+.tour__next--quiet { border-color: var(--rule-control); background: none; color: var(--ink); }
+.tour__next--quiet:hover { border-color: var(--tour-line); background: none; }
+.tour :is(button, a):active { transform: scale(0.97); }
+.tour :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tour[data-mode="sheet"] {
+  width: min(100vw, 40rem); max-width: none; padding: 1rem 1.15rem calc(0.95rem + env(safe-area-inset-bottom));
+  border-width: 1px 0 0; border-radius: 14px 14px 0 0;
+}
+.tour[data-mode="sheet"] .tour__say { line-height: 1.42; }
+/* Side by side, so the last stop leaves the map as much room as the others. */
+.tour[data-mode="sheet"] .tour__doors { grid-template-columns: 1fr 1fr; margin-top: 0.85rem; }
+.tour[data-mode="sheet"] .tour__door { justify-content: center; padding: 0 0.5rem; font-size: 0.95rem; white-space: nowrap; }
+.tour[data-mode="sheet"] .tour__door::after { content: none; }
+
+/* A definition opened from the card stands above it. */
+html.is-touring .pop { z-index: 1110; }
+.tour-dim[data-leaving], .tour-ring[data-leaving], .tour[data-leaving] { opacity: 0; transition: opacity 240ms var(--ease-out); animation: none; pointer-events: none; }
+
+@keyframes tour-fade { from { opacity: 0; } }
+@keyframes tour-pulse { from { opacity: 0.85; transform: scale(1); } to { opacity: 0; transform: scale(1.03); } }
+@keyframes tour-click { from { opacity: 0.9; transform: scale(0.2); } to { opacity: 0; transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour, .tour *, .tour-dim, .tour-ring, .tour-ring *, .tour-click { transition: none !important; animation: none !important; }
+}
