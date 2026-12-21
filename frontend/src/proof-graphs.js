@@ -254,7 +254,7 @@ export const flowLab = {
   say({ out, right }) {
     const wrong = out.verdicts.flatMap((v, i) => (v !== right.verdicts[i] ? [i] : []));
     const way = (i) => `${STEPS[FLOW.edges[i].from].words} to ${STEPS[FLOW.edges[i].to].words}`;
-    if (wrong.length) return `The broken copy says ${VERDICTS[out.verdicts[wrong[0]]]} for ${way(wrong[0])}; the policy says ${VERDICTS[right.verdicts[wrong[0]]]}.`;
+    if (wrong.length) return `For ${way(wrong[0])}, the broken copy gives “${VERDICTS[out.verdicts[wrong[0]]]}”; the policy gives “${VERDICTS[right.verdicts[wrong[0]]]}”.`;
     const n = (k) => out.verdicts.filter((v) => v === k).length;
     return `Of ${out.verdicts.length} moves: ${n(0)} blocked, ${n(1)} sent to review, ${n(2)} allowed with a warning, ${n(3)} allowed.`;
   },

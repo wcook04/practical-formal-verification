@@ -143,9 +143,9 @@ const navDraw = (host, api) => sketch(host, 'Expected patterns, selected IDs, th
   DECISIONS.slice(1).concat('pass').forEach((d, i) => { const at = i === 5 ? 0 : i + 1, here = out.decision === at, act = keys[i] ? () => api.set({ [keys[i]]: !input[keys[i]] }) : null;
     put1(`d${i}`, { x: lx, y: y0 + lr * (i + 0.5), w: tall ? W - 24 : side - 34 * k, h: Math.min(34 * k, lr - 6), words: i < 5 ? `${d}: ${holds[i] ? 'yes' : 'no'}` : 'pass', cls: here ? (i < 5 ? 'is-block' : 'is-yes') : i < 5 && holds[i] ? 'is-half' : 'is-faint', label: `${d}: ${holds[i] ? 'yes' : 'no'}`, pressed: act ? holds[i] : null }, act); });
   // Time against the budget.
-  const x0 = 58 * k, x1 = W - (tall ? 14 : 30 * k), X = (v) => x0 + (Math.min(v, 2000) / 2000) * (x1 - x0), ty = H - 44 * k;
+  const x0 = 58 * k, x1 = W - (tall ? 14 : 30 * k), X = (v) => x0 + (Math.min(v, 2000) / 2000) * (x1 - x0), ty = H - 47 * k;
   words('l0', 12, ty + 4 * k, 'time', 'pfx-axis'); line('axis', `M${x0} ${ty + 13 * k}H${x1}`, 'is-axis');
-  [0, 500, 1000, 1500, 2000].forEach((v) => words(`x${v}`, X(v), ty + 28 * k, num(v), 'pfx-tick', v === 2000 ? { 'text-anchor': 'end' } : MID)); words('l1', (x0 + x1) / 2, H - 3, 'milliseconds taken; the line is the budget', 'pfx-axis', MID);
+  [0, 500, 1000, 1500, 2000].forEach((v) => words(`x${v}`, X(v), ty + 28 * k, num(v), 'pfx-tick', v === 2000 ? { 'text-anchor': 'end' } : MID)); words('l1', (x0 + x1) / 2, H - 7 * k, 'milliseconds taken; the line is the budget', 'pfx-axis', MID);
   line('bar', `M${x0} ${ty}H${X(input.wall)}`, `px-bar ${input.timeout || input.wall > input.budget ? 'is-over' : ''}`);
   for (const [id, get, tl] of [['wall', () => api.input.wall, 'Time taken'], ['budget', () => api.input.budget, 'Budget']]) {
     const g = own(id, () => { const el = svg('g', { class: `px-knob is-${id}` }, svg('rect', { class: 'pfx-hit', x: -13, y: -18, width: 26, height: 36 }), svg('rect', { x: id === 'wall' ? -3 : -1.5, y: id === 'wall' ? -9 : -15, width: id === 'wall' ? 6 : 3, height: id === 'wall' ? 18 : 28, rx: 2 })); el.show = slider(el, { label: () => tl, value: get, set: (v) => api.set({ [id]: v }), min: 0, max: 2000, step: 10, big: 100, say: (v) => `${num(v)} milliseconds`, from: (e) => ((pointAt(art.el, e).x - el.geo[0]) / (el.geo[1] - el.geo[0])) * 2000 }); return el; });

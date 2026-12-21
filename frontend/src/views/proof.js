@@ -7,7 +7,7 @@
 // saved results of the component.
 
 import { ApiError, apiPath, getEnvelope } from '../api.js';
-import { copyButton, h, put } from '../dom.js';
+import { copyButton, h, keyGlyph, put } from '../dom.js';
 import { getModel } from '../data.js';
 import { CORE_NAMES, count, proofShortName, setLabels, sourceHref } from '../evidence.js';
 import { segmented } from '../controls.js';
@@ -21,7 +21,6 @@ import { labFor } from '../proof-labs.js';
 import { backWords, safeBack } from '../rattle.js';
 import { failure } from './component.js';
 import { backPill, codeBlock, codeName } from './contractparts.js';
-import { dafnyMark } from './programfigure.js';
 import { runsStrip } from './proofparts.js';
 import { sectionBar } from './sectionbar.js';
 
@@ -72,7 +71,7 @@ export async function mountProof(root, { id, url, signal }) {
   const back = from ? backPill(from, component && from.startsWith(`/components/${encodeURIComponent(component.id)}`) ? component.title : backWords(from))
     : component ? backPill(`/components/${encodeURIComponent(component.id)}#s-contract`, component.title) : backPill('/', 'the map');
   const top = h('div', { class: 'pg-top pf-top' }, back,
-    h('span', { class: 'pf-by' }, dafnyMark(), h('span', {}, 'Proved in ', term('dafny'), ` ${version}`)),
+    h('span', { class: 'pf-by' }, keyGlyph('kernel'), h('span', {}, 'Proved in ', term('dafny'), ` ${version}`)),
     h('span', { class: 'pf-id' }, codeName(fullId), copyButton(fullId, 'Copy ID')),
     h('a', { class: 'pf-map', href: `/#o=${encodeURIComponent(kernel ? `kernel:${p.id}` : `core:${p.id}`)}`, 'data-route': '' }, 'Show it on the map'));
 
@@ -141,18 +140,19 @@ export async function mountProof(root, { id, url, signal }) {
     let input = structuredClone(lab.initial);
     const stage = h('div', { class: `pf-stage pf-stage--${short.replaceAll('_', '-')}` });
     const says = h('p', { class: 'pf-says', role: 'status' });
-    const strip = h('div', { class: 'pf-strip' });
-    const reset = h('button', { type: 'button', class: 'textbtn pf-reset', onclick: () => { running = null; input = structuredClone(lab.initial); draw(); } }, 'Start again');
+    const hint = h('p', { class: 'pf-hint' }, lab.hint);
+    const strip = h('div', { class: 'pf-strip', hidden: true });
+    const reset = h('button', { type: 'button', class: 'textbtn pf-reset', onclick: () => { running = null; swapped = false; input = structuredClone(lab.initial); draw(); } }, 'Start again');
     const view = segmented({ value: 'picture', label: 'Show', options: [{ value: 'picture', label: 'Picture' }, { value: 'code', label: 'Dafny' }], onChange: (v) => {
       pic.hidden = v === 'code';
       if (v === 'code' && !code.firstChild) put(code, codeOf());
       code.hidden = v !== 'code';
       if (v === 'picture') draw();
     } });
-    const pic = h('div', { class: 'pf-pic' }, strip, stage, h('div', { class: 'pf-foot' }, says, reset));
+    const pic = h('div', { class: 'pf-pic' }, stage, h('div', { class: 'pf-foot' }, says, reset));
     const code = h('div', { class: 'pf-pic', hidden: true });
-    put(bench, h('div', { class: 'pf-head pf-head--bench' }, h('h2', { id: 'h-bench' }, lab.title), view, h('p', { class: 'pf-hint' }, lab.hint)), pic, code);
-    const set = (patch) => { input = { ...input, ...patch }; draw(); };
+    put(bench, h('div', { class: 'pf-head pf-head--bench' }, h('h2', { id: 'h-bench' }, lab.title), view, hint, strip), pic, code);
+    const set = (patch) => { input = { ...input, ...patch }; swapped = false; draw(); };
     const drawing = lab.mount(stage, { set, get input() { return input; } });
     stops.push(() => drawing.destroy?.());
     function draw() {
@@ -171,12 +171,24 @@ export async function mountProof(root, { id, url, signal }) {
       }
       put(tally, copy ? (bad.length ? h('span', { class: 'is-bad' }, `${count(bad.length, 'statement')} false of this copy’s result`) : 'all true of this copy’s result') : 'checked on this page for the input in the picture');
       bench.classList.toggle('is-broken', Boolean(copy));
-      put(strip, copy ? [h('b', {}, 'A broken copy is running.'), ' ', bad.length ? running.say : 'On this input it gives an answer that breaks no statement.',
-        bad.length || !lab.expose?.[copy] ? null : h('button', { type: 'button', class: 'pf-run', onclick: () => { input = structuredClone(lab.expose[copy]); draw(); } }, 'Use an input that shows the mistake'),
-        h('button', { type: 'button', class: 'pf-run', onclick: () => { running = null; draw(); } }, 'Back to the proved code')] : null);
+      hint.hidden = Boolean(copy); strip.hidden = !copy;
+      put(strip, copy ? [h('span', {}, h('b', {}, 'A broken copy is running.'), swapped ? ' The input was changed to one that shows its mistake.' : bad.length ? ' The picture shows its result.' : ' This input does not show its mistake.'),
+        bad.length || !lab.expose?.[copy] ? null : h('button', { type: 'button', class: 'textbtn', onclick: () => { input = structuredClone(lab.expose[copy]); draw(); } }, 'Use an input that does'),
+        h('button', { type: 'button', class: 'textbtn', onclick: () => { stop(); draw(); } }, 'Back to the proved code')] : null);
       for (const c of copies) { c.run.setAttribute('aria-pressed', String(c === running)); c.run.textContent = c === running ? 'Stop' : 'Run it'; c.el.classList.toggle('is-running', c === running); }
     }
-    for (const c of copies) c.run.addEventListener('click', () => { running = running === c ? null : c; if (!pic.hidden) draw(); else { view.set('picture'); pic.hidden = false; code.hidden = true; draw(); } });
+    // Run on the reader's own input; on an untouched one that hides the mistake, on the input that shows it.
+    let swapped = false;
+    const plain = () => JSON.stringify(input) === JSON.stringify(lab.initial);
+    function stop() { running = null; if (swapped) input = structuredClone(lab.initial); swapped = false; }
+    function start(c) {
+      const same = running === c;
+      stop();
+      if (same) return;
+      running = c;
+      if (plain() && lab.expose?.[c.file] && Object.values(lab.check(input, lab.run(input, c.file))).every(Boolean)) { input = structuredClone(lab.expose[c.file]); swapped = true; }
+    }
+    for (const c of copies) c.run.addEventListener('click', () => { start(c); if (!pic.hidden) draw(); else { view.set('picture'); pic.hidden = false; code.hidden = true; draw(); } });
     queueMicrotask(draw);
     // A claim or a fact on two lines gives its height back to the picture's panel.
     const above = new ResizeObserver(() => { const top = bench.closest('.pf')?.querySelector('.pf-facts'); if (top) bench.style.setProperty('--above', `${Math.max(0, Math.min(44, Math.round(top.getBoundingClientRect().bottom + scrollY) - 258))}px`); });

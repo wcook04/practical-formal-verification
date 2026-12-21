@@ -10,7 +10,7 @@ main > .page.pf { padding-top: 14px; }
 /* The row above, the claim, the four facts ----------------------------------- */
 .pf-top { gap: 6px 22px !important; font-size: 0.875rem; }
 .pf-by { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-soft); font-weight: 600; }
-.pf-by .prog-dafny { width: 16px; height: 16px; color: var(--home-ember); }
+.pf-by svg { width: 18px; height: 18px; }
 .pf-id { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-width: 0; }
 .pf-id code { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .pf-id .copy { padding: 4px; font-size: 0.8125rem; }
@@ -46,7 +46,7 @@ main > .page.pf .pf-head h2 { margin: 0; font-family: var(--font-serif); font-si
 .pf-mark.is-false { border-color: var(--pf-bad); background: var(--pf-bad); }
 .pf-mark.is-false::before, .pf-mark.is-false::after { content: ''; position: absolute; left: 5.2px; top: 1.8px; width: 1.8px; height: 8.4px; background: var(--page); transform: rotate(45deg); }
 .pf-mark.is-false::after { transform: rotate(-45deg); }
-.pf-rule.is-false .pf-rule__code { box-shadow: inset 3px 0 0 var(--pf-bad); }
+.pf-rule.is-false .pf-rule__code { box-shadow: -3px 0 0 var(--pf-bad); }
 main .dafny.pf-rule__code, main .dafny.pf-copy__code { padding: 2px 0; font-size: 0.75rem; line-height: 1.5; border-radius: 5px; overflow: hidden; }
 .pf .dafny .dafny__line { grid-template-columns: 4.6ch minmax(0, 1fr); }
 .pf .dafny .dafny__text { min-width: 0; padding: 0 10px 0 calc(var(--in, 0ch) + 2ch); text-indent: calc(-1 * var(--in, 0ch) - 2ch); white-space: pre-wrap; overflow-wrap: break-word; }
@@ -97,9 +97,8 @@ main .dafny.pf-rule__code, main .dafny.pf-copy__code { padding: 2px 0; font-size
 .is-broken .pf-pic { border-color: var(--pf-bad); }
 .pf-stage { position: relative; height: clamp(348px, calc(100svh - 398px - var(--above, 0px)), 900px); }
 @container (max-width: 760px) { .pf-stage { height: 420px; } .pf-stage--information-flow { height: 600px; } }
-.pf-strip { display: none; }
-.is-broken .pf-strip { position: absolute; z-index: 3; inset: 0 0 auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 12px; border-bottom: 1px solid var(--pf-bad); background: color-mix(in oklab, var(--pf-bad) 18%, var(--page)); color: var(--ink); font-size: 0.875rem; line-height: 1.4; }
-.pf-strip .pf-run:first-of-type { margin-left: auto; }
+.pf-strip { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin-top: 1px; color: var(--ink); font-size: 0.875rem; line-height: 1.4; } .pf-strip[hidden] { display: none; }
+.pf-strip b { color: var(--pf-bad); } .pf-strip .textbtn { padding: 3px 0; margin: -3px 0; font-size: inherit; line-height: inherit; }
 .pf-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 50px; padding: 6px 14px; border-top: 1px solid var(--rule-strong); background: var(--page); }
 .pf-says { margin: 0; min-height: 2.7em; display: flex; align-items: center; color: var(--ink); font-size: 0.9375rem; line-height: 1.38; }
 .pf-reset { flex: none; font-size: 0.875rem; min-height: 26px; }
@@ -236,7 +235,7 @@ main .pf-src__file .pf-code { max-height: 74vh; border-radius: 0 0 var(--r-md) v
 
 /* The panel's head: its title and the switch on one row, the hint under both */
 .pf-head--bench { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 14px; }
-.pf-head--bench .pf-hint { grid-column: 1 / -1; }
+.pf-head--bench .pf-hint { grid-column: 1 / -1; } .pf-head--bench :is(.pf-hint, .pf-strip) { min-height: 1.4em; }
 .pf-code code { display: block; width: auto; min-width: 0; max-width: 100%; }
 .pf-below .pf-code code, .pf-code .dafny__line { width: auto; min-width: 0; }
 .pf-method .dafny__text, .pf-code .dafny__text { overflow-wrap: anywhere; }

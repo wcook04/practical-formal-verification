@@ -28,6 +28,7 @@ function egressMount(host, api) {
   return {
     update({ input, out, right }) {
       if (field.value !== input.text) field.value = input.text;
+      const held = host.contains(document.activeElement) ? document.activeElement.dataset.phrase : null;
       // Which mark each character gets: the strongest of the phrases over it.
       const at = Array(input.text.length).fill('');
       out.seen.forEach((s, i) => { for (const [side, l] of [['permit', s.permit], ['trigger', s.trigger]]) for (const o of l) for (let c = o.at; c < o.end; c += 1) if (o.found || !at[c]) at[c] = o.found ? (o.left && o.right ? (side === 'permit' ? 'is-permit' : out.violations[i] ? 'is-flag' : 'is-trigger') : 'is-wrong') : 'is-near'; });
@@ -37,11 +38,12 @@ function egressMount(host, api) {
         ['trigger', 'permit'].forEach((side, q) => {
           const hits = [...new Set(out.seen[i][side].filter((o) => o.found).map((o) => o.phrase))], extra = hits.filter((p) => !SHOWN[i][q].includes(p)), all = [...extra, ...SHOWN[i][q]].slice(0, 2 + Math.min(1, extra.length));
           const cls = side === 'permit' ? 'is-permit' : out.violations[i] ? 'is-flag' : 'is-trigger';
-          put(c[side], h('span', { class: 'eg-kind' }, `${PAIR_WORDS[i][q]} `, h('span', { class: 'eg-n' }, `(${PAIRS[i][side].length} listed)`)), h('span', { class: 'eg-chips' }, all.map((p) => h('button', { type: 'button', class: `eg-chip ${hits.includes(p) ? cls : ''}`, 'aria-label': `Add “${p}” to the text`, onclick: () => add(p) }, p))));
+          put(c[side], h('span', { class: 'eg-kind' }, `${PAIR_WORDS[i][q]} `, h('span', { class: 'eg-n' }, `(${PAIRS[i][side].length} listed)`)), h('span', { class: 'eg-chips' }, all.map((p) => h('button', { type: 'button', class: `eg-chip ${hits.includes(p) ? cls : ''}`, 'data-phrase': p, 'aria-label': `Add “${p}” to the text`, onclick: () => add(p) }, p))));
         });
         const v = out.violations[i], wrong = v !== right.violations[i];
         put(c.end, v ? 'flag' : out.flags[i][0] ? 'permitted' : 'no flag'); c.end.className = `eg-end${v ? ' is-flag' : ''}${wrong ? ' is-wrong' : ''}`;
       });
+      if (held) [...host.querySelectorAll('.eg-chip')].find((b) => b.dataset.phrase === held)?.focus({ preventScroll: true });
     },
     destroy: stop,
   };
