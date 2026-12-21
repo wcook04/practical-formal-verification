@@ -75,17 +75,38 @@ async function render() {
     const dispose = (await mount(main, { id: r.id, url, navigate, signal: controller.signal })) || null;
     if (mine !== renderRun) { dispose?.(); return; }
     unmount = dispose;
+    try { sessionStorage.removeItem('plectis-module-refresh'); } catch { /* storage is optional */ }
     if (r.name !== 'map') revealHash(url.hash);
   } catch (error) {
     if (mine !== renderRun || controller.signal.aborted) return;
     // The reader gets a plain message; the console keeps the real error.
     console.error('The page could not be drawn:', error);
     controller.abort();
+    if (await refreshStaleModules(error)) return;
     clear(main).append(h('div', { class: 'page', role: 'alert' },
       h('h1', { class: 'page-title' }, 'This page could not be drawn'),
       h('p', { class: 'page-lede' }, 'Something went wrong while drawing it. Reload to try again.'),
       h('button', { type: 'button', class: 'btn', onclick: () => window.location.reload() }, 'Reload')));
   }
+}
+
+// Just after a new version is published, a browser can hold some script
+// files from the old version and some from the new, and the two do not fit:
+// an import names something the old file lacks. Fetch every script this
+// page has loaded afresh, past the browser's cache, and reload. At most
+// three times a visit, so a real fault still reaches the message above.
+const STALE = /does not provide an export|dynamically imported module|error loading dynamically|Importing a module script failed/i;
+async function refreshStaleModules(error) {
+  if (!STALE.test(String(error?.message || error))) return false;
+  let tries = 0;
+  try { tries = Number(sessionStorage.getItem('plectis-module-refresh') || 0); } catch { return false; }
+  if (tries >= 3) return false;
+  try { sessionStorage.setItem('plectis-module-refresh', String(tries + 1)); } catch { return false; }
+  const scripts = [...new Set(performance.getEntriesByType('resource').map((e) => e.name.split('?')[0])
+    .filter((name) => name.startsWith(window.location.origin) && /\/src\/.*\.js$/.test(name)))];
+  await Promise.all(scripts.map((name) => fetch(name, { cache: 'reload' }).catch(() => null)));
+  window.location.reload();
+  return true;
 }
 
 // A page that was opened at an anchor (a contract's row, a shared host)
