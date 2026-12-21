@@ -229,3 +229,22 @@ def test_index_without_rattle_still_serves(raw):
 def test_builder_reproduces_the_retained_section(raw):
     from microcosm_core.projections.component_rattle_index import build_rattle_section
     assert json.loads(json.dumps(build_rattle_section(ROOT), sort_keys=True)) == raw["rattle"]
+
+
+def test_rule_index_lists_every_rule_with_its_claim(snapshot):
+    listing = data(snapshot, "/api/v1/rattle")
+    rows = listing["rule_index"]
+    assert len(rows) == 877 and len({row["name"] for row in rows}) == 877
+    assert all(set(row) == {"name", "kind", "owner_type", "owner_id", "symbol", "claim", "in_ordinary_replay"}
+               for row in rows)
+    components = [row["owner_id"] for row in rows if row["owner_type"] == "component"]
+    assert components == sorted(components) and len(components) == 824
+    assert rows[824:] and all(row["owner_type"] == "shared" for row in rows[824:])
+    assert [row["owner_id"] for row in rows[824:]] == [host["host_id"] for host in listing["shared"]
+                                                      for _ in host["rule_names"]]
+    hits = [row["name"] for row in rows if "token estimate" in (row["claim"] + " " + (row["symbol"] or "")).lower()]
+    assert "recipe_round_up_token_groups" in hits
+    detail = data(snapshot, "/api/v1/components/provider_context_recipe_budget_policy")["rattle"]["rules"]
+    assert all(rule["claim"] and "symbol" in rule for rule in detail)
+    assert "rule_index" not in json.loads(snapshot.map_overview)["data"]["rattle"]
+    assert "rule_index" not in json.loads(snapshot.overview)["data"]["rattle"]

@@ -280,7 +280,20 @@ def listing(section):
     """The /rattle object: the overview object plus each shared host's rules."""
     result = overview(section)
     result["shared"] = copy.deepcopy(section["shared"])
+    result["rule_index"] = rule_rows(section)
     return result
+
+
+def rule_rows(section):
+    """One searchable row per rule: components by ID, then shared hosts in host order."""
+    rows = []
+    owners = [("component", organ, section["components"][organ]["rules"]) for organ in sorted(section["components"])]
+    owners += [("shared", host["host_id"], host["rules"]) for host in section["shared"]]
+    for owner_type, owner_id, rules in owners:
+        rows.extend({"name": row["name"], "kind": row["kind"], "owner_type": owner_type, "owner_id": owner_id,
+                     "symbol": row["symbol"], "claim": row["claim"], "in_ordinary_replay": row["in_ordinary_replay"]}
+                    for row in rules)
+    return rows
 
 
 def rule_index(section):

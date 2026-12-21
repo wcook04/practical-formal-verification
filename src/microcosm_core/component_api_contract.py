@@ -273,6 +273,9 @@ def openapi_document():
         source_refs=texts)
     schemas["RattleOverview"] = _object(**rattle_top, shared=_array(_ref("RattleSharedHost")))
     schemas["Rattle"] = _object(**rattle_top, shared=_array(_ref("RattleSharedHostDetail")))
+    schemas["Rattle"]["properties"]["rule_index"] = _array(_object(
+        name=text, kind=text, owner_type={"enum": ["component", "shared"]}, owner_id=text,
+        symbol={"type": ["string", "null"]}, claim=text, in_ordinary_replay={"type": ["boolean", "null"]}))
     for name in ("RattleOverview", "Rattle"):
         schemas[name]["properties"].update(shared_kinds=_array(kind_row), proof_domain=text, evidence=record)
     schemas["RattleRuleDetail"] = {"allOf": [_ref("RattleRule"), _object(
