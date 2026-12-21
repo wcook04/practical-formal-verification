@@ -257,6 +257,8 @@ def parity_cases(explorer: Explorer, facts: dict) -> list:
     queries += [{"q": q} for q in SEARCHES]
     queries += [{"rattle_kind": kind} for kind in ("decisions", "predicates", "outcomes", "values")]
     queries.append({"rattle_kind": "values", "q": "replay"})
+    # Words of the plain sentence, with a straight and with a typographic apostrophe.
+    queries += [{"q": "project's quickstart"}, {"q": "project\u2019s quickstart"}]
     first = facts["meta"]["data"]["component_filters"]
     queries.append({"q": "a", **{f: str(first[f][0]["value"]) for f in FILTER_FIELDS[:2] if first.get(f)}})
     for query in queries:
@@ -374,6 +376,11 @@ def main(argv=None) -> int:
         for name in COPIED:
             shutil.copytree(HERE / name, staging / name, ignore=shutil.ignore_patterns(".DS_Store"))
         check_parity(staging, cases)
+        # A picture for each contract and component, to stand in a message that links to it (share_pictures.mjs).
+        drawn = subprocess.run(["node", str(HERE / "share_pictures.mjs"), str(staging)], capture_output=True, text=True)
+        if drawn.returncode != 0:
+            sys.stderr.write(drawn.stderr)
+            raise SystemExit("export: the pictures for shared links were not drawn; nothing was published")
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
         raise

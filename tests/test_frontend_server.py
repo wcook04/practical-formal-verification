@@ -14,6 +14,7 @@ import importlib
 import importlib.util
 import json
 from pathlib import Path
+import struct
 import sys
 import threading
 from wsgiref.simple_server import make_server
@@ -339,7 +340,8 @@ def test_a_shared_link_shows_the_page_s_own_title_words_and_picture(tmp_path):
     record("cores/repair", {"statement": "The plan is the least one."})
     for name in ("assets/share/map.png", "share/contracts/clock_distance.png"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / name).write_bytes(b"png")
+        size = (1000, 525) if name.startswith("share/contracts/") else (1200, 630)
+        (tmp_path / name).write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", *size))
     encode = lambda identity: identity.replace(":", "~3a")  # noqa: E731
     heads = heads_module.Heads(tmp_path, encode)
     shell = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
@@ -347,6 +349,7 @@ def test_a_shared_link_shows_the_page_s_own_title_words_and_picture(tmp_path):
     contract = heads.write(shell, "contracts/clock_distance")
     assert "<title>Clock distance, proved for every input · Practical Formal Verification</title>" in contract
     assert 'property="og:image" content="https://wcook04.github.io/practical-formal-verification/explorer/share/contracts/clock_distance.png"' in contract
+    assert 'property="og:image:width" content="1000"' in contract and 'property="og:image:height" content="525"' in contract
     words = re.search(r'property="og:description" content="([^"]*)"', contract)[1]
     assert words.startswith("The shorter way round.") and words.endswith(".") and len(words) <= heads_module.DESCRIPTION_LIMIT
     asked = heads.of("contracts/asked")

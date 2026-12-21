@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import struct
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote
@@ -86,6 +87,14 @@ class Heads:
                 return path
         return None
 
+    def _size(self, picture: str) -> tuple[int, int]:
+        """The picture's own width and height, from the first bytes of the PNG file."""
+        with (self.out / picture).open("rb") as file:
+            start = file.read(24)
+        if start[:8] != b"\x89PNG\r\n\x1a\n" or len(start) < 24:
+            raise SystemExit(f"export: {picture} is not a PNG picture")
+        return struct.unpack(">II", start[16:24])
+
     def of(self, route: str) -> dict:
         """{title, description, picture} for one route."""
         kind, _, identity = route.partition("/")
@@ -125,8 +134,9 @@ class Heads:
                 f'<meta property="og:title" content="{attr(head["title"])}">',
                 f'<meta property="og:description" content="{attr(head["description"])}">']
         if head["picture"]:
+            width, height = self._size(head["picture"])
             tags += [f'<meta property="og:image" content="{attr(self.site_url + quote(head["picture"], safe="/"))}">',
-                     '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+                     f'<meta property="og:image:width" content="{width}">', f'<meta property="og:image:height" content="{height}">',
                      '<meta name="twitter:card" content="summary_large_image">']
         title = f"{head['title']} · {SITE_NAME}"
         text, titles = re.subn(r"<title>.*?</title>", lambda m: f"<title>{html.escape(title)}</title>", text, count=1)
