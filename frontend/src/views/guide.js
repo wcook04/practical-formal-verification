@@ -180,8 +180,7 @@ export async function mountGuide(root, { signal, navigate }) {
   const lesson = makeLesson(rule);
   const source = sourceOf(meta.source_revision);
   const sourceUrl = (file, lines) => sourceHref(source, file, lines);
-  // The guide to the claims is newer than the revision the API was built from, so it is linked on the main branch.
-  const guide = (words) => out(`${source?.repository || 'https://github.com/wcook04/practical-formal-verification'}/blob/main/docs/guides/what-is-proved.md`, words);
+  const guide = (words) => out(sourceUrl('docs/guides/what-is-proved.md'), words);
   const saved = () => out(sourceUrl('formal/rattle/verification.json'), 'saved proof result');
   const contractPage = contractHref(NAME, '/guide');
   const line = lesson.start + lesson.change.line;

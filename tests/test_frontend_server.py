@@ -417,13 +417,13 @@ def test_an_exported_page_holds_its_record_for_a_reader_without_scripts(tmp_path
         {"statement": "Each flag matches its rule.", "limits": "Lowercasing is trusted.", "entry_theorem_refs": ["formal/E.dfy#Exact"]}]})
     encode = lambda identity: identity.replace(":", "~3a")  # noqa: E731
     facts = {"components": ["one"], "rattle_rules": ["clock_distance"], "proofs": ["proof::dafny::egress"], "cores": []}
-    texts = page_text.Texts(page_heads.Heads(tmp_path, encode), facts, encode)
+    texts = page_text.Texts(page_heads.Heads(tmp_path, encode), facts, encode, "0123abc")
     shell = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
 
     contract = texts.write(shell, "contracts/clock_distance")
     words = contract.partition("<noscript>")[2].partition("</noscript>")[0]
     assert "ensures { b &lt;= 1 &amp;&amp; b &lt; 2 }" in words and "9 worked examples" in words
-    assert "practical-formal-verification/blob/main/formal/rattle/a.rt#L3-L8" in words
+    assert "practical-formal-verification/blob/0123abc/formal/rattle/a.rt#L3-L8" in words
     assert 'href="../components/one"' in words and 'href="../api/v1/rattle/rules/clock_distance.json"' in words
     assert '<link rel="describedby" type="text/plain" href="../llms.txt">' in contract
     component = texts.of("components/one")

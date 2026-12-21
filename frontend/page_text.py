@@ -14,7 +14,7 @@ from urllib.parse import quote
 
 import page_heads
 
-REPOSITORY = "https://github.com/wcook04/practical-formal-verification/blob/main/"
+REPOSITORY = "https://github.com/wcook04/practical-formal-verification/blob/"
 KIND_WORDS = {"decisions": "a yes-or-no decision", "predicates": "a test compiled from the Python",
               "outcomes": "how a stage ends", "values": "a computed value"}
 MAIN_PAGES = (("", "The map: every program drawn line by line"), ("guide", "How it works"), ("break", "Break it"),
@@ -26,8 +26,9 @@ def esc(value) -> str:
 
 
 class Texts:
-    def __init__(self, heads: page_heads.Heads, facts: dict, file_id):
-        self.heads, self.facts, self.file_id = heads, facts, file_id
+    def __init__(self, heads: page_heads.Heads, facts: dict, file_id, commit: str = "main"):
+        """``commit`` is the one the pages are exported from, so that a line number stays right."""
+        self.heads, self.facts, self.file_id, self.commit = heads, facts, file_id, commit
         self.owners = {}
 
     def _link(self, up: str, route: str, words: str) -> str:
@@ -36,7 +37,7 @@ class Texts:
     def _source(self, path: str, first=None, last=None) -> str:
         lines = f"#L{first}-L{last}" if first else ""
         words = f"{path}, lines {first} to {last}" if first else path
-        return f'<a href="{REPOSITORY}{quote(path, safe="/")}{lines}">{esc(words)}</a>'
+        return f'<a href="{REPOSITORY}{self.commit}/{quote(path, safe="/")}{lines}">{esc(words)}</a>'
 
     def _contract(self, up: str, name: str) -> list[str]:
         rule = self.heads._record("rattle/rules", name)
