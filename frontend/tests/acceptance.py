@@ -198,6 +198,9 @@ def map_checks(browser, base, check, out):
     said = [int(t.replace(",", "")) for t in page.locator(".mhead__line b").all_inner_texts()]
     check("the map states its purpose once, with the number of lit lines and of all lines from the served data",
           page.locator("h1").count() == 1 and title() == "88 Python programs, drawn line by line" and len(said) == 2 and said[1] == served["lines"] and 0 < said[0] < 1000, str(said))
+    check("the two doors are the walk and a function to break, and neither repeats the navigation",
+          page.locator(".mhead__acts .btn").all_inner_texts() == ["Take the walk", "Break a function"]
+          and page.locator(".mhead__acts a.btn").get_attribute("href") == "/break", str(page.locator(".mhead__acts .btn").all_inner_texts()))
     counts = page.evaluate("Object.fromEntries([...document.querySelectorAll('.mkind')].map(b => [b.dataset.kind, Number(b.querySelector('[data-n]').textContent.replace(/,/g, ''))]))")
     check("the key counts every contract once and adds up to the total",
           all(counts[k] == n for k, n in served["kinds"].items()) and counts["shared"] == served["shared"]
@@ -279,7 +282,12 @@ def map_checks(browser, base, check, out):
     line = page.locator(".mhead__line").inner_text()
     check("a contract says what it is proved for, that nothing is assumed, and where the Python uses it",
           "all 4,294,967,296 values of budget" in line and "No precondition" in line and "Used at line" in line, line)
-    check("the breadcrumbs name every level above", page.locator(".mcrumbs li").count() == 3)
+    check("the breadcrumbs name every level above", page.locator(".mcrumbs li button").count() == 3)
+    question = page.evaluate("fetch('/api/v1/rattle').then((r) => r.json()).then((d) => d.data.rule_index.find((r) => r.name === 'recipe_kib_budget').question || '')")
+    if question:
+        page.wait_for_function("q => document.querySelector('h1').textContent.trim() === q", arg=question, timeout=60000)
+        check("a contract is headed by the plain question it answers, and its name and kind end the breadcrumbs",
+              "computed value" in page.locator(".mcrumbs [aria-current]").inner_text(), page.locator(".mcrumbs").inner_text())
     page.screenshot(path=str(out / "map-contract.png"))
     page.locator(".mcrumbs button").first.click()
     level("whole")
@@ -449,20 +457,44 @@ def map_checks(browser, base, check, out):
     phone.goto("about:blank")
     phone.goto(f"{base}/", wait_until="load")
     ready(phone)
+    under = lambda: phone.evaluate("Math.max(...[...document.querySelectorAll('.mhead, .mkey')].map(e => e.getBoundingClientRect().bottom))")
     for name, x, down in (("family", 200, 120), ("program", 200, 90), ("contract", 280, 60)):
-        area = phone.locator(".explorer__stage canvas").bounding_box()
-        phone.touchscreen.tap(x, area["y"] + down)
+        phone.touchscreen.tap(x, under() + down)    # the head and the key lie over the drawing
         level(name, phone)
     view = phone.locator(".cloth-view")
     view.locator(".cloth-view__result").wait_for()
     read = lambda: view.locator(".cloth-view__inputs dd").all_inner_texts()
-    area, first, moved = phone.locator(".explorer__stage canvas").bounding_box(), read(), set()
+    top, first, moved = under(), read(), set()
     for x, y in ((130, 60), (330, 60), (130, 240), (330, 240)):
-        phone.touchscreen.tap(x, area["y"] + y)
+        phone.touchscreen.tap(x, top + y)
         moved.add(tuple(read()))
     check("on a phone three taps reach one contract, and a touch on its picture changes its inputs", len(moved) > 1, f"{first} then {moved}")
     check("one contract on a phone stays within the width and links to its page", not phone.evaluate("document.documentElement.scrollWidth > window.innerWidth") and view.locator("a[href*='/contracts/']").count() == 1)
     phone.screenshot(path=str(out / "phone-contract.png"))
+    def pinch(start, end):
+        touch = ctx.new_cdp_session(phone)
+        at = lambda d: [{"x": 200, "y": 560 - d / 2, "id": 0}, {"x": 200, "y": 560 + d / 2, "id": 1}]
+        touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": at(start)})
+        for i in range(1, 11):
+            touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": at(start + (end - start) * i / 10)})
+            phone.wait_for_timeout(16)
+        touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    pinch(260, 110)
+    level("program", phone)
+    pinch(260, 110)
+    level("family", phone)
+    check("two fingers brought together go out one level at a time", True)
+    ctx.close()
+    ctx = browser.new_context(viewport={"width": 2560, "height": 1313}, color_scheme="light")
+    wide = ctx.new_page()
+    wide.goto(f"{base}/#o=contract%3Arecipe_kib_budget", wait_until="load")
+    ready(wide)
+    rows = wide.locator(".cloth-view__examples button")
+    rows.first.wait_for()
+    rows.first.click()
+    said = wide.locator(".cloth-view__inputs dd").first.inner_text(), wide.locator(".cloth-view__result").inner_text()
+    check("on a large screen a contract lists its worked examples, and a press on one works it out", said == ("0", "0") and rows.count() == 4, str(said))
+    check("a contract on a large screen needs no scrolling", wide.evaluate("(e => e.scrollHeight <= e.clientHeight + 1)(document.querySelector('.cloth-view'))"))
     ctx.close()
 
 
@@ -490,7 +522,7 @@ def walk_checks(browser, base, check, out):
               const box = (s) => document.querySelector(s).getBoundingClientRect(), c = box('.tour'), r = box('.tour-ring'), n = box('.tour__next');
               return { title: document.querySelector('.tour__title').textContent, next: `${Math.round(n.x)},${Math.round(n.bottom)}`,
                 over: c.left < r.right && r.left < c.right && c.top < r.bottom && r.top < c.bottom,
-                inside: c.left >= 0 && c.top >= 0 && c.right <= innerWidth + 1 && c.bottom <= innerHeight + 1, wide: document.documentElement.scrollWidth > innerWidth };
+                inside: c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= innerHeight, wide: document.documentElement.scrollWidth > innerWidth };
             }""")
             titles.append(at["title"])
             places.add(at["next"].rsplit(",", 1)[0])
@@ -506,9 +538,10 @@ def walk_checks(browser, base, check, out):
         page.keyboard.press("Escape")
         page.wait_for_selector(".tour", state="detached")
         page.wait_for_timeout(600)
+        left = {"focus": page.evaluate("document.activeElement.outerHTML.slice(0, 90)"), "inert": page.locator("[inert]").count(),
+                "address": page.url, "steps": page.evaluate("history.length")}
         check(f"{name}: Escape gives the page back, with the keyboard on the same button",
-              door.evaluate("el => el === document.activeElement") and page.locator("[inert]").count() == 0
-              and (page.url, page.evaluate("history.length")) == before, f"{page.url} {before}")
+              door.evaluate("el => el === document.activeElement") and not left["inert"] and (left["address"], left["steps"]) == before, f"{left} {before}")
         check(f"{name}: no script errors", not errors, "; ".join(errors[:3]))
         ctx.close()
 
@@ -591,6 +624,18 @@ def list_checks(browser, base, check, out):
     top, bar = page.evaluate("id => [document.getElementById(id).getBoundingClientRect().top, document.querySelector('.lb').getBoundingClientRect().bottom]", row_id)
     check("a link to a row lands on it, clear of the bar", bar - 1 <= top < 700, f"top {top}, bar {bar}")
 
+    # A row leads with the contract's question; the search reads it, and every unsearched row is as tall as the next.
+    asked = page.evaluate("""async () => { const rows = (await (await fetch('/api/v1/rattle')).json()).data.rule_index;
+      return rows.filter(r => r.question).sort((a, b) => b.question.length - a.question.length).slice(0, 10).map(r => [r.name, r.question]); }""")
+    if asked:
+        name, question = asked[0]
+        page.fill("#ct-find", question)
+        page.wait_for_selector(f"#c-{name}")
+        check("a contract is found by the words of its question, which leads its row", page.locator(f"#c-{name} .row__title").inner_text() == question
+              and page.locator(f"#c-{name} .ctl-row__name").inner_text() == name, page.locator(f"#c-{name}").inner_text())
+        page.locator(".lb-reset").click()
+        talls = page.evaluate("[...new Set([...document.querySelectorAll('.ctl-row')].map(e => Math.round(e.getBoundingClientRect().height)))]")
+        check("every row of the list has one height", max(talls) - min(talls) <= 1, str(talls))
     page.fill("#ct-find", "zzzz")
     page.wait_for_selector(".ctl-empty")
     page.locator(".ctl-empty button").last.click()
@@ -640,8 +685,9 @@ def list_checks(browser, base, check, out):
     title = page.locator(".cov-read__title strong").inner_text()
     page.keyboard.press("Enter")
     page.wait_for_url("**/components/*")
-    page.wait_for_selector("#s-contract")
+    page.wait_for_selector("#s-records")
     check("Enter opens the component the column stands for", page.locator("h1").inner_text().strip() == title, title)
+    check("a component opened from the coverage page shows the way back to it", "coverage" in page.locator("a.back-pill").inner_text())
     check("the lists have no script errors", not errors, "; ".join(errors[:3]))
     ctx.close()
 
