@@ -239,6 +239,7 @@ export function createMap(canvas, model, hooks = {}) {
   // looking at the chosen one, so the choice goes with them.
   function followPlace() {
     const p = place(), o = selected && all.get(selected);
+    if (o && p.contract && o.id !== p.contract) { select(`contract:${p.contract}`, { camera: false, source: 'view' }); return; }
     if (!o || !p.comp || LEVEL_NUMBER[p.level] < 2 || all.owner(o) === p.comp) return;
     select(`comp:${p.comp}`, { camera: false, source: 'view' });
   }

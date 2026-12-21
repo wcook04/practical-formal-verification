@@ -151,6 +151,18 @@ test('a flight home begun in the frame after a size change ends at home', async 
   assert.equal(f.map.place().comp, 'a');
 });
 
+test('spreading two fingers into a contract chooses it, so the address names it', async (t) => {
+  let into = null;
+  const f = fixture(t, { hooks: { scene: (host) => { const s = standIn([])(host); return { ...s, rested: () => { const to = into && s.cameraFor(into, { level: 'contract' }); into = null; return to; } }; } } });
+  f.map.select('comp:a'); f.settle();
+  into = 'contract:a_two';
+  f.canvas.emit('wheel', { deltaY: -40, clientX: 50, clientY: 60, preventDefault() {} });
+  await new Promise((ok) => { setTimeout(ok, 220); }); f.settle();
+  assert.equal(f.map.place().contract, 'a_two');
+  assert.equal(f.map.selectedKey(), 'contract:a_two');
+  assert.equal(f.map.address(), '#o=contract%3Aa_two');
+});
+
 test('back up from a level, a map that scrolls returns to where the reader left it', (t) => {
   const f = fixture(t, { hooks: { scene: (host) => { const s = standIn([])(host); return { ...s, above: () => ({ ...s.home(), y: 70 }), isHome: (cam) => s.isHome(cam) && !cam.y }; } } });
   f.map.select('comp:a'); f.settle();
