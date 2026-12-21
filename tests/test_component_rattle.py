@@ -266,3 +266,29 @@ def test_cases_origin_says_where_examples_come_from(snapshot):
         detail = data(snapshot, "/api/v1/rattle/rules/" + row["name"])
         assert detail["cases_note"].endswith(".") and "\u2014" not in detail["cases_note"]
         assert ("python_cases_note" in detail) == (detail["kind"] == "predicates")
+
+
+def test_fixture_examples_are_python_text_and_no_authority_field_is_true(raw, snapshot, schemas):
+    """A fixture that sets an authority field to true reaches the index only as Python text."""
+    name = "body_certificate_kernel_execution_lab_evolve_reports_source_mutation"
+    status, _, body = call(snapshot, "/api/v1/rattle/rules/" + name)
+    assert status == 200
+    validate(schemas, "RattleRuleDetailResponse", json.loads(body))
+    cases = json.loads(body)["data"]["python_cases"]
+    fixture = [case for case in cases if "fixture" in case]
+    assert fixture == [{"arguments": ["{'source_mutation_authorized': True}"], "result": True, "fixture": {
+        "name": "evolve_certificate_mutates_source", "select": [], "field": "source_mutation_authorized",
+        "value_python": "True",
+        "source": "fixtures/first_wave/certificate_kernel_execution_lab/input/evolve_certificate_mutates_source.json"}}]
+    fixture_rules = sorted(rule for rule, detail in raw["rattle"]["rule_details"].items()
+                           if any("fixture" in case for case in detail.get("python_cases", [])))
+    assert fixture_rules == [name, "body_provider_context_recipe_budget_policy_recipe_claims_provider_calls"]
+    encoded = json.dumps(raw["rattle"], indent=2)
+    for field in component_rattle.AUTHORITY_FIELDS:
+        assert f'"{field}": true' not in encoded
+    index = copy.deepcopy(raw)
+    detail = index["rattle"]["rule_details"][name]
+    detail["python_cases"] = [{"arguments": [{"source_mutation_authorized": True}], "result": True}
+                              if "fixture" in case else case for case in detail["python_cases"]]
+    with pytest.raises(ValueError, match="authority field"):
+        api.ComponentSnapshot(index)

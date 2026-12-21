@@ -30,7 +30,16 @@ _NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _TOP = {"schema", "status", "section_schema", "totals", "kinds", "shared_kinds", "proof_domain", "authority_ceiling",
         "anti_claim", "open", "replay_limited", "shared", "hashes", "source_refs", "evidence", "components",
-        "rule_details", "source_sha256"}
+        "rule_details", "case_notes", "source_sha256"}
+# Authority fields that a public surface must never carry with the JSON value
+# true (tests/test_secret_exclusion_scan.py scans for the same names). Python
+# examples taken from negative fixtures are served as Python text instead.
+AUTHORITY_FIELDS = frozenset({
+    "release_authorized", "provider_calls_authorized", "source_mutation_authorized",
+    "whole_system_correctness_claim", "proof_correctness_claim", "publication_authorized",
+    "hosted_public_authorized", "credential_equivalent_payloads_exported", "provider_payload_bodies_exported",
+    "unsafe_payload_bodies_in_receipt"})
+_FIXTURE_SOURCE = re.compile(r"fixtures/first_wave/[a-z][a-z0-9_]*/input/[a-z][a-z0-9_]*\.json\Z")
 _TOTALS = {"components", "contracts", "component_contracts", "shared_contracts", "values", "value_postconditions",
            "arithmetic_helpers", "function_bodies", "bodies_with_contract", "verified_helpers",
            "components_proved_end_to_end", "examples", "tests_per_backend", "replays_admitted", "replays_total"}
@@ -100,24 +109,56 @@ def _rule(row, kinds):
         _require(type(row["in_ordinary_replay"]) is bool, "value replay evidence: " + name)
 
 
+def _claims_authority(value):
+    """True when a JSON value carries an authority field set to true at any depth."""
+    if type(value) is dict:
+        return any(key in AUTHORITY_FIELDS and item is True or _claims_authority(item) for key, item in value.items())
+    return type(value) is list and any(_claims_authority(item) for item in value)
+
+
+def _python_cases(rows, arity):
+    """Python examples: literal JSON values, or a negative-fixture reference with the argument as Python text."""
+    _require(type(rows) is list and 0 < len(rows) <= MAX_PYTHON_CASES, "python case count")
+    for row in rows:
+        _require(type(row) is dict and set(row) in ({"arguments", "result"}, {"arguments", "result", "fixture"})
+                 and type(row["arguments"]) is list and len(row["arguments"]) == arity
+                 and type(row["result"]) is bool, "python case")
+        if "fixture" not in row:
+            _require(not _claims_authority(row["arguments"]), "python case carries an authority field set to true")
+            continue
+        fixture = row["fixture"]
+        _require(type(fixture) is dict and set(fixture) == {"name", "source", "select", "field", "value_python"}
+                 and type(fixture["name"]) is str and _NAME.fullmatch(fixture["name"])
+                 and type(fixture["source"]) is str and _FIXTURE_SOURCE.fullmatch(fixture["source"])
+                 and fixture["source"].endswith("/" + fixture["name"] + ".json")
+                 and type(fixture["select"]) is list and len(fixture["select"]) <= 8
+                 and all(type(item) is str and _text(item, 80) or type(item) is int and item >= 0
+                         for item in fixture["select"])
+                 and _text(fixture["field"], 80) and _text(fixture["value_python"], 400)
+                 and all(_text(item, 400) for item in row["arguments"]), "python fixture case")
+
+
 def _cases(rows, kinds, result, maximum, arity):
+    """Stored Rattle examples, each ``[arguments..., result]`` in input order."""
     _require(type(rows) is list and 0 < len(rows) <= maximum, "case count")
     for row in rows:
-        _require(type(row) is dict and set(row) == {"arguments", "result"} and type(row["arguments"]) is list
-                 and len(row["arguments"]) == arity, "case")
-        if kinds is not None:
-            for value, kind in zip([*row["arguments"], row["result"]], [*kinds, result]):
-                _require(type(value) is bool if kind == "bool" else type(value) is int and 0 <= value < 2 ** 32,
-                         "case value type")
+        _require(type(row) is list and len(row) == arity + 1, "case")
+        for value, kind in zip(row, [*kinds, result]):
+            _require(type(value) is bool if kind == "bool" else type(value) is int and 0 <= value < 2 ** 32,
+                     "case value type")
 
 
-def _detail(name, detail, row, owner):
-    _require(type(detail) is dict and {"contract_text", "cases", "case_count", "cases_origin", "cases_note",
+def _note(notes, ref):
+    return type(ref) is int and 0 <= ref < len(notes)
+
+
+def _detail(name, detail, row, owner, notes):
+    _require(type(detail) is dict and {"contract_text", "cases", "case_count", "cases_origin", "cases_note_ref",
                                        "owner"} <= set(detail)
-             and set(detail) <= {"contract_text", "cases", "case_count", "cases_origin", "cases_note", "owner",
-                                 "python_cases", "python_case_count", "python_cases_note"},
+             and set(detail) <= {"contract_text", "cases", "case_count", "cases_origin", "cases_note_ref", "owner",
+                                 "python_cases", "python_case_count", "python_cases_note_ref"},
              "rule detail fields: " + name)
-    _require(detail["cases_origin"] in CASES_ORIGINS and _text(detail["cases_note"], 600), "cases origin: " + name)
+    _require(detail["cases_origin"] in CASES_ORIGINS and _note(notes, detail["cases_note_ref"]), "cases origin: " + name)
     _require((detail["cases_origin"] == "projected_python_examples") == (row["kind"] == "predicates"),
              "predicate cases origin: " + name)
     _require(detail["owner"] == owner, "rule owner: " + name)
@@ -135,15 +176,14 @@ def _detail(name, detail, row, owner):
     _cases(detail["cases"], [row["inputs"][key] for key in row["input_order"]], row["result"], MAX_CASES,
            len(row["input_order"]))
     _require(len(detail["cases"]) == min(MAX_CASES, row["examples"]), "retained cases: " + name)
-    _require(("python_cases" in detail) == ("python_case_count" in detail) == ("python_cases_note" in detail)
+    _require(("python_cases" in detail) == ("python_case_count" in detail) == ("python_cases_note_ref" in detail)
              == (row["kind"] == "predicates"),
              "python cases: " + name)
     if "python_cases" in detail:
-        _cases(detail["python_cases"], None, "bool", MAX_PYTHON_CASES, len(row["parameters"]))
+        _python_cases(detail["python_cases"], len(row["parameters"]))
         _require(type(detail["python_case_count"]) is int and len(detail["python_cases"]) == min(
             MAX_PYTHON_CASES, detail["python_case_count"]), "python case count: " + name)
-        _require(all(type(case["result"]) is bool for case in detail["python_cases"])
-                 and _text(detail["python_cases_note"], 600), "python case results: " + name)
+        _require(_note(notes, detail["python_cases_note_ref"]), "python case note: " + name)
 
 
 def validate_rattle_section(section, component_ids):
@@ -155,6 +195,9 @@ def validate_rattle_section(section, component_ids):
     _require(type(components) is dict and set(components) == set(component_ids)
              and len(components) == len(component_ids), "component coverage")
     _require(type(details) is dict, "rule details")
+    notes = section["case_notes"]
+    _require(type(notes) is list and 0 < len(notes) <= 64 and len(set(notes)) == len(notes)
+             and all(_text(note, 600) for note in notes), "case notes")
     names = []
     for organ, item in components.items():
         _require(type(item) is dict and set(item) == _COMPONENT, "component fields: " + organ)
@@ -162,7 +205,7 @@ def validate_rattle_section(section, component_ids):
         _require(type(rules) is list and 6 <= len(rules) <= 32, "component rule count: " + organ)
         for row in rules:
             _rule(row, COMPONENT_KINDS)
-            _detail(row["name"], details.get(row["name"]), row, {"type": "component", "id": organ})
+            _detail(row["name"], details.get(row["name"]), row, {"type": "component", "id": organ}, notes)
             names.append(row["name"])
         kinds = [row["kind"] for row in rules]
         _require(kinds == sorted(kinds, key=KIND_ORDER.index), "component rule order: " + organ)
@@ -182,7 +225,7 @@ def validate_rattle_section(section, component_ids):
                  and _text(host["label"], 80), "shared host fields")
         for row in host["rules"]:
             _rule(row, SHARED_KINDS)
-            _detail(row["name"], details.get(row["name"]), row, {"type": "shared", "id": host["host_id"]})
+            _detail(row["name"], details.get(row["name"]), row, {"type": "shared", "id": host["host_id"]}, notes)
             names.append(row["name"])
         _require(host["rule_names"] == [row["name"] for row in host["rules"]]
                  and host["contracts"] == len(host["rules"])
@@ -193,6 +236,9 @@ def validate_rattle_section(section, component_ids):
         _require(_texts(host["flow"]) and _texts(host["open"]), "host flow")
     _require(len({host["host_id"] for host in hosts}) == len(hosts), "duplicate host")
     _require(len(names) == len(set(names)) and set(details) == set(names), "rule identity")
+    used = {detail[key] for detail in details.values() for key in ("cases_note_ref", "python_cases_note_ref")
+            if key in detail}
+    _require(used == set(range(len(notes))), "unused case note")
     all_rules = [row for item in components.values() for row in item["rules"]] + [
         row for host in hosts for row in host["rules"]]
     totals = section["totals"]
@@ -313,8 +359,16 @@ def rule_index(section):
     for host in section["shared"]:
         for row in host["rules"]:
             rows[row["name"]] = row
-    return {name: {**copy.deepcopy(rows[name]), **copy.deepcopy(detail)}
-            for name, detail in section["rule_details"].items()}
+    notes = section["case_notes"]
+    result = {}
+    for name, detail in section["rule_details"].items():
+        view = {**copy.deepcopy(rows[name]), **copy.deepcopy(detail)}
+        view["cases"] = [{"arguments": case[:-1], "result": case[-1]} for case in view["cases"]]
+        view["cases_note"] = notes[view.pop("cases_note_ref")]
+        if "python_cases_note_ref" in view:
+            view["python_cases_note"] = notes[view.pop("python_cases_note_ref")]
+        result[name] = view
+    return result
 
 
 def coverage_facets(section, denominator):

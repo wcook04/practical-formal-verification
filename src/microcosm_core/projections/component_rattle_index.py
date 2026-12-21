@@ -248,8 +248,31 @@ def _python_cases_note(record_cases):
     return note + NO_REPLAY
 
 
+def _python_case(organ, record, case):
+    """One Python example as served.
+
+    A literal example in formal/rattle/bodies.json is served as it is written.
+    An example taken from a named negative fixture is served as a reference to
+    that fixture, with the argument as Python source text: such a fixture
+    deliberately sets an authority field to true, and the public index never
+    carries that field as a JSON value outside the fixture itself.
+    """
+    if type(record) is list:
+        if record != case:
+            raise ValueError("resolved Python example differs from its record")
+        return {"arguments": list(case[:-1]), "result": case[-1]}
+    field = record["field"]
+    if case[:-1] != [{field: case[0][field]}] or case[-1] is not record["expected"]:
+        raise ValueError("resolved fixture example differs from its reference")
+    return {"arguments": [repr(argument) for argument in case[:-1]], "result": case[-1],
+            "fixture": {"name": record["negative_fixture"],
+                        "source": f"fixtures/first_wave/{organ}/input/{record['negative_fixture']}.json",
+                        "select": list(record["select"]), "field": field, "value_python": repr(case[0][field])}}
+
+
 def _cases(decision, result):
-    return [{"arguments": list(case[:-1]), "result": case[-1]} for case in decision.cases[:MAX_CASES]]
+    """Stored as the records store them, ``[arguments..., result]``; the read view names the two parts."""
+    return [list(case) for case in decision.cases[:MAX_CASES]]
 
 
 def build_rattle_section(root, inventory=None):
@@ -277,6 +300,14 @@ def build_rattle_section(root, inventory=None):
     bodies = _json(root, "formal/rattle/bodies.json")
     parsed = {}
     calculations = {row["calculation"]: row for row in _calc_rows(root, manifest)}
+    # Each note is shared by many rules; the section stores it once and every
+    # rule detail names it by position (the read view puts the text back).
+    case_notes = []
+
+    def note_ref(note):
+        if note not in case_notes:
+            case_notes.append(note)
+        return case_notes.index(note)
 
     def rule(decision, kind):
         details = decision.details or {}
@@ -307,12 +338,15 @@ def build_rattle_section(root, inventory=None):
         origin, note = _cases_origin(decision)
         detail = {"contract_text": _contract_text(files, row["proof_source"], decision.code, decision.name),
                   "cases": _cases(decision, result_type), "case_count": len(decision.cases),
-                  "cases_origin": origin, "cases_note": note}
+                  "cases_origin": origin, "cases_note_ref": note_ref(note)}
         if decision.raw is not None:
-            detail["python_cases"] = [{"arguments": list(case[:-1]), "result": case[-1]}
-                                      for case in decision.raw[:MAX_PYTHON_CASES]]
+            record_cases = bodies[decision.organ][details["symbol"]]["cases"]
+            if len(record_cases) != len(decision.raw):
+                raise ValueError("Python examples differ from their record: " + decision.name)
+            detail["python_cases"] = [_python_case(decision.organ, record, case) for record, case in
+                                      zip(record_cases[:MAX_PYTHON_CASES], decision.raw[:MAX_PYTHON_CASES])]
             detail["python_case_count"] = len(decision.raw)
-            detail["python_cases_note"] = _python_cases_note(bodies[decision.organ][details["symbol"]]["cases"])
+            detail["python_cases_note_ref"] = note_ref(_python_cases_note(record_cases))
         return row, detail
 
     components, details = {}, {}
@@ -421,6 +455,7 @@ def build_rattle_section(root, inventory=None):
         "evidence": {"basis": manifest["basis"], "origin": dict(manifest["origin"]), "files": evidence},
         "components": components,
         "rule_details": dict(sorted(details.items())),
+        "case_notes": case_notes,
         "source_sha256": {ref: _sha(_read(root, ref)) for ref in sorted({*SOURCE_REFS, *proof_refs})},
     }
     validate_rattle_section(section, registry)

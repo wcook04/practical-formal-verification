@@ -6,7 +6,9 @@ The index owner still validates the complete evidence records at startup.
 """
 from __future__ import annotations
 
-CONTRACT_VERSION = "1.7.0"
+import copy
+
+CONTRACT_VERSION = "1.8.0"
 API_SCHEMA = "plectis_component_http_v1"
 API_PREFIX = "/api/v1"
 MAX_PAGE_SIZE = 100
@@ -285,8 +287,13 @@ def openapi_document():
         cases=_array(case), case_count=count,
         cases_origin={"enum": ["authored_examples", "projected_python_examples", "exhaustive", "checker_examples"]},
         cases_note=text)]}
-    schemas["RattleRuleDetail"]["allOf"][1]["properties"].update(python_cases=_array(case), python_case_count=count,
-                                                                     python_cases_note=text)
+    # A Python example taken from a negative fixture names the fixture and gives
+    # each argument as Python source text (repr), to be printed as code.
+    python_case = copy.deepcopy(case)
+    python_case["properties"]["fixture"] = _object(name=text, source=text, select={"type": "array", "items": {
+        "type": ["string", "integer"]}}, field=text, value_python=text)
+    schemas["RattleRuleDetail"]["allOf"][1]["properties"].update(python_cases=_array(python_case),
+                                                                     python_case_count=count, python_cases_note=text)
     for name in ("Overview", "MapOverview"):
         schemas[name]["properties"]["rattle"] = _ref("RattleOverview")
     for name in ("OverviewComponent", "MapOverviewComponent"):

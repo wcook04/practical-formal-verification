@@ -54,7 +54,7 @@ RUNTIME_PACKAGES = ("microcosm_core", "plectis")
 # replay checker, shared loader, examples and their formal/reader provenance.
 # Preserve the same six-file headroom; both byte ceilings remain unchanged.
 ARTIFACT_BUDGET = {
-    "max_total_bytes": 134_217_728,  # 128 MiB
+    "max_total_bytes": 142_606_336,  # 136 MiB
     # Reviewed source restoration, native witness dependencies and portable Git
     # evidence add 204 files to the round-two footprint (3,946 -> 4,150).
     # Shared component replay admission adds 18 shipped files: five formal
@@ -77,8 +77,24 @@ ARTIFACT_BUDGET = {
     # 4,372): two Dafny sources, two negative fixtures, the verdict note, the
     # generated Verdict.py, six example searches in one module and the
     # experiment script. Preserve one-file headroom and both byte ceilings.
-    "max_total_files": 4_373,
-    "max_data_files_bytes": 120_000_000,  # ~114.4 MiB
+    # The Rattle prover (2026-12-21) adds 59 shipped files and 8,018,739 bytes
+    # over origin/main (4,372 -> 4,431 files; 129,842,106 -> 137,860,845
+    # bytes; data-files corpus 116,326,959 -> 120,626,514 bytes). Measured by
+    # category: runtime package +7 files, +3,719,184 bytes (the generated
+    # backend src/plectis/rattle/_scope.json 2,330,091 and _generated.py
+    # 1,119,917, plus the index builder and read view); the component index
+    # receipts/code_lens/code_lens_join_index_v0.json +2,787,857 (its Rattle
+    # section, after storing each examples note once and each example as a
+    # row removed 564,887 bytes of repeated text); formal/rattle +42 files,
+    # +1,488,570 (proof sources, records, proof record and run evidence);
+    # scripts/check +10 files, +141,267 (the Rattle check); docs +14,968,
+    # root docs +1,872, src data +1,137; regenerated example bundles -136,116.
+    # Raise the file ceiling to the footprint plus six files (one change per
+    # concurrent owner), the total to 136 MiB (4.74 MB headroom, near the
+    # previous 4.38 MB) and the corpus ceiling to 124,000,000 bytes (3.37 MB
+    # headroom, near the previous 3.67 MB).
+    "max_total_files": 4_437,
+    "max_data_files_bytes": 124_000_000,  # ~118.3 MiB
 }
 
 
