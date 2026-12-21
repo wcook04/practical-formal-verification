@@ -8,6 +8,7 @@ import { apiPath, getEnvelope, latestOnly, withQuery } from '../api.js';
 import { at } from '../base.js';
 import { backingGlyph, copyButton, h, put, svg } from '../dom.js';
 import { codeName } from './contractparts.js';
+import { backWords, safeBack } from '../rattle.js';
 import { BACKING_OF } from '../evidence.js';
 import { failure } from './component.js';
 
@@ -50,10 +51,11 @@ export async function mountGraph(root, { url, navigate, signal }) {
     h('label', {}, 'Kind of link ', select('edge_kind', [['', 'any'], ...(meta.graph?.edge_kinds || []).map((k) => [k, words(k)])], params.edge_kind)),
     h('label', {}, 'At most ', h('input', { name: 'max_edges', type: 'number', min: 1, max: limits.graph_edges, value: params.max_edges, style: 'width:6em' }), ' edges'));
   const out = h('div', { class: 'gr-out' });
-  const backTo = params.type === 'organ' ? `/components/${encodeURIComponent(params.id)}` : params.type === 'proof' ? `/proofs/${encodeURIComponent(params.id)}` : null;
+  const from = safeBack(url.searchParams.get('from'));
+  const backTo = from || (params.type === 'organ' ? `/components/${encodeURIComponent(params.id)}` : params.type === 'proof' ? `/proofs/${encodeURIComponent(params.id)}` : null);
   page.append(
     h('div', { class: 'pg-top' },
-      backTo ? h('a', { class: 'back-pill', href: backTo, 'data-route': '' }, h('span', { 'aria-hidden': 'true' }, '← '), `Back to the ${typeWords(params.type)}`) : null,
+      backTo ? h('a', { class: 'back-pill', href: backTo, 'data-route': '' }, h('span', { 'aria-hidden': 'true' }, '← '), from ? `Back to ${backWords(from, `the ${typeWords(params.type)}`)}` : `Back to the ${typeWords(params.type)}`) : null,
       h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' }, h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, 'Related records'))),
     h('header', { class: 'pg-head' },
       h('p', { class: 'pg-kicker' }, `Related records of a ${typeWords(params.type)}`),
@@ -69,7 +71,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
     for (const key of ['depth', 'direction', 'edge_kind', 'max_edges']) params[key] = String(form.get(key) || '');
     const n = Math.max(1, Math.min(limits.graph_edges, Number(params.max_edges) || 100));
     params.max_edges = String(n);
-    history.replaceState(null, '', at(withQuery('/graph', params)));
+    history.replaceState(null, '', at(withQuery('/graph', from ? { ...params, from } : params)));
     load();
   });
 
