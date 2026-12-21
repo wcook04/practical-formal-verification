@@ -278,9 +278,10 @@ def test_deterministic_pagination_and_context_binding(transport, snapshot):
     found, cursor = [], None
     while True:
         path = "/api/v1/components?limit=7" + ("&cursor=" + cursor if cursor else "")
-        first = transport(path)
-        assert first == transport(path)
-        status, _, body = first
+        (status, headers, body), (again_status, again_headers, again_body) = transport(path), transport(path)
+        # The two responses can be sent in different seconds.
+        headers.pop("Date"), again_headers.pop("Date")
+        assert (status, headers, body) == (again_status, again_headers, again_body)
         page = json.loads(body)["data"]
         assert status == 200 and len(page["items"]) <= 7
         found.extend(row["organ_id"] for row in page["items"])
