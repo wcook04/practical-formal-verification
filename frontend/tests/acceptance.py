@@ -376,8 +376,8 @@ def main(argv=None):
         page.wait_for_selector(".overview .guide__name")
         check("the overview states the page's purpose once, then reads the map from the centre out",
               page.locator(".overview h1").is_visible()
-              and page.locator(".guide__name").all_text_contents() == ["Proof dials", "Components", "Eight rings", "Citations", "Rules"]
-              and page.locator(".ring-key .ring-row").count() == 8)
+              and page.locator(".guide__name").all_text_contents() == ["Proved in Dafny", "Shared contracts", "Components", "Proved contracts", "Functions with a contract", "10 rings", "Citations", "Rules"]
+              and page.locator(".ring-key .ring-row").count() == 10)
         check("the unfiltered map does not request a hidden catalogue",
               not any("/api/v1/components?" in url for url in map_requests))
         page.locator("[data-start-example]").click()
@@ -385,17 +385,17 @@ def main(argv=None):
         check("a card has no permanent page title above it",
               page.locator(".explorer__title").count() == 0 and page.locator(".explorer__panel h1").count() == 1
               and page.locator(".explorer__panel h1.sr-only").count() == 1)
-        check("a component card leads with identity, purpose, its limit and eight evidence rows",
+        check("a component card leads with identity, purpose, its limit and ten evidence rows",
               page.evaluate("""() => {
                 const card = document.querySelector('.component-card');
-                const order = ['.card-title', '.component-summary', '[data-limit]', '.evidence'].map((s) => card.querySelector(s));
+                const order = ['.card-title', '.component-summary', '.component-rattle', '[data-limit]', '.evidence'].map((s) => card.querySelector(s));
                 const rows = [...card.querySelectorAll('.evidence__row:not(.evidence__row--extra) .evidence__no')].map((e) => e.textContent);
                 return order.every(Boolean) && order.every((el, i) => !i || order[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
-                  && rows.join() === '01,02,03,04,05,06,07,08' && !/\\d+ of \\d+/.test(card.querySelector('.evidence').textContent);
+                  && rows.join() === '01,02,03,04,05,06,07,08,09,10' && !/\\d+ of \\d+/.test(card.querySelector('.evidence').textContent);
               }"""))
         check("the newcomer example selects a real component",
-              page.locator(".card-title").inner_text() == "MCP Tool Authority Replay"
-              and "comp%3Amcp_tool_authority_replay" in page.url)
+              page.locator(".card-title").inner_text() == "Benchmark integrity replay"
+              and "comp%3Aagent_benchmark_integrity_anti_gaming_replay" in page.url)
         page.keyboard.press("Escape")
         page.wait_for_selector("[data-start-example]")
         map_requests.clear()
@@ -429,10 +429,11 @@ def main(argv=None):
         check("resting and hovering never prefetch guide bodies",
               not any("/guides/" in url or "/api/v1/components/" in url or "/api/v1/cores/" in url or "/api/v1/proofs/" in url for url in map_requests))
         page.remove_listener("request", record_request)
-        check("the ring key names all eight rings, numbered from the component, and stays on the stage with the panel open",
-              page.locator(".explorer__rings .ringkey__row").count() == 8
-              and sorted(page.locator(".explorer__rings .ringkey__no").all_text_contents()) == [f"0{i}" for i in range(1, 9)]
-              and page.locator(".explorer__rings").is_visible())
+        check("the ring key names all ten rings, numbered from the component, and folds to a chip on the stage while the panel lists them",
+              page.locator(".explorer__rings .ringkey__row").count() == 10
+              and sorted(page.locator(".explorer__rings .ringkey__no").all_text_contents()) == [f"{i:02d}" for i in range(1, 11)]
+              and page.locator(".explorer__rings").is_visible()
+              and page.locator(".explorer__rings.is-compact").count() == 1)
         # Escape order: a preview first, then the choice, then the overview.
         page.evaluate("document.querySelector('[data-start-example]').click()")
         page.wait_for_selector(".card-title")
@@ -459,10 +460,12 @@ def main(argv=None):
         page.keyboard.press("Escape")
         page.wait_for_timeout(250)
         check("the key opens as a window that explains every ring and closes on Escape",
-              rings == 8 and page.locator("dialog.explain[open]").count() == 0, f"{rings} rings explained")
+              rings == 10 and page.locator("dialog.explain[open]").count() == 0, f"{rings} rings explained")
         page.goto(f"{base}/coverage", wait_until="load")
         page.wait_for_selector(".measure")
-        check("the coverage page lays the eight rings flat", page.locator(".measure").count() == 8 and page.locator(".measure .sq").count() == 8 * 88)
+        check("the coverage page lays the ten rings flat, then the contracts by family",
+              page.locator(".measure").count() == 10 and page.locator(".measure .sq").count() == 10 * 88
+              and page.locator(".kinds-table tbody tr").count() == 7)
 
         # A superseded mount cannot install a hidden map or replace the new page.
         navigation = page.evaluate("""async () => {

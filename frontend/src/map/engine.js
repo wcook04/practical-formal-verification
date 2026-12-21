@@ -90,6 +90,10 @@ export function createMap(canvas, model, hooks = {}) {
   }
   // The shared hosts round the cores (layout.js hostLayout).
   const hostObj = new Map();
+  // The three largest shared hosts, named on the map at every zoom.
+  let topHostIds = null;
+  const topHosts = () => topHostIds || (topHostIds = new Set([...hostObj.values()]
+    .sort((p, q) => q.contracts - p.contracts || p.box.x0 - q.box.x0).slice(0, 3).map((o) => o.id)));
   const hostRows = new Map((model.rattle?.shared || []).map((h) => [h.id, h]));
   for (const p of L.hosts || []) {
     const host = hostRows.get(p.id);
@@ -1611,7 +1615,7 @@ viewIsFitted = false;
         const q = (v) => Math.round(v * 40) / 40;
         const cell = [c.angle, r0, r1];
         if (ink === 'empty') {
-          bucket(strokes, q(alpha * (lodLevel === LOD.reading ? 0.8 : lodLevel === LOD.neighbourhood ? 0.6 : 0.42)), cell);
+          bucket(strokes, q(alpha), cell);
         } else if (ink === 'unknown') {
           bucket(hatches, q(alpha * 0.5), cell);
         } else {
@@ -1631,14 +1635,15 @@ viewIsFitted = false;
       for (const [ang, r0, r1] of cells) addCell(ang, halfCell, Math.max(gapA, 0.6 / k), r0, r1);
       ctx.fill();
     }
-    ctx.strokeStyle = inks.line;
-    ctx.lineWidth = Math.max(hairPx, Math.min(0.8, k * 1.1));
+    // An empty cell is a faint fill of the ground's line tone, so a thin
+    // ring still reads as a ring where nothing is recorded.
+    ctx.fillStyle = inks.line;
     for (const [al, cells] of strokes) {
       if (al <= 0.004) continue;
-      ctx.globalAlpha = al;
+      ctx.globalAlpha = al * (darkGround ? 0.42 : 0.5);
       ctx.beginPath();
       for (const [ang, r0, r1] of cells) addCell(ang, halfCell, Math.max(gapA, 0.6 / k), r0, r1);
-      ctx.stroke();
+      ctx.fill();
     }
     ctx.fillStyle = hatch || palette.empty;
     for (const [al, cells] of hatches) {
@@ -1845,17 +1850,18 @@ viewIsFitted = false;
       if (frac > 0) into(fills, alpha, [c, frac]);
     }
     const half = L.pitch / 2;
-    ctx.lineWidth = Math.max(hairPx, Math.min(0.9, k * 1.2));
+    ctx.lineWidth = Math.max(1, Math.min(1.3, k * 1.6));
     ctx.strokeStyle = palette.limit;
+    ctx.lineJoin = 'miter';
     for (const [a, cells] of lines) {
-      ctx.globalAlpha = a * 0.75;
+      ctx.globalAlpha = a * 0.6;
       ctx.beginPath();
       for (const c of cells) addCell(c.angle, half, gapA, r0, r1);
       ctx.stroke();
     }
-    ctx.fillStyle = palette.limit;
+    ctx.fillStyle = palette.ink;
     for (const [a, cells] of fills) {
-      ctx.globalAlpha = a * 0.95;
+      ctx.globalAlpha = a * 0.92;
       ctx.beginPath();
       for (const [c, frac] of cells) {
         const h = half - gapA / r1;
@@ -1924,7 +1930,9 @@ viewIsFitted = false;
       ctx.strokeStyle = palette.ink;
       ctx.lineWidth = o.key === selected ? 1.5 : 1.1;
       ctx.strokeRect(snap(sx(o.box.x0) - 2.5), snap(sy(o.box.y0) - 2.5), snap((o.box.x1 - o.box.x0) * k + 5), snap((o.box.y1 - o.box.y0) * k + 5));
-      // Its name and count above the chart, so the chosen column labels itself.
+      // Its name and count above the chart, so the chosen column labels
+      // itself, unless the wedge column already names it.
+      if (topHosts().has(o.id)) continue;
       const nameFont = face(700, 12, false, SANS);
       textWithHalo(`${o.host.label} · ${o.contracts}`, sx(o.box.x), sy(ch.y0) - 12, nameFont, legible(palette.ink), 0.95, 'center', 'middle');
     }
@@ -2001,107 +2009,106 @@ viewIsFitted = false;
       }
       add('citations', 'CITATIONS', caps, capsPx, (R.cap1 ?? R.scale + 12) * k + 9, legible(palette.muted), { lit: !!st.rule, dim: anyLit && !st.rule });
     }
-    // The ring names, each on its own ring's centre line where the ring
-    // ends at the wedge: alternately on its left and right side, so a name
-    // has two rings' depth of room and reads as the ring's continuation.
+    // The layer names beside the ring ends: one tidy column of level text
+    // inside the key wedge, each name at the height where its layer ends on
+    // the wedge's left edge, with a short leader to that end. The rings are
+    // named by group (each ring by name in the ring key); the limit bar is
+    // named in words. Names keep at least one line apart, pushed down in
+    // order, so the column never overlaps itself.
     const top = -Math.PI / 2;
-    const pitchPx = (R.trackH + R.trackGap) * k;
-    const ringPx = Math.min(12.5, 2 * pitchPx - 1.5);
-    const sideMid = (radius, W, side) => top + side * (KEY_GAP / 2 - (W / 2 + WEDGE_SPARE + 3) / radius);
-    const sideFits = (radius, W) => W + 2 * WEDGE_SPARE + 6 <= (KEY_GAP / 2) * radius;
-    const named = [];
-    if (ringPx >= 11) {
-      const height = Math.min(ringPx + 1, 2 * pitchPx - 0.5);
-      TRACKS.forEach((track, i) => {
-        const [r0, r1] = trackBand(i);
-        let state = null;
-        if (st.comp) state = cellInk(track, st.comp);
-        const lit = st.track === i;
-        const color = legible(track.group === 'dafny' ? palette.ring[track.id] : palette.ink);
-        const text = track.wedge || track.short;
-        const f = state === 'unknown' ? face(600, ringPx, true, SANS) : state && state !== 'empty' ? face(700, ringPx, false, SANS) : face(600, ringPx, false, SANS);
-        const radius = ((r0 + r1) / 2) * k;
-        const dotW = ringPx * 0.95;
-        const W = textWidth(f, text) + (state ? dotW : 0);
-        const side = i % 2 ? 1 : -1;
-        const anchors = [];
-        for (const sd of [side, -side]) if (sideFits(radius, W)) anchors.push({ kind: 'arc', cx, cy, radius, mid: sideMid(radius, W, sd), width: W, height });
-        if (!anchors.length) return;
-        out.push({ id: `wedge:ring:${track.id}`, priority: PRIORITY.wedge, ignore: ['ring'], anchors,
-          data: { text, font: f, px: ringPx, color: state === 'empty' || state === 'unknown' ? legible(palette.muted) : color, W, dotW: state ? dotW : 0, state, track: i, lit,
-            dim: !st.comp && anyLit && !lit && !(emphasis === track.id) } });
-        named.push(track.id);
-      });
-    } else {
-      // Too thin to name ring by ring: each group of rings is named across
-      // the wedge on its own middle line.
-      const px = Math.min(12, Math.max(10.5, k * 17));
-      const f = face(700, px, false, SANS);
-      for (const g of TRACK_GROUPS) {
-        const idx = TRACKS.map((t, i) => (t.group === g.id ? i : -1)).filter((i) => i >= 0);
-        if (!idx.length) continue;
-        const r0 = trackBand(idx[0])[0], r1 = trackBand(idx[idx.length - 1])[1];
-        const radius = ((r0 + r1) / 2) * k;
-        const lit = st.track >= 0 && idx.includes(st.track);
-        const color = legible(g.id === 'dafny' ? palette.ring.proof : palette.ink);
-        const text = g.name;
-        const W = textWidth(f, text);
-        if (W + 2 * WEDGE_SPARE > KEY_GAP * radius) continue;
-        out.push({ id: `wedge:group:${g.id}`, priority: PRIORITY.wedge, ignore: ['ring'],
-          anchors: [{ kind: 'arc', cx, cy, radius, mid: top, width: W, height: Math.min(px + 1, (r1 - r0) * k + 2) }],
-          data: { text, font: f, px, color, W, dotW: 0, state: null, track: -1, lit, dim: anyLit && !lit && !st.comp } });
-      }
-      // The limit ring, under the first ring name's opposite side.
-      const lr = ((R.limit0 + R.limit1) / 2) * k;
-      const lt = 'Bodies with a contract';
-      const lf = face(600, ringPx, false, SANS);
-      const lw = textWidth(lf, lt);
-      if (hasRattle && sideFits(lr, lw)) {
-        out.push({ id: 'wedge:limit', priority: PRIORITY.wedge, ignore: ['ring'],
-          anchors: [1, -1].map((sd) => ({ kind: 'arc', cx, cy, radius: lr, mid: sideMid(lr, lw, sd), width: lw, height: Math.min(ringPx + 1, 2 * pitchPx - 4.5) })),
-          data: { text: lt, font: lf, px: ringPx, color: legible(palette.limit), W: lw, dotW: 0, state: null, track: -1, lit: !!st.comp, dim: anyLit && !st.comp } });
-      }
+    const edge = top - KEY_GAP / 2;
+    const ends = [];
+    const px = Math.min(12.5, Math.max(11, k * 19));
+    const lineH = px + 2;
+    const nameFont = face(650, px, false, SANS);
+    for (const g of TRACK_GROUPS) {
+      const idx = TRACKS.map((t, i) => (t.group === g.id ? i : -1)).filter((i) => i >= 0);
+      if (!idx.length) continue;
+      const r0 = trackBand(idx[0])[0], r1 = trackBand(idx[idx.length - 1])[1];
+      const lit = st.track >= 0 && idx.includes(st.track);
+      const words = { rattle: 'Rattle rings', dafny: 'Dafny rings', runs: 'Runs and records' }[g.id] || g.name;
+      ends.push({ id: `group:${g.id}`, r: (r0 + r1) / 2, lines: [`${words} · ${idx.length}`], color: legible(g.id === 'dafny' ? palette.ring.proof : palette.ink), lit, dim: anyLit && !lit && !st.comp });
     }
-    // The contract stacks' own name, across the wedge at the band's middle.
     if (hasRattle) {
-      const sr = ((R.stack0 + R.stack1) / 2) * k;
-      const px = Math.min(13, Math.max(11, k * 20));
-      const font = face(700, px, false, SANS);
-      const text = 'PROVED IN RATTLE';
-      const W = textWidth(font, text);
-      if (W + 2 * WEDGE_SPARE <= KEY_GAP * sr) {
-        const anchors = [0, 0.25, -0.25, 0.45, -0.45].map((f) => ({ kind: 'arc', cx, cy, radius: sr + f * (R.stack1 - R.stack0) * k, mid: top, width: W, height: px + 2 }));
-        out.push({ id: 'wedge:stacks', priority: PRIORITY.wedge - 0.5, ignore: ['ring'], anchors,
-          data: { text, font, px, color: legible(palette.ink), W, dotW: 0, state: null, track: -1, lit: !!st.comp, dim: anyLit && !st.comp && !kindEmphasis } });
-      }
+      ends.push({ id: 'limit', r: (R.limit0 + R.limit1) / 2, lines: ['Function bodies with', 'a contract, of all'], color: legible(palette.ink), lit: !!st.comp, dim: anyLit && !st.comp });
+      ends.push({ id: 'stacks', r: R.stack0 + (R.stack1 - R.stack0) * 0.35, lines: ['Contracts proved', 'in Rattle, one cell each'], color: legible(palette.ink), lit: !!st.comp, dim: anyLit && !st.comp && !kindEmphasis });
     }
-    add('components', 'COMPONENTS', caps, capsPx, R.component * k, legible(palette.ink), { inside: true, lit: !!st.comp, dim: anyLit && !st.comp });
-    // Inside the ring at the top, where no dial stands: the key to the
-    // contract kinds, level type with a cell of each ink, then the Dafny
-    // dials' name. The planner keeps both off every dial and stem.
-    if (hasRattle) {
-      const rowPx = Math.min(13, Math.max(11, k * 19));
-      const rowH = rowPx + 5;
-      const font = face(600, rowPx, false, SANS);
-      const numFont = face(500, rowPx, false, SANS);
-      const title = 'Each cell: one contract';
-      const titleFont = face(700, rowPx, false, SANS);
-      const rows = KIND_ORDER.map((id) => {
-        const n = model.rattle.kinds.find((x) => x.id === id)?.count;
-        return { id, text: kindLabel(model, id), num: Number.isFinite(n) ? n.toLocaleString('en-GB') : '' };
+    // The three largest shared hosts continue the column down the empty
+    // wedge, each with a leader to the top of its own column of cells.
+    const columnHosts = [...hostObj.values()].filter((o) => topHosts().has(o.id)).sort((p, q) => q.contracts - p.contracts || p.box.x0 - q.box.x0);
+    columnHosts.forEach((o, i) => ends.push({ id: `host:${o.id}`, r: R.limit0 - 1 - i * 0.1, lines: [`${o.host.label} ${o.contracts}`],
+      to: [sx(o.box.x), sy(o.box.y0) - 2], color: legible(palette.ink), lit: o.key === selected, dim: !!(fo && fo.type !== 'host') }));
+    // Lay the column out from the top; every row must fit the wedge at its
+    // lowest line. When it cannot hold everything, the optional rows (the
+    // ring groups, which the ring key also names, and the stacks' name) go
+    // first, so the limit bar and the largest shared hosts keep their names.
+    const layColumn = (list) => {
+      const rows = [];
+      let y = -Infinity;
+      for (const e of [...list].sort((p, q) => q.r - p.r)) {
+        const [ex, ey] = e.to || [cx + Math.cos(edge) * e.r * k, cy + Math.sin(edge) * e.r * k];
+        const h = e.lines.length * lineH;
+        const y0 = Math.max(cy + Math.sin(edge) * e.r * k - lineH, y);
+        y = y0 + h + 4.5; // the planner keeps 4px between labels
+        const W = Math.max(...e.lines.map((l) => textWidth(nameFont, l)));
+        const half = Math.abs(y0 + h - cy) * Math.tan(KEY_GAP / 2);
+        rows.push({ e, ex, ey, y0, h, W, left: cx - half + 6, right: cx + half - 4, min: e.to ? -Infinity : ex + 8 });
+      }
+      // Each row starts on the wedge's own edge, so the column follows it.
+      for (const r of rows) r.lx = Math.max(r.left, r.min);
+      return { rows, fails: rows.filter((r) => r.lx + r.W > r.right || r.y0 + r.h > cy) };
+    };
+    const optional = (e) => e.id.startsWith('group:') || e.id === 'stacks';
+    let col = layColumn(ends);
+    if (col.fails.some((r) => !optional(r.e))) col = layColumn(ends.filter((e) => !optional(e)));
+    const failed = new Set(col.fails.map((r) => r.e.id));
+    for (const r of col.rows) {
+      const e = r.e;
+      if (failed.has(e.id)) continue;
+      out.push({ id: `wedge:${e.id}`, priority: PRIORITY.wedge, ignore: ['ring', 'stacks'],
+        anchors: [{ kind: 'rect', x0: r.lx, y0: r.y0, x1: r.lx + r.W, y1: r.y0 + r.h }],
+        data: { leader: true, lines: e.lines, font: nameFont, lineH, color: e.color, lit: e.lit, dim: e.dim, ex: r.ex, ey: r.ey, W: r.W } });
+    }
+    // The shared hosts' names: the three largest always, every one when
+    // reading close. Names stand left and right of the chart in two level
+    // columns, each with a leader to the top of its own column of cells.
+    if (hostObj.size) {
+      const ch = hostChart();
+      const hosts = [...hostObj.values()].sort((p, q) => p.box.x0 - q.box.x0);
+      const all = view.k >= fittedK * 1.7;
+      const named = all ? hosts.filter((o) => !topHosts().has(o.id)) : [];
+      const half = Math.ceil(named.length / 2);
+      const hpx = Math.min(12, Math.max(10.5, k * 16));
+      const hFont = face(600, hpx, false, SANS);
+      const hLine = hpx + 3;
+      const sides = all ? [named.slice(0, half), named.slice(half)] : [named, []];
+      sides.forEach((group, sideIdx) => {
+        const right = sideIdx === 0; // left column is right-aligned against the chart
+        let yy = -Infinity;
+        group.forEach((o) => {
+          const ex = sx(o.box.x), ey = sy(o.box.y0) - 2;
+          const text = `${o.host.label} ${o.contracts}`;
+          const W = textWidth(hFont, text);
+          const y0 = Math.max(ey - hLine / 2, yy);
+          yy = y0 + hLine + 5;
+          const x1 = right ? sx(ch.x0) - 12 : sx(ch.x1) + 12 + W;
+          // Beside the chart first; then above it, stepping up a line at a time.
+          // Centred over the chart first, a line at a time upward; then under
+          // its title; then beside it.
+          const anchors = [];
+          const mid = sx((ch.x0 + ch.x1) / 2);
+          const topY = sy(ch.y0) - 8 - hLine;
+          for (let st = 0; st < 3; st += 1) anchors.push({ kind: 'rect', x0: mid - W / 2, y0: topY - st * (hLine + 4), x1: mid + W / 2, y1: topY - st * (hLine + 4) + hLine, above: true });
+          const underY = sy(ch.y1) + hLine * 1.6;
+          for (let st = 0; st < 2; st += 1) anchors.push({ kind: 'rect', x0: mid - W / 2, y0: underY + st * (hLine + 4), x1: mid + W / 2, y1: underY + st * (hLine + 4) + hLine, below: true, by: sy(o.box.y1) + 2 });
+          for (const st of [0, -1, -2, 1]) anchors.push({ kind: 'rect', x0: x1 - W, y0: y0 + st * hLine, x1, y1: y0 + (st + 1) * hLine, right });
+          out.push({ id: `wedge:host:${o.id}`, priority: PRIORITY.wedge - 0.2, ignore: ['ring'],
+            anchors,
+            data: { leader: true, right, lines: [text], font: hFont, lineH: hLine, color: legible(palette.ink), lit: o.key === selected, dim: !!(fo && fo.type !== 'host'), ex, ey, W } });
+        });
       });
-      const sw = rowPx * 0.85;
-      const W = Math.max(textWidth(titleFont, title), ...rows.map((r) => sw + 6 + textWidth(font, r.text) + 8 + textWidth(numFont, r.num)));
-      const H = rowH * (rows.length + 1);
-      const anchors = [];
-      for (let r = R.component * k - 14; r - H >= R.cores * k + 30; r -= 6) {
-        anchors.push({ kind: 'rect', x0: cx - W / 2, y0: cy - r, x1: cx + W / 2, y1: cy - r + H });
-      }
-      if (rows.length && W < KEY_GAP * R.component * k * 1.6) {
-        out.push({ id: 'wedge:kinds', priority: PRIORITY.wedge - 0.4, ignore: ['ring'], anchors,
-          data: { kinds: rows, title, font, numFont, titleFont, px: rowPx, rowH, sw, W } });
-      }
     }
+    if (!hasRattle) add('components', 'COMPONENTS', caps, capsPx, R.component * k, legible(palette.ink), { inside: true, lit: !!st.comp, dim: anyLit && !st.comp });
     return out;
   }
   function drawWedge(focus) {
@@ -2114,7 +2121,7 @@ viewIsFitted = false;
       const d = p.data || {};
       const an = p.anchor;
       const alpha = a * (d.dim ? 0.5 : 1);
-      if (d.kinds) { drawKindKey(an, d, a); continue; }
+      if (d.leader) { drawLeaderLabel(an, d, a); continue; }
       const font = d.lit ? d.font.replace(/^(italic )?\d+/, (m, it) => `${it || ''}800`) : d.font;
       const radius = an.radius;
       const at = an.mid ?? top;
@@ -2162,32 +2169,24 @@ viewIsFitted = false;
     }
     ctx.globalAlpha = 1;
   }
-  // The contract kinds' key inside the ring: a cell of each ink, its name and
-  // its count; a lit kind in bold, the others stepped back.
-  function drawKindKey(an, d, a) {
-    const x0 = an.x0, y0 = an.y0;
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    ctx.globalAlpha = a;
-    ctx.font = d.titleFont;
-    ctx.fillStyle = legible(palette.muted);
-    ctx.fillText(d.title, x0, y0 + d.rowH / 2);
-    d.kinds.forEach((row, i) => {
-      const y = y0 + d.rowH * (i + 1.5);
-      const dim = kindEmphasis && kindEmphasis !== row.id;
-      ctx.globalAlpha = a * (dim ? 0.4 : 1);
-      ctx.fillStyle = palette.kind[row.id];
-      ctx.fillRect(Math.round(x0), Math.round(y - d.sw / 2), Math.round(d.sw), Math.round(d.sw));
-      const f = kindEmphasis === row.id ? d.font.replace(/^\d+/, '800') : d.font;
-      ctx.font = f;
-      ctx.fillStyle = legible(palette.ink);
-      ctx.fillText(row.text, x0 + d.sw + 6, y);
-      ctx.font = d.numFont;
-      ctx.fillStyle = legible(palette.muted);
-      ctx.textAlign = 'right';
-      ctx.fillText(row.num, x0 + d.W, y);
-      ctx.textAlign = 'left';
-    });
+  // A name in the wedge column, with a hairline leader to where its layer
+  // ends (or, for a shared host, to the top of its column).
+  function drawLeaderLabel(an, d, a) {
+    const alpha = a * (d.dim ? 0.5 : 1);
+    const font = d.lit ? d.font.replace(/^\d+/, '800') : d.font;
+    const level = an.above || an.below;
+    const right = level ? false : an.right ?? d.right;
+    const ly = an.above ? an.y1 : an.below ? an.y0 : an.y0 + d.lineH / 2;
+    const anchorX = level ? Math.min(an.x1, Math.max(an.x0, d.ex)) : right ? an.x1 + 3 : an.x0 - 3;
+    const ey = an.below ? an.by : d.ey;
+    ctx.globalAlpha = alpha * 0.7;
+    ctx.strokeStyle = d.color;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(anchorX, ly); ctx.lineTo(d.ex, ey); ctx.stroke();
+    ctx.beginPath(); ctx.arc(d.ex, ey, 1.6, 0, TURN); ctx.fillStyle = d.color; ctx.fill();
+    const align = level ? 'center' : right ? 'right' : 'left';
+    const tx = level ? (an.x0 + an.x1) / 2 : right ? an.x1 : an.x0;
+    d.lines.forEach((line, i) => textWithHalo(line, tx, an.y0 + d.lineH * (i + 0.5), font, d.color, alpha, align, 'middle'));
     ctx.globalAlpha = 1;
   }
   // A lit name gets a fine rule under it, its own width.
@@ -3160,6 +3159,9 @@ viewIsFitted = false;
     // The territories: nothing outside the ring enters it or the caps band,
     // and nothing writes over the bezel.
     planner.block({ kind: 'circle', x: cx, y: cy, r: cap1 + 1, tag: 'ring' });
+    // The contract stacks and the component marks: no name inside the ring
+    // may stand on them.
+    if (hasRattle) planner.block({ kind: 'annulus', x: cx, y: cy, r0: (R.component - 9) * k, r1: R.stack1 * k + 2, tag: 'stacks' });
     if (halo) planner.block({ kind: 'annulus', x: cx, y: cy, r0: bz.r0 - 1, r1: bz.r1 + 1, tag: 'bezel' });
     const glyphR = (o) => rulePx(o, rs) / 2 + (o.kind === 'axiom' && o.rule.obligations.length && rulePx(o, rs) >= 11 ? 5.1 : 1.8);
     for (const o of ruleObj.values()) planner.block({ kind: 'circle', x: sx(o.x), y: sy(o.y), r: glyphR(o), pad: 3, tag: 'glyph' });

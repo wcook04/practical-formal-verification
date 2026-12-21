@@ -43,14 +43,14 @@ export const R = {
   component: 262,
   // The contract stacks: one cell per contract, up to STACK_CELLS of them.
   stack0: 272,
-  cellPitch: 4.2,
-  cellGap: 0.75,
+  cellPitch: 8,
+  cellGap: 1.1,
   // The limit ring: function bodies with a contract, against all of them.
-  limitGap: 4,
-  limitH: 6,
+  limitGap: 5,
+  limitH: 10,
   trackGap0: 6,
-  trackH: 9.6,
-  trackGap: 1.8,
+  trackH: 4.6,
+  trackGap: 1.2,
   labels: 0,
 };
 export const STACK_CELLS = 20;
@@ -60,7 +60,7 @@ R.limit1 = R.limit0 + R.limitH;
 R.track0 = R.limit1 + R.trackGap0;
 // A wider gap where one group of rings (Rattle, Dafny, runs and records)
 // gives way to the next.
-R.groupGap = 3.2;
+R.groupGap = 4;
 const GROUP_BREAKS = TRACKS.map((t, i) => TRACKS.slice(1, i + 1).filter((u, j) => u.group !== TRACKS[j].group).length);
 R.trackOuter = R.track0 + TRACKS.length * (R.trackH + R.trackGap) - R.trackGap + GROUP_BREAKS[TRACKS.length - 1] * R.groupGap;
 R.scale = R.trackOuter + 4;
@@ -101,7 +101,7 @@ export function trackBand(i) {
 
 const SLOT_PAD = 1.1;
 const SECTOR_GAP = 0.05;
-export const KEY_GAP = 0.6;
+export const KEY_GAP = 0.9;
 const TURN = Math.PI * 2;
 
 /** Sector and slot order: families clockwise after the key wedge, members by backing then title. */
@@ -412,9 +412,9 @@ export function layout(model) {
 // first, so a shared host is drawn in the same language as a component's
 // stack and its height is its count. The chart stands upright on the screen.
 
-export const HOST_CELL = 6.4;
+export const HOST_CELL = 10;
 export const HOST_COLS = 2;
-export const HOST_GAP = 3.4;
+export const HOST_GAP = 4;
 /** A host column's rows of cells. */
 export const hostRows = (n) => Math.max(1, Math.ceil(n / HOST_COLS));
 /**

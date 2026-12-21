@@ -462,16 +462,17 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     const wrap = h('div', { class: 'overview' }, h('h1', { class: 'explorer__title' }, 'What’s proved, and what isn’t'));
     if (rt) {
       const tt = rt.totals;
+      const sharedValues = rt.shared.reduce((n, x) => n + (x.values || 0), 0);
       wrap.append(
         h('div', { class: 'figures-row' },
           figure(nf(tt.contracts), 'contracts proved in Rattle'),
           figure(`${tt.components ?? t.components} of ${t.components}`, 'components run proved contracts'),
-          figure(nf(tt.values), 'computed values proved'),
+          figure(nf(tt.values), `computed values: ${nf(tt.values - sharedValues)} in components, ${nf(sharedValues)} shared`),
           figure(nf(tt.components_proved_end_to_end ?? 0), 'components proved end to end', 'limit')),
         h('ul', { class: 'overview__lines' },
-          h('li', {}, `Each contract is one small decision in a component’s own code, proved in Rattle.`),
+          h('li', {}, 'Each contract states what one function in a component must return. Rattle proves it.'),
           h('li', {}, PROVED_WORDS.domain),
-          h('li', {}, `The ${nf(tt.values)} computed values carry ${nf(tt.value_postconditions)} proved properties.`),
+          h('li', {}, `${nf(tt.values)} computed values: ${nf(tt.values - sharedValues)} in components, ${nfsharedValues} in shared code, with ${nf(tt.value_postconditions)} proved properties.`),
           h('li', { class: 'overview__limit' }, PROVED_WORDS.limit)));
     } else {
       wrap.append(h('p', { class: 'overview__lead' }, `Plectis is a toolkit of ${t.components} software mechanisms for AI research and engineering. The dials are computations proved in Dafny; the rings are recorded evidence.`),
@@ -979,7 +980,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       rt.functionBodies ? h('p', { class: 'limit-line figures' }, limitGlyph(rt.withContract, rt.functionBodies, 96),
         h('span', {}, h('strong', {}, String(rt.withContract)), ` of its ${rt.functionBodies} function bodies have a proved contract.`)) : null,
       rows,
-      h('p', { class: 'note' }, `Proved for every value of the declared Boolean and unsigned 32-bit inputs. The component as a whole is not proved.`));
+      h('p', { class: 'note' }, `${PROVED_WORDS.domain} The component as a whole is not proved.`));
   }
   async function componentCard(o, opts = {}) {
     const c = o.comp;
@@ -1001,7 +1002,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       h('p', { class: 'card-plain component-summary' }, c.summary || c.plain || 'No description is recorded.'),
       c.rattle ? contractSection(c, opts.contract) : null,
       limitBlock('What it covers', 'Loading…', { 'data-limit': '' }),
-      h('div', { class: 'section-head' }, h('h3', { class: 'section-title' }, 'Checks recorded for it'), h('span', { class: 'section-aside' }, 'Numbered from the component outward')),
+      h('div', { class: 'section-head' }, h('h3', { class: 'section-title' }, 'Checks recorded for it'), h('span', { class: 'section-aside' }, 'From the component out')),
       column,
       h('p', { class: 'note' }, '“Not recorded” means absent from this snapshot, not a failed check.'));
     if (c.kernelId) {
@@ -1348,7 +1349,9 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     const sw = stage.clientWidth, sh = stage.clientHeight;
     const cx = sw / 2, cy = sh / 2, reach = Math.min(sw, sh) / 2 - 12;
     const dx = Math.max(cx - (18 + kw), 0), dy = Math.max(cy - (14 + kh), 0);
-    const room = sw >= 600 && Math.hypot(dx, dy) - 6 >= reach * 0.95;
+    // With the panel open it lists every ring already, so the corner key
+    // stays a chip until the panel is hidden.
+    const room = sw >= 600 && Math.hypot(dx, dy) - 6 >= reach * 0.95 && explorer.classList.contains('is-panel-collapsed');
     ringKey.classList.toggle('is-compact', !room);
     if (room) { ringKey.classList.remove('is-open'); ringKeyChip.setAttribute('aria-expanded', 'false'); ringKeyChip.textContent = 'Ring key'; }
     if (was !== !room) map?.resize?.();

@@ -180,7 +180,7 @@ export const TRACKS = [
     lay: 'It runs contracts proved in Rattle',
     line: 'Its own code calls contracts proved in Rattle.',
     title: 'Contracts proved in Rattle', checker: 'Rattle prover', when: 'saved result',
-    words: 'The component calls contracts proved in Rattle: small decisions, Boolean helpers, stage outcomes and computed values. Every component has at least one computed value, so one ring stands for both.',
+    words: 'The component has functions whose contracts Rattle proves: each contract states what one function must return. Every component has at least one computed value among them, so one ring stands for both.',
     means: 'Rattle is a second prover. Each contract is a small piece of the component\'s logic, written as a function over Boolean and unsigned 32-bit inputs, with a claim it must meet. Rattle proved each claim for every value of those inputs, and the component\'s Python calls the proved function instead of its own copy of the logic.',
     filled: 'The component calls at least one proved contract. Every component does; its stack of cells, just outside its mark, shows how many and of which kind.',
     empty: 'No Rattle contract is recorded for this component in this snapshot.',
@@ -329,7 +329,7 @@ export function contractWords(name, componentId = '') {
   return s.replace(/_/g, ' ');
 }
 export const PROVED_WORDS = {
-  domain: 'Proved for every value of the declared Boolean and unsigned 32-bit inputs.',
+  domain: 'Proved for every value of the function’s Boolean and unsigned 32-bit inputs.',
   limit: 'No component is proved end to end: Python still reads the inputs, runs the loops and does the file and database work.',
 };
 

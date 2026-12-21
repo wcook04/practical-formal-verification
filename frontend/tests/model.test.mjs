@@ -218,7 +218,8 @@ test('the geometry nests inward: dials, components, contract stacks, the limit, 
   assert.ok(R.component < R.stack0, 'the contract stacks start outside the components');
   assert.equal(R.stack1, R.stack0 + STACK_CELLS * R.cellPitch, 'room for the tallest stack, twenty contracts');
   assert.ok(R.stack1 < R.limit0 && R.limit0 < R.limit1 && R.limit1 < R.track0, 'the limit bar stands between the stacks and the rings');
-  assert.ok(R.trackH >= 9, 'each evidence ring is at least 9 units deep');
+  assert.ok(R.trackH >= 4 && R.trackH < R.cellPitch, 'each evidence ring is thin, thinner than a contract cell');
+  assert.ok(R.stack1 - R.stack0 > 2 * (R.trackOuter - R.track0), 'the contracts take more than twice the room of the evidence rings');
   assert.equal(R.scale, R.trackOuter + 4);
   for (let i = 1; i < TRACKS_N; i += 1) assert.ok(trackBand(i)[0] > trackBand(i - 1)[1], 'the rings never touch');
   assert.ok(Math.abs(trackBand(TRACKS_N - 1)[1] - R.trackOuter) < 1e-9, 'the last ring ends at the outer edge');
@@ -229,7 +230,7 @@ test('the geometry nests inward: dials, components, contract stacks, the limit, 
   assert.equal(cellPitchFor(20), R.cellPitch);
   assert.ok(cellPitchFor(40) * 40 <= STACK_CELLS * R.cellPitch + 1e-9, 'a taller stack is squeezed into the band, never past it');
   assert.ok(R.cap1 < R.principles && R.principles < R.axioms && R.axioms < R.failures && R.failures < R.haloOuter);
-  assert.ok(KEY_GAP >= 0.3 && KEY_GAP <= 0.65, 'the key wedge is wide enough for the layer scale');
+  assert.ok(KEY_GAP >= 0.3 && KEY_GAP <= 0.95, 'the key wedge holds the layer names and the largest shared hosts, and leaves the sectors most of the turn');
 });
 
 test('a proof dial has one bounded footprint, its count of crosses, and ×M past four', () => {
