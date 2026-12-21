@@ -368,6 +368,8 @@ callers and their limits. `plectis.rattle.behavior()` describes each runner,
 the Python functions it reaches by name, their input reads and possible
 effects. See the [predicate catalog](formal/rattle/bodies.json) and
 [protocols](formal/rattle/effects.json) for the boundary of each proof.
+The public explorer lists every proved contract, what it checks and its Python
+function on its [contracts page](https://wcook04.github.io/practical-formal-verification/explorer/contracts).
 Use `make verify-rattle` to reproduce the proofs
 or `make build-rattle` to verify and install the native Apple Silicon library.
 

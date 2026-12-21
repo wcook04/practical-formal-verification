@@ -9,6 +9,8 @@ Another 250 rules compile Boolean helper bodies and 99 compute values in
 component callers. The 53 shared contracts cover input projections, replay,
 budgets, effect protocols and 12 additional calculations.
 The number and scope of those stages vary by component.
+The public explorer lists every contract, what it checks, its Python function
+and its component on its [contracts page](https://wcook04.github.io/practical-formal-verification/explorer/contracts).
 
 The [original claims](claims.json) preserve the derivation of each predicate.
 [Bindings](bindings.json) connect the 12 preserved source predicates and the
@@ -235,6 +237,11 @@ byte-for-byte regeneration of the portable module, compiled predicates
 and scope inventory. It runs the examples and the static flow checker
 without invoking the prover. The hashes identify the reviewed files and cannot
 authenticate the person who produced the record.
+
+A standalone export withholds some derivation sources. There the check uses
+the digest retained in the generated backend, names each withheld file in its
+output and refuses `--verify`, so the prover can only be rerun from a full
+checkout.
 
 For a fresh run on Apple Silicon, use the
 [community port](https://github.com/xymoxy/rattle/tree/23e1d86d50aeb44bf79bbd6028bfda08609e6bea)
