@@ -1,7 +1,8 @@
 // Routes, theme and navigation for the component explorer.
 //
-//   /                         the evidence map (selection in #o=<key>)
+//   /                         the map of 88 programs
 //   /guide                    how it works: one contract from Python to proof
+//   /break?of=<name>&change=  change one symbol of a proved function and see what notices
 //   /catalogue?q=&family=...  search and filters, paged from the API
 //   /components/<organ_id>    one component: claim and limit first
 //   /proofs/<proof_id>        one retained proof view
@@ -24,11 +25,12 @@ const pages = {
   coverage: () => import('./views/coverage.js').then((m) => m.mountCoverage),
   graph: () => import('./views/graph.js').then((m) => m.mountGraph),
   guide: () => import('./views/guide.js').then((m) => m.mountGuide),
+  break: () => import('./views/break.js').then((m) => m.mountBreak),
 };
 // The title until a page names its own record.
 const SITE = 'Practical formal verification';
 const TITLES = {
-  map: `${SITE} · Plectis`, guide: `How it works · ${SITE}`, catalogue: `Components · ${SITE}`, contracts: `Contracts · ${SITE}`,
+  map: `${SITE} · Plectis`, guide: `How it works · ${SITE}`, break: `Break a proved function · ${SITE}`, catalogue: `Components · ${SITE}`, contracts: `Contracts · ${SITE}`,
   coverage: `Coverage · ${SITE}`, graph: `Linked records · ${SITE}`, missing: `No page here · ${SITE}`,
 };
 
@@ -42,6 +44,7 @@ function route(url) {
   const parts = path.split('/').filter(Boolean).map((s) => decodeURIComponent(s));
   if (path === '/') return { name: 'map', load: pages.map };
   if (parts[0] === 'guide' && parts.length === 1) return { name: 'guide', load: pages.guide };
+  if (parts[0] === 'break' && parts.length === 1) return { name: 'break', load: pages.break };
   if (parts[0] === 'catalogue' && parts.length === 1) return { name: 'catalogue', load: pages.catalogue };
   if (parts[0] === 'components' && parts.length === 2) return { name: 'component', load: pages.component, id: parts[1] };
   if (parts[0] === 'proofs' && parts.length === 2) return { name: 'proof', load: pages.proof, id: parts[1] };
@@ -55,7 +58,7 @@ function route(url) {
 function mountMissing(root) {
   root.append(h('div', { class: 'page' },
     h('h1', { class: 'page-title' }, 'No page here'),
-    h('p', { class: 'page-lede' }, 'This address is not one of the explorer\'s pages. ', h('a', { href: '/', 'data-route': '' }, 'Open the evidence map'), '.')));
+    h('p', { class: 'page-lede' }, 'This address is not one of the explorer\'s pages. ', h('a', { href: '/', 'data-route': '' }, 'Open the map'), '.')));
   return () => {};
 }
 
