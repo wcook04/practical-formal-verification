@@ -19,13 +19,16 @@ import { announce } from '../dom.js';
 import { KIND_ORDER, TRACKS, count, familyName } from '../evidence.js';
 import { EASE, MS, reduced, tween } from '../motion.js';
 import { isDark, mixOklab, parseColor, rgbText } from './color.js';
-import { hashOf, keyOf, placeOf, samePlace, trailOf } from './place.js';
+import { PHONE, hashOf, keyOf, placeOf, samePlace, trailOf } from './place.js';
 import { things } from './things.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const HOVER_REST = 0.3;
 const LEVEL_NUMBER = { whole: 0, family: 1, program: 2, lines: 3, contract: 4 };
 const nameOfLevel = (l) => (typeof l === 'number' ? Object.keys(LEVEL_NUMBER)[l] : l) || undefined;
+
+/** The maker of the drawing for a phone, or for a wider window, read when it is first wanted. */
+const makerFor = (phone) => (phone ? import('./cloth-phone.js').then((m) => m.createPhoneScene) : import('./programs.js').then((m) => m.createScene));
 
 export function createMap(canvas, model, hooks = {}) {
   const ctx = canvas.getContext('2d');
@@ -56,9 +59,10 @@ export function createMap(canvas, model, hooks = {}) {
   }
 
   /* ---- Size ------------------------------------------------------------------ */
-  let size = { w: 1, h: 1, dpr: 1 }, corner = null;
+  // `l` and `r` are what a card beside the phone's drawing takes of its width.
+  let size = { w: 1, h: 1, dpr: 1, l: 0, r: 0 }, corner = null;
   function measure() {
-    size = { w: canvas.clientWidth || 1, h: canvas.clientHeight || 1, dpr: Math.min(window.devicePixelRatio || 1, 2) };
+    size = { ...size, w: canvas.clientWidth || 1, h: canvas.clientHeight || 1, dpr: Math.min(window.devicePixelRatio || 1, 2) };
     corner = null;
   }
   const origin = () => (corner ||= canvas.getBoundingClientRect());
@@ -126,15 +130,17 @@ export function createMap(canvas, model, hooks = {}) {
     canvas, ctx, overlay, model, programs: hooks.programs || null, rattle: hooks.rattle || null, signal: stop?.signal, lit, wired, request,
     go: (key, how = {}) => go(key, { source: 'pointer', ...how }),
     layer: (name) => layers[name] || 0,
-    get size() { return size; }, get insets() { return insets; }, get narrow() { return size.w < 700; },
+    get size() { return size.l || size.r ? { ...size, w: size.w - size.l - size.r } : size; }, get insets() { return insets; }, get narrow() { return isPhone; },
     get inks() { return inks; }, get fonts() { return fonts; },
     get chosen() { return selected; }, get hover() { return hover; }, get hoverLine() { return hoverLine; }, get spot() { return spotKey; }, get rest() { return least(); },
     get opening() { return opening; }, get moving() { return Boolean(flight); },
   };
   measure();
   readInks();
-  // A phone has a drawing of its own, so crossing this width makes a new one.
-  let scene = hooks.scene(host), isNarrow = host.narrow;
+  // A phone has a drawing of its own, so crossing to its size makes the other one.
+  const phone = window.matchMedia?.(PHONE);
+  let isPhone = Boolean(phone?.matches), maker = hooks.scene, given = null, cover = null;
+  let scene = maker(host);
   cam = scene.home();
 
   /* ---- One frame at most ------------------------------------------------------------ */
@@ -147,6 +153,7 @@ export function createMap(canvas, model, hooks = {}) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
+    if (size.l) ctx.setTransform(dpr, 0, 0, dpr, Math.round(size.l * dpr), 0);
     scene.draw(cam);
     stats.last = performance.now() - t0; stats.paints += 1; stats.total += stats.last; stats.worst = Math.max(stats.worst, stats.last);
   }
@@ -176,7 +183,7 @@ export function createMap(canvas, model, hooks = {}) {
     }
   }
   const tellView = () => hooks.onView?.(view());
-  const view = () => ({ cam: { ...cam }, k: scene.scaleOf?.(cam) ?? 1, fitted, ...pickOf(placeAt(), 'level', 'family', 'comp', 'contract', 'line') });
+  const view = () => ({ cam: { ...cam }, phone: isPhone, k: scene.scaleOf?.(cam) ?? 1, fitted, ...pickOf(placeAt(), 'level', 'family', 'comp', 'contract', 'line', 'owner') });
   const pickOf = (o, ...names) => Object.fromEntries(names.map((n) => [n, o[n]]));
 
   /* ---- Moving ----------------------------------------------------------------------------- */
@@ -256,11 +263,28 @@ export function createMap(canvas, model, hooks = {}) {
   let isReady = false, later = null;
   function flyTo(key, { ms = 0, ...how } = {}) {
     if (!isReady) return new Promise((ok) => { later?.ok(false); later = { key, how, ok }; });
+    makeRoom(how.insets);
     const to = targetFor(key, how);
-    if (to && how.inputs) scene.give?.(String(all.proper(key)).replace('contract:', ''), how.inputs);
+    if (to) give(key, how.inputs);
     return to ? move(to, { ms, whole: key === 'all' || scene.isHome?.(to) || false }) : Promise.resolve(false);
   }
-  const fit = ({ ms = 0, ...how } = {}) => (!isReady ? flyTo('all', how) : move(targetFor('all', how), { ms, whole: true }));
+  function give(key, inputs) {
+    if (!inputs) return;
+    given = { name: String(all.proper(key)).replace('contract:', ''), inputs };
+    scene.give?.(given.name, inputs);
+  }
+  const fit = (how) => flyTo('all', how);
+  /** A card beside the phone's drawing takes part of its width; the wide drawing keeps clear of it by its camera. */
+  function makeRoom(over = null) {
+    cover = over;
+    const more = (side) => (isPhone ? Math.max(0, (over?.[side] || 0) - insets[side]) : 0), l = more('left'), r = more('right');
+    if (l === size.l && r === size.r) return;
+    const p = place(), whole = fitted;
+    stopFlight();
+    size = { ...size, l, r };
+    if (overlay.style) Object.assign(overlay.style, { left: `${l}px`, right: `${r}px` });
+    relay(p, whole);
+  }
 
   /* ---- Choosing ---------------------------------------------------------------------------- */
   const cellOf = (o) => (o?.type === 'contract' ? { index: o.contract.index, name: o.id, kind: o.contract.kind, componentId: o.comp?.id || null } : null);
@@ -329,6 +353,7 @@ export function createMap(canvas, model, hooks = {}) {
     selected = all.get(p.key).key;
     aim();
     if (!isReady) return flyTo(p.key, { level: p.level || undefined, line: p.line || undefined });
+    makeRoom();
     const to = targetFor(p.key, { level: p.level || undefined, line: p.line || undefined });
     return animate ? move(to, { step: false }) : jump(to, false);
   }
@@ -342,7 +367,8 @@ export function createMap(canvas, model, hooks = {}) {
     hover = key; hoverBy = source;
     hoverLine = line && o ? { comp: all.owner(o), file: hit.file || null, line } : null;
     if (canvas.style && source === 'pointer') canvas.style.cursor = key ? 'pointer' : '';
-    hooks.onHover?.(o, { x: at?.x ?? null, y: at?.y ?? null, box: key ? boxOf(key) : null, cell: cellOf(o), line, file: hit?.file || null, part: hit?.part || null, source, same });
+    // A note drawn on the map already says what a label at the pointer would.
+    hooks.onHover?.(hit?.part === 'callout' ? null : o, { x: at?.x ?? null, y: at?.y ?? null, box: key ? boxOf(key) : null, cell: cellOf(o), line, file: hit?.file || null, part: hit?.part || null, source, same });
     if (!same) aimHover();
     request();
   }
@@ -352,7 +378,7 @@ export function createMap(canvas, model, hooks = {}) {
   const on = (target, type, fn, opts) => { target?.addEventListener?.(type, fn, opts); undo.push(() => target?.removeEventListener?.(type, fn, opts)); };
   const pointers = new Map();
   let drag = null, pinch = null, pinched = false, moved = false, last = { t: -1e9, key: null };
-  const spot = (e) => { const r = origin(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const spot = (e) => { const r = origin(); return [e.clientX - r.left - size.l, e.clientY - r.top]; };
   const used = (e, phase) => Boolean(scene.input?.(e, cam, phase, spot(e)));
   on(canvas, 'pointerdown', (e) => {
     corner = null;
@@ -466,7 +492,7 @@ export function createMap(canvas, model, hooks = {}) {
     }
     corner = null;
     const r = origin();
-    return { left: r.left + b.x, top: r.top + b.y, width: b.w, height: b.h };
+    return { left: r.left + size.l + b.x, top: r.top + b.y, width: b.w, height: b.h };
   }
   function setLayer(name, state) {
     if (name === 'checks') { check = state ? (typeof state === 'string' ? state : 'backends') : null; aim(); return; }
@@ -483,23 +509,39 @@ export function createMap(canvas, model, hooks = {}) {
     if (destroyed) return;
     const p = place(), whole = fitted, was = size;
     measure();
+    choose();
     // The observer tells of a size again one frame after it was read here.
     if (size.w === was.w && size.h === was.h && size.dpr === was.dpr) return;
-    if (host.narrow !== isNarrow) { redraw(p, whole); return; }
     relay(p, whole);
   }
-  /** The other drawing, at the same place. */
-  function redraw(p, whole) {
-    stopFlight(); stopGlide();
-    isNarrow = host.narrow;
+  /** The drawing for this size of window. While the other one is read, this one stays. */
+  let choosing = 0;
+  function choose() {
+    const want = Boolean(phone?.matches), mine = ++choosing;
+    if (want === isPhone && settled) return;
+    settled = false;
+    (hooks.makerFor || makerFor)(want).then((next) => {
+      if (destroyed || mine !== choosing) return;
+      settled = true;
+      if (next === maker) { isPhone = want; return; }
+      redraw(next, want);
+    }, () => { settled = true; });
+  }
+  /** The other drawing, at the same place, with the card and the inputs that were there. */
+  function redraw(next, want) {
+    const p = place(), key = fitted ? '' : keyOf(p);
+    stopFlight();
+    maker = next; isPhone = want;
+    size = { ...size, l: 0, r: 0 };
+    if (overlay.style) Object.assign(overlay.style, { left: '0', right: '0' });
     scene.destroy?.();
     isReady = false;
-    scene = hooks.scene(host);
+    scene = maker(host);
     cam = scene.home();
     fitted = true;
-    const key = whole ? '' : keyOf(p);
-    if (key && !later) later = { key, how: { level: p.level, line: p.line || undefined }, ok() {} };
+    later ||= { key: key || 'all', how: { level: key ? p.level : undefined, line: p.line || undefined, insets: cover || undefined, inputs: given && p.contract === given.name ? given.inputs : undefined }, ok() {} };
     begin();
+    request();
   }
   /**
    * The view that keeps the reader at a place after the drawing was laid out
@@ -552,14 +594,20 @@ export function createMap(canvas, model, hooks = {}) {
       relay(place(), fitted);
       const first = later;
       later = null;
+      if (first) makeRoom(first.how.insets);
       const to = first && targetFor(first.key, first.how);
-      if (!to || scene.isHome?.(to)) { first?.ok(Boolean(to)); open(); return; }
+      if (to) give(first.key, first.how.inputs);
+      if (!to || scene.isHome?.(to)) { cam = to || cam; first?.ok(Boolean(to)); request(); open(); return; }
       opening = 1;
       jump(to, false).then(first.ok);
     };
     if (scene.ready?.then) scene.ready.then(arrive, () => { opening = 1; request(); }); else arrive();
   }
+  // The page gives the drawing it chose; on a phone it is made sure of.
+  let settled = !isPhone;
   begin();
+  choose();
+  on(phone, 'change', () => { measure(); choose(); });
   told = place();
 
   const address = () => hashOf(place(), selected || '');
@@ -594,7 +642,7 @@ export function createMap(canvas, model, hooks = {}) {
       move(kept || scene.home(), { whole: !kept, step: false, ms: 260 });
     },
     level: () => LEVEL_NUMBER[placeAt().level], isFitted: () => fitted,
-    setView(v, { animate = true } = {}) { if (!v?.cam) return Promise.resolve(false); return animate ? move({ ...v.cam }, { whole: Boolean(v.fitted), step: false }) : jump({ ...v.cam }, Boolean(v.fitted)); },
+    setView(v, { animate = true } = {}) { if (!v?.cam) return Promise.resolve(false); if (v.phone !== undefined && v.phone !== isPhone) return goTo(v.fitted ? null : { ...v, owner: v.owner }, { animate }); makeRoom(); return animate ? move({ ...v.cam }, { whole: Boolean(v.fitted), step: false }) : jump({ ...v.cam }, Boolean(v.fitted)); },
     hold(state) { held = Boolean(state); if (held) { stopGlide(); setHover(null, 'pointer'); pointers.clear(); drag = pinch = null; } else { clearTimeout(settling); settling = setTimeout(() => { if (!destroyed) tellPlace(); }, 250); } },
     objectFor: (key) => all.get(key),
     resize, refreshPalette: repaint,
