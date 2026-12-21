@@ -4,7 +4,7 @@
 
 import { h, put, svg } from './dom.js';
 import { mcpAuthority, premiseRanking } from './proof-calc.js';
-import { canvas, list, mover, name, press, text } from './proof-kit.js';
+import { canvas, grown, list, mover, name, press, text } from './proof-kit.js';
 
 // ---- MCP authority ----------------------------------------------------------------
 const CALL = { declared: true, broad: false, credential: false, forbiddenKey: false, untrustedInstruction: false, live: false, finalOnly: false, bodySafe: true, privateSafe: true, fieldsPresent: true,
@@ -30,6 +30,7 @@ const MCP_ROWS = [
   { words: 'references', show: (c) => { const n = ['scope', 'argumentHash', 'sourceCapsule', 'instructionSplit', 'coldReplay'].filter((k) => c[k] !== '').length; return `${n} of 5`; }, next: (c) => ({ coldReplay: c.coldReplay ? '' : CALL.coldReplay }) },
 ];
 function mcpMount(host, api) {
+  const stop = grown(host);
   const change = (i, patch) => api.set({ rows: api.input.rows.map((c, j) => (j === i ? { ...c, ...patch } : c)) });
   const heads = CALLS.map((_, i) => h('button', { type: 'button', class: 'mc-effect', onclick: () => change(i, { effect: api.input.rows[i].effect === 'none' ? 'write' : 'none' }) }));
   const cells = MCP_ROWS.map((r) => CALLS.map((_, i) => h('button', { type: 'button', class: 'mc-cell', onclick: () => change(i, r.next(api.input.rows[i], i)) })));
@@ -54,6 +55,7 @@ function mcpMount(host, api) {
       put(batch, h('b', {}, out.batch ? 'passes' : 'refused'), ` ${allowed} of 3 calls allowed, ${out.writes} approved ${out.writes === 1 ? 'write' : 'writes'}, ${out.untrusted} untrusted ${out.untrusted === 1 ? 'result' : 'results'}`);
       batch.classList.toggle('is-bad', !out.batch);
     },
+    destroy: stop,
   };
 }
 const withCall = (i, patch) => ({ rows: CALLS.map((c, j) => (j === i ? { ...c, ...patch } : c)) });

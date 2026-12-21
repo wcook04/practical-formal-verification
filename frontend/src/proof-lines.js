@@ -6,7 +6,7 @@ import { DECISIONS, FRESH, SANDBOX, SANDBOX_OTHER, eligibleTactic, evidenceDiff,
 import { box, canvas, cap, name, num, pointAt, pool, press, setBox, slider, text, wire } from './proof-kit.js';
 
 /** A drawing made again on every change from boxes and lines kept by key. */
-function sketch(host, label, api, draw) {
+export function sketch(host, label, api, draw) {
   const art = canvas(host, label), under = svg('g', {}), over = svg('g', {}), lines = pool(under), boxes = pool(over);
   art.el.append(under, over);
   let state = null;
@@ -24,8 +24,8 @@ function sketch(host, label, api, draw) {
   };
   return { update(next) { state = next; art.measure(); art.draw(); }, destroy: () => art.stop() };
 }
-const swap = (l, i, v) => l.map((x, j) => (j === i ? v : x));
-const MID = { 'text-anchor': 'middle' };
+export const swap = (l, i, v) => l.map((x, j) => (j === i ? v : x));
+export const MID = { 'text-anchor': 'middle' };
 
 // ---- sandbox policy ---------------------------------------------------------------
 const PLAIN = {
@@ -139,7 +139,7 @@ const navDraw = (host, api) => sketch(host, 'Expected patterns, selected IDs, th
   PICKED.forEach((s, j) => { const on = input.selected.includes(s); put1(`s${j}`, { x: sx, y: sy(j), w: sw, h: bh, words: s, cls: !on ? 'is-stale' : out.relevantFlags[input.selected.indexOf(s)] ? 'is-yes' : '', label: `Selected ${s}`, pressed: on }, () => api.set({ selected: PICKED.filter((x) => (x === s ? !on : input.selected.includes(x))) })); });
   // The conditions in their fixed order; the first that holds decides.
   const lx = tall ? W / 2 : w + side / 2 - 6, y0 = tall ? top + area + 8 : top, lr = tall ? 27 : (H - top - foot) / 6, keys = ['timeout', 'error', null, 'scent', 'forbidden'], holds = [input.timeout, input.error, out.found < input.expected.length, input.scent, input.forbidden];
-  if (!tall) words('h2', lx, 24 * k, 'first that applies decides', 'pfx-axis', MID);
+  if (!tall) words('h2', lx, 24 * k, 'the first that applies', 'pfx-axis', MID);
   DECISIONS.slice(1).concat('pass').forEach((d, i) => { const at = i === 5 ? 0 : i + 1, here = out.decision === at, act = keys[i] ? () => api.set({ [keys[i]]: !input[keys[i]] }) : null;
     put1(`d${i}`, { x: lx, y: y0 + lr * (i + 0.5), w: tall ? W - 24 : side - 34 * k, h: Math.min(34 * k, lr - 6), words: i < 5 ? `${d}: ${holds[i] ? 'yes' : 'no'}` : 'pass', cls: here ? (i < 5 ? 'is-block' : 'is-yes') : i < 5 && holds[i] ? 'is-half' : 'is-faint', label: `${d}: ${holds[i] ? 'yes' : 'no'}`, pressed: act ? holds[i] : null }, act); });
   // Time against the budget.

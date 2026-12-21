@@ -118,3 +118,10 @@ export function setBox(g, { x, y, w, h: ht, words, cls = '', label = null, press
 }
 export const wire = (x1, y1, x2, y2) => { const m = (x1 + x2) / 2; return `M${x1} ${y1}C${m} ${y1},${m} ${y2},${x2} ${y2}`; };
 export const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+/** For a picture made of HTML: --k grows its type with the room it has. */
+export function grown(host) {
+  const watch = new ResizeObserver(() => { const b = host.getBoundingClientRect(); host.style.setProperty('--k', b.width < 540 ? 1 : Math.max(1, Math.min(1.5, b.width / 690, b.height / 400))); });
+  watch.observe(host);
+  return () => watch.disconnect();
+}

@@ -356,19 +356,31 @@ export const walkthroughValidation = {
 
 // ---- repair ---------------------------------------------------------------------------------------------------
 const close = (deps, seeds) => { const flags = []; deps.forEach((d, i) => flags.push(seeds[i] || d.some((j) => flags[j]))); return flags; };
+/** How many plans the check accepts: every way to mark the steps is tried. The steps held follow from the marks, so each accepted way is one plan. */
+function plansAccepted(deps, roots, copy) {
+  const n = deps.length, seeds = roots.reduce((m, r, i) => m | (r ? 1 << i : 0), 0), before = deps.map((d) => d.reduce((m, j) => m | (1 << j), 0));
+  let found = 0;
+  for (let m = 0; m < 1 << n; m += 1) {
+    if (copy === 'RepairPropagationMutant') { if ((m & seeds) === seeds) found += 1; continue; }
+    let ok = true;
+    for (let i = 0; ok && i < n; i += 1) ok = Boolean(m & (1 << i)) === Boolean(seeds & (1 << i) || m & before[i]);
+    if (ok) found += 1;
+  }
+  return found;
+}
 export const repair = {
   /** deps[i] lists earlier steps that step i reads. */
   run({ deps, roots, effects }, copy = null) {
     const dirty = copy === 'RepairPropagationMutant' ? [...roots] : close(deps, roots);
-    return { dirty, blocked: close(deps, dirty.map((d, i) => d && effects[i])) };
+    return { dirty, blocked: close(deps, dirty.map((d, i) => d && effects[i])), plans: plansAccepted(deps, roots, copy) };
   },
-  check({ deps, roots, effects }, { dirty, blocked }) {
+  check({ deps, roots, effects }, { dirty, blocked, plans }) {
     const walks = walkRelation(deps.length, deps.flatMap((d, i) => d.map((j) => [j, i])));
     const after = (seeds) => deps.map((_, i) => seeds[i] || seeds.some((s, j) => s && walks[j][i]));
     return {
       least: same(dirty, after(roots)), blocked: same(blocked, after(dirty.map((d, i) => d && effects[i]))),
       one: dirty.every((d, i) => (!d ? 1 : 0) + (d && !blocked[i] ? 1 : 0) + (blocked[i] ? 1 : 0) === 1),
-      unique: true,
+      unique: plans === 1,
     };
   },
 };

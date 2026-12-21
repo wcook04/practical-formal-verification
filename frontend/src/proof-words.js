@@ -78,7 +78,7 @@ export const PROOFS = {
     broken: { SplitFilterMutant: 'Ranks candidates that are not eligible too.' },
   },
   egress_policy: {
-    title: 'A listed phrase raises a flag exactly when no phrase that permits it is found.',
+    title: 'A listed phrase in the text raises a flag unless a phrase that permits it is there too.',
     reach: 'every text, every phrase, and every list of phrase pairs',
     compute: 'EvaluatePolicy',
     rules: [
@@ -187,9 +187,9 @@ export const PROOFS = {
     reach: 'every registry of components and every list of reruns',
     compute: 'Check',
     rules: [
-      { key: 'exact', say: 'The check says yes exactly when the written conditions for a full set of reruns hold.', at: at('AdmissionExact', 'ensures Check(specs, source, rows)') },
+      { key: 'exact', say: 'The check passes exactly when the written conditions for a full set of reruns hold.', at: at('AdmissionExact', 'ensures Check(specs, source, rows)') },
       { key: 'once', say: 'Each component has one entry and one rerun, and the rerun meets all its conditions.', at: at('SpecsSatisfied', 'CountSpec(specs, pending[i].component)', 3) },
-      { key: 'row', say: 'A rerun counts only if its input did not change, its result is the saved one, and both say pass.', at: at('RequiredRow', 'o.inputBefore > 0', 5) },
+      { key: 'row', say: 'A rerun counts only if its input did not change, its result is the saved one, and both verdicts are “pass”.', at: at('RequiredRow', 'o.inputBefore > 0', 5) },
     ],
     broken: {
       MissingCoverageMutant: 'Drops the check that every component is there exactly once.',
@@ -220,7 +220,7 @@ export const PROOFS = {
       { key: 'public', say: 'The cut-down report reads no private field.', at: at('SliceIsPublicOnly', 'ensures PublicOnly'), means: at('PublicOnly', 'case Emit(isPublic, e)', 3) },
     ],
     broken: {
-      IgnoreControl: 'Allows a public line inside a branch that a private field decides.',
+      IgnoreControl: 'Allows a public line inside a branch chosen by a private field.',
       RetainPrivateRead: 'Keeps the test on the private field in the cut-down report.',
     },
   },
