@@ -306,7 +306,7 @@ export const TRACKS = [
 // words used until they arrive, or for an index whose rows carry no label.
 export const KIND_ORDER = ['decisions', 'predicates', 'outcomes', 'values'];
 export const CONTRACT_KIND_WORDS = {
-  decisions: { label: 'Decisions', one: 'decision', plain: 'One yes-or-no or which-one choice the component acts on, written by hand.' },
+  decisions: { label: 'Decisions', one: 'decision', plain: 'One choice the component acts on, yes or no or one of several, written by hand.' },
   predicates: { label: 'Compiled predicates', one: 'compiled predicate', plain: 'A true-or-false test in the component\u2019s Python, translated into Rattle automatically and proved equal to its rule.' },
   outcomes: { label: 'Outcome rules', one: 'outcome rule', plain: 'How one stage ends: a check passes, a source is accepted, a saved result is reused.' },
   values: { label: 'Computed values', one: 'computed value', plain: 'A number, given by an exact formula and usually further proved facts.' },

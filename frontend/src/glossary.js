@@ -27,7 +27,7 @@ export const TERMS = {
   u32: { word: 'u32', line: 'A whole number from 0 to 4,294,967,295, the numbers that fit in 32 binary digits with no sign.' },
   bool: { word: 'Boolean', line: 'A value that is either true or false.' },
   saturate: { word: 'saturate', line: 'To stop at the largest number that fits, 4,294,967,295. Ordinary 32-bit addition would start again from 0.' },
-  decision: { word: 'decision', line: 'A contract, written by hand, for a yes-or-no or which-one choice, such as whether a release is ready for a person to review.' },
+  decision: { word: 'decision', line: 'A contract, written by hand, for a choice between yes and no, or among several answers, such as whether a release is ready for a person to review.' },
   predicate: { word: 'compiled predicate', line: 'A contract for a true-or-false test that was already in a component’s Python. Two separate translators turned the test into the Rattle function and into its rule, and Rattle proved that the two agree on every input.' },
   outcome: { word: 'outcome rule', line: 'A contract for how one stage ends: whether a check passes, a source is accepted or a saved result may be used again.' },
   value: { word: 'computed value', line: 'A contract for a number, such as a total or a distance. Its rules give the exact formula and usually more, such as an upper limit.' },
