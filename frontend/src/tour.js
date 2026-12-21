@@ -70,7 +70,7 @@ function open({ root, engine, steps: read, record, done }) {
   const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
   const began = { view: engine.view(), scroll: window.scrollY, width: innerWidth, height: innerHeight };
   let steps = read(), at = 0, shut = false, place = null, box = null, speeds = [0, 0, 0, 0], tallest = 0;
-  let clock = null, then = 0, flight = 0, settle = 0;
+  let clock = null, then = 0, flight = 0, settle = 0, landedAt = -1;
 
   /* ---- What stands on the page ------------------------------------------- */
   const shade = svg('path', { class: 'tour-dim__shade', 'fill-rule': 'evenodd', fill: 'url(#tour-light)' });
@@ -121,7 +121,9 @@ function open({ root, engine, steps: read, record, done }) {
     const rect = canvas.getBoundingClientRect();
     // Over the panel the card is never wider than the panel leaves it.
     if (rect.left > 330 && rect.left < card.offsetWidth + 2 * EDGE) card.style.width = `${Math.floor(rect.left - 2 * EDGE)}px`;
-    const heights = steps.map((step, i) => { at = i; write(step); return card.offsetHeight; });
+    // A stop whose record is still on the way is measured with words of its length,
+    // so the card does not grow under the reader when they come.
+    const heights = steps.map((step, i) => { at = i; write(step.say.length ? step : { ...step, say: ['Eighteen words to stand in for those not yet read, so that this card already has its height.'], code: { before: 'x', to: '+', after: 'x' } }); return card.offsetHeight; });
     at = now;
     write(steps[at]);
     tallest = Math.max(...heights);
@@ -131,7 +133,13 @@ function open({ root, engine, steps: read, record, done }) {
   /* ---- The light ----------------------------------------------------------- */
   const view = () => ({ width: innerWidth, height: innerHeight, top: Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) });
   const area = () => { const r = canvas.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
-  const wanted = () => (place ? litBox(engine.boxOf(steps[at].ring), roomOf(area(), place.insets, view())) : null);
+  /** Where the light should be. The whole drawing is lit with its scales and names, and so is anything that has landed with no place of its own. */
+  function wanted() {
+    if (!place) return null;
+    const room = roomOf(area(), place.insets, view());
+    if (steps[at].ring === 'all') return litBox(room, room);
+    return litBox(engine.boxOf(steps[at].ring), room) || (landedAt === at ? room : null);
+  }
 
   function draw(glide) {
     const now = performance.now();
@@ -161,18 +169,23 @@ function open({ root, engine, steps: read, record, done }) {
   }
 
   /* ---- Moving -------------------------------------------------------------- */
-  function show({ jump = false } = {}) {
-    const step = steps[at];
-    write(step);
+  function stand() {
     place = cardPlace(view(), area(), { width: card.offsetWidth, height: card.offsetHeight, tallest });
     Object.assign(card.style, { left: `${place.left}px`, top: `${place.top}px` });
     card.dataset.mode = place.mode;
+  }
+  function show({ jump = false } = {}) {
+    const step = steps[at];
+    write(step);
+    stand();
     engine.light(step.light);
     const mine = ++flight;
+    landedAt = -1;
     const landed = engine.flyTo(step.fly, { insets: place.insets, ...(step.share ? { share: step.share } : {}), ...(step.level ? { level: step.level } : {}), ...(step.inputs ? { inputs: step.inputs } : {}), ...(jump ? { ms: 0 } : {}) });
     follow(jump ? 60 : 1400);
     Promise.resolve(landed).then(() => {
       if (shut || mine !== flight) return;
+      landedAt = at;
       follow(jump ? 0 : 520);
       ring.replaceChildren(h('span', { class: 'tour-ring__pulse' }));
     });
@@ -185,6 +198,8 @@ function open({ root, engine, steps: read, record, done }) {
     steps = read(giveUp);
     at = Math.max(0, steps.findIndex((s) => s.id === id));
     measure();
+    stand();
+    follow(1400);
   }
   record?.then(() => { if (!shut) reread(); });
   async function move(by) {

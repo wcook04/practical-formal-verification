@@ -119,13 +119,13 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       title: `${nf(inside + outside)} larger computations`,
       caption: 'proved in Dafny',
       say: [['dafny', 'Dafny'], ` is a second language with its own prover: ${nf(inside)} of its computations are in programs, and ${nf(outside)} are in the shared code beside ${nf(totals.shared_contracts)} contracts.`],
-      light: ['dafny', 'shared'], fly: 'all', ring: 'all',
+      light: ['dafny'], fly: 'all', ring: 'all',
     },
     some(uses) && some(functions) && known(whole) && {
       id: 'limit',
       title: 'What isn’t proved',
-      caption: 'the Python around them',
-      say: [`${nf(uses)} of the ${nf(functions)} Python functions use a proved one; the Python around those lines isn’t proved, and `,
+      caption: 'the rest of the Python',
+      say: [`Only the small functions and the Dafny computations are proved: ${nf(uses)} of the ${nf(functions)} Python functions use a small one, and `,
         whole === 0 ? 'no program is proved ' : `${nf(whole)} of the ${nf(components)} programs are proved `, ['endtoend', 'end to end'], '.'],
       light: ['components'], fly: 'all', ring: 'all',
       doors: [

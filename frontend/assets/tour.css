@@ -14,10 +14,6 @@
 :root[data-theme="dark"] .tour-dim__mid { stop-opacity: 0.66; }
 :root[data-theme="dark"] .tour-dim__far { stop-opacity: 0.78; }
 
-/* The map's own buttons and key step back, so only the drawing is in the light. */
-.explorer__stage > :not(canvas), .explorer__controls > * { transition: opacity var(--motion-state) var(--ease-out); }
-html.is-touring :is(.explorer__stage > :not(canvas), .explorer__controls > *) { opacity: 0; }
-
 /* From the card to what it is about. */
 .tour-lead { fill: none; stroke: var(--tour-line); stroke-width: 1.5; }
 
@@ -100,6 +96,8 @@ html.is-touring :is(.explorer__stage > :not(canvas), .explorer__controls > *) { 
   border-width: 1px 0 0; border-radius: 14px 14px 0 0;
 }
 .tour[data-mode="sheet"] .tour__say { line-height: 1.42; }
+/* The map needs the height more; the caption says what was changed. */
+.tour[data-mode="sheet"] .tour__code { display: none; }
 /* Side by side, so the last stop leaves the map as much room as the others. */
 .tour[data-mode="sheet"] .tour__doors { grid-template-columns: 1fr 1fr; margin-top: 0.85rem; }
 .tour[data-mode="sheet"] .tour__door { justify-content: center; padding: 0 0.5rem; font-size: 0.95rem; white-space: nowrap; }

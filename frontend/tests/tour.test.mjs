@@ -29,7 +29,7 @@ test('the walk has seven stops and takes every number from the data', () => {
   assert.match(spoken(steps[3]), /the proof covers all 18,446,744,073,709,551,616 pairs\.$/);
   assert.equal(steps[5].title, '5 larger computations');
   assert.match(spoken(steps[5]), /3 of its computations are in programs, and 2 are in the shared code beside 21 contracts\.$/);
-  assert.match(spoken(steps[6]), /^40 of the 1,900 Python functions/);
+  assert.match(spoken(steps[6]), /40 of the 1,900 Python functions use a small one, and no program is proved end to end\.$/);
   // No digit is typed into the stops themselves.
   const other = walkSteps({ ...model, rattle: { totals: { contracts: 7, shared_contracts: 7, bodies_with_contract: 7, function_bodies: 7, components_proved_end_to_end: 0 } } }, { ...rule, inputs: { a: 'bool' } });
   for (const s of other) assert.doesNotMatch(`${s.title} ${s.caption} ${spoken(s)}`, /\b(88|877|824|53|16|615|2,978)\b/);

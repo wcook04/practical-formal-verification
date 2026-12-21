@@ -51,14 +51,14 @@ export function cardPlace(view, canvas, card) {
   if (isSheet(view)) {
     const top = view.height - h;
     const covered = Math.max(0, canvas.top + canvas.height - top);
-    return { mode: 'sheet', left: Math.round((view.width - w) / 2), top: Math.round(top), insets: { top: GAP, right: GAP, bottom: Math.round(covered + GAP), left: GAP } };
+    return { mode: 'sheet', left: Math.round((view.width - w) / 2), top: Math.round(top), insets: { top: 0, right: 0, bottom: Math.round(covered), left: 0 } };
   }
   const beside = canvas.left >= w + 2 * EDGE;
   const left = beside ? canvas.left - w - EDGE : canvas.left + EDGE;
   const foot = within((view.top + view.height + tallest) / 2, view.top + EDGE + h, view.height - EDGE);
   return {
     mode: 'side', left: Math.round(left), top: Math.round(foot - h),
-    insets: { top: 2 * GAP, right: 2 * GAP, bottom: 2 * GAP, left: beside ? 2 * GAP : Math.round(left + w - canvas.left + 2 * GAP) },
+    insets: { top: 0, right: 0, bottom: 0, left: beside ? 0 : Math.round(left + w - canvas.left + GAP / 2) },
   };
 }
 /** An upright window too narrow for the panel and the drawing side by side. */
@@ -76,11 +76,11 @@ export function litBox(box, room, { pad = 10, least = 56 } = {}) {
   return { left, top, width: right - left, height: bottom - top };
 }
 
-/** The part of the canvas the camera may use: what `insets` leaves, a little let out. */
-export function roomOf(canvas, insets, view) {
-  const left = canvas.left + insets.left - GAP, top = Math.max(view.top + 2, canvas.top + insets.top - GAP);
-  const right = Math.min(view.width - 2, canvas.left + canvas.width - insets.right + GAP);
-  const bottom = Math.min(view.height - 2, canvas.top + canvas.height - insets.bottom + GAP / 2);
+/** The part of the canvas the light may use: what `insets` leaves, with a little kept at each edge for the ring's own line. */
+export function roomOf(canvas, insets, view, rim = 5) {
+  const left = Math.max(0, canvas.left + insets.left) + rim, top = Math.max(view.top, canvas.top + insets.top) + rim;
+  const right = Math.min(view.width, canvas.left + canvas.width - insets.right) - rim;
+  const bottom = Math.min(view.height, canvas.top + canvas.height - insets.bottom) - rim;
   return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 }
 
