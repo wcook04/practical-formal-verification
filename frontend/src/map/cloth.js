@@ -10,7 +10,10 @@
 //   palette()                              the theme changed
 
 import { CORE_NAMES } from '../evidence.js';
-import { drawThumb, prepare, whenReady } from '../thumbs.js';
+import { normalText } from '../thumb-studio.js';
+import { contractTexts, drawThumb, prepare, whenReady } from '../thumbs.js';
+import { weaveInks } from '../thumb-weave.js';
+import { parseColor } from './color.js';
 import { bandLayout, drawBand, drawRing } from './cloth-plait.js';
 
 const NAME_FROM = 74;                    // a band this high has room for the names
@@ -31,10 +34,23 @@ export function createCloth(host) {
   ];
   const names = new Map([...hosts.map((s) => [`host:${s.id}`, s.label]), ...(model.cores ?? []).map((c) => [`core:${c.id}`, CORE_NAMES[c.id]?.[0] ?? c.id])]);
 
-  function cell(name, x, y, w, h, { alpha = 1 } = {}) {
-    const before = ctx.globalAlpha, kind = kinds.get(name);
+  // The texts themselves, for the one-contract view and for the kinds of the
+  // shared contracts, which the overview does not name one by one.
+  const texts = new Map();
+  contractTexts().then((served) => {
+    for (const [name, record] of Object.entries(served?.contracts ?? {})) {
+      texts.set(name, normalText(name, record, served.helpers));
+      if (!kinds.has(name)) kinds.set(name, record.kind);
+    }
+    host.request();
+  }).catch(() => { /* the page shows its own loading errors */ });
+  const coloursOf = (name) => ({ ground: inks.ground, ink: inks.ink, kind: inks[kinds.get(name)] ?? inks.shared });
+
+  /** `exact` asks for the very size, for a picture that stands still. */
+  function cell(name, x, y, w, h, { alpha = 1, exact = false } = {}) {
+    const before = ctx.globalAlpha;
     ctx.globalAlpha = before * alpha;
-    const done = drawThumb(ctx, name, x, y, w, { height: h, ground: inks.ground, ink: inks.ink, ...(kind && { kind: inks[kind] }) });
+    const done = drawThumb(ctx, name, x, y, w, { height: h, px: exact, ...coloursOf(name) });
     ctx.globalAlpha = before;
     return done;
   }
@@ -64,7 +80,10 @@ export function createCloth(host) {
     const id = `${box.x},${box.y},${box.w},${box.h}`;
     if (placed.id !== id) {
       const head = box.h >= NAME_FROM ? 17 : 0;
-      placed = { id, head, layout: bandLayout(groups, { x: box.x + 4, y: box.y + head, w: box.w - 8, h: box.h - head }) };
+      ctx.save(); ctx.font = `500 12px ${host.fonts.sans}`;
+      const named = head ? groups.map((g) => ({ ...g, min: ctx.measureText(names.get(g.key)).width + 14 })) : groups;
+      ctx.restore();
+      placed = { id, head, layout: bandLayout(named, { x: box.x + 4, y: box.y + head, w: box.w - 8, h: box.h - head }) };
     }
     return placed;
   }
@@ -97,7 +116,7 @@ export function createCloth(host) {
     for (const it of layout.items) {
       if (it.x > size.w || it.x + it.w < 0) continue;
       const a = alpha * host.lit(it.key), bold = host.hover === it.key || host.chosen === it.key;
-      if (it.round) { knot(it.key, it.x + it.w / 2, it.y + it.h / 2, Math.min(it.w, it.h) * (bold ? 0.46 : 0.4), { alpha: a }); continue; }
+      if (it.round) { knot(it.key, it.x + it.w / 2, it.y + it.h / 2, Math.min(it.w, it.h) * (bold ? 0.44 : 0.36), { alpha: a }); continue; }
       if (!cell(it.key.slice(9), it.x + gap / 2, it.y, it.w - gap, it.h, { alpha: a })) plain(it, a * 0.5, gap);
     }
     if (!head) return;
@@ -105,7 +124,7 @@ export function createCloth(host) {
     ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
     for (const eye of layout.eyes) {
       const label = names.get(eye.key), wide = ctx.measureText(label).width;
-      if (wide > eye.w + 14) continue;                 // the hover says it
+      if (wide > eye.w) continue;                      // the hover says it
       ctx.fillStyle = host.hover === eye.key || host.chosen === eye.key ? inks.ink : host.inks.muted;
       ctx.globalAlpha = before * alpha * host.lit(eye.key);
       ctx.fillText(label, eye.x + eye.w / 2, box.y + 11);
@@ -119,13 +138,25 @@ export function createCloth(host) {
     return [...layout.items.map(({ key, x, y, w, h }) => ({ key, x, y, w, h })), ...layout.eyes.filter((e) => e.key.startsWith('host:'))];
   }
 
-  function palette() { inks = kindInks(host); rings.clear(); band = null; }
+  function palette() { placed.id = ''; inks = kindInks(host); rings.clear(); band = null; }
 
-  return { cell, knot, plait, plaitParts, palette, prepare: (list, size) => prepare(list, { size }), destroy: stop };
+  /** The six colours of a contract's threads, lowest answer or "no" first. */
+  const swatches = (name) => weaveInks(Object.fromEntries(Object.entries(coloursOf(name)).map(([k, c]) => [k, rgb(c)]))).ramp.map(([c]) => `rgb(${c.join(',')})`);
+  const examplesOf = (name) => { const t = texts.get(name); return t ? t.cases.map((row) => Object.fromEntries(t.order.map((x, i) => [x, row[i]]))) : []; };
+
+  return {
+    cell, knot, plait, plaitParts, palette, swatches, examplesOf,
+    kindOf: (name) => kinds.get(name) ?? null, textOf: (name) => texts.get(name)?.text ?? '', helpersOf: (name) => texts.get(name)?.helpers ?? '',
+    prepare: (list, size) => prepare(list, { size }), destroy: stop,
+  };
 }
+
+const rgb = (colour) => parseColor(colour).slice(0, 3).map((v) => Math.round(v * 255));
 
 /** The scene's inks with a colour for the kinds found only in shared code. */
 function kindInks({ inks }) {
   const shared = inks.kind.shared ?? (getComputedStyle(document.documentElement).getPropertyValue('--kind-shared').trim() || inks.muted);
   return { dark: inks.dark, ground: inks.page, ink: inks.ink, red: inks.red, shared, ...inks.kind };
 }
+
+export { createContractView } from './cloth-contract.js';

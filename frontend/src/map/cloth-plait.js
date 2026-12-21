@@ -23,25 +23,28 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /**
  * Where the shared code stands in a band. `groups` are { key, items: [key],
- * round } in order; a round group holds computations. Returns the crossings
+ * round, min } in order; a round group holds computations, and `min` is the
+ * least width that leaves room for its name. Returns the crossings
  * of the two cables and a box for every item, inside { x, y, w, h }.
  */
 export function bandLayout(groups, { x, y, w, h }) {
   const rope = clamp(h * 0.062, 1.6, 6), spread = h / 2 - rope - 1;
-  const n = groups.reduce((s, g) => s + g.items.length, 0);
-  let turn = Math.min(clamp(h * 0.3, 6, 30), (w * 0.4) / (2 * groups.length));
-  const high = Math.max(2, 2 * (spread - rope) - Math.max(3, h * 0.09));
-  let cell = (w - turn * 2 * groups.length) / n;
-  // A short wide band: cells stay near square and the crossings take the rest.
-  if (cell > high * 1.12) { cell = high * 1.12; turn = (w - cell * n) / (2 * groups.length); }
+  const n = groups.reduce((s, g) => s + g.items.length, 0), high = Math.max(2, 2 * (spread - rope) - Math.max(3, h * 0.09));
+  const turn = Math.min(clamp(h * 0.3, 6, 30), (w * 0.4) / (2 * groups.length));
+  // A group is as wide as its cells and its two crossings, or as its name.
+  const taken = (cell) => groups.reduce((s, g) => s + Math.max(g.items.length * cell + 2 * turn, g.min ?? 0), 0);
+  let cell = 0, top = high * 1.12;
+  if (taken(top) <= w) cell = top;
+  else for (let k = 0; k < 30; k += 1) { const m = (cell + top) / 2; if (taken(m) > w) top = m; else cell = m; }
+  const spare = Math.max(0, w - taken(cell)) / groups.length;
   const crossings = [x], items = [], eyes = [];
   let at = x;
   for (const g of groups) {
-    const wide = cell * g.items.length, from = at + turn;
+    const inner = cell * g.items.length, wide = Math.max(inner + 2 * turn, g.min ?? 0) + spare, from = at + (wide - inner) / 2;
     g.items.forEach((key, i) => items.push({ key, group: g.key, round: Boolean(g.round), x: from + i * cell, y: y + (h - high) / 2, w: cell, h: high }));
-    at = from + wide + turn;
+    eyes.push({ key: g.key, x: at, y, w: wide, h });
+    at += wide;
     crossings.push(at);
-    eyes.push({ key: g.key, x: from - turn, y, w: wide + 2 * turn, h });
   }
   return { crossings, items, eyes, rope, spread, turn, mid: y + h / 2, cell };
 }
@@ -133,7 +136,7 @@ export function drawBand(g, layout, dark) {
 export function drawRing(g, x, y, r, dark, { red, ground }) {
   const pal = dark ? INKS.dark : INKS.light, disc = (radius, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(x, y, radius, 0, 7); g.fill(); };
   disc(r + Math.max(1, Math.min(2.5, r * 0.18)), ground);
-  if (r < 11) {
+  if (r < 30) {
     const wide = Math.max(1.3, r * 0.36);
     g.strokeStyle = red; g.lineWidth = wide; g.beginPath(); g.arc(x, y, r - wide / 2, 0, 7); g.stroke();
     disc(Math.max(1, r * 0.27), red);
@@ -142,7 +145,7 @@ export function drawRing(g, x, y, r, dark, { red, ground }) {
   // The ring is cut out of a canvas of its own: its channel must not cut the page.
   const rope = r * 0.18, R = r - rope - 0.5, turns = Math.max(3, Math.round((2 * Math.PI * R) / (rope * 13)));
   const length = 2 * Math.PI * R;
-  g.strokeStyle = red; g.globalAlpha *= 0.5; g.lineWidth = rope * 2; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke(); g.globalAlpha *= 2;
+  g.strokeStyle = red; g.globalAlpha *= 0.8; g.lineWidth = rope * 2; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke(); g.globalAlpha /= 0.8;
   cable(g, (s) => { const a = s / R; return { x: x + R * Math.cos(a), y: y + R * Math.sin(a), nx: Math.cos(a), ny: Math.sin(a), z: 1, arc: s }; }, length,
     { rope, twist: length / turns, strands: 8, ink: pal.warm, other: pal.cool, pal, scale: clamp(rope / 4.4, 0.6, 2.4) });
   disc(r * 0.24, red);

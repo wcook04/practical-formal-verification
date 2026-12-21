@@ -1,0 +1,262 @@
+// One contract, close: its woven picture with an axis for every input, a
+// cursor that runs the contract's own function on the inputs under it, and
+// the function itself with the lines that ran marked. The scene gives the
+// box; the picture grows out of the cell that was pressed.
+//
+//   draw(name, box, t, from)      t from 0 (the cell at `from`) to 1 (open)
+//   input(event, box, phase, spot)   true when the cursor used the event
+//   height(name, box)             how tall the view is, for a page that scrolls
+//   close()                       takes its words away
+
+import { getEnvelope, apiPath } from '../api.js';
+import { h, put } from '../dom.js';
+import { contractWords } from '../evidence.js';
+import { contractHref, kindOne, predicateSources, sourceCode } from '../rattle.js';
+import { parseContract, runContract } from '../rattle-eval.js';
+import { describeThumb, thumbModel, whenReady } from '../thumbs.js';
+import { codeBlock } from '../views/contractparts.js';
+import { pictureLayout, step } from './cloth-axes.js';
+
+const num = (n) => Number(n).toLocaleString('en-GB');
+const say = (v) => (v === true ? 'yes' : v === false ? 'no' : num(v));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (t) => 1 - (1 - t) ** 3;
+const GAP = 40;
+
+export function createContractView(host, cloth) {
+  const { ctx } = host;
+  const records = new Map();
+  let open = null;                       // { name, model, contract, given, run, record, el, ... }
+  const root = h('section', { class: 'cloth-view', hidden: true, 'aria-label': 'The contract' });
+  host.overlay.append(root);
+  // The words over the canvas are the page's own: a press there is not one on the map.
+  for (const type of ['pointerdown', 'pointermove', 'wheel']) root.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
+  const stop = whenReady(() => { if (open && !open.model) host.request(); });
+
+  const measured = new Map();
+  function measure(text, mono) {
+    const key = `${mono ? 'm' : 's'}${text}`;
+    if (!measured.has(key)) { ctx.save(); ctx.font = mono ? font(12.5, true) : font(12); measured.set(key, ctx.measureText(text).width); ctx.restore(); }
+    return measured.get(key);
+  }
+  const font = (size, mono = false, weight = 400) => `${weight} ${size}px ${mono ? host.fonts.mono : host.fonts.sans}`;
+
+  async function load(name) {
+    if (records.has(name)) return;
+    records.set(name, null);
+    try {
+      const { data } = await getEnvelope(apiPath('rattle', 'rules', name), { signal: host.signal });
+      records.set(name, data);
+      if (open?.name === name) { words(); host.request(); }
+    } catch { records.delete(name); }
+  }
+
+  function start(name) {
+    const model = thumbModel(name);
+    if (!model) { open = { name }; return false; }
+    // Begin on a worked example that is accepted, or on one with a number.
+    const given = beginAt(name, model);
+    open = { name, model, given };
+    load(name);
+    run();
+    words();
+    return true;
+  }
+  function beginAt(name, model) {
+    const sets = cloth.examplesOf(name).filter((x) => model.place(x).inside);
+    return sets.find((x) => model.run(x).result !== false && model.run(x).result !== 0) ?? sets[0] ?? model.at(0.75, 0.75);
+  }
+  function run() {
+    const { model, given } = open;
+    open.at = model.place(given);
+    open.answer = model.run(given).result;
+    readout();
+  }
+  function move(given) {
+    if (!open?.model) return;
+    if (open.model.inputs.every((x) => given[x.name] === open.given[x.name])) return;
+    open.given = given;
+    run();
+    host.request();
+  }
+
+  /* ---- The words ------------------------------------------------------------------- */
+  function words() {
+    const { name, model } = open, record = records.get(name), text = record?.contract_text?.text ?? cloth.textOf(name);
+    const kind = record?.kind ?? cloth.kindOf(name) ?? 'shared', owner = host.model.components.find((c) => c.rattle?.rules.some((r) => r.name === name));
+    open.contract = parseContract(text, cloth.helpersOf(name));
+    // The first line only names the file.
+    const lines = text.replace(/\n$/, '').split('\n'), skip = /^\/\//.test(lines[0]) ? 1 : 0;
+    const code = codeBlock(lines.slice(skip).join('\n'), { start: (record?.contract_text?.line_start ?? 1) + skip, label: 'The rule and the function, as written' });
+    open.lines = [...code.querySelectorAll('.dafny__line')]; open.first = skip;
+    const sources = record?.kind === 'predicates' ? predicateSources(record) : null;
+    open.values = new Map(model.inputs.map((x) => [x.name, h('b', {})]));
+    open.result = h('b', { class: 'cloth-view__result' });
+    const title = contractWords(name, owner?.id);
+    put(root,
+      h('p', { class: `cloth-view__kind is-${kind}` }, kindOne(kind)),
+      h('h2', { class: 'cloth-view__name' }, title[0].toUpperCase() + title.slice(1)),
+      h('p', { class: 'cloth-view__claim' }, record?.claim ?? ''),
+      h('div', { class: 'cloth-view__run' },
+        h('dl', { class: `cloth-view__inputs${model.inputs.length > 5 ? ' is-many' : ''}` }, model.inputs.map((x) => {
+          const from = sources?.find((s) => s.input === x.name);
+          return h('div', {}, h('dt', {}, h('code', {}, x.name), from ? h('small', {}, 'from ', h('code', {}, sourceCode(from))) : null), h('dd', {}, open.values.get(x.name)));
+        }), h('div', { class: 'cloth-view__answer' }, h('dt', {}, 'Answer'), h('dd', {}, open.result))),
+        h('p', { class: 'cloth-view__note' }, host.narrow ? 'Worked out on this page for the inputs at the box. Touch the picture to move the box.' : 'Worked out on this page for the inputs at the box. Move over the picture, or use the arrow keys.')),
+      h('div', { class: 'cloth-view__code' }, code, h('p', { class: 'cloth-view__note' }, 'The marked lines ran for these inputs.')),
+      h('p', { class: 'cloth-view__more' }, h('a', { href: contractHref(name), 'data-route': '' }, 'Open the contract')));
+    readout();
+  }
+  function readout() {
+    if (!open?.values) return;
+    const { given, contract } = open, ran = runContract(contract, given), lines = new Set(ran.steps.map((s) => s.line));
+    for (const [name, el] of open.values) el.textContent = say(given[name]);
+    open.result.textContent = say(ran.result);
+    open.result.classList.toggle('is-yes', ran.result === true);
+    open.lines.forEach((el, i) => el.classList.toggle('is-ran', lines.has(open.first + i)));
+  }
+
+  /* ---- The picture ------------------------------------------------------------------ */
+    function layoutOf(box) {
+    const narrow = host.narrow, id = `${open.name},${box.x},${box.w},${box.h},${narrow}`;
+    if (open.layoutId !== id) {
+      const room = narrow ? box : { ...box, w: Math.min(box.w * 0.55, box.w - 440) };
+      open.layoutId = id;
+      open.L = pictureLayout(open.model, { x: 0, y: 0, w: room.w, h: narrow ? 0 : room.h - 26 }, { narrow, measure, most: narrow ? 330 : 1100 });
+      open.sum = null;
+    }
+    return open.L;
+  }
+
+  function draw(name, box, t, from = null) {
+    if (open?.name !== name || !open.model) { if (!start(name) && t <= 0) return; }
+    if (!open.model) { root.hidden = true; if (from) cloth.cell(name, from.x, from.y, from.w, from.h); return; }
+    const L = layoutOf(box), k = ease(clamp(t, 0, 1)), a = from ?? { x: box.x + L.pic.x, y: box.y + L.pic.y, w: L.pic.w, h: L.pic.h };
+    const at = (u, v) => u + (v - u) * k, pic = { x: at(a.x, box.x + L.pic.x), y: at(a.y, box.y + L.pic.y), w: at(a.w, L.pic.w), h: at(a.h, L.pic.h) };
+    cloth.cell(name, pic.x, pic.y, pic.w, pic.h, { exact: t >= 1 });
+    const words = clamp((t - 0.55) / 0.45, 0, 1);
+    root.hidden = words <= 0;
+    if (words <= 0) return;
+    const left = host.narrow ? box.x : box.x + L.right + GAP;
+    Object.assign(root.style, {
+      opacity: String(words), left: `${left}px`, top: `${host.narrow ? box.y + L.bottom + 34 : box.y - 4}px`,
+      width: `${host.narrow ? box.w : Math.min(1000, box.x + box.w - left)}px`, maxHeight: host.narrow ? 'none' : `${box.h + 4}px`, pointerEvents: t >= 1 ? 'auto' : 'none',
+    });
+    ctx.save();
+    ctx.globalAlpha *= words;
+    ctx.translate(box.x, box.y);
+    axes(L);
+    key(L);
+    coverage(L, box);
+    cursor(L);
+    ctx.restore();
+  }
+
+  function axes(L) {
+    const { inks } = host, { pic } = L, { x: cx, y: cy } = open.at, dark = inks.ink;
+    ctx.textBaseline = 'alphabetic';
+    const chip = (x, y, w, hh, on) => { ctx.fillStyle = on ? dark : inks.plate; ctx.beginPath(); ctx.roundRect(x, y, w, hh, Math.min(3, w / 3)); ctx.fill(); };
+    const words = (list, x, y, room, on) => { const s = list.find((q) => measure(q, false) <= room); if (!s) return; ctx.font = font(12); ctx.fillStyle = on ? inks.page : inks.soft; ctx.textAlign = 'center'; ctx.fillText(s, x, y); };
+    for (const l of L.below) {
+      ctx.font = font(12.5, true); ctx.fillStyle = inks.ink; ctx.textAlign = l.label.align; ctx.fillText(l.name, l.label.x, l.label.y);
+      // "no" without its "yes" beside it would mislead: all of a row's words, or none.
+      const said = l.kind !== 'bool' || l.cells.every((c) => measure(c.words[0], false) + 6 <= (c.b - c.a) * pic.w);
+      for (const c of l.cells) {
+        const x0 = pic.x + c.a * pic.w, w = (c.b - c.a) * pic.w, on = cx >= c.a && cx < c.b;
+        if (c.ends) { scaleX(l, c, x0, w); continue; }
+        chip(x0 + (c.a ? 0.75 : 0), l.y, Math.max(1, w - 0.75 - (c.a ? 0.75 : 0)), l.h, on);
+        if (said) words(c.words, x0 + w / 2, l.y + 13.5, w - 6, on);
+      }
+    }
+    for (const l of L.beside) {
+      ctx.save(); ctx.translate(l.label.x, pic.y + pic.h / 2); ctx.rotate(-Math.PI / 2);
+      ctx.font = l.kind === 'answer' ? font(12.5) : font(12.5, true); ctx.fillStyle = inks.ink; ctx.textAlign = 'center'; ctx.fillText(l.name, 0, 0); ctx.restore();
+      for (const c of l.cells) {
+        const y1 = pic.y + (1 - c.a) * pic.h, hh = (c.b - c.a) * pic.h, y0 = y1 - hh, on = cy >= c.a && cy < c.b;
+        if (c.ends) { scaleY(l, c, y0, y1); continue; }
+        chip(l.x, y0 + 0.75, l.w, Math.max(1, hh - 1.5), on);
+        if (hh > 14) words(c.words, l.x + l.w / 2, y0 + hh / 2 + 4, l.w - 4, on);
+      }
+    }
+  }
+  function scaleX(l, c, x, w) {
+    const { inks } = host;
+    ctx.strokeStyle = inks.muted; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x + 0.5, l.y + 4.5); ctx.lineTo(x + 0.5, l.y + 0.5); ctx.lineTo(x + w - 0.5, l.y + 0.5); ctx.lineTo(x + w - 0.5, l.y + 4.5); ctx.stroke();
+    ctx.font = font(12); ctx.fillStyle = inks.soft;
+    if (measure(c.ends[0]) + measure(c.ends[1]) + 10 > w) return;
+    ctx.textAlign = 'left'; ctx.fillText(c.ends[0], x + (c.a ? 5 : 0), l.y + 17); ctx.textAlign = 'right'; ctx.fillText(c.ends[1], x + w - (c.b < 1 ? 5 : 0), l.y + 17);
+    if (c.broken) { ctx.textAlign = 'center'; ctx.fillText('…', x + w / 2, l.y + 15); }
+  }
+  function scaleY(l, c, y0, y1) {
+    const { inks } = host, x = l.x + l.w;
+    ctx.strokeStyle = inks.muted; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x - 4.5, y0 + 0.5); ctx.lineTo(x - 0.5, y0 + 0.5); ctx.lineTo(x - 0.5, y1 - 0.5); ctx.lineTo(x - 4.5, y1 - 0.5); ctx.stroke();
+    ctx.font = font(12); ctx.fillStyle = inks.soft; ctx.textAlign = 'right';
+    ctx.fillText(c.ends[1], x - 8, y0 + 10); if (y1 - y0 > 26) ctx.fillText(c.ends[0], x - 8, y1 - 1);
+  }
+  /** How to read the threads, over the picture. */
+  function key(L) {
+    const { inks } = host, { x, y } = L.key, swatch = cloth.swatches(open.name);
+    let at = x;
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.font = font(12.5);
+    const word = (s, gap = 16) => { ctx.fillStyle = inks.soft; ctx.fillText(s, at, y + 14); at += ctx.measureText(s).width + gap; };
+    if (open.model.type === 'bool' || open.model.plane?.kind === 'line') {
+      const [no, yes] = open.model.type === 'bool' ? ['answer no', 'answer yes'] : ['', 'as high as the answer'];
+      if (no) { ctx.fillStyle = swatch[0]; ctx.fillRect(at, y + 3, 13, 13); at += 19; word(no); }
+      ctx.fillStyle = swatch[5]; ctx.fillRect(at, y + 3, 13, 13); ctx.strokeStyle = inks.line; ctx.strokeRect(at + 0.5, y + 3.5, 12, 12); at += 19; word(yes);
+    } else {
+      const { codes, top } = open.model;
+      word(num(codes.length ? codes[0] : 0), 6);
+      swatch.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(at + i * 13, y + 3, 13, 13); }); at += 6 * 13 + 6;
+      word(num(codes.length ? codes.at(-1) : top));
+    }
+    if (at + 120 > L.right) return;
+    ctx.fillStyle = inks.page; ctx.strokeStyle = inks.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(at + 5, y + 9.5, 4, 0, 7); ctx.fill(); ctx.stroke(); at += 15;
+    word('worked example');
+  }
+  /** What the picture covers, in the sentence the lists use too. */
+  function coverage(L, box) {
+    const room = Math.max(200, (host.narrow ? box.w : L.right));
+    ctx.font = font(12.5);
+    if (!open.sum) { open.sum = ['']; for (const w of describeThumb(open.name).split(' ')) { const s = `${open.sum.at(-1)} ${w}`.trim(); if (ctx.measureText(s).width > room) open.sum.push(w); else open.sum[open.sum.length - 1] = s; } }
+    ctx.fillStyle = host.inks.muted; ctx.textAlign = host.narrow ? 'left' : 'right';
+    open.sum.slice(0, 2).forEach((s, i) => ctx.fillText(s, host.narrow ? 0 : L.right, L.bottom + 14 + i * 16));
+  }
+  function cursor(L) {
+    const { inks } = host, { pic } = L, { at, model } = open;
+    let x0 = at.box.x0 * pic.w, x1 = at.box.x1 * pic.w, y0 = (1 - at.box.y1) * pic.h, y1 = (1 - at.box.y0) * pic.h;
+    const x = at.x * pic.w, y = (1 - at.y) * pic.h, r = 7;
+    if (model.plane) { x0 = x - r; x1 = x + r; y0 = y - r; y1 = y + r; }
+    // Never smaller than can be seen, and always whole inside the picture.
+    const grow = (a, b, most) => { const w = Math.max(b - a, 11), s = clamp((a + b - w) / 2, 0, most - w); return [s, s + w]; };
+    [x0, x1] = grow(x0, x1, pic.w); [y0, y1] = grow(y0, y1, pic.h);
+    const box = (pad, colour, width) => { ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.strokeRect(pic.x + x0 + pad, pic.y + y0 + pad, x1 - x0 - 2 * pad, y1 - y0 - 2 * pad); };
+    ctx.lineJoin = 'round';
+    box(0, inks.page, 6); box(0, inks.ink, 2.5);
+  }
+
+  /* ---- Using it --------------------------------------------------------------------- */
+  let held = false;
+  function input(event, box, phase = event.type, spot = null) {
+    if (!open?.model || !open.L) return false;
+    if (event.type === 'keydown') {
+      const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
+      if (!by || event.altKey || event.metaKey || event.ctrlKey) return false;
+      move(step(open.model, open.given, ...by));
+      return true;
+    }
+    if (!event.type.startsWith('pointer')) return false;
+    if (/up|cancel/.test(event.type)) { const was = held; held = false; return was; }
+    const r = spot ?? (({ left, top }) => [event.clientX - left, event.clientY - top])(host.canvas.getBoundingClientRect());
+    const { pic } = open.L, u = (r[0] - box.x - pic.x) / pic.w, v = 1 - (r[1] - box.y - pic.y) / pic.h;
+    const inside = u >= 0 && u < 1 && v >= 0 && v < 1;
+    if (event.type === 'pointerdown') held = inside;
+    if (!inside && !held) return false;
+    move(open.model.at(clamp(u, 0, 0.999), clamp(v, 0, 0.999)));
+    return true;
+  }
+  const height = (name, box) => { if (open?.name !== name || !open.model) return box.h; return layoutOf(box).bottom + 40 + root.offsetHeight; };
+  function close() { open = null; held = false; root.hidden = true; }
+  return { draw, input, height, close, get given() { return open?.given ?? null; }, destroy() { stop(); root.remove(); } };
+}
