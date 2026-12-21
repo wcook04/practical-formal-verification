@@ -18,7 +18,13 @@ VIEW = re.compile(r"""^\s*(\w+): \(\) => import\('(\./views/[^']+)'\)""", re.M)
 # The first part of an address, and the name main.js gives the page it opens.
 ROUTES = {"": "map", "components": "component", "proofs": "proof"}
 # The records a page asks for before it can draw: the API path, and the file an export keeps it in.
-RECORDS = {"map": (("overview?view=map", "overview-map.json"), ("programs", "programs.json"))}
+# A record of one contract or component has a path in exported pages only: the local server keeps one
+# page per kind, and answers such a request in milliseconds.
+OVERVIEW = ("overview?view=map", "overview-map.json")
+RECORDS = {"map": (OVERVIEW, ("programs", "programs.json")),
+           "contract": ((None, "rattle/rules/{id}.json"),),
+           "component": (OVERVIEW, (None, "components/{id}.json")),
+           "proof": (OVERVIEW,)}
 
 
 class Scripts:
@@ -52,10 +58,16 @@ class Scripts:
         paths = dict.fromkeys([*self.closure(self.main), *(self.closure(view) if view else ())])
         return ["src/" + path.relative_to(self.src).as_posix() for path in paths if path != self.main]
 
-    def write(self, text: str, route: str, exported: bool = True) -> str:
+    def records(self, route: str, exported: bool = True, file_id=str) -> list[str]:
+        """The records one page asks for first, below ``api/v1/``."""
+        identity = file_id(route.partition("/")[2])
+        found = [file.format(id=identity) if exported else path for path, file in RECORDS.get(self.view(route), ())]
+        return [path for path in found if path]
+
+    def write(self, text: str, route: str, exported: bool = True, file_id=str) -> str:
         """The page's HTML with its scripts and first records named before main.js."""
         up = "../" * route.count("/") if exported else "/"
-        records = [file if exported else path for path, file in RECORDS.get(self.view(route), ())]
+        records = self.records(route, exported, file_id)
         links = "\n".join([*(f'  <link rel="preload" as="fetch" crossorigin href="{up}api/v1/{record}">' for record in records),
                            *(f'  <link rel="modulepreload" href="{up}{path}">' for path in self.of(route))])
         text, old = re.subn(r'  <link rel="modulepreload"[^>]*>\n', "", text)

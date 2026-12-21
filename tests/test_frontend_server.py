@@ -393,6 +393,10 @@ def test_an_exported_page_names_every_script_it_imports():
     page = scripts.write(shell, "contracts/a")
     assert page.index('modulepreload" href="../src/views/contract.js"') < page.index('<script type="module"')
     assert 'modulepreload" href="/src/' not in page
+    # The record a page draws first is named too, under the file name the export gives it.
+    assert '<link rel="preload" as="fetch" crossorigin href="../api/v1/rattle/rules/a.json">' in page
+    assert scripts.records("components/a:b", file_id=lambda i: i.replace(":", "~3a")) == ["overview-map.json", "components/a~3ab.json"]
+    assert scripts.records("components/a", exported=False) == ["overview?view=map"] and scripts.records("guide") == []
 
 
 def test_an_exported_page_holds_its_record_for_a_reader_without_scripts(tmp_path):

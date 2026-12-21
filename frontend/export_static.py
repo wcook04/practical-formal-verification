@@ -347,7 +347,7 @@ def write_pages(out: Path, facts: dict, stamp: str) -> int:
         target = out / (f"{route}.html" if route else "index.html")
         target.parent.mkdir(parents=True, exist_ok=True)
         text = heads.write(page_html(shell, route, stamp), route)
-        target.write_text(words.write(scripts.write(text, route), route), encoding="utf-8")
+        target.write_text(words.write(scripts.write(text, route, file_id=file_id), route), encoding="utf-8")
     date = json.loads(stamp)["exported_at"][:10]
     (out / "llms.txt").write_text(page_text.llms_txt(facts, heads.site_url), encoding="utf-8")
     (out / "sitemap.xml").write_text(page_text.sitemap(routes, heads.site_url, date), encoding="utf-8")
