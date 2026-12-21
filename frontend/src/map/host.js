@@ -570,6 +570,7 @@ export function createMap(canvas, model, hooks = {}) {
     emphasise(id) { check = TRACKS.some((t) => t.id === id && t.ink !== 'unknown') ? id : null; aim(); },
     showWiring(state) { setLayer('connections', state); return Boolean(state); },
     layer: (name) => (name === 'checks' ? check || false : layers[name] > 0.5),
+    insets: () => ({ ...insets }),
     setInsets(next) {
       const to = { top: 0, right: 0, bottom: 0, left: 0, ...next };
       if (['top', 'right', 'bottom', 'left'].every((s) => to[s] === insets[s])) return;

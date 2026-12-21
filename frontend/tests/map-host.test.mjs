@@ -321,6 +321,7 @@ test('part of the way along the whole map, a new size or a late typeface leaves 
   f.fonts.emit('loadingdone'); f.map.setInsets({ left: 40 }); f.settle();
   assert.equal(f.map.view().cam.y, 200);
   assert.equal(f.map.isFitted(), false);
+  assert.equal(f.map.insets().left, 40);
 });
 
 test('crossing to a phone\'s width makes the other drawing, at the same place', async (t) => {
