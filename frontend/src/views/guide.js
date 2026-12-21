@@ -11,16 +11,19 @@ import { copyButton, filmFigure, h, put, svg } from '../dom.js';
 import { sourceHref } from '../evidence.js';
 import { term, termList, withTerms } from '../glossary.js';
 import { codePane, codeWords } from '../guide-code.js';
-import { hhmm, DAY } from '../guide-geometry.js';
+import { hhmm, minutesOf, DAY } from '../guide-geometry.js';
 import { handMark } from '../guide-clock.js';
 import { EXAMPLE_NAMES, changeFigure, componentFigure, constantFigure, countRules, kindFigure, linesFigure } from '../guide-figures.js';
 import { makePath } from '../guide-path.js';
 import { INSIDE, START, makeLesson, makeStage } from '../guide-stage.js';
 import { reduced } from '../motion.js';
-import { parseContract } from '../rattle-eval.js';
+import { parseContract, runContract } from '../rattle-eval.js';
 import { contractHref, loadRattle, sourceOf } from '../rattle.js';
 
 const NAME = 'affinity_clock_distance';
+const RATTLE = 'https://github.com/anthropics/rattle';
+// The revision the repository's own guides name.
+const THREATS = `${RATTLE}/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md`;
 const n = (x) => x.toLocaleString('en-GB');
 
 const STEPS = [
@@ -36,7 +39,8 @@ const STEPS = [
 const STAGE_OF = { problem: 'clock', tests: 'tests', mistake: 'mistake', rule: 'rule' };
 
 const p = (...content) => h('p', {}, ...content);
-const say = (text) => h('p', {}, withTerms(text));
+/** A link that leaves the site. */
+const out = (href, ...words) => h('a', { href, target: '_blank', rel: 'noopener' }, ...words, h('span', { 'aria-hidden': 'true' }, '\u00a0↗'));
 
 /** The strip under the header: the eight steps by name, the current one marked. */
 function progress() {
@@ -65,7 +69,7 @@ function exampleTable(lesson) {
     const inDay = e.a < DAY && e.b < DAY;
     const cells = [h('td', { class: 'gd-ex__n' }, String(e.n)), h('td', {}, inDay ? hhmm(e.a) : n(e.a)), h('td', {}, inDay ? hhmm(e.b) : n(e.b)), h('td', { class: 'num' }, h('b', {}, n(e.result)), h('span', { class: 'gd-ex__unit' }, ' min'))];
     if (!inDay) return h('tr', { class: 'is-out' }, cells);
-    const tr = h('tr', { tabindex: '0', role: 'button', 'aria-label': `Worked example ${e.n}: ${hhmm(e.a)} and ${hhmm(e.b)}, ${e.result} minutes. Put it on the clock`, onclick: () => lesson.set({ a: e.a, b: e.b }), onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); lesson.set({ a: e.a, b: e.b }); } } }, cells);
+    const tr = h('tr', { tabindex: '0', role: 'button', 'aria-label': `Worked example ${e.n}: ${hhmm(e.a)} and ${hhmm(e.b)}, ${minutesOf(e.result)}. Put it on the clock`, onclick: () => lesson.set({ a: e.a, b: e.b }), onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); lesson.set({ a: e.a, b: e.b }); } } }, cells);
     return Object.assign(tr, { pair: e });
   });
   lesson.hear((s) => rows.forEach((r) => { if (r.pair) r.classList.toggle('is-on', r.pair.a === s.a && r.pair.b === s.b); }));
@@ -74,18 +78,36 @@ function exampleTable(lesson) {
     h('tbody', {}, rows));
 }
 
+// Step 1, in a window with room for it: the function itself, its rules folded away.
+function wholeFunction({ contract, start }) {
+  const open = contract.lines.indexOf('{');
+  const code = codePane({ label: 'The whole function', rows: [{ no: start + 1, text: contract.lines[1] }, { fold: true, words: `lines ${start + 2} to ${start + open - 1}: three rules about the answer, in step 4` },
+    ...contract.lines.slice(open, contract.lines.lastIndexOf('}') + 1).map((text, i) => ({ no: start + open + i, text }))] }).el;
+  return h('figure', { class: 'gd-roomy' }, h('figcaption', {}, 'The whole function, in ', h('code', {}, 'formal/rattle/values.rt')), code);
+}
+
 // Step 3: the line before and after, as an editor shows a change.
 function changeBlock(lesson) {
-  const { change, contract, start } = lesson;
+  const { change, contract, start, examples } = lesson;
   const no = start + change.line, line = contract.lines[change.line];
   const from = contract.text.lastIndexOf('\n', change.at) + 1, col = change.at - from;
+  // A large window shows the whole function, and which examples end on each line.
+  const ends = new Map();
+  for (const e of examples) { const at = runContract(contract, { a: e.a, b: e.b }).steps.at(-1).line; ends.set(at, [...(ends.get(at) || []), e.n]); }
+  const note = (i) => (ends.has(i) ? ` ${ends.get(i).length === 1 ? 'example' : 'examples'} ${ends.get(i).join(', ')}` : '');
+  const open = contract.lines.indexOf('{');
+  const whole = (from, to) => contract.lines.slice(from, to).map((text, i) => ({ no: start + from + i, text: text.slice(4), cls: 'is-roomy' }));
   const shown = (symbol, cls) => [codeWords(line.slice(4, col)), h('mark', { class: cls }, symbol), codeWords(line.slice(col + 1))];
-  return codePane({ label: `Line ${no} before and after the change`, rows: [
+  const pane = codePane({ label: `Line ${no} before and after the change`, rows: [
+    ...whole(open + 1, change.line - 2),
     { no: no - 2, text: contract.lines[change.line - 2].slice(4) },
     { no: no - 1, text: contract.lines[change.line - 1].slice(4) },
     { no, nodes: shown('-', 'is-old'), cls: 'is-old' },
     { no: `${no}`, nodes: shown('+', 'is-new'), cls: 'is-new' },
-  ] }).el;
+    ...whole(change.line + 1, contract.lines.findLastIndex((l) => l === '}')),
+  ] });
+  for (const i of ends.keys()) pane.note(start + i, note(i));
+  return pane.el;
 }
 function passStrip(lesson) {
   const pass = (e) => { const r = lesson.results({ a: e.a, b: e.b }).changed; return r === e.result; };
@@ -158,6 +180,9 @@ export async function mountGuide(root, { signal, navigate }) {
   const lesson = makeLesson(rule);
   const source = sourceOf(meta.source_revision);
   const sourceUrl = (file, lines) => sourceHref(source, file, lines);
+  // The guide to the claims is newer than the revision the API was built from, so it is linked on the main branch.
+  const guide = (words) => out(`${source?.repository || 'https://github.com/wcook04/practical-formal-verification'}/blob/main/docs/guides/what-is-proved.md`, words);
+  const saved = () => out(sourceUrl('formal/rattle/verification.json'), 'saved proof result');
   const contractPage = contractHref(NAME, '/guide');
   const line = lesson.start + lesson.change.line;
 
@@ -167,7 +192,8 @@ export async function mountGuide(root, { signal, navigate }) {
     problem: section('problem',
       p('Twenty past midnight and twenty to midnight are 40 minutes apart. Subtract one from the other and you get 1,400: the long way round the clock.'),
       p('One small function in this project returns the short way, for any two times. The rest of this page is about that function.'),
-      h('p', { class: 'gd-do' }, 'Drag a hand: ', h('span', { class: 'gd-nowrap' }, handMark('a'), ' the first time'), ' or ', h('span', { class: 'gd-nowrap' }, handMark('b'), ' the second'), '. The arrow keys work too.')),
+      h('p', { class: 'gd-do' }, 'Drag a hand: ', h('span', { class: 'gd-nowrap' }, handMark('a'), ' the first time'), ' or ', h('span', { class: 'gd-nowrap' }, handMark('b'), ' the second'), '. The arrow keys work too.'),
+      wholeFunction(lesson)),
     tests: section('tests',
       p('A day has 1,440 minutes, so there are 2,073,600 pairs of times. Each is one point of the square. The function comes with nine ', term('example', 'worked examples'), ': seven are the numbered dots.'),
       exampleTable(lesson),
@@ -176,20 +202,22 @@ export async function mountGuide(root, { signal, navigate }) {
       p(`On line ${line} of the function, a minus becomes a plus.`),
       changeBlock(lesson), passStrip(lesson),
       p(`Only examples 3 and 4 reach line ${line}, and both start at 00:00. Adding 0 and taking away 0 give the same answer.`),
-      p(h('b', { class: 'gd-red' }, '258,121 pairs'), ' now go wrong, one in eight. The function returns a wrong answer, or it stops because the sum falls below zero. Drag the point through the red corner and compare.'),
+      p(h('b', { class: 'gd-red' }, '258,121 pairs'), ' now go wrong, one in eight. The function returns a wrong answer, or it stops, because 1,440 − (b + a) would fall below zero. Drag the point through the red corner and compare.'),
       h('p', { class: 'gd-more' }, h('a', { href: `/break?of=${NAME}`, 'data-route': '' }, 'Change a symbol yourself'))),
     rule: section('rule',
       p('A ', term('contract'), ' is the function together with rules about its answer. This one has three. Each starts with ', term('ensures'), ' and must hold whatever the inputs are. Press a rule to see it on the square.'),
       ruleList(lesson),
-      p(term('rattle', 'Rattle'), ' is a ', term('prover', 'program that proves such rules'), '. It proved all three for the function as written: for the whole square at once, and for every other pair of numbers up to 4,294,967,295. Drawn at this scale, a square of all those pairs would be about ', km, ' kilometres wide.'),
-      p('With the changed symbol, the first rule is false: at 03:00 and 20:00 it requires 420 minutes and the function returns 60. No proof of a false rule exists, so Rattle cannot accept that copy.')),
+      p(out(RATTLE, 'Rattle'), ', a research preview, is a programming language with a ', term('prover', 'prover'), ' built in: its proof checker, AnTT, checks a proof of every rule. Its ', out(THREATS, 'threat model'), ' lists what it takes on trust.'),
+      p('For the function as written, Rattle proved all three rules, and that it always returns an answer. That holds for the whole square at once, and for every other pair of numbers up to 4,294,967,295. At this scale, a square of all those pairs would be about ', km, ' kilometres wide.'),
+      p('The changed copy fails twice. At 03:00 and 20:00 the first rule requires 420 minutes, and it returns 60. At 02:00 and 23:00 it stops with no answer. No proof exists that it does what the contract says, so Rattle cannot accept it.')),
   };
-  const words = h('div', { class: 'gd-words' },
+  const words = h('div', { class: 'gd-words gd-words--first' },
     h('header', { class: 'gd-top' }, h('h1', { class: 'gd-title' }, 'A test tries a few inputs. A proof covers every one.'),
       h('p', { class: 'gd-lede' }, 'Take one small function from a real Python program, break it, and see what was proved about it.')),
-    ...Object.values(phase));
+    phase.problem);
   const holder = h('div', { class: 'gd-holder' });
-  const lead = h('div', { class: 'gd-lead' }, words, h('div', { class: 'gd-side' }, holder));
+  // In reading order: step 1, the figure, then the steps that change it.
+  const lead = h('div', { class: 'gd-lead' }, words, h('div', { class: 'gd-side' }, holder), h('div', { class: 'gd-words gd-words--rest' }, phase.tests, phase.mistake, phase.rule));
 
   // Step 5.
   const path = makePath({
@@ -203,7 +231,8 @@ export async function mountGuide(root, { signal, navigate }) {
   const { kinds, owners } = countRules(rattle.rule_index);
   const kindBox = h('div', {}, kindFigure(kinds));
   const many = section('many',
-    h('div', { class: 'gd-many__lead' }, h('p', { class: 'gd-wide' }, 'Each of the 877 contracts is a small function with its rules, proved by Rattle for every combination of its inputs. None has a ', term('precondition'), ': there is no input a proof sets aside. Every one of the 88 ', term('component', 'components'), ' calls at least one.')),
+    h('div', { class: 'gd-many__lead' }, h('p', { class: 'gd-wide' }, 'Each of the 877 contracts is a small function with its rules, proved by Rattle for every combination of its inputs. None has a ', term('precondition'), ': there is no input a proof sets aside. Every one of the 88 ', term('component', 'components'), ' calls at least one.'),
+      h('p', { class: 'gd-more' }, 'The ', saved(), ' records the run that proved them. ', guide('What is proved and what is trusted'), ' has the command that repeats it.')),
     kindBox, componentFigure(owners, { navigate }),
     h('h3', { class: 'gd-sub' }, 'Would the rules catch a mistake?'),
     h('div', { class: 'gd-teeth' },
@@ -219,8 +248,11 @@ export async function mountGuide(root, { signal, navigate }) {
         limit('The Python around each call', withTerms('It reads files, works out the inputs and uses the answer. It is tested. Of 2,978 {function|Python functions}, 615 call a contract; none has its own body proved, and no component is proved {endtoend|from end to end}.')),
         limit('Reading a value for a compiled predicate', withTerms('Before each of the 250 {predicate|compiled predicates}, a tested step turns the Python value into numbers. For a value it does not cover, such as a subclass or a not-a-number float, the original Python line runs and the contract is not used.')),
         limit('The generator', withTerms('It turns proved functions into Python. Its output is run on all 4,816 worked examples, and compared on 46,568 inputs with the {backend|compiled library}, which runs instead on a Mac where it has been built.')),
-        limit('Rattle itself', withTerms('Its compiler, its checker and its library of logic are trusted. The proof is about {mir|the form Rattle’s compiler produces}, so the final machine code is trusted too.')),
-        limit('That a rule is the right rule', 'A function and a rule that both took the long way round would be proved just as readily, so people have to read the rules. For the 250 compiled predicates, the function and its rule are written from the same Python line, so a mistake in that line is in both.'))));
+        limit('Rattle itself', [...withTerms('It is a research preview. Its front end, its proof checker and its libraries of logic are trusted. The proof is about {mir}, the form Rattle’s compiler gives a function before it makes machine code, so the machine code is trusted too. Its '), out(THREATS, 'threat model'), ' lists the faults its authors know of.']),
+        limit('That a rule is the right rule', 'No independent review of the rules is recorded. In many true-or-false contracts the rule and the function are the same condition written twice, so a mistake in it is in both. For the 250 compiled predicates, both come from one Python line.'),
+        limit('That each contract is used in an ordinary run', 'When the public examples were rerun, they reached 662 of the 824 contracts inside components. Only tests reached the other 162. This was counted once, on an earlier version.'),
+        limit('That the proofs hold after an edit', ['The checks on every pull request do not run the Rattle proofs again. They confirm that the saved proof result still matches the files. ', h('a', { href: '/guide#run', 'data-route': '' }, 'The last step'), ' has the command that proves all 877 again.']))),
+    h('p', { class: 'gd-more' }, guide('What is proved and what is trusted'), ' names the file or command that shows each of these. The counts of examples and comparisons are in the ', saved(), '.'));
 
   // Step 8.
   const repo = source?.repository || 'https://github.com/wcook04/practical-formal-verification', commit = source?.commit || 'main';
@@ -259,12 +291,12 @@ make verify-rattle`,
   put(page, lead, program, many, limits, run, end);
 
   // The output line under the first command follows the reader's pair.
-  const out = run.querySelector('.gd-run__out');
-  const offOut = lesson.hear((s) => { const r = lesson.results(s); out.textContent = `It prints ${n(r.written)}, for ${hhmm(s.a)} and ${hhmm(s.b)}: the pair on the clock above.`; });
+  const printed = run.querySelector('.gd-run__out');
+  const offOut = lesson.hear((s) => { const r = lesson.results(s); printed.textContent = `It prints ${n(r.written)}, for ${hhmm(s.a)} and ${hhmm(s.b)}: the pair on the clock above.`; });
 
   // For a reader who knows contracts: what is proved, by what, over which inputs, in the served text.
   const bound = lesson.contract.ensures.find((e) => e.name === 'bounded');
-  const signature = () => h('p', { class: 'gd-sig' }, h('span', { class: 'gd-sig__say' }, 'Proved with ', term('rattle', 'Rattle'), ' for every pair of ', term('u32'), ' inputs, no ', term('precondition')),
+  const signature = () => h('p', { class: 'gd-sig' }, h('span', { class: 'gd-sig__say' }, 'Proved with ', term('rattle', 'Rattle'), ': it returns for every pair of ', term('u32'), ' inputs, no ', term('precondition'), ', and its rules hold'),
     h('a', { href: contractPage, 'data-route': '' }, h('code', {}, codeWords(lesson.contract.lines[1].trim().replace(/^fn /, ''))), ' ', h('code', {}, codeWords(lesson.contract.lines[bound.line].trim())), h('span', { class: 'sr-only' }, ', open this contract')));
 
   // One figure beside the words, or one in each step when the window is narrow.

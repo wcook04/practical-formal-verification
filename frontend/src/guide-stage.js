@@ -73,6 +73,16 @@ export function makeLesson(rule) {
       const one = (c) => { const r = runContract(c, { a, b }); return r.problem ? null : r.result; };
       return { written: one(contract), changed: one(changed) };
     },
+    /** The sum each function worked out for the reader's pair: the text it returned, with the two numbers put in. */
+    sums({ a, b } = state) {
+      const one = (c) => {
+        const last = runContract(c, { a, b }).steps.at(-1);
+        const at = last?.kind === 'return' ? last.line : missed.change.line, text = c.lines[at];
+        const sum = (/return (.*?);/.exec(text)?.[1] || text).trim();
+        return sum.replace(/\b[ab]\b|\d+|-/g, (t) => (t === 'a' ? n(a) : t === 'b' ? n(b) : t === '-' ? '−' : n(Number(t))));
+      };
+      return { written: one(contract), changed: one(changed) };
+    },
     /** The three rules on the reader's pair, for either version's answer. */
     rules({ a, b, version } = state) {
       const r = runContract(version === 'changed' ? changed : contract, { a, b });
@@ -136,9 +146,10 @@ export function makeStage(lesson, first = 'clock', { fixed = false, signature = 
       put(says, h('p', { class: 'gd-says__big' }, hit ? `This is worked example ${hit.n}.` : 'No worked example tries this pair.'),
         h('p', { class: 'gd-says__small' }, `Pairs you have tried: ${n(tried)} of 2,073,600`));
     } else {
-      const row = (name, value, state, current) => h('tr', { class: `${state}${current ? ' is-current' : ''}` }, h('th', { scope: 'row' }, name), h('td', {}, value === null ? 'stops' : n(value)), h('td', {}, state === 'is-right' ? 'right' : value === null ? 'no answer' : 'wrong'));
+      const sums = lesson.sums(s);
+      const row = (name, value, state, current, sum) => h('tr', { class: `${state}${current ? ' is-current' : ''}` }, h('th', { scope: 'row' }, name, h('span', { class: 'gd-versus__sum' }, sum)), h('td', {}, value === null ? 'stops' : n(value)), h('td', {}, state === 'is-right' ? 'right' : value === null ? 'no answer' : 'wrong'));
       put(says, h('table', { class: 'gd-versus' }, h('thead', { class: 'sr-only' }, h('tr', {}, h('th', {}, 'Function'), h('th', {}, 'Minutes returned'), h('th', {}, 'Right or wrong'))),
-        h('tbody', {}, row('As written', written, 'is-right', !useChanged), row('Changed', changed, changed === written ? 'is-right' : 'is-wrong', useChanged))),
+        h('tbody', {}, row('As written', written, 'is-right', !useChanged, sums.written), row('Changed', changed, changed === written ? 'is-right' : 'is-wrong', useChanged, sums.changed))),
       h('div', { class: 'gd-shade', role: 'img', 'aria-label': 'Shade: dark for 0 minutes, light for 720 minutes' }, h('span', {}, '0'), h('i', {}), h('span', {}, '720 minutes')));
     }
     if (step === 'mistake' || step === 'rule') {

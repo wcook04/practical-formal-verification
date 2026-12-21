@@ -40,6 +40,17 @@ def guide_checks(browser, base, check, out):
     check("the statement under the clock is the contract's own text and opens it",
           "ensures bounded { result ≤ 720 }" in sig.text_content() and "/contracts/affinity_clock_distance" in sig.get_attribute("href"), sig.text_content())
 
+    # The clock comes straight after step 1's words, and says a single minute as one.
+    page.locator(".gd-strip a").last.focus()
+    hands = []
+    for _ in range(2):
+        page.keyboard.press("Tab")
+        hands.append(page.evaluate("() => document.activeElement.dataset.hand || document.activeElement.outerHTML.slice(0, 80)"))
+    check("Tab goes from the strip of steps to the clock's two hands", hands == ["a", "b"], str(hands))
+    row = page.locator(".gd-ex tr[role=button]").nth(3).get_attribute("aria-label")
+    check("an answer of one is read as 1 minute", ", 1 minute." in row, row)
+    page.evaluate("() => { document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' }); }")
+
     # A hand by mouse, then by keyboard.
     face = page.locator(".gd-stage .gd-clock").bounding_box()
     cx, cy, r = face["x"] + face["width"] / 2, face["y"] + face["height"] / 2, face["width"] * 0.4
@@ -140,6 +151,18 @@ def guide_checks(browser, base, check, out):
           return next && low > next.getBoundingClientRect().top + 1;
         }).length""")
         check(f"no figure of the guide covers the words after it at {width}", clash == 0, str(clash))
+        # Backwards through the first five steps by keyboard: whatever takes the focus is clear of the strip above.
+        page.locator(".gd-comps__plot").focus()
+        met = []
+        for _ in range(90):
+            page.keyboard.press("Shift+Tab")
+            page.wait_for_timeout(40)
+            under = page.evaluate("""() => { const e = document.activeElement, r = e.getBoundingClientRect(), strip = document.querySelector('.gd-strip');
+              return strip.contains(e) ? null : [Math.round(r.top - strip.getBoundingClientRect().bottom), (e.getAttribute('aria-label') || e.textContent).slice(0, 50)]; }""")
+            if under is None:
+                break
+            met.append(under)
+        check(f"nothing that takes the focus lies under the strip of steps at {width}", len(met) > 15 and all(m[0] >= 0 for m in met), str([m for m in met if m[0] < 0][:4]))
         ctx.close()
 
 

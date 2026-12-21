@@ -81,25 +81,27 @@ export function makeClock({ onSet = () => {}, hands = ['a', 'b'], names = { a: '
     hours.forEach((t, i) => {
       const [x, y] = pointAt(c, R * 0.83, i * 180);
       t.setAttribute('x', x); t.setAttribute('y', y);
-      t.style.fontSize = `${Math.max(11, Math.min(17, R * 0.062))}px`;
+      t.style.fontSize = `${Math.max(11, Math.min(22, R * 0.062))}px`;
       t.style.display = small && i % 2 ? 'none' : '';
     });
     words.forEach((t, i) => {
       t.setAttribute('x', c); t.setAttribute('y', c + (i ? 1 : -1) * R * 0.39);   // inside the centre, where no hand reaches
-      t.style.fontSize = `${Math.max(11, Math.min(14, R * 0.05))}px`;
+      t.style.fontSize = `${Math.max(11, Math.min(18, R * 0.05))}px`;
       t.style.display = R < 170 ? 'none' : '';
     });
     const [sx, sy] = pointAt(c, R * 0.63 - thick / 2 - 3, 0), [ex, ey] = pointAt(c, R * 0.63 + thick / 2 + 3, 0);
     seam.setAttribute('x1', sx); seam.setAttribute('y1', sy); seam.setAttribute('x2', ex); seam.setAttribute('y2', ey);
     number.style.fontSize = `${R * 0.36}px`;
-    unit.style.fontSize = `${Math.max(12, Math.min(17, R * 0.07))}px`;
-    under.style.fontSize = `${Math.max(12, Math.min(15, R * 0.06))}px`;
+    unit.style.fontSize = `${Math.max(12, Math.min(22, R * 0.055), Math.min(17, R * 0.07))}px`;
+    under.style.fontSize = `${Math.max(12, Math.min(20, R * 0.05), Math.min(15, R * 0.06))}px`;
     for (const t of [number, unit, under]) t.setAttribute('x', c);
     for (const which of ['a', 'b']) {
-      hand[which].knob.setAttribute('r', small ? 7 : 9);
-      hand[which].halo.setAttribute('r', small ? 11 : 14);
+      hand[which].knob.setAttribute('r', small ? 7 : R > 420 ? 12 : 9);
+      hand[which].halo.setAttribute('r', small ? 11 : R > 420 ? 18 : 14);
       hand[which].hit.setAttribute('r', small ? 18 : 24);
     }
+    geo.f = Math.max(1, Math.min(1.4, R / 330));   // the hands' labels grow with a large face
+    for (const k of ['a', 'b']) tags[k].style.setProperty('--f', geo.f.toFixed(3));
     if (now) draw(now);
   }
 
@@ -111,7 +113,7 @@ export function makeClock({ onSet = () => {}, hands = ['a', 'b'], names = { a: '
   function draw(state) {
     now = state;
     if (!box) return;
-    const { a, b, result, wrong } = state, { c, R } = geo;
+    const { a, b, result, wrong } = state, { c, R, f } = geo;
     const way = shortWay(a, b);
     arc.setAttribute('d', arcPath(c, R * 0.63, a, way.minutes * way.turn));
     wrongArc.setAttribute('d', wrong && result ? arcPath(c, R * 0.535, a, Math.min(result, DAY - 1) * way.turn) : '');
@@ -131,7 +133,7 @@ export function makeClock({ onSet = () => {}, hands = ['a', 'b'], names = { a: '
     hours.forEach((t, i) => { t.style.opacity = Math.min(apart(a, i * 180), apart(b, i * 180)) * (Math.PI / 720) * R * 0.83 < 15 ? 0 : ''; });
     // Labels outside the rim, pushed apart when the hands are close.
     const roomy = margin >= 30;
-    const [la, lb] = splay(a, b, (108 / (R + 26)) * (DAY / (2 * Math.PI)));
+    const [la, lb] = splay(a, b, ((108 * f) / (R + 26)) * (DAY / (2 * Math.PI)));
     for (const which of ['a', 'b']) {
       const m = state[which], el = hand[which];
       const [x0, y0] = pointAt(c, R * 0.46, m), [x1, y1] = pointAt(c, R, m);
@@ -142,14 +144,14 @@ export function makeClock({ onSet = () => {}, hands = ['a', 'b'], names = { a: '
       tag.style.display = roomy ? '' : 'none';
       if (!roomy) continue;
       const to = which === 'a' ? la : lb, s = Math.sin(angleOf(to)), k = Math.cos(angleOf(to));
-      const [x, y] = pointAt(c, R + 19, to);
+      const [x, y] = pointAt(c, R + 19 * f, to);
       const anchor = s > 0.35 ? 'start' : s < -0.35 ? 'end' : 'middle';
       if (tag.childNodes.length !== 2) tag.append(svg('text', { class: 'gd-clock__name' }, names[which].toLowerCase()), svg('text', { class: 'gd-clock__time' }));
       const [name, time] = tag.childNodes;
       // The two lines stand clear of the rim: above it at the top, below at the foot.
-      const base = y - k * 16 + 5;
-      name.setAttribute('x', x); name.setAttribute('y', base - 9); name.setAttribute('text-anchor', anchor);
-      time.setAttribute('x', x); time.setAttribute('y', base + 10); time.setAttribute('text-anchor', anchor);
+      const base = y - k * 16 * f + 5;
+      name.setAttribute('x', x); name.setAttribute('y', base - 9 * f); name.setAttribute('text-anchor', anchor);
+      time.setAttribute('x', x); time.setAttribute('y', base + 10 * f); time.setAttribute('text-anchor', anchor);
       time.textContent = hhmm(m);
     }
   }

@@ -5,7 +5,7 @@
 // shade, and the reader's own pair.
 
 import { append, h, svg } from './dom.js';
-import { AXIS, DAY, hhmm, pairToXY, xyToPair } from './guide-geometry.js';
+import { AXIS, DAY, hhmm, minutesOf, pairToXY, xyToPair } from './guide-geometry.js';
 import { paintAnswers, paintMarks, ramp } from './guide-plane.js';
 import { stepTime } from './guide-clock.js';
 
@@ -46,7 +46,7 @@ export function makeSquare({ examples, onSet = () => {}, wants = { answers: true
   const guides = svg('path', { class: 'gd-sq__guides' });
   const axes = svg('g', { class: 'gd-sq__axes' });
   const ends = svg('g', { class: 'gd-sq__ends' });
-  append(over, [grid, corners, regions, lines.bounded, lines.coincidence, frame, guides, dots, axes, ends]);
+  append(over, [grid, corners, lines.bounded, lines.coincidence, frame, guides, regions, dots, axes, ends]);
 
   let side = 0, now = null, lit = null;
   const X = (x) => AXIS.left + x, Y = (y) => AXIS.top + y;
@@ -76,11 +76,15 @@ export function makeSquare({ examples, onSet = () => {}, wants = { answers: true
       ...way.map((w, i) => text('gd-sq__note', cx, cy + 4 + i * 15, w, { 'text-anchor': 'middle' })),
       ...way.map((w, i) => text('gd-sq__note', dx, dy + 4 - (way.length - 1 - i) * 15, w, { 'text-anchor': 'middle' })));
     // The two parts a changed line 59 gets wrong, split where b + a passes 1,440.
+    const z = size > 800 ? 1.23 : 1;
+    regions.style.fontSize = `${13 * z}px`;
     const [wx, wy] = at(small ? 125 : 112, 1000), [nx, ny] = at(372, 1345);
     regions.replaceChildren(
       svg('path', { d: `${path([0, 720], [720, DAY], [0, DAY])}Z` }), svg('path', { class: 'is-split', d: path([0, DAY], [360, 1080]) }),
-      text('gd-sq__region', wx, wy, 'wrong', { 'text-anchor': 'middle' }), text('gd-sq__region', wx, wy + 15, 'answer', { 'text-anchor': 'middle' }),
-      text('gd-sq__region', nx, ny + 4, 'no answer', { 'text-anchor': 'middle' }));
+      // Each name on its own clear ground, so neither the shade nor the hatching runs through the letters.
+      svg('rect', { class: 'gd-sq__plate', x: wx - 27 * z, y: wy - 15 * z, width: 54 * z, height: 36 * z, rx: 4 }), svg('rect', { class: 'gd-sq__plate', x: nx - 38 * z, y: ny - 11 * z, width: 76 * z, height: 22 * z, rx: 4 }),
+      text('gd-sq__region', wx, wy, 'wrong', { 'text-anchor': 'middle' }), text('gd-sq__region', wx, wy + 15 * z, 'answer', { 'text-anchor': 'middle' }),
+      text('gd-sq__region', nx, ny + 4.5 * z, 'no answer', { 'text-anchor': 'middle' }));
     const [r1x, r1y] = at(1080, 360), [zx, zy] = at(1080, 1080);
     lines.bounded.replaceChildren(svg('path', { d: path([0, 720], [720, DAY]) }), svg('path', { d: path([720, 0], [DAY, 720]) }),
       text('gd-sq__call', r1x, r1y - 9, '720, the longest answer', { 'text-anchor': 'middle', transform: `rotate(-45 ${r1x} ${r1y})` }));
@@ -106,7 +110,7 @@ export function makeSquare({ examples, onSet = () => {}, wants = { answers: true
     guides.setAttribute('d', `M${X(x)} ${Math.min(Y(side), Y(y) + 9)}V${Y(side)}M${Math.max(X(0), X(x) - 9)} ${Y(y)}H${X(0)}`);
     point.style.transform = `translate(${X(x)}px, ${Y(y)}px)`;
     point.setAttribute('aria-valuenow', a);
-    point.setAttribute('aria-valuetext', `first time ${hhmm(a)}, second time ${hhmm(b)}, ${result === null ? 'no answer' : `${result} minutes`}`);
+    point.setAttribute('aria-valuetext', `first time ${hhmm(a)}, second time ${hhmm(b)}, ${result === null ? 'no answer' : minutesOf(result)}`);
     point.classList.toggle('is-wrong', Boolean(wrong));
     const tx = Math.max(X(0) + 20, Math.min(X(side) - 14, X(x))), ty = Math.max(Y(0) + 8, Math.min(Y(side) - 6, Y(y)));
     ends.replaceChildren(

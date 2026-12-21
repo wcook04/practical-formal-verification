@@ -14,9 +14,12 @@ main > .page.gd { padding-top: 0; }
 main > .page.gd .gd-lede { margin-top: 14px; font-size: calc(var(--gd-text) * 1.06); color: var(--ink-soft); }
 main > .page .gd-h { display: flex; align-items: baseline; gap: 0.5em; margin: 0; font-family: var(--font-serif); font-size: clamp(1.4rem, 1.1rem + 0.7vw, 2.1rem); font-weight: 500; line-height: 1.16; letter-spacing: -0.008em; }
 .gd-h__n { flex: none; min-width: 0.62em; color: var(--muted); font-variant-numeric: lining-nums; }
+/* Whatever takes the focus comes to rest clear of the strip of steps. */
+.gd :is(a, button, summary, [tabindex], [role="slider"]) { scroll-margin-block: calc(var(--gd-under) + 14px) 20px; }
 .gd-do { color: var(--ink) !important; }
 .gd-nowrap { white-space: nowrap; }
 .gd .gd-more { font-size: 0.9375rem; }
+.gd-many__lead .gd-more, .gd-limits + .gd-more { margin-top: 12px; }
 .gd-red { color: var(--gd-wrong); font-weight: 650; }
 .gd-hand { display: inline-block; vertical-align: -0.12em; overflow: visible; }
 .gd-hand circle { fill: var(--ink); stroke: var(--ink); stroke-width: 2.2; }
@@ -36,7 +39,9 @@ main > .page .gd-h { display: flex; align-items: baseline; gap: 0.5em; margin: 0
 .gd-strip__now { display: none; }
 
 /* Words beside the figure -------------------------------------------------- */
-.gd-lead { display: grid; grid-template-columns: var(--gd-words) minmax(0, 1fr); column-gap: var(--gd-gap); }
+.gd-lead { display: grid; grid-template: auto 1fr / var(--gd-words) minmax(0, 1fr); column-gap: var(--gd-gap); }
+.gd-words { grid-column: 1; }
+.gd-side { grid-area: 1 / 2 / 3 / 3; }
 .gd-holder { position: sticky; top: calc(var(--gd-under) + 14px); height: calc(var(--gd-screen) - 28px); min-height: 440px; }
 .gd-step { scroll-margin-top: var(--gd-under); }
 .gd-words > .gd-step { display: flex; flex-direction: column; justify-content: center; gap: 15px; min-height: var(--gd-screen); padding: 26px 0; }
@@ -57,7 +62,9 @@ main > .page .gd-h { display: flex; align-items: baseline; gap: 0.5em; margin: 0
 .gd-stage__line .is-off { margin-left: 0.5em; color: var(--muted); }
 .gd-stage__line .is-fine { margin-left: 0.5em; color: var(--muted); }
 .gd .gd-sig { display: grid; gap: 3px; justify-items: center; font-size: 0.875rem; line-height: 1.45; text-align: center; color: var(--muted); }
-.gd-sig a { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 2.2ch; color: var(--ink-soft); text-decoration: none; border-radius: 4px; }
+.gd-sig .term, .gd-run__needs .term { padding: 4px 2px; margin: 0 -2px; }
+.gd-more a, .gd .vid__title { padding-block: 2px; }
+.gd-sig a { display: flex; flex-wrap: wrap; align-items: center; min-height: 24px; justify-content: center; gap: 0 2.2ch; color: var(--ink-soft); text-decoration: none; border-radius: 4px; }
 .gd-sig code { font-family: Menlo, Monaco, "SF Mono", ui-monospace, monospace; font-size: 0.8125rem; color: var(--vs-fg); }
 .gd-sig a:hover { text-decoration: underline; text-decoration-color: var(--rule-control); text-underline-offset: 4px; }
 .gd-version { flex: none; }
@@ -118,7 +125,8 @@ main > .page .gd-h { display: flex; align-items: baseline; gap: 0.5em; margin: 0
 .gd-sq__note { fill: var(--muted); font-size: 12.5px; }
 .gd-sq__regions { opacity: clamp(0, calc((var(--marks) - 0.6) * 2.5), 1); }
 .gd-sq__regions path { fill: none; stroke: var(--gd-wrong); stroke-width: 1.4; }
-.gd-sq__region { fill: var(--ink); font-size: 13px; font-weight: 700; paint-order: stroke; stroke: var(--page); stroke-width: 3.5px; stroke-linejoin: round; }
+.gd-sq__plate { fill: var(--page); }
+.gd-sq__region { fill: var(--ink); font-weight: 700; }
 .gd-sq__mark path { fill: none; stroke: var(--ink); stroke-width: 2.4; }
 .gd-sq__mark--bounded { opacity: var(--bounded); }
 .gd-sq__mark--zero { opacity: var(--zero); }
@@ -199,7 +207,9 @@ main > .page .gd-h { display: flex; align-items: baseline; gap: 0.5em; margin: 0
 
 .gd-pass { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .gd-pass__ticks { display: flex; gap: 4px; }
-.gd-pass__ticks > span { display: flex; align-items: center; justify-content: center; gap: 3px; width: 34px; height: 26px; border-radius: 5px; background: color-mix(in oklab, var(--gd-answer) 22%, transparent); color: var(--ink); font-size: 0.8125rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.gd-pass__ticks > span { display: flex; align-items: center; justify-content: center; gap: 3px; width: 34px; height: 26px; border-radius: 5px; background: color-mix(in oklab, var(--ink) 9%, transparent); color: var(--ink); font-size: 0.8125rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.gd-pass__ticks > .is-fail { background: color-mix(in oklab, var(--gd-wrong) 30%, transparent); }
+.gd-pass__ticks > .is-fail svg { display: none; }
 .gd-pass__say { font-size: var(--gd-text); color: var(--ink); }
 .gd-pass__ticks path { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -212,6 +222,50 @@ main > .page .gd-h { display: flex; align-items: baseline; gap: 0.5em; margin: 0
 .gd-rule.is-on .gd-rule__head { border-color: var(--gd-stated); background: color-mix(in oklab, var(--gd-stated) 16%, var(--surface)); }
 .gd-rule__verdict { font-size: 0.8125rem; font-weight: 650; text-align: right; white-space: nowrap; color: var(--gd-stated); }
 .gd-rule__verdict.is-false { color: var(--gd-wrong); }
+
+/* What only a large window has room for ------------------------------------- */
+.gd-roomy, .gd-code__row.is-roomy, .gd-versus__sum { display: none; }
+.gd-roomy { margin: 10px 0 0; }
+.gd-roomy figcaption { margin-bottom: 8px; font-size: 0.9375rem; color: var(--ink-soft); }
+.gd-step--mistake .gd-code__note { display: none; }
+@media (min-width: 1800px) and (min-height: 900px) {
+  .gd { --gd-words: 31vw; --gd-text: clamp(1.1875rem, 0.6rem + 0.55vw, 1.5rem); }
+  .gd-title { max-width: none; font-size: clamp(3.4rem, 0.6rem + 2.7vw, 4.9rem); }
+  main > .page .gd-words .gd-h { font-size: clamp(2rem, 0.9rem + 1.05vw, 2.6rem); }
+  .gd-words > .gd-step { gap: clamp(15px, 1vw, 24px); }
+  .gd-words > .gd-step--problem { padding: clamp(30px, 5vh, 66px) 0 clamp(60px, 10vh, 120px); }
+  .gd-words .gd-code { font-size: clamp(0.875rem, 0.45rem + 0.42vw, 1.125rem); }
+  .gd-words .gd-code--wrap { font-size: clamp(0.8125rem, 0.4rem + 0.36vw, 1rem); }
+  .gd-do .gd-hand { width: 0.8em; height: 0.8em; }
+  .gd-words .gd-code__row--fold { font-size: 1rem; }
+  .gd-code__row.is-roomy { display: grid; }
+  .gd-step--mistake .gd-code__note { display: inline; }
+  .gd-ex, .gd-rule__head { font-size: 1.125rem; }
+  .gd-ex th, .gd-rule__verdict { font-size: 0.9375rem; }
+  .gd-ex td { height: 38px; }
+  .gd-roomy figcaption { font-size: 1.0625rem; }
+  .gd-pass__ticks > span { width: 42px; height: 32px; font-size: 0.9375rem; }
+  .gd .gd-more { font-size: 1.125rem; }
+  .gd .gd-stage__title { font-size: 1.125rem; }
+  .gd .gd-stage__line { font-size: 1.375rem; }
+  .gd .gd-sig { gap: 6px; font-size: 1.0625rem; }
+  .gd-sig code { font-size: 1rem; }
+  .gd-clock__name { font-size: calc(13px * var(--f, 1)); }
+  .gd-clock__time { font-size: calc(18px * var(--f, 1)); }
+  .gd-pair, .gd-versus { font-size: 1.125rem; }
+  .gd-pair .gd-pair__n { font-size: 1rem; }
+  .gd-pair th, .gd-pair td, .gd-versus th, .gd-versus td { padding: 8px 0; }
+  .gd-versus__sum { display: block; margin-top: 2px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .gd-shade { font-size: 0.9375rem; }
+  .gd-shade i { height: 13px; }
+  .gd .gd-says__big { font-size: 1.1875rem; }
+  .gd .gd-says__small { font-size: 1rem; }
+  .gd-sq__tick { font-size: 14px; }
+  .gd-sq__axis, .gd-sq__at, .gd-sq__note { font-size: 15px; }
+  .gd-sq__call { font-size: 16px; }
+  .gd-sq__n { font-size: 15px; }
+}
+@media (min-width: 1800px) and (min-height: 1120px) { .gd-roomy { display: block; } }
 
 /* Later steps --------------------------------------------------------------- */
 .gd-step--program, .gd-step--many, .gd-step--limits, .gd-step--run { padding: clamp(48px, 9vh, 96px) 0 0; }
@@ -231,7 +285,7 @@ main > .page .gd-h { display: flex; align-items: baseline; gap: 0.5em; margin: 0
 .gd-pane--ordinary { grid-area: top; } .gd-pane--proved { grid-area: left; } .gd-pane--generated { grid-area: right; }
 .gd-pane__head { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--vs-line); border-bottom: 0; border-radius: var(--r-md) var(--r-md) 0 0; background: var(--surface); font-size: 0.875rem; line-height: 1.3; }
 .gd-pane__state { font-weight: 650; color: var(--ink); }
-.gd-pane__file { margin-left: auto; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 6em; text-align: right; }
+.gd-pane__file { margin-left: auto; font-family: var(--font-mono); font-size: 0.75rem; line-height: 24px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 6em; text-align: right; }
 a.gd-pane__file:hover { color: var(--accent); }
 .gd-pane .gd-code { border-radius: 0 0 var(--r-md) var(--r-md); }
 .gd-stand { flex: none; }
@@ -263,7 +317,7 @@ a.gd-pane__file:hover { color: var(--accent); }
 .gd-kind__bar i { flex: none; width: calc((100% - 52px) * var(--share)); height: 26px; background: var(--ct-ink); }
 .gd-kind__bar b { font-family: var(--font-serif); font-size: 1.35rem; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; }
 .gd .gd-kind__one p { font-size: 0.9375rem; line-height: 1.45; color: var(--ink); }
-.gd-kind__one a { font-size: 0.875rem; }
+.gd-kind__one a { display: inline-block; font-size: 0.875rem; line-height: 24px; }
 .gd-kind__rule { display: block; margin: 5px 0 3px; padding: 4px 9px; overflow-wrap: break-word; border-radius: 5px; background: var(--vs-bg); color: var(--vs-fg); box-shadow: inset 0 0 0 1px var(--vs-line); font-family: Menlo, Monaco, "SF Mono", ui-monospace, monospace; font-size: 0.75rem; line-height: 1.55; }
 
 .gd-comps { margin: 40px 0 0; }
@@ -349,7 +403,7 @@ a.gd-pane__file:hover { color: var(--accent); }
 /* Narrow windows: each step carries its own figure ---------------------------- */
 @media (max-width: 1079px) {
   .gd { --gd-words: 100%; }
-  .gd-lead { grid-template-columns: minmax(0, 1fr); }
+  .gd-lead { grid-template: auto auto / minmax(0, 1fr); }
   .gd-side { display: none; }
   .gd-words > .gd-step, .gd-words > .gd-step--problem { min-height: 0; gap: 16px; padding: 34px 0 20px; justify-content: flex-start; scroll-margin-top: var(--gd-under); }
   .gd-title { max-width: 22ch; }

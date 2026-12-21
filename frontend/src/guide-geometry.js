@@ -9,6 +9,9 @@ const TURN = 2 * Math.PI;
 /** 20 -> "00:20", 1440 -> "24:00". */
 export const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
+/** 1 -> "1 minute", 719 -> "719 minutes". */
+export const minutesOf = (m) => `${m} ${m === 1 ? 'minute' : 'minutes'}`;
+
 /** Clockwise from the top of a 24-hour face, in radians. */
 export const angleOf = (minute) => (minute / DAY) * TURN;
 /** A point at `radius` from the centre, in the direction of `minute`. */
@@ -72,10 +75,10 @@ const HEAD = 44, GAP = 28, READ = 176;
  */
 export function stageLayout(w, h, split, bar = false) {
   if (!split) {
-    const line = 104;
-    const box = Math.round(Math.min(w, h - line, 900));
+    const line = h > 900 ? 138 : 104;   // a large window sets the lines under the clock larger
+    const box = Math.round(Math.min(w, h - line, 1160));
     const top = Math.round((h - line - box) / 2);
-    return { stacked: false, clock: { x: Math.round((w - box) / 2), y: Math.max(0, top), box, margin: Math.round(Math.max(38, Math.min(62, box * 0.1))) } };
+    return { stacked: false, clock: { x: Math.round((w - box) / 2), y: Math.max(0, top), box, margin: Math.round(Math.max(38, Math.min(62 + Math.max(0, box - 760) * 0.08, box * 0.1))) } };
   }
   if (w < 600) {
     const side = w - AXIS.left - AXIS.right;
@@ -88,11 +91,13 @@ export function stageLayout(w, h, split, bar = false) {
   const left = w - side - chrome;
   const box = Math.round(Math.min(left, side * 0.6));
   const y = Math.round(Math.max(0, (h - HEAD - AXIS.top - side - AXIS.bottom) / 2));
+  // The clock and what stands under it, halfway up a square that is taller than both.
+  const down = Math.round(Math.max(0, (side - box - 18 - (side > 800 ? READ + 80 : READ)) / 2));
   return {
     stacked: false, side, head: HEAD,
     plane: { x: left + GAP, y: y + HEAD },
-    clock: { x: Math.round((left - box) / 2), y: y + HEAD + AXIS.top, box, margin: 14 },
-    read: { x: 0, y: y + HEAD + AXIS.top + box + 18, w: left },
+    clock: { x: Math.round((left - box) / 2), y: y + HEAD + AXIS.top + down, box, margin: 14 },
+    read: { x: 0, y: y + HEAD + AXIS.top + down + box + 18, w: left },
     height: h,
   };
 }

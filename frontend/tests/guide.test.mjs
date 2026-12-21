@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DAY, apart, arcPath, hhmm, minuteAt, pairToXY, pointAt, shortWay, splay, stageLayout, wholeWidthKm, xyToPair, AXIS } from '../src/guide-geometry.js';
+import { DAY, apart, arcPath, hhmm, minuteAt, minutesOf, pairToXY, pointAt, shortWay, splay, stageLayout, wholeWidthKm, xyToPair, AXIS } from '../src/guide-geometry.js';
 import { NONE, countMarks, emptyDay, ramp, paintAnswers, paintMarks, rowRunner, sampleDay } from '../src/guide-plane.js';
 import { BECAME, EXCERPTS, GENERATED_FILE, ranAs } from '../src/guide-source.js';
 import { parseContract, runContract } from '../src/rattle-eval.js';
@@ -48,8 +48,12 @@ test('a point on the square is its pair, at any size', () => {
   assert.ok(Math.abs(wholeWidthKm(498) - 393) < 1);
 });
 
+test('one minute is said as one', () => {
+  assert.deepEqual([0, 1, 2, 719].map(minutesOf), ['0 minutes', '1 minute', '2 minutes', '719 minutes']);
+});
+
 test('clock, square and readout never overlap', () => {
-  for (const [w, h] of [[340, 0], [358, 0], [760, 560], [850, 640], [900, 700], [1700, 1180], [1000, 460]]) {
+  for (const [w, h] of [[340, 0], [358, 0], [760, 560], [850, 640], [900, 700], [1700, 1180], [1558, 1170], [1195, 830], [1000, 460]]) {
     const { stacked, side, plane, clock, read } = stageLayout(w, h, true, true);
     assert.ok(plane.x + AXIS.left + side + AXIS.right <= w + 1, `the square fits ${w}`);
     if (stacked) assert.ok(clock.y >= plane.y + AXIS.top + side + AXIS.bottom && read.x >= clock.x + clock.box);
