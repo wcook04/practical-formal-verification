@@ -609,7 +609,8 @@ def main(argv=None):
         page.wait_for_selector(".ct-inputs")
         supplied = page.locator(".ct-inputs tbody").inner_text()
         check("a compiled predicate's inputs name the Python fields they stand for",
-              "row.get('benchmark_score_claimed')" in supplied and "7 means true" in page.locator("#s-inputs").inner_text(), supplied[:160])
+              "row.get('benchmark_score_claimed')" in supplied
+              and page.evaluate("[...document.querySelectorAll('#s-inputs .ct-keytable tbody tr')].some((r) => r.cells[0].textContent === '7' && r.cells[1].textContent === 'true')"), supplied[:160])
         page.goto(f"{base}/contracts/no_such_contract", wait_until="load")
         page.wait_for_selector("h1")
         page.wait_for_function("document.querySelector('h1').textContent !== ''")

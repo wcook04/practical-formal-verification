@@ -163,6 +163,51 @@ export function predicateSources(rule) {
   return ops.map((op, i) => ({ input: order[i], ...op, mode: modes[i] }));
 }
 
+/**
+ * For a compiled predicate whose input mapping is known, the Rattle example
+ * each Python example becomes: an index into rule.cases, or -1 when it gives
+ * none (a value outside the proof's inputs). Null without a mapping. A pair
+ * counts only when the numbers match exactly and the results agree.
+ */
+export function pythonToRattle(rule, sources = predicateSources(rule)) {
+  if (!sources) return null;
+  const params = rule.parameters || [];
+  const cases = rule.cases || [];
+  return (rule.python_cases || []).map((pc) => {
+    const fx = pc.fixture;
+    const held = fx && (fx.value_python === 'True' || fx.value_python === 'False') ? { [fx.field]: fx.value_python === 'True' } : undefined;
+    const args = Object.fromEntries(params.map((p, i) => [p, fx ? held : (pc.arguments || [])[i]]));
+    const vec = sources.map((s) => {
+      const base = Object.hasOwn(args, s.param) ? args[s.param] : MISSING;
+      const v = s.field == null ? base : base && typeof base === 'object' && !Array.isArray(base) && Object.hasOwn(base, s.field) ? base[s.field] : MISSING;
+      return MODES[s.mode](v);
+    });
+    return cases.findIndex((c) => c.result === pc.result && Array.isArray(c.arguments)
+      && vec.every((x, i) => x != null && (x === c.arguments[i] || (sources[i].mode === 'category' && x === 12 && c.arguments[i] >= 12))));
+  });
+}
+
+/** What a numbered category stands for, or null. */
+export const categoryWord = (n) => CATEGORY.find(([k]) => k === n)?.[1] ?? (Number.isInteger(n) && n > 12 ? 'a string the expression names' : null);
+
+/** A recorded Python value written as Python: True, None, 'text', {'key': 1}. */
+export function pyRepr(value) {
+  if (value === true) return 'True';
+  if (value === false) return 'False';
+  if (value === null || value === undefined) return 'None';
+  if (typeof value === 'string') return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  if (Array.isArray(value)) return `[${value.map(pyRepr).join(', ')}]`;
+  if (typeof value === 'object') return `{${Object.entries(value).map(([k, v]) => `${pyRepr(k)}: ${pyRepr(v)}`).join(', ')}}`;
+  return String(value);
+}
+
+/** How far the proof reaches, in three short lines: the one framed limit on a contract page. */
+export const PROOF_REACH = [
+  'Proved for every value of the inputs: true or false, or whole numbers from 0 to 4,294,967,295.',
+  'The proof covers the Rattle version of the function, at Rattle\'s intermediate representation (MIR).',
+  'The Python that works out the inputs and runs the function is tested and not proved, and the component is not proved end to end.',
+];
+
 /** The Python an input stands for, as code: row.get('field'), row['field'] or the parameter. */
 export const sourceCode = (s) => (s.field == null ? s.param : s.via === 'index' ? `${s.param}['${s.field}']` : `${s.param}.get('${s.field}')`);
 export const MODE_WORDS = { category: 'its kind of value, as a numbered category', rank: 'its integer rank: 0 for a negative number, otherwise the number plus one', length: 'its length' };
