@@ -123,7 +123,7 @@ export function createMap(canvas, model, hooks = {}) {
   for (const [name, value] of [['tabindex', '0'], ['role', 'application'], ['aria-roledescription', 'map'], ['aria-describedby', help.id], ['aria-label', `Map of ${count(model.components.length, 'Python program')} and the proved contracts they call`]]) canvas.setAttribute?.(name, value);
   overlay.after?.(help);
   const host = {
-    canvas, ctx, overlay, model, programs: hooks.programs || null, signal: stop?.signal, lit, wired, request,
+    canvas, ctx, overlay, model, programs: hooks.programs || null, rattle: hooks.rattle || null, signal: stop?.signal, lit, wired, request,
     go: (key, how = {}) => go(key, { source: 'pointer', ...how }),
     layer: (name) => layers[name] || 0,
     get size() { return size; }, get insets() { return insets; }, get narrow() { return size.w < 700; },

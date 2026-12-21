@@ -105,11 +105,13 @@ export async function loadSource(file, options = {}) {
   const { data } = await getEnvelope(apiPath('programs', 'source', file.module), options);
   return { reason: data.reason || null, lines: data.text ? data.text.replace(/\n$/, '').split('\n') : null, text: data.text, functions: data.functions || [] };
 }
-/** The sentence of every contract, in one request. */
-export async function loadClaims(options = {}) {
-  const { data } = await getEnvelope(apiPath('rattle'), options);
-  return new Map((data.rule_index || []).map((r) => [r.name, r.claim]));
+/** The question every contract answers and its recorded sentence, in one request; `given` is that request if the page has made it. */
+export async function loadWords(given = null, options = {}) {
+  const data = (given && await given().catch(() => null)) || (await getEnvelope(apiPath('rattle'), options)).data, rows = data.rule_index || [];
+  return { claims: new Map(rows.map((r) => [r.name, r.claim])), questions: new Map(rows.filter((r) => r.question).map((r) => [r.name, r.question])) };
 }
+/** The sentence of every contract. */
+export const loadClaims = (options = {}) => loadWords(null, options).then((v) => v.claims);
 /** One row for each line of a program: [first column, end], or null where nothing is known. */
 export function rowsOf(p) {
   return p.files.flatMap((f) => Array.from({ length: f.lines }, (_, l) => (f.shape && f.shape[2 * l + 1] ? [f.shape[2 * l], f.shape[2 * l + 1]] : null)));
