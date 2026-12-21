@@ -6,7 +6,7 @@ The index owner still validates the complete evidence records at startup.
 """
 from __future__ import annotations
 
-CONTRACT_VERSION = "1.6.0"
+CONTRACT_VERSION = "1.7.0"
 API_SCHEMA = "plectis_component_http_v1"
 API_PREFIX = "/api/v1"
 MAX_PAGE_SIZE = 100
@@ -238,6 +238,57 @@ def openapi_document():
     schemas["Explorer"]["properties"]["doctrine"] = _object(schema_version={"const": "plectis_explorer_doctrine_v2"},
         sources=_array(_ref("DoctrineSource")), nodes=_array(_ref("DoctrineNode")), edges=_array(_ref("DoctrineEdge")))
     schemas["Metadata"]["properties"]["doctrine_count"] = {"type": "integer", "minimum": 0}
+    count = {"type": "integer", "minimum": 0}
+    kind_row = _object(id=text, label=text, description=text, count=count)
+    replay_mode = {"enum": ["admitted_both_backends", "metadata_or_build_witness_only"]}
+    case = _object(arguments={"type": "array"}, result={"type": ["boolean", "integer"]})
+    schemas["RattleRule"] = _object(name=text, kind=text, symbol={"type": ["string", "null"]}, source=text,
+        line={"type": ["integer", "null"], "minimum": 1},
+        inputs={"type": "object", "additionalProperties": {"enum": ["bool", "u32"]}}, input_order=texts,
+        result={"enum": ["bool", "u32"]}, claim=text, outside=text, proof_source=text, examples=count,
+        in_ordinary_replay={"type": ["boolean", "null"]})
+    schemas["RattleRule"]["properties"].update(expression=text, parameters=texts, postconditions=texts,
+        shared_implementation={"type": ["string", "null"]}, arguments=texts)
+    rattle_summary = dict(contracts=count, by_kind={"type": "object", "additionalProperties": count},
+        postconditions=count, function_bodies=count, bodies_with_contract=count, replay=replay_mode,
+        proved_end_to_end={"const": False}, rule_names=texts, rule_kinds=texts)
+    schemas["RattleComponentSummary"] = _object(**rattle_summary)
+    schemas["RattleComponentSummary"]["properties"]["verified_helpers"] = count
+    schemas["RattleComponentDetail"] = _object(**rattle_summary, entry=text, flow=texts, open=texts,
+                                               rules=_array(_ref("RattleRule")))
+    schemas["RattleComponentDetail"]["properties"]["runner"] = text
+    host = dict(host_id=text, label=text, contracts=count, values=count, flow=texts, open=texts, rule_names=texts)
+    schemas["RattleSharedHost"] = _object(**host)
+    schemas["RattleSharedHost"]["properties"].update(by_kind={"type": "object", "additionalProperties": count},
+                                                     sources=texts)
+    schemas["RattleSharedHostDetail"] = _object(**host, rules=_array(_ref("RattleRule")))
+    rattle_top = dict(schema={"const": "plectis.rattle.decisions.v5"}, status=text,
+        totals=_object(**{key: count for key in (
+            "components", "contracts", "component_contracts", "shared_contracts", "values", "value_postconditions",
+            "arithmetic_helpers", "function_bodies", "bodies_with_contract", "verified_helpers",
+            "components_proved_end_to_end", "examples", "tests_per_backend", "replays_admitted", "replays_total")}),
+        kinds=_array(kind_row), authority_ceiling=text, anti_claim=text, open=texts, replay_limited=texts,
+        hashes=_object(**{key: sha for key in ("scope_sha256", "predicate_sha256", "linux_theorem",
+                                               "macos_theorem", "library_theorem")}),
+        source_refs=texts)
+    schemas["RattleOverview"] = _object(**rattle_top, shared=_array(_ref("RattleSharedHost")))
+    schemas["Rattle"] = _object(**rattle_top, shared=_array(_ref("RattleSharedHostDetail")))
+    for name in ("RattleOverview", "Rattle"):
+        schemas[name]["properties"].update(shared_kinds=_array(kind_row), proof_domain=text, evidence=record)
+    schemas["RattleRuleDetail"] = {"allOf": [_ref("RattleRule"), _object(
+        owner=_object(type={"enum": ["component", "shared"]}, id=text),
+        contract_text=_object(source=text, line_start={"type": "integer", "minimum": 1},
+                              line_end={"type": "integer", "minimum": 1}, text=text, source_sha256=sha, sha256=sha),
+        cases=_array(case), case_count=count)]}
+    schemas["RattleRuleDetail"]["allOf"][1]["properties"].update(python_cases=_array(case), python_case_count=count)
+    for name in ("Overview", "MapOverview"):
+        schemas[name]["properties"]["rattle"] = _ref("RattleOverview")
+    for name in ("OverviewComponent", "MapOverviewComponent"):
+        schemas[name]["properties"]["rattle"] = _ref("RattleComponentSummary")
+    schemas["Component"]["properties"]["rattle"] = _ref("RattleComponentDetail")
+    for name in ("Rattle", "RattleRuleDetail"):
+        schemas[name + "Response"] = _object(schema_version={"const": API_SCHEMA},
+                                              snapshot_revision=_ref("SnapshotRevision"), data=_ref(name))
     for name in ("Doctrine", "DoctrineRuleDetail"):
         schemas[name + "Response"] = _object(schema_version={"const": API_SCHEMA},
                                               snapshot_revision=_ref("SnapshotRevision"), data=_ref(name))
@@ -285,6 +336,9 @@ def openapi_document():
         ("/doctrine", "listDoctrine", "DoctrineResponse", []),
         ("/doctrine/{rule_id}", "getDoctrineRule", "DoctrineRuleDetailResponse", [
             parameter("rule_id", {"type": "string", "pattern": "^(AX|P|AP)-[0-9]{1,3}$"}, required=True, location="path")]),
+        ("/rattle", "rattle", "RattleResponse", []),
+        ("/rattle/rules/{name}", "getRattleRule", "RattleRuleDetailResponse", [
+            parameter("name", {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,159}$"}, required=True, location="path")]),
         ("/graph", "graph", "GraphResponse", [
             parameter("type", text, "Use a node type declared in metadata.graph.", required=True),
             parameter("id", {"type": "string", "maxLength": 1000}, required=True),

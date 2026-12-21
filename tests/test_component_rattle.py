@@ -1,0 +1,231 @@
+"""Rattle proof records served from the retained component index."""
+import copy
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+from jsonschema import Draft202012Validator
+
+from microcosm_core import component_http as api, component_index, component_rattle
+
+ROOT = Path(__file__).resolve().parents[1]
+KINDS = {"decisions": 176, "predicates": 250, "outcomes": 299, "values": 99}
+REPLAY_LIMITED = ["agent_sandbox_policy_escape_replay", "agentic_vulnerability_discovery_patch_proof_replay",
+                  "batch7_demo_take_console_capsule", "materials_chemistry_closed_loop_lab_safety_replay"]
+
+
+@pytest.fixture(scope="module")
+def raw():
+    return json.loads((ROOT / component_index.INDEX_REF).read_text())
+
+
+@pytest.fixture(scope="module")
+def snapshot(raw):
+    return api.ComponentSnapshot(raw)
+
+
+@pytest.fixture(scope="module")
+def schemas():
+    return api.component_api_contract.openapi_document()["components"]["schemas"]
+
+
+def call(snapshot, path, query="", headers=None):
+    app = api.ComponentApplication(snapshot)
+    result = []
+    environ = {"REQUEST_METHOD": "GET", "PATH_INFO": path, "QUERY_STRING": query, **(headers or {})}
+    body = b"".join(app(environ, lambda status, items: result.append((int(status[:3]), dict(items)))))
+    return result[0][0], result[0][1], body
+
+
+def data(snapshot, path, query=""):
+    status, _, body = call(snapshot, path, query)
+    assert status == 200, body[:300]
+    return json.loads(body)["data"]
+
+
+def validate(schemas, name, payload):
+    Draft202012Validator({**schemas[name], "components": {"schemas": schemas}}).validate(payload)
+
+
+def test_overview_totals_kinds_and_shared_hosts(snapshot, schemas):
+    for query in ("", "view=map"):
+        payload = data(snapshot, "/api/v1/overview", query)
+        rattle = payload["rattle"]
+        totals = rattle["totals"]
+        assert totals == {"components": 88, "contracts": 877, "component_contracts": 824, "shared_contracts": 53,
+                          "values": 111, "value_postconditions": 428, "arithmetic_helpers": 13,
+                          "function_bodies": 2978, "bodies_with_contract": 615, "verified_helpers": 233,
+                          "components_proved_end_to_end": 0, "examples": 4816, "tests_per_backend": 1127,
+                          "replays_admitted": 84, "replays_total": 88}
+        assert {row["id"]: row["count"] for row in rattle["kinds"]} == KINDS
+        assert [row["id"] for row in rattle["kinds"]] == list(KINDS)
+        assert all(row["label"] and row["description"] and "\u2014" not in row["description"] for row in rattle["kinds"])
+        assert sum(host["contracts"] for host in rattle["shared"]) == 53
+        assert sum(host["values"] for host in rattle["shared"]) == 12
+        assert all("rules" not in host and len(host["rule_names"]) == host["contracts"] for host in rattle["shared"])
+        assert sum(row["count"] for row in rattle["shared_kinds"]) == 53
+        assert rattle["replay_limited"] == REPLAY_LIMITED
+        assert rattle["schema"] == "plectis.rattle.decisions.v5" and rattle["status"] == "pass"
+        assert "No proof of the Python callers" in rattle["anti_claim"]
+        assert set(rattle["hashes"]) == {"scope_sha256", "predicate_sha256", "linux_theorem", "macos_theorem",
+                                         "library_theorem"}
+        assert rattle["hashes"]["linux_theorem"] == rattle["hashes"]["macos_theorem"]
+        assert rattle["open"] and all(line.endswith(".") for line in rattle["open"])
+        rows = payload["components"]
+        assert len(rows) == 88
+        for row in rows:
+            summary = row["rattle"]
+            assert summary["contracts"] == len(summary["rule_names"]) == len(summary["rule_kinds"])
+            assert 6 <= summary["contracts"] <= 20 and summary["proved_end_to_end"] is False
+            assert summary["rule_kinds"] == sorted(summary["rule_kinds"], key=list(KINDS).index)
+            assert summary["by_kind"] == {kind: summary["rule_kinds"].count(kind) for kind in KINDS}
+            assert summary["replay"] == ("metadata_or_build_witness_only" if row["organ_id"] in REPLAY_LIMITED
+                                         else "admitted_both_backends")
+            assert "rules" not in summary and "flow" not in summary
+        assert sum(row["rattle"]["contracts"] for row in rows) == 824
+        assert sum(row["rattle"]["function_bodies"] for row in rows) == 2978
+        shared_postconditions = sum(len(rule.get("postconditions", []))
+                                    for host in data(snapshot, "/api/v1/rattle")["shared"] for rule in host["rules"])
+        assert sum(row["rattle"]["postconditions"] for row in rows) + shared_postconditions == 428
+    validate(schemas, "OverviewSelectionResponse", json.loads(snapshot.overview))
+    validate(schemas, "OverviewSelectionResponse", json.loads(snapshot.map_overview))
+
+
+def test_map_view_stays_small_and_carries_no_rule_text(snapshot):
+    payload = json.loads(snapshot.map_overview)["data"]
+    encoded = json.dumps(payload["rattle"]) + json.dumps([row["rattle"] for row in payload["components"]])
+    assert len(encoded) < 160 * 1024
+    assert '"claim":' not in encoded and "contract_text" not in encoded and '"outside":' not in encoded
+    assert len(snapshot.overview) <= api.MAX_OVERVIEW_BYTES
+
+
+def test_component_detail_lists_rules_in_map_order(snapshot, schemas):
+    status, _, body = call(snapshot, "/api/v1/components/agent_benchmark_integrity_anti_gaming_replay")
+    assert status == 200
+    validate(schemas, "ComponentResponse", json.loads(body))
+    rattle = json.loads(body)["data"]["rattle"]
+    assert rattle["contracts"] == 8 and rattle["by_kind"] == {"decisions": 2, "predicates": 3, "outcomes": 2,
+                                                              "values": 1}
+    assert rattle["postconditions"] == 4 and rattle["function_bodies"] == 46 and rattle["bodies_with_contract"] == 8
+    assert [rule["name"] for rule in rattle["rules"]] == rattle["rule_names"]
+    assert rattle["entry"] and rattle["flow"] and rattle["open"]
+    for rule in rattle["rules"]:
+        assert sorted(rule["input_order"]) == sorted(rule["inputs"])
+        assert ("expression" in rule) == (rule["kind"] == "predicates")
+        assert ("postconditions" in rule) == (rule["kind"] == "values")
+        assert type(rule["in_ordinary_replay"]) is bool
+        assert rule["proof_source"].startswith("formal/rattle/") and rule["line"] > 0
+
+
+def test_rattle_route_adds_shared_rules(snapshot, schemas):
+    status, headers, body = call(snapshot, "/api/v1/rattle")
+    assert status == 200 and headers["ETag"]
+    validate(schemas, "RattleResponse", json.loads(body))
+    listing = json.loads(body)["data"]
+    hosts = {host["host_id"]: host for host in listing["shared"]}
+    assert {key: host["contracts"] for key, host in hosts.items()} == {
+        "crown": 14, "replay": 10, "priority": 4, "worker": 11, "writes": 2, "queue": 3, "json": 3,
+        "projection": 3, "trace": 2, "budget": 1}
+    for host in hosts.values():
+        assert [rule["name"] for rule in host["rules"]] == host["rule_names"]
+        assert all(rule["kind"] in component_rattle.SHARED_KINDS for rule in host["rules"])
+    assert call(snapshot, "/api/v1/rattle", headers={"HTTP_IF_NONE_MATCH": headers["ETag"]})[0] == 304
+    assert call(snapshot, "/api/v1/rattle", "x=1")[0] == 400
+    status, gzip_headers, _ = call(snapshot, "/api/v1/rattle", headers={"HTTP_ACCEPT_ENCODING": "gzip"})
+    assert status == 200 and gzip_headers["Content-Encoding"] == "gzip" and gzip_headers["ETag"] != headers["ETag"]
+
+
+@pytest.mark.parametrize("name,owner,kind", [
+    ("crown_drift_count_step", {"type": "shared", "id": "crown"}, "values"),
+    ("benchmark_citations_ok", {"type": "component", "id": "agent_benchmark_integrity_anti_gaming_replay"}, "decisions"),
+    ("body_agent_benchmark_integrity_anti_gaming_replay_cached_bundle_schema_matches",
+     {"type": "component", "id": "agent_benchmark_integrity_anti_gaming_replay"}, "predicates"),
+    ("replay_producer", {"type": "shared", "id": "priority"}, "priority"),
+    ("packed_total", {"type": "shared", "id": "budget"}, "packing"),
+])
+def test_rule_detail_binds_contract_text_and_cases(snapshot, schemas, name, owner, kind):
+    status, headers, body = call(snapshot, "/api/v1/rattle/rules/" + name)
+    assert status == 200 and len(body) <= component_rattle.MAX_RULE_BYTES
+    validate(schemas, "RattleRuleDetailResponse", json.loads(body))
+    rule = json.loads(body)["data"]
+    assert rule["name"] == name and rule["owner"] == owner and rule["kind"] == kind
+    text = rule["contract_text"]
+    source = (ROOT / text["source"]).read_text(encoding="utf-8")
+    assert hashlib.sha256(source.encode()).hexdigest() == text["source_sha256"]
+    assert "".join(source.splitlines(keepends=True)[text["line_start"] - 1:text["line_end"]]) == text["text"]
+    assert hashlib.sha256(text["text"].encode()).hexdigest() == text["sha256"]
+    assert f"fn {name}(" in text["text"]
+    assert rule["case_count"] == rule["examples"] and len(rule["cases"]) == min(64, rule["examples"])
+    assert all(len(case["arguments"]) == len(rule["input_order"]) for case in rule["cases"])
+    assert call(snapshot, "/api/v1/rattle/rules/" + name, headers={"HTTP_IF_NONE_MATCH": headers["ETag"]})[0] == 304
+    if kind == "predicates":
+        assert rule["python_case_count"] >= 2 and rule["expression"]
+    if kind == "values":
+        assert rule["postconditions"][0] == "exact" and rule["in_ordinary_replay"] is True
+
+
+def test_rule_detail_cases_are_bounded(snapshot):
+    rule = data(snapshot, "/api/v1/rattle/rules/replay_producer")
+    assert rule["case_count"] == 128 and len(rule["cases"]) == 64
+
+
+@pytest.mark.parametrize("path,status", [("/api/v1/rattle/rules/no_such_rule", 404),
+                                         ("/api/v1/rattle/rules/Bad-Name", 400),
+                                         ("/api/v1/rattle/rules/", 400),
+                                         ("/api/v1/rattle/extra", 404)])
+def test_unknown_rule_uses_the_usual_error_body(snapshot, path, status):
+    code, headers, body = call(snapshot, path)
+    payload = json.loads(body)
+    assert code == status and headers["Cache-Control"] == "no-store"
+    assert set(payload) == {"schema_version", "snapshot_revision", "error"}
+
+
+def test_coverage_gains_three_rattle_facets(snapshot, schemas):
+    status, _, body = call(snapshot, "/api/v1/coverage")
+    validate(schemas, "CoverageResponse", json.loads(body))
+    presence = json.loads(body)["data"]["component_presence"]
+    assert presence["rattle_contracts"]["numerator"] == 88 and presence["rattle_contracts"]["record_count"] == 824
+    assert presence["rattle_values"]["numerator"] == 88 and presence["rattle_values"]["record_count"] == 99
+    both = presence["rattle_replay_both_backends"]
+    assert (both["numerator"], both["denominator"]) == (84, 88)
+    assert not set(REPLAY_LIMITED) & set(both["component_ids"])
+    assert json.loads(body)["data"]["whole_claim_coverage"]["status"] == "not_exhaustively_mapped"
+    assert json.loads(snapshot.overview)["data"]["coverage"] == json.loads(body)["data"]
+
+
+@pytest.mark.parametrize("attack", ["count", "kind_count", "text", "owner", "replay", "end_to_end", "extra"])
+def test_altered_rattle_section_fails_closed(raw, attack):
+    index = copy.deepcopy(raw)
+    section = index["rattle"]
+    component = section["components"]["agent_benchmark_integrity_anti_gaming_replay"]
+    if attack == "count":
+        section["totals"]["component_contracts"] += 1
+    elif attack == "kind_count":
+        section["kinds"][0]["count"] = 175
+    elif attack == "text":
+        detail = section["rule_details"]["benchmark_citations_ok"]["contract_text"]
+        detail["text"] = detail["text"].replace("leb 3", "leb 2")
+    elif attack == "owner":
+        section["rule_details"]["benchmark_citations_ok"]["owner"]["id"] = "agent_closeout_faithfulness_audit"
+    elif attack == "replay":
+        section["replay_limited"] = section["replay_limited"][:3]
+    elif attack == "end_to_end":
+        component["proved_end_to_end"] = True
+    else:
+        section["score"] = 1
+    with pytest.raises(ValueError):
+        api.ComponentSnapshot(index)
+
+
+def test_index_without_rattle_still_serves(raw):
+    index = copy.deepcopy(raw)
+    index.pop("rattle")
+    snapshot = api.ComponentSnapshot(index)
+    assert "rattle" not in json.loads(snapshot.overview)["data"]
+    assert call(snapshot, "/api/v1/rattle")[0] == 404
+
+
+def test_builder_reproduces_the_retained_section(raw):
+    from microcosm_core.projections.component_rattle_index import build_rattle_section
+    assert json.loads(json.dumps(build_rattle_section(ROOT), sort_keys=True)) == raw["rattle"]
