@@ -48,7 +48,7 @@ export const levelOf = (value, top) => (value === true ? 1 : typeof value === 'n
  */
 export function paint(ctx, model, { win, w, h, inks, top, wrong = 0, quiet = 0, letters = false, fine = true }) {
   const px = w / win.w, py = h / win.h;
-  const back = (c) => mix(c, inks.ground, quiet * (inks.dark ? 0.62 : 0.6));
+  const back = (c) => mix(c, inks.ground, Math.min(0.9, quiet * (inks.dark ? 0.66 : 0.6)));
   const tone = (t) => back(mix(inks.no, inks.yes, t));
   const X = (x) => (x + 0.5 - win.x) * px, Y = (y) => h - (y + 0.5 - win.y) * py;
   ctx.save();

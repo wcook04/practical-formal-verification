@@ -4,7 +4,7 @@
 // break-paint.js and the windows are break-camera.js; this file holds the
 // canvas, the axes, the ladder of windows beside it, and what moves.
 
-import { ALL, between, descent, downMs, rungOf, rungs, ticks, widthWords } from './break-camera.js';
+import { ALL, between, descent, downMs, rungOf, rungs, squareKm, ticks, widthWords } from './break-camera.js';
 import { topIn } from './break-model.js';
 import { MONO, css, inksFor, mix, paint, ramp } from './break-paint.js';
 import { h, put } from './dom.js';
@@ -16,16 +16,17 @@ const CELL = 30;            // pixels to each input in the last window
 const PAD = { left: 40, top: 9, right: 11, bottom: 42 };
 const RUNG = 50;
 
-export function breakPicture({ onPoint = null } = {}) {
+export function breakPicture({ onPoint = null, scale = null } = {}) {
   const canvas = h('canvas', { class: 'bk-pic__canvas', role: 'img' });
   const dust = h('canvas', { class: 'bk-pic__dust', 'aria-hidden': 'true' });
   const stage = h('div', { class: 'bk-pic__stage' }, canvas, dust);
   const wide = h('b', { class: 'bk-wide__n' }), wideWords = h('span', { class: 'bk-wide__words' });
   const each = h('span', { class: 'bk-wide__each' });
   const head = h('p', { class: 'bk-wide' }, h('span', { class: 'bk-wide__main' }, wide, wideWords), each);
+  const caption = h('p', { class: 'bk-ladder__name' }, 'Width of the picture');
   const ladder = h('div', { class: 'bk-ladder', role: 'group', 'aria-label': 'The same place at each width' });
   const marker = h('span', { class: 'bk-ladder__now', 'aria-hidden': 'true' });
-  const el = h('div', { class: 'bk-pic' }, head, stage, ladder);
+  const el = h('div', { class: 'bk-pic' }, head, caption, stage, ladder);
 
   let given = null, model = null, side = 0, inks = null, moving = null, alive = true;
   let win = null, top = 1, wrong = 0, quiet = 0, frames = 0, found = false, away = false;
@@ -64,8 +65,13 @@ export function breakPicture({ onPoint = null } = {}) {
     even[0] = raw[0];
     tops = (w) => { const u = ((Math.log(w) - lo) / (hi - lo)) * n, i = Math.max(0, Math.min(n - 1, Math.floor(u))); return Math.exp(even[i] + (even[i + 1] - even[i]) * Math.max(0, Math.min(1, u - i))); };
   }
-  const stillness = (w) => (model.cols ? 0.7 : ramp(-Math.log10(w), -2.75, -1.75)) * wrong;
-  function look(w) { win = down.at(w); top = tops(w); quiet = stillness(w); away = true; }
+  /**
+   * How far the inputs on which the two functions agree draw back, once a
+   * symbol has changed: furthest at every input, less near the end, so that
+   * what is wrong is the one strong colour. The proved function keeps its own.
+   */
+  const calm = (w) => (!given.changed ? 0 : model.cols ? 1 : 1 + 0.34 * ramp(Math.log10(w), 2, 7));
+  function look(w) { win = down.at(w); top = tops(w); quiet = calm(w); away = true; }
 
   function size() {
     const room = stage.clientWidth;
@@ -77,7 +83,7 @@ export function breakPicture({ onPoint = null } = {}) {
     dive();
     if (resting) look(down.cells);
     for (const c of [canvas, dust]) {
-      const dpr = Math.min(2, window.devicePixelRatio || 1), W = c === canvas ? side + PAD.left + PAD.right : side, H = c === canvas ? side + PAD.top + PAD.bottom : side;
+      const dpr = scale ?? Math.min(2, window.devicePixelRatio || 1), W = c === canvas ? side + PAD.left + PAD.right : side, H = c === canvas ? side + PAD.top + PAD.bottom : side;
       c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
       c.style.width = `${W}px`; c.style.height = `${H}px`;
       c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -99,8 +105,8 @@ export function breakPicture({ onPoint = null } = {}) {
     if (frames > 0) nested(ctx);
     ctx.strokeStyle = css(inks.ink, 0.5); ctx.lineWidth = 1; ctx.strokeRect(-0.5, -0.5, side + 1, side + 1);
     axes(ctx);
-    if (found) callout(ctx);
-    dots(ctx);
+    const box = found ? callout(ctx) : null;
+    dots(ctx, box);
     ctx.restore();
     readouts();
     dust.hidden = model.cols ? false : win.w < ALL * 0.98;
@@ -110,9 +116,11 @@ export function breakPicture({ onPoint = null } = {}) {
     el.classList.toggle('is-table', Boolean(model.cols));
     if (model.cols) { wide.textContent = num(model.cols * model.rows); wideWords.textContent = ' cases: every one there is'; each.textContent = ''; return; }
     wide.textContent = num(win.w);
-    wideWords.textContent = ' numbers from side to side';
+    wideWords.textContent = ' numbers across';
     const per = win.w / side;
-    each.textContent = per > 1.05 ? `1 pixel covers ${per >= 100 ? num(per) : per.toFixed(per < 10 ? 1 : 0)} of them` : `1 number is ${num(1 / per)} pixel${Math.round(1 / per) === 1 ? '' : 's'} wide`;
+    // A phone has room for the short form, and for none beside the longest numbers.
+    const slim = side < 420, km = num(Number(squareKm(side / win.w).toPrecision(2)));
+    each.textContent = found ? (slim ? `whole square: ${km} km` : `at this size the whole square is ${km} km wide`) : slim && win.w > 3e5 ? '' : per > 1.05 ? `1 pixel covers ${per >= 100 ? num(per) : per.toFixed(per < 10 ? 1 : 0)} of them` : `1 number is ${num(1 / per)} pixel${Math.round(1 / per) === 1 ? '' : 's'} wide`;
     const at = rungOf(list, win.w);
     marker.style.setProperty('--at', at.toFixed(3));
     buttons.forEach((b, i) => b.classList.toggle('is-now', Math.abs(at - i) < 0.5));
@@ -195,16 +203,18 @@ export function breakPicture({ onPoint = null } = {}) {
 
   /** Worked examples that fall on one spot are drawn as one dot that says how many. */
   function groups() {
-    const out = [];
+    // In a table and in a row the dot stands clear of the answer written in the middle of its square.
+    const px = side / win.w, py = side / win.h, out = [];
+    const aside = model.cols && px > 60 && py > 44 ? [16 - px / 2, 16 - py / 2] : model.rows && !model.cols && py > 60 ? [0, 26] : [0, 0];
     for (const s of model.spots) {
-      const x = sx(s.x), y = sy(s.y);
+      const x = sx(s.x) + aside[0], y = sy(s.y) + aside[1];
       if (x < -6 || y < -6 || x > side + 6 || y > side + 6) continue;
       const near = out.find((g) => Math.hypot(g.x - x, g.y - y) < 11);
       if (near) near.of.push(s); else out.push({ x, y, of: [s] });
     }
     return out;
   }
-  function dots(ctx) {
+  function dots(ctx, box) {
     const list1 = groups(), close = side / win.w > 9;
     for (const g of list1) {
       const fails = g.of.filter((s) => results.get(s.n) === false).length;
@@ -215,24 +225,62 @@ export function breakPicture({ onPoint = null } = {}) {
       ctx.beginPath(); ctx.arc(x, y, 4.6, 0, 7); ctx.fillStyle = css(inks.ground); ctx.fill();
       ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fillStyle = css(fails ? inks.red : inks.ink); ctx.fill();
     }
+    if (close) { closeLabels(ctx, list1, box); return; }
+    // Labels closer than their own height share one: "9 worked examples", and numbers when there is room.
+    const heaps = [];
     for (const g of list1) {
-      const many = g.of.length, numbers = g.of.map((s) => s.n);
-      const words = many > 3 ? `${many} ${given.word}s` : win.w > 1e5 || close ? `${given.word}${many > 1 ? 's' : ''} ${numbers.join(' and ')}` : numbers.join(', ');
-      if (!words) continue;
+      const joined = heaps.filter((o) => o.some((x) => Math.hypot(x.x - g.x, x.y - g.y) < 52));
+      const all = [g, ...joined.flat()];
+      for (const o of joined) heaps.splice(heaps.indexOf(o), 1);
+      heaps.push(all);
+    }
+    for (const heap of heaps) {
+      const g = { x: Math.max(...heap.map((o) => o.x)), y: heap.reduce((n, o) => n + o.y, 0) / heap.length, of: heap.flatMap((o) => o.of) };
+      const many = g.of.length, numbers = g.of.map((s) => s.n).sort((a, b) => a - b), of = many === model.spots.length && many > 1 ? `worked ${given.word}s` : `${given.word}s`;
+      const words = heap.length > 1 || many > 3 ? `${many} ${of}` : win.w > 1e5 ? `${given.word}${many > 1 ? 's' : ''} ${numbers.join(' and ')}` : numbers.join(', ');
       ctx.font = `500 12px ${SANS}`;
       const w = ctx.measureText(words).width + 10, leftward = g.x + w + 14 > side;
-      let y = g.y > side - 20 ? g.y - 13 : g.y < 16 ? g.y + 13 : g.y;
-      // In the last window a label goes away from the wrong squares.
-      if (close && given.target && found) { if (g.x < sx(given.target.x) - 4) { tag(ctx, words, g.x - w - 11, g.y, { left: true }); continue; } y = Math.min(side - 11, g.y); }
+      const y = g.y > side - 20 ? g.y - 13 : g.y < 16 ? g.y + 13 : g.y;
       tag(ctx, words, leftward ? g.x - w - 11 : g.x + 11, y, { left: true });
     }
   }
 
+  /**
+   * Close to, each example says its number beside its square, where nothing
+   * else stands: not the wrong square, its note, another example or another
+   * label. In the last window it says "example 5", if the words fit.
+   */
+  function closeLabels(ctx, list1, box) {
+    const px = side / win.w, py = side / win.h, t = found && given.target ? { x: sx(given.target.x), y: sy(given.target.y) } : null;
+    const taken = list1.map((g) => [g.x - 7, g.y - 7, 14, 14]);
+    if (t) taken.push([t.x - px / 2, t.y - py / 2, px, py]);
+    if (box) taken.push(box);
+    const free = (a) => a[0] > 1 && a[1] > 1 && a[0] + a[2] < side - 1 && a[1] + a[3] < side - 1 && taken.every((b) => a[0] >= b[0] + b[2] || b[0] >= a[0] + a[2] || a[1] >= b[1] + b[3] || b[1] >= a[1] + a[3]);
+    const near = t ? [...list1].sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y)) : list1;
+    for (const g of near) {
+      const numbers = g.of.map((s) => s.n), many = numbers.length > 3;
+      const said = [t && !many ? `${given.word}${numbers.length > 1 ? 's' : ''} ${numbers.join(' and ')}` : null, many ? `${numbers.length} ${given.word}s` : numbers.join(', ')].filter(Boolean);
+      const sides = t && g.x < t.x - 4 ? ['left', 'right'] : ['right', 'left'];
+      ctx.font = `500 12px ${SANS}`;
+      place: for (const words of said) {
+        const w = ctx.measureText(words).width + 10;
+        for (const where of [...sides, 'up', 'down']) {
+          const x = where === 'right' ? g.x + 10 : where === 'left' ? g.x - w - 10 : g.x - w / 2, y = where === 'up' ? g.y - 19 : where === 'down' ? g.y + 19 : g.y;
+          const a = [x, y - 9, w, 18];
+          if (!free(a)) continue;
+          taken.push(a); tag(ctx, words, x, y, { left: true });
+          break place;
+        }
+      }
+    }
+  }
+
+  /** The note beside the wrong input. Gives back the room it took. */
   function callout(ctx) {
     const { target, note } = given;
-    if (!target || !note) return;
+    if (!target || !note) return null;
     const px = side / win.w, py = side / win.h, x = sx(target.x), y = sy(target.y);
-    if (px < 8) return;
+    if (px < 8) return null;
     ctx.save();
     ctx.strokeStyle = css(inks.ink); ctx.lineWidth = 2.5; ctx.strokeRect(x - px / 2, y - py / 2, px, py);
     ctx.font = `650 13px ${SANS}`; const w = Math.max(...note.map((n, i) => { ctx.font = `${i ? 500 : 650} 13px ${SANS}`; return ctx.measureText(n).width; })) + 22, hh = 14 + note.length * 19;
@@ -242,6 +290,7 @@ export function breakPicture({ onPoint = null } = {}) {
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     note.forEach((n, i) => { ctx.font = `${i ? 500 : 650} 13px ${SANS}`; ctx.fillStyle = css(i === 1 ? inks.red : inks.ink); ctx.fillText(n, x0 + 11, y0 + 17 + i * 19); });
     ctx.restore();
+    return [x0 - 3, y0 - 3, w + 6, hh + 6];
   }
 
   /* The ladder: the same place ten times closer each time -------------------------- */
@@ -264,11 +313,11 @@ export function breakPicture({ onPoint = null } = {}) {
     inks ??= inksFor(el, given.kind);
     buttons.forEach((b, i) => {
       const w = list[i], ctx = b.canvas.getContext('2d'), f = down.at(w);
-      b.lastChild.textContent = i ? widthWords(w) : 'All';
+      b.lastChild.textContent = !i ? 'All' : i === list.length - 1 ? `${widthWords(w)} wide` : widthWords(w);
       b.setAttribute('aria-label', i ? `Show a part ${widthWords(w)} numbers wide` : 'Show every input');
       ctx.setTransform(2, 0, 0, 2, 0, 0);
       ctx.clearRect(0, 0, RUNG, RUNG);
-      paint(ctx, model, { win: f, w: RUNG, h: RUNG, inks, top: tops(w), wrong: given.target ? 1 : 0, quiet: 0, fine: false });
+      paint(ctx, model, { win: f, w: RUNG, h: RUNG, inks, top: tops(w), wrong: given.target || given.caught ? 1 : 0, quiet: calm(w), fine: false });
       const next = list[i + 1];
       if (next) {
         const g = down.at(next), s = Math.max(3, (next / w) * RUNG);
@@ -291,7 +340,7 @@ export function breakPicture({ onPoint = null } = {}) {
     const end = down.at(w);
     await run((k) => {
       const at = Math.exp(back + (to - back) * k);
-      if (same) look(at); else { win = between(from, end, k); top = Math.exp(Math.log(wasTop) + (Math.log(tops(w)) - Math.log(wasTop)) * k); quiet = wasQuiet + (stillness(w) - wasQuiet) * k; }
+      if (same) look(at); else { win = between(from, end, k); top = Math.exp(Math.log(wasTop) + (Math.log(tops(w)) - Math.log(wasTop)) * k); quiet = wasQuiet + (calm(w) - wasQuiet) * k; }
     }, same ? Math.min(2600, downMs(from.w, w, 420)) : 900);
     away = true; look(w);
     found = Boolean(given.target) && w <= down.cells;
@@ -300,9 +349,9 @@ export function breakPicture({ onPoint = null } = {}) {
   async function home() {
     const from = win, to = given.home, wasTop = top, wasQuiet = quiet, wasTops = topIn(model, to);
     found = false; frames = 0;
-    if (model.cols) quiet = 0;
-    if (from.w === to.w && from.x === to.x && from.y === to.y) { draw(); return; }
-    await run((k) => { win = between(from, to, k); top = Math.exp(Math.log(wasTop) + (Math.log(wasTops) - Math.log(wasTop)) * k); quiet = wasQuiet * (1 - k); }, Math.min(1900, 500 + 260 * Math.abs(Math.log10(from.w / to.w))));
+    const calmed = calm(to.w);
+    if (from.w === to.w && from.x === to.x && from.y === to.y) { if (Math.abs(quiet - calmed) > 0.01) await run((k) => { quiet = wasQuiet + (calmed - wasQuiet) * k; }, 420); draw(); return; }
+    await run((k) => { win = between(from, to, k); top = Math.exp(Math.log(wasTop) + (Math.log(wasTops) - Math.log(wasTop)) * k); quiet = wasQuiet + (calmed - wasQuiet) * k; }, Math.min(1900, 500 + 260 * Math.abs(Math.log10(from.w / to.w))));
     away = false; draw();
   }
   /** The worked examples run, one after another; `ok[n]` says how each came out. */
@@ -325,21 +374,22 @@ export function breakPicture({ onPoint = null } = {}) {
   async function flight(say) {
     const from = win, whole = down.at(ALL), wasTop = top, wasQuiet = quiet, topAll = tops(ALL), showing = given.showing;
     found = false; frames = 0; wrong = 0;
-    if (model.cols) { say?.('down'); await run((k) => { wrong = k; quiet = stillness(1); }, 900); arrive(); say?.('found'); return; }
+    if (model.cols) { say?.('down'); await run((k) => { wrong = k; quiet = calm(1); }, 900); arrive(); say?.('found'); return; }
     say?.('out');
-    if (from.w < ALL) await run((k) => { win = between(from, whole, k); top = Math.exp(Math.log(wasTop) + (Math.log(topAll) - Math.log(wasTop)) * k); quiet = wasQuiet * (1 - k); }, 2300);
+    if (from.w < ALL) await run((k) => { win = between(from, whole, k); top = Math.exp(Math.log(wasTop) + (Math.log(topAll) - Math.log(wasTop)) * k); quiet = wasQuiet + (calm(ALL) - wasQuiet) * k; }, 2300);
     look(ALL);
     say?.('all');
     await run((k) => { wrong = showing ? k : 0; }, showing ? 700 : 300);
-    await wait(showing ? 1300 : 650);
+    // The next window, a small box in a corner of everything.
+    await run((k) => { frames = Math.min(1, k * 3); }, showing ? 1300 : 1100, EASE.linear);
     wrong = 1;
     say?.('down');
-    await run((k) => { frames = Math.min(1, k * 8); look(Math.exp(Math.log(ALL) + (Math.log(down.cells) - Math.log(ALL)) * k)); }, downMs(ALL, down.cells), (t) => { const e = 0.13; return t < e ? (t * t) / (2 * e * (1 - e)) : t > 1 - e ? 1 - ((1 - t) ** 2) / (2 * e * (1 - e)) : (t - e / 2) / (1 - e); });
+    await run((k) => { frames = 1; look(Math.exp(Math.log(ALL) + (Math.log(down.cells) - Math.log(ALL)) * k)); }, downMs(ALL, down.cells), (t) => { const e = 0.13; return t < e ? (t * t) / (2 * e * (1 - e)) : t > 1 - e ? 1 - ((1 - t) ** 2) / (2 * e * (1 - e)) : (t - e / 2) / (1 - e); });
     arrive();
     say?.('found');
   }
   /** The end of the flight at once. */
-  function arrive() { stop(); if (!down) { size(); if (!down) return; } wrong = 1; frames = 0; look(down.cells); found = true; draw(); }
+  function arrive() { stop(); pulses.clear(); if (!down) { size(); if (!down) return; } wrong = 1; frames = 0; look(down.cells); found = true; draw(); }
   /** The wrong inputs marked where the picture stands. */
   const redden = () => run((k) => { wrong = k; }, 420);
 

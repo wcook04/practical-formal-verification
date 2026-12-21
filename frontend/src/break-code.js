@@ -31,7 +31,7 @@ export function breakCode({ contract, start, changes, onChange }) {
   const at = new Map(), symbols = [], lines = [];
   for (const m of changes) { if (!at.has(m.at)) at.set(m.at, []); at.get(m.at).push(m); }
   const els = new Map(), fates = new Map();
-  let now = null;
+  let now = null, el = null;
 
   texts.forEach((line, n) => {
     const text = h('code', { class: 'dafny__text' });
@@ -57,7 +57,7 @@ export function breakCode({ contract, start, changes, onChange }) {
   for (let n = 0; n < texts.length && /^\s*\/\//.test(texts[n]); n += 1) lines[n].hidden = true;
   // One Tab stop; the arrow keys go from symbol to symbol.
   if (symbols[0]) symbols[0].tabIndex = 0;
-  const el = h('div', { class: 'dafny bk-code', onkeydown: (e) => {
+  el = h('div', { class: 'dafny bk-code', onkeydown: (e) => {
     const i = symbols.indexOf(e.target), by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (i < 0 || !by) return;
     e.preventDefault();
@@ -80,13 +80,21 @@ export function breakCode({ contract, start, changes, onChange }) {
   function set(index) {
     now = index;
     for (const e of els.values()) {
-      const m = e.list.find((x) => x.index === index), words = m ? m.to || ' ' : e.t;
+      const m = e.list.find((x) => x.index === index), words = m ? m.to || '\u2007' : e.t;
       if (e.word.textContent !== words) { e.word.textContent = words; e.el.classList.remove('is-new'); if (m) { void e.el.offsetWidth; e.el.classList.add('is-new'); } }
-      e.el.classList.toggle('is-changed', Boolean(m));
+      e.el.classList.toggle('is-changed', Boolean(m)); e.word.classList.toggle('is-gone', Boolean(m) && !m.to);
       if (m) e.el.dataset.was = e.t; else delete e.el.dataset.was;
       label(e);
     }
     lines.forEach((l, i) => l.classList.toggle('is-changed', changes[index]?.line === i));
+    el.classList.remove('is-sweep');
+    if (changes[index]) reach(lines[changes[index].line]);
+  }
+  /** A line brought into the editor's own window, the page staying where it is. */
+  function reach(line) {
+    if (!line || el.scrollHeight <= el.clientHeight + 1) return;
+    const a = line.getBoundingClientRect(), b = el.getBoundingClientRect();
+    if (a.bottom > b.bottom - 26) el.scrollTop += a.bottom - b.bottom + 26; else if (a.top < b.top + 14) el.scrollTop += a.top - b.top - 14;
   }
   /** Keeps what became of a change beside its symbol. */
   function mark(index, fate) {
@@ -95,8 +103,18 @@ export function breakCode({ contract, start, changes, onChange }) {
     e.el.dataset.fate = all.includes('slipped') ? 'slipped' : all.includes('caught') ? 'caught' : 'none';
     label(e);
   }
+  el.classList.toggle('is-wide-no', start + texts.length > 999);
   set(null);
   return { el, set, mark, fates, lines, count: symbols.length, focus: (index) => { const e = els.get(changes[index]?.at); if (e) { stop(e.el); e.el.focus({ preventScroll: true }); } },
+    /** The type follows the length of the text; a text too long for its room scrolls inside it. */
+    fit() {
+      const shown = lines.filter((l) => !l.hidden).length;
+      el.classList.toggle('is-short', shown <= 10);
+      el.classList.remove('is-long');
+      if (el.scrollHeight > el.clientHeight + 1) { el.classList.add('is-long'); reach(lines[bodyTo]); }
+    },
+    /** Once, as the page opens: a light runs along the symbols that can be changed. */
+    invite() { symbols.forEach((x, i) => x.style.setProperty('--i', i)); el.classList.add('is-sweep'); },
     /** The rule that is broken, lit in the text. */
     light(ensures) { const from = ensures ? contract.text.slice(0, ensures.clause.at).split('\n').length - 1 : -1, to = ensures ? contract.text.slice(0, ensures.clause.end).split('\n').length - 1 : -2; lines.forEach((l, i) => l.classList.toggle('is-broken', i >= from && i <= to)); } };
 }

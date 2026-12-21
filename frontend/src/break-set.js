@@ -39,7 +39,7 @@ export const CHOSEN = [
     name: 'fits_walkthrough_interval',
     question: 'Does this stretch of time fit?',
     says: 'A walkthrough gives each part a start and an end, in whole minutes. This says whether a part ends after it starts and inside the time allowed.',
-    x: 'start', y: 'end', words: { start: 'start, in minutes', end: 'end, in minutes', budget: 'minutes allowed' }, held: { budget: 1 }, home: [0, 0, 7],
+    x: 'start', y: 'end', words: { start: 'in minutes', end: 'in minutes', budget: 'minutes allowed' }, held: { budget: 1 }, home: [0, 0, 7],
     change: [4, 'end', 'budget', 0],
     every: (N) => ((N - 1n) * N * (N + 1n)) / 6n,
   },

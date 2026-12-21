@@ -13,11 +13,10 @@ main > .page.bk { padding-top: 14px; }
 .bk-bench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px clamp(24px, 2.4vw, 56px); }
 .bk-left { display: grid; gap: 9px; align-content: start; min-width: 0; }
 .bk-right { min-width: 0; }
-main > .page .bk-title { margin: 0 0 3px; font-family: var(--font-serif); font-weight: 500; font-size: clamp(1.625rem, 0.9rem + 1.45vw, 3.25rem); line-height: 1.12; letter-spacing: -0.012em; }
+main > .page .bk-title { margin: 0 0 9px; font-family: var(--font-serif); font-weight: 500; font-size: clamp(1.625rem, 0.95rem + 1.32vw, 3.25rem); line-height: 1.12; letter-spacing: -0.012em; }
 @media (min-width: 1080px) {
   .bk-bench { grid-template-columns: minmax(0, 1fr) auto; }
   .bk-right { width: calc(var(--room, 560) * 1px + 119px); max-width: 54vw; }
-  .bk-title .is-wrong { display: block; }
 }
 
 /* The code, as an editor shows it -------------------------------------------- */
@@ -29,49 +28,76 @@ main > .page .bk-title { margin: 0 0 3px; font-family: var(--font-serif); font-w
 .bk-pane__bar .choice__button:hover { background: color-mix(in oklab, var(--vs-fg) 12%, transparent); }
 .bk-pane__state { flex: none; font-weight: 650; color: var(--ink-soft); }
 .bk-pane[data-state="changed"] .bk-pane__state { color: var(--bk-wrong); }
-main .bk-code.dafny { padding: 6px 0; border: 0; border-radius: 0 0 var(--r-md) var(--r-md); font-size: 0.8125rem; line-height: 1.42; }
-main .bk-code .dafny__line { position: relative; grid-template-columns: 4.5ch minmax(0, 1fr); }
+main .bk-code.dafny { padding: 6px 0; border: 0; border-radius: 0 0 var(--r-md) var(--r-md); font-size: clamp(0.8125rem, 0.42rem + 0.43vw, 1.125rem); line-height: 1.38; }
+main .bk-code .dafny__line { position: relative; grid-template-columns: 5ch minmax(0, 1fr); }
+main .bk-code.is-wide-no .dafny__line { grid-template-columns: 6.2ch minmax(0, 1fr); }
 main .bk-code .dafny__text { display: block; min-width: 0; padding: 0 12px 0 calc(var(--in, 0ch) + 2ch); text-indent: calc(-1 * var(--in, 0ch) - 2ch); white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; }
+.bk-code .bk-line[hidden] { display: none; }
+.bk-code .tok-o { white-space: nowrap; }
 main .bk-code .tok-v { color: var(--vs-var); }
 main .bk-code .tok-ctl { color: var(--vs-control); }
-.bk-line--body { background: color-mix(in oklab, var(--vs-fg) 5%, transparent); }
+@media (min-width: 1080px) {
+  /* The editor gives way so that the buttons under it stay on the first screen. */
+  main .bk-code.dafny { max-height: max(280px, calc(100vh - var(--bk-below, 388px))); overflow-y: auto; scrollbar-width: thin; }
+  main .bk-code.is-short { font-size: clamp(0.9375rem, 0.5rem + 0.48vw, 1.25rem); line-height: 1.6; }
+  main .bk-code.is-long { font-size: clamp(0.75rem, 0.36rem + 0.43vw, 1.0625rem); line-height: 1.32; }
+  .bk-code.is-long .bk-line--body { line-height: 1.6; }
+}
+.bk-line--body { background: color-mix(in oklab, var(--vs-fg) 5%, transparent); line-height: 1.72; }
+/* Once a symbol has changed, the changed line and the broken rule stand out of the rest. */
+.bk-line > * { transition: opacity var(--motion-state) var(--ease-out); }
+.bk-pane[data-state="changed"] .bk-code:not(:hover, :focus-within) .bk-line:not(.is-changed, .is-broken) > * { opacity: 0.66; }
 .bk-line.is-changed { background: color-mix(in oklab, var(--bk-wrong) 20%, transparent); box-shadow: inset 3px 0 0 var(--bk-wrong); }
 .bk-line.is-broken { background: color-mix(in oklab, var(--bk-wrong) 13%, transparent); box-shadow: inset 3px 0 0 var(--bk-wrong); }
 
 .bk-sym { position: relative; display: inline; margin: 0; padding: 0; border: 0; border-radius: 3px; background: none; font: inherit; text-indent: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, currentColor 48%, transparent); }
 /* A one-letter symbol is 8 pixels wide: the space round it answers too. */
 .bk-sym::after { content: ''; position: absolute; inset: -2px -4px; }
+/* A symbol itself always lies above the space round its neighbour, as in !ready. */
+.bk-sym__t { position: relative; z-index: 1; }
 .bk-sym:hover { background: color-mix(in oklab, var(--vs-fg) 18%, transparent); text-decoration-color: currentColor; }
 .bk-sym:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bk-sym:active { background: color-mix(in oklab, var(--vs-fg) 30%, transparent); }
 .bk-sym[data-fate="slipped"] { text-decoration-color: var(--bk-wrong); text-decoration-thickness: 2.5px; }
 .bk-sym[data-fate="caught"] { text-decoration-style: dotted; }
-.bk-sym.is-changed { padding: 1px 4px; margin: 0 1px; background: var(--bk-wrong); color: var(--vs-bg); font-weight: 700; text-decoration: none; }
-.bk-sym.is-changed::before { content: attr(data-was); margin-right: 0.5ch; font-weight: 400; text-decoration: line-through; opacity: 0.75; }
-.bk-sym.is-new { animation: bk-in 360ms var(--ease-emph); }
+/* Close-set code: the changed line makes room for the old symbol above it. */
+.bk-code.is-long .bk-line.is-changed { padding-top: 8px; }
+.bk-sym.is-changed { text-decoration: none; }
+/* The new symbol stands in the line at full size; the old one, struck through, small above it. */
+.bk-sym.is-changed::before { content: attr(data-was); position: absolute; left: 50%; bottom: calc(100% - 2px); z-index: 1; transform: translateX(-50%); padding: 0 3px; border-radius: 3px; background: linear-gradient(to top right, transparent calc(50% - 1px), var(--bk-wrong) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 1px)), var(--vs-bg); color: var(--vs-fg); font-size: max(0.75rem, 0.72em); line-height: 1.05; white-space: nowrap; }
+.bk-sym.is-changed .bk-sym__t { display: inline-block; min-width: 1ch; margin: 0 1px; padding: 0 0.5ch; border-radius: 4px; background: var(--bk-wrong); color: var(--vs-bg); font-size: 1.08em; font-weight: 700; line-height: 1.3; }
+.bk-code.is-sweep .bk-sym__t { animation: bk-sweep 620ms var(--ease-out) calc(500ms + var(--i, 0) * 34ms) backwards; border-radius: 3px; }
+@keyframes bk-sweep { 30% { background: color-mix(in oklab, var(--vs-fg) 34%, transparent); box-shadow: 0 4px 0 -1px var(--vs-fg); } }
+.bk-sym.is-new .bk-sym__t { animation: bk-in 360ms var(--ease-emph); }
 @keyframes bk-in { from { transform: translateY(-5px) scale(1.25); } }
 
 /* The worked examples --------------------------------------------------------- */
-.bk-tests { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 28px; }
+.bk-tests { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 36px; }
 .bk-ticks { display: flex; flex-wrap: wrap; gap: 4px; }
-.bk-tick { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 34px; height: 26px; padding: 0 6px; border: 1px solid var(--rule-control); border-radius: var(--r-sm); background: none; color: var(--ink-soft); font: inherit; font-size: 0.8125rem; font-variant-numeric: tabular-nums; cursor: help; }
+.bk-tick { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 32px; height: 26px; padding: 0 4px; border: 1px solid var(--rule-control); border-radius: var(--r-sm); background: none; color: var(--ink-soft); font: inherit; font-size: 0.8125rem; font-variant-numeric: tabular-nums; cursor: help; }
+@media (min-width: 1080px) { .bk-ticks:has(.bk-tick:nth-child(11)) { gap: 3px; } .bk-ticks:has(.bk-tick:nth-child(11)) .bk-tick { min-width: 30px; padding: 0 2px; } }
 .bk-tick__m { width: 10px; height: 10px; background: currentColor; opacity: 0; }
 .bk-tick[data-ok="true"] .bk-tick__m { opacity: 1; clip-path: polygon(0 55%, 14% 40%, 38% 64%, 86% 10%, 100% 24%, 38% 92%); }
 .bk-tick[data-ok="false"] .bk-tick__m { opacity: 1; clip-path: polygon(16% 0, 50% 34%, 84% 0, 100% 16%, 66% 50%, 100% 84%, 84% 100%, 50% 66%, 16% 100%, 0 84%, 34% 50%, 0 16%); }
 .bk-tick[data-ok="false"] { border-color: var(--bk-wrong); color: var(--bk-wrong); font-weight: 650; }
-.bk-tests__words { flex: 1 1 260px; margin: 0; font-size: 0.9375rem; line-height: 1.4; color: var(--ink-soft); }
+.bk-first { flex: 1; } .bk-first .btn { width: 100%; min-height: 36px; padding: 0 0.9rem; white-space: nowrap; } .bk-first[hidden], .bk-tests__words[hidden] { display: none; }
+.bk-tests__words { flex: 1 1 200px; margin: 0; font-size: 0.9375rem; line-height: 1.4; color: var(--ink-soft); }
 .bk-tests__words b { color: var(--ink); }
 .bk-tests__words b.is-wrong { color: var(--bk-wrong); }
 
 /* What it comes to: the height is kept, so nothing below or above moves. */
-.bk-verdict { display: grid; align-content: start; gap: 6px; min-height: 168px; padding-top: 8px; border-top: 1px solid var(--rule-strong); }
+.bk-verdict { display: grid; align-content: start; gap: 5px; min-height: 160px; padding-top: 7px; border-top: 1px solid var(--rule-strong); }
 .bk-big { margin: 0; font-family: var(--font-serif); font-size: clamp(1.375rem, 1.1rem + 0.75vw, 1.875rem); line-height: 1.18; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
-.bk-big__of { color: var(--ink-soft); font-size: 0.72em; }
-.bk-detail p { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--ink-soft); }
+.bk-big__of { color: var(--ink-soft); font-size: 0.72em; white-space: nowrap; }
+.bk-detail p { margin: 0; font-size: clamp(1rem, 0.72rem + 0.3vw, 1.1875rem); line-height: 1.45; color: var(--ink-soft); }
 .bk-detail p + p { margin-top: 2px; }
+.bk-proved { color: var(--ink); font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.bk-proved:hover { text-decoration-color: currentColor; }
 .bk-detail b { color: var(--ink); }
+.bk-detail code, .bk-hint code { margin: 0 0.12em; word-spacing: -0.28em; color: var(--ink); }
 .bk-detail b.is-wrong { color: var(--bk-wrong); }
-.bk-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.bk-acts { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 3px; }
+.bk-acts .btn { min-height: 34px; padding: 0 0.8rem; font-size: 0.875rem; white-space: nowrap; }
 .bk-acts { align-items: center; } .bk-acts__say { font-size: 0.875rem; line-height: 1.35; color: var(--muted); flex: 1 1 180px; }
 .bk-count { font-variant-numeric: tabular-nums lining-nums; }
 
@@ -79,14 +105,15 @@ main .bk-code .tok-ctl { color: var(--vs-control); }
 .bk-hint { margin: 2px 0 0 40px; min-height: 2.8em; font-size: 0.875rem; line-height: 1.4; color: var(--muted); }
 .bk-hint b { color: var(--ink); } .bk-hint b.is-wrong { color: var(--bk-wrong); }
 .bk-pic { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 0 4px; }
-.bk-wide { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; margin: 0 0 2px 40px; width: calc(var(--side, 100%)); max-width: calc(100% - 40px); font-size: 0.9375rem; line-height: 1.3; color: var(--muted); }
+.bk-wide { grid-column: 1; display: flex; white-space: nowrap; align-items: baseline; justify-content: space-between; gap: 0 16px; margin: 0 0 2px 40px; width: var(--side, 100%); max-width: calc(100% - 40px); font-size: 0.9375rem; line-height: 1.3; color: var(--muted); }
 .bk-wide__n { font-family: var(--font-serif); font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.875rem); font-weight: 500; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
 .bk-wide__each { font-variant-numeric: tabular-nums; }
+.bk-ladder__name { align-self: end; margin: 0 0 1px; text-align: center; font-size: 0.6875rem; line-height: 1.15; color: var(--muted); }
 .bk-pic__stage { position: relative; min-width: 0; touch-action: pan-y; }
 .bk-pic__canvas { display: block; cursor: crosshair; }
 .bk-pic__dust { position: absolute; left: 40px; top: 9px; pointer-events: none; }
 .bk-ladder { position: relative; display: grid; align-content: start; grid-auto-rows: minmax(0, 1fr); height: var(--side); margin-top: 9px; }
-.bk-pic.is-table { grid-template-columns: minmax(0, 1fr); } .bk-pic.is-table .bk-ladder { display: none; }
+.bk-pic.is-table { grid-template-columns: minmax(0, 1fr); } .bk-pic.is-table :is(.bk-ladder, .bk-ladder__name) { display: none; }
 .bk-rung { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.6875rem; line-height: 1.1; cursor: pointer; border-radius: var(--r-sm); }
 .bk-rung canvas { width: auto; height: calc(var(--side) / var(--rungs, 10) - 17px); max-height: 50px; aspect-ratio: 1; border-radius: 3px; box-shadow: 0 0 0 1px var(--rule-control); }
 .bk-rung:hover { color: var(--ink); } .bk-rung:hover canvas { box-shadow: 0 0 0 2px var(--ink-soft); }
@@ -112,12 +139,42 @@ main > .page .bk-h { margin: 0; font-family: var(--font-serif); font-weight: 500
 .bk-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px clamp(28px, 3vw, 56px); margin-top: 10px; }
 .bk-cols p { margin: 0; max-width: 62ch; line-height: 1.55; color: var(--ink-soft); }
 
-/* One column: the code, then the picture straight under the lines that change. */
-@media (max-width: 1079.9px) { .bk-left { display: contents; } .bk-title { order: 0; } .bk-pane { order: 1; } .bk-right { order: 2; } .bk-tests { order: 3; } .bk-verdict { order: 4; min-height: 0; } }
+/* One column: the code, its tests, then the picture straight under the lines that change. */
+@media (max-width: 1079.9px) { .bk-left { display: contents; } .bk-pane { order: 1; } .bk-tests { order: 2; } .bk-right { order: 3; } .bk-verdict { order: 4; min-height: 0; } }
 @media (max-width: 600px) {
   .bk-tick { min-width: 32px; height: 30px; }
   .bk-pic { grid-template-columns: minmax(0, 1fr); }
-  .bk-pic .bk-ladder { display: none; }
+  .bk-pic :is(.bk-ladder, .bk-ladder__name) { display: none; }
   .bk-acts .btn { min-height: 44px; }
+  .bk-first { flex: 1 0 100%; } .bk-first .btn { min-height: 46px; }
+  .bk-tick { min-width: 30px; }
+  .bk-hint { margin-left: 0; }
+  .bk-wide__each { font-size: 0.8125rem; }
+  .bk-bench { gap: 12px; }
+  .bk-pane__bar { gap: 4px; padding-right: 8px; }
+  .bk-big__of { display: block; white-space: normal; }
+  .bk-pane__bar .choice__button { padding-inline: 6px; font-size: 0.875rem; }
+  .bk-pane__state { font-size: 0.75rem; }
+  .bk-all .gd-change__low p:last-child { min-width: 112px; }
 }
-@media (prefers-reduced-motion: reduce) { .bk-sym.is-new { animation: none; } }
+/* A large window: the words and the code grow with the picture beside them. */
+@media (min-width: 1700px) and (min-height: 950px) {
+  .bk-left { gap: 14px; }
+  main .bk-code.dafny:not(.is-long, .is-short) { font-size: 1.0625rem; }
+  .bk-pane__bar .choice__button { font-size: 1.0625rem; }
+  .bk-big { font-size: 2.125rem; } .bk-detail p { font-size: 1.1875rem; }
+  .bk-tick { min-width: 38px; height: 32px; font-size: 0.9375rem; } .bk-tests__words { font-size: 1.125rem; }
+  .bk-acts { margin-top: 8px; } .bk-acts .btn, .bk-first .btn { min-height: 42px; padding: 0 1.1rem; font-size: 1rem; }
+}
+@media (min-width: 2200px) and (min-height: 1150px) {
+  .bk-left { gap: 18px; --bk-below: 600px; }
+  main .bk-code.dafny, main .bk-code.dafny:not(.is-long, .is-short) { padding: 12px 0; font-size: 1.3125rem; line-height: 1.5; }
+  main .bk-code .bk-line--body, .bk-code.is-long .bk-line--body { line-height: 1.85; }
+  main .bk-code.is-long.dafny { font-size: 1.0625rem; } main .bk-code.is-short.dafny { font-size: 1.625rem; line-height: 1.75; }
+  .bk-pane__bar { padding-block: 7px; } .bk-pane__bar .choice__button { font-size: 1.25rem; } .bk-pane__state { font-size: 1rem; }
+  .bk-big { font-size: 3rem; } .bk-detail { margin-top: 6px; } .bk-detail p { font-size: 1.375rem; line-height: 1.5; } .bk-acts__say { font-size: 1.125rem; }
+  .bk-tick { min-width: 50px; height: 40px; font-size: 1.125rem; } .bk-tests__words { font-size: 1.375rem; }
+  .bk-acts { gap: 10px; margin-top: 12px; } .bk-acts .btn, .bk-first .btn { min-height: 50px; padding: 0 1.4rem; font-size: 1.125rem; }
+  .bk-hint, .bk-wide { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .bk-sym.is-new .bk-sym__t { animation: none; } }

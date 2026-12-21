@@ -45,6 +45,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
   const examples = data.cases.map((c) => Object.fromEntries(data.input_order.map((n, i) => [n, c.arguments[i]])));
   const size = sizeOf(contract), numbers = contract.inputs.filter((x) => x.type === 'u32').length;
   const [unit, units] = contract.inputs.length === 1 ? ['input', 'inputs'] : contract.inputs.length === 2 ? ['pair of inputs', 'pairs of inputs'] : ['combination of inputs', 'combinations of inputs'];
+  const [short, shorts] = contract.inputs.length === 2 ? ['pair', 'pairs'] : ['input', 'inputs'];
   const codes = name.startsWith('body_');
   const best = wish ? changeOf(wish, changes) : null;
   const entry = wish && best ? { ...wish, found: best } : null;
@@ -59,10 +60,12 @@ export async function mountBreak(root, { url, navigate, signal }) {
   const picture = breakPicture({ onPoint: (p) => point(p) });
   const right = h('section', { class: 'bk-right', 'aria-label': 'Every input of the function' }, picture.el, hint);
   const proved = modelOf(contract, contract, opening, examples);
-  const base = (sides, model) => ({ model, home: homeOf(contract, sides, examples, entry?.home), target: null, look: proved.spots[0] ?? { x: 0, y: 0 }, kind: data.kind, words: entry?.words, word: 'example' });
+  const base = (sides, model) => ({ model, home: homeOf(contract, sides, examples, entry?.home), target: null, look: proved.spots[0] ?? { x: 0, y: 0 }, kind: data.kind, words: entry?.words, word: 'example', changed: false });
   function point(p) {
+    if (!p && hovered !== null) { put(hint, `Worked example ${hovered + 1}: `, code(args(hovered)), ' must give ', h('b', {}, show(data.cases[hovered].result)), '.'); return; }
     if (!p || !current) {
-      put(hint, heldWords, contract.result === 'bool' ? ' Light: the answer is true. Dark: false.' : ' The larger the answer, the lighter the place.', ' The dots are the worked examples.');
+      if (picture.found && study) { put(hint, current.model.cols ? 'Each square is one case' : `Each square is one ${unit}`, ', with the changed function\u2019s answer. ', h('b', { class: 'is-wrong' }, 'Red: wrong.'), heldWords.length > 1 ? [' ', heldWords] : ''); return; }
+      put(hint, heldWords, contract.result === 'bool' ? ' Light: the answer is true. Dark: false.' : ' The lighter the place, the larger the answer.', ' Dots: the worked examples.', study?.fate === 'caught' ? [' ', h('b', { class: 'is-wrong' }, 'Red: wrong.')] : '');
       return;
     }
     const { sides } = current.model, r = current.model.read(p.x, p.y), inputs = current.model.inputsAt(p.x, p.y);
@@ -73,7 +76,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
   function showSides(sides) {
     const names = Object.entries(sides.held ?? {});
     heldWords = names.length ? ['One slice of the inputs, at ', names.map(([n, v], i) => [i ? (i === names.length - 1 ? ' and ' : ', ') : '', code(`${n} = ${show(v)}`)]), '.']
-      : [{ square: `Each place is one ${unit}, and every ${unit} has its place.`, line: 'One input is a whole number and runs across. Each row is one setting of the others.', table: 'Every input is yes or no, so every case there is fits in one picture.' }[sides.kind]];
+      : [{ square: `Each place is one ${unit}.`, line: contract.inputs.length === 1 ? 'Each strip is one input.' : 'One input is a whole number and runs across. Each row is one setting of the others.', table: 'Every input is yes or no, so every case there is fits in one picture.' }[sides.kind]];
   }
 
   /* The code ------------------------------------------------------------------------ */
@@ -86,13 +89,15 @@ export async function mountBreak(root, { url, navigate, signal }) {
   /* The worked examples ---------------------------------------------------------------- */
   const args = (i) => contract.inputs.map((x) => `${x.name} = ${show(examples[i][x.name])}`).join(', ');
   const ticks = examples.map((_, i) => h('button', { type: 'button', class: 'bk-tick', onpointerenter: () => tests(i), onfocus: () => tests(i), onpointerleave: () => tests(), onblur: () => tests() }, h('span', {}, String(i + 1)), h('span', { class: 'bk-tick__m', 'aria-hidden': 'true' })));
-  const testWords = h('p', { class: 'bk-tests__words' });
+  const testWords = h('p', { class: 'bk-tests__words' }), first = h('span', { class: 'bk-first' });
+  let hovered = null;
   function tests(i = null) {
-    if (i !== null) { put(testWords, `Example ${i + 1}: `, code(args(i)), ' must give ', h('b', {}, show(data.cases[i].result)), '.'); return; }
-    const of = plural(examples.length, 'worked example');
-    if (outcome === 'running') { put(testWords, h('b', {}, `Running ${of}`), ' on the changed function'); return; }
+    // What one example asks is said beside the picture, where the other readings are.
+    hovered = i; point(null);
+    const of = plural(examples.length, 'worked example'), one = examples.length === 1;
+    if (outcome === 'running') { put(testWords, h('b', {}, of), one ? ' is running' : ' are running'); return; }
     const bad = outcome ? Object.values(outcome).filter((v) => !v).length : 0;
-    put(testWords, h('b', {}, of), !outcome ? `, the test${examples.length === 1 ? '' : 's'} kept with this function` : [' on the changed function: ', bad ? h('b', { class: 'is-wrong' }, `${bad === examples.length ? 'all' : num(bad)} fail${bad === 1 ? 's' : ''}`) : h('b', { class: 'is-ok' }, `${examples.length === 1 ? 'it passes' : 'all pass'}`)]);
+    put(testWords, h('b', {}, of), ': ', !outcome ? (one ? 'it passes' : 'all pass') : bad ? h('b', { class: 'is-wrong' }, `${bad === examples.length ? (one ? 'it' : 'all') : num(bad)} fail${bad === 1 ? 's' : ''}`) : h('b', {}, one ? 'it still passes' : 'all still pass'));
   }
   function tick(i, ok) { ticks[i].dataset.ok = ok === null ? '' : String(ok); ticks[i].setAttribute('aria-label', `Example ${i + 1}: ${args(i)}.${ok === null ? '' : ok ? ' Passes.' : ' Fails.'}`); }
 
@@ -100,10 +105,11 @@ export async function mountBreak(root, { url, navigate, signal }) {
   const head = h('p', { class: 'bk-big' }), detail = h('div', { class: 'bk-detail' }), acts = h('div', { class: 'bk-acts' });
   const verdict = h('section', { class: 'bk-verdict', 'aria-label': 'What the change does' }, head, detail, acts);
   const button = (words, onclick, ink = false) => h('button', { type: 'button', class: `btn${ink ? ' btn--ink' : ''}`, onclick }, words);
-  function tell(kind, first, body, buttons) {
+  function tell(kind, title, body, buttons) {
+    if (kind !== 'rest') { first.hidden = true; testWords.hidden = false; }
     const focus = acts.contains(document.activeElement);
     verdict.dataset.state = kind;
-    put(head, first); put(detail, body); put(acts, buttons);
+    put(head, title); put(detail, body); put(acts, buttons);
     if (focus) acts.querySelector('button')?.focus({ preventScroll: true });
   }
 
@@ -117,13 +123,17 @@ export async function mountBreak(root, { url, navigate, signal }) {
   }
   const missed = examples.length === 1 ? 'the example misses' : `all ${num(examples.length)} examples miss`;
   const showOne = (words, ink) => (another() === null ? null : button(words, () => choose(another()), ink));
+  const here = () => `/break?${new URLSearchParams({ of: name, ...(now === null ? {} : { change: now }) })}`;
   const back = () => button('Put it back', () => choose(null));
+  const contractLink = (words) => h('a', { class: 'bk-proved', href: contractHref(name, here()), 'data-route': '' }, words);
   function rest() {
     const n = slips().length;
     tell('rest', changes.length ? 'Which symbol would you change?' : 'No symbol here can be changed',
-      h('p', {}, entry?.says ?? data.claim, ' A Python program uses it, and ', h('b', {}, `Rattle proved its rule${contract.ensures.length === 1 ? '' : 's'} for all ${big(size)} ${units}`), '.',
+      h('p', {}, entry?.says ?? data.claim, ' A Python program uses it, and ', contractLink(`Rattle proved its rule${contract.ensures.length === 1 ? '' : 's'} for all ${big(size)} ${units}`), '.',
         codes ? ' The inputs are codes for the type and size of a Python value. The proof covers every number, including codes that Python never sends.' : '', changes.length ? ' Press any underlined symbol.' : ' The body of this function is a single name or value.'),
-      changes.length ? [showOne(`Show me a change ${missed}`, true), h('span', { class: 'bk-acts__say' }, !tally ? `${plural(changes.length, 'one-symbol change')} can be made here` : n ? `${num(n)} of the ${num(changes.length)} changes here pass${n === 1 ? 'es' : ''} every example and ${n === 1 ? 'is' : 'are'} wrong` : `none of the ${num(changes.length)} changes here is wrong and passes every example`)] : null);
+      changes.length ? h('span', { class: 'bk-acts__say' }, !tally ? `${plural(changes.length, 'one-symbol change')} can be made here.` : n ? `Of the ${num(changes.length)} changes you can make, ${num(n)} pass${n === 1 ? 'es' : ''} every example and ${n === 1 ? 'is' : 'are'} still wrong.` : `None of the ${num(changes.length)} changes you can make is wrong and still passes every example.`) : null);
+    put(first, showOne('Show me one that slips past', true));
+    first.hidden = !first.firstChild; testWords.hidden = !first.hidden;
   }
 
   const isExact = (e) => e.clause.op === '≡' && e.clause.args.some((x) => x.op === 'name' && x.name === 'result');
@@ -132,20 +142,29 @@ export async function mountBreak(root, { url, navigate, signal }) {
   function requires(b) {
     if (b.result === undefined) return ['the changed function gives no result, because a sum or difference leaves the range 0 to 4,294,967,295. As proved it returns ', h('b', {}, show(b.proved))];
     const e = contract.ensures[b.rule], returned = h('b', { class: 'is-wrong' }, show(b.result));
-    return isExact(e) ? ['the rule ', code(e.name), ' requires ', h('b', {}, show(b.proved)), '. The changed function returns ', returned] : ['the changed function returns ', returned, ', and the rule ', code(e.name), ' is false for that'];
+    return isExact(e) ? ['the rule ', e.name ? [code(e.name), ' '] : '', 'requires ', h('b', {}, show(b.proved)), '. The changed function returns ', returned] : ['the changed function returns ', returned, ', and the rule ', e.name ? [code(e.name), ' '] : '', 'is false for that'];
   }
   function counted(s) {
     const c = s.count;
     if (!c) return { head: `A wrong ${unit}`, of: 'that no worked example tries', rare: null };
     const wrong = c.all ? c.wrong : c.every ?? c.wrong, of = c.all ? c.of : c.everyOf ?? c.of;
-    return { head: `${big(wrong)} wrong ${wrong === 1n ? unit : units}`, of: `out of ${big(of)}${c.all || c.every ? '' : ' in the square shown'}`, rare: rarity(wrong, of) };
+    return { head: `${big(wrong)} wrong ${wrong === 1n ? short : shorts}`, of: `out of ${big(of)}${c.all || c.every ? '' : ' in the square shown'}`, rare: rarity(wrong, of) };
   }
   function found() {
     const s = study, c = counted(s);
     tell('found', [h('span', { class: 'is-wrong' }, c.head), ' ', h('span', { class: 'bk-big__of' }, c.of)], [
       h('p', {}, 'At ', inputHere(s.input), ', ', requires(s.broken), '. ', s.broken.result === undefined ? 'So no proof of the changed function exists.' : 'The rule is false at this input, so no proof of the changed function exists.'),
-      c.rare ? h('p', { class: 'bk-rare' }, `That is ${c.rare.words}${c.rare.time ? `, like ${c.rare.time}` : ''}.`) : null,
-    ], [numbers ? button('Try random inputs', () => startRace(), true) : null, showOne('Another change'), s.model.cols ? null : button('Play it again', () => play()), back()]);
+      c.rare ? h('p', { class: 'bk-rare' }, `That is ${c.rare.words}${c.rare.time ? `, like ${c.rare.time}` : ''}.${s.count.every ? ` The slice drawn holds ${big(s.count.wrong)} of them.` : ''}`) : null,
+    ], [numbers ? button('Try random inputs', () => startRace(), true) : null, s.model.cols ? null : button('Play it again', () => play()), back(), copyLink(), showOne('Another change')]);
+    point(null);
+  }
+  /** The address holds the function and the change: whoever opens it lands on the end. */
+  function copyLink() {
+    const b = button('Copy link', async () => {
+      try { await navigator.clipboard.writeText(new URL(at(here()), location.href).href); b.textContent = 'Copied'; } catch { b.textContent = 'Copy the address above'; }
+      setTimeout(() => { b.textContent = 'Copy link'; }, 1600);
+    });
+    return b;
   }
   function settle(s) {
     if (s.fate === 'slipped') { found(); return; }
@@ -156,16 +175,18 @@ export async function mountBreak(root, { url, navigate, signal }) {
       return;
     }
     const sure = s.count?.all && s.count.wrong === 0n;
-    tell('none', sure ? 'This change makes no difference' : 'No wrong input found', h('p', {}, sure ? `Counted over all ${big(size)} ${units}: the changed function breaks no rule on any of them.` : 'Every worked example passes, and so does every other input this page tried. That is not a proof that none is wrong.'), [showOne('Show me one that is wrong', true), back()]);
+    tell('none', sure ? `Still right on every ${unit}` : 'No wrong input found', h('p', {}, sure ? `Counted over all ${big(size)} ${units}: this change breaks no rule on any of them.` : 'Every worked example passes, and so does every other input this page tried. That is not a proof that none is wrong.'), [showOne('Show me one that is wrong', true), back()]);
   }
+
+  const openLink = h('a', { href: contractHref(name, '/break'), 'data-route': '' }, 'Open this contract');
 
   /* One change, from the press to the end ---------------------------------------------------- */
   async function choose(index, { arrive = false } = {}) {
     run += 1; const mine = run;
     endRace(); picture.stop();
     now = index;
-    text.set(index);
-    history.replaceState(history.state, '', at(`/break?${new URLSearchParams({ of: name, ...(index === null ? {} : { change: index }) })}`));
+    text.set(index); openLink.setAttribute('href', at(contractHref(name, here())));
+    history.replaceState(history.state, '', at(here()));
     if (index === null) {
       study = null; outcome = null;
       ticks.forEach((_, i) => tick(i, true)); tests(); text.light(null);
@@ -180,7 +201,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
     text.light(study.broken?.rule >= 0 ? contract.ensures[study.broken.rule] : null);
     state.textContent = 'one symbol changed'; pane.dataset.state = 'changed';
     const { target, model } = study, ok = Object.fromEntries(examples.map((_, i) => [i + 1, !study.caught.includes(i)]));
-    current = { ...base(study.sides, model), target, caught: study.fate === 'caught', showing: study.showing, note: target && noteOf(study) };
+    current = { ...base(study.sides, model), changed: true, target, caught: study.fate === 'caught', showing: study.showing, note: target && noteOf(study) };
     showSides(study.sides);
     if (arrive || reduced()) {
       picture.set(current); picture.mark(ok); examples.forEach((_, i) => tick(i, ok[i + 1])); outcome = ok; tests();
@@ -191,7 +212,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
     }
     outcome = 'running'; ticks.forEach((_, i) => tick(i, null)); tests();
     tell('run', [code(m.from), m.to ? [' is now ', code(m.to)] : ' is gone'], h('p', {}, `On line ${start + m.line}. The worked examples run first.`), target ? skip() : null);
-    picture.set(current); point(null);
+    picture.set(current); point(null); bringIn();
     await picture.home();
     if (mine !== run) return;
     await picture.test(ok, (n, v) => { if (mine === run) tick(n - 1, v); });
@@ -199,7 +220,13 @@ export async function mountBreak(root, { url, navigate, signal }) {
     outcome = ok; tests();
     if (study.fate === 'slipped') { await play(mine); return; }
     settle(study); announce(head.textContent);
-    if (study.fate === 'caught') await picture.redden();
+    if (study.fate === 'caught') { point(null); await picture.redden(); }
+  }
+  /** One column: the function's own lines go to the top, so that the picture stands under them while it moves. */
+  function bringIn() {
+    if (matchMedia('(min-width: 1080px)').matches || right.getBoundingClientRect().bottom <= window.innerHeight) return;
+    const line = pane.querySelector('.bk-line--body'), bar = document.querySelector('.topbar')?.getBoundingClientRect();
+    window.scrollBy({ top: line.getBoundingClientRect().top - Math.max(0, bar?.bottom ?? 0) - 8, behavior: 'smooth' });
   }
   const skip = () => button('Go to the end', () => { run += 1; examples.forEach((_, i) => tick(i, true)); outcome = Object.fromEntries(examples.map((_, i) => [i + 1, true])); tests(); picture.arrive(); found(); announce(head.textContent); });
   async function play(mine = (run += 1)) {
@@ -217,7 +244,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
   }
   function noteOf({ sides, input, broken }) {
     const e = contract.ensures[broken.rule], first = [sides.x, sides.y].filter(Boolean).map((n) => `${n} = ${show(input[n])}`).join(', ');
-    return [first || 'this case', broken.result === undefined ? 'gives no result' : `returns ${show(broken.result)}`, !e || isExact(e) ? `should be ${show(broken.proved)}` : `rule ${e.name} is false`];
+    return [first || 'this case', broken.result === undefined ? 'gives no result' : `returns ${show(broken.result)}`, !e || isExact(e) ? `should be ${show(broken.proved)}` : e.name ? `rule ${e.name} is false` : 'the rule is false'];
   }
 
   /* Random inputs ------------------------------------------------------------------------------ */
@@ -230,6 +257,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
     const counter = h('span', { class: 'bk-count' }, '0'), speed = h('p', {}, 'Each speck on the picture is an input that was tried.');
     tell('race', [counter, h('span', { class: 'bk-big__of' }, ` random ${units} tried, none wrong`)], speed, button('Stop', () => finish('stopped'), true));
     if (!model.cols) picture.go(ALL);
+    point(null);
     const placeOfTry = (v) => {
       const input = Object.fromEntries(order.map((n, i) => [n, v[i]]));
       return sides.rows ? [input[sides.x], sides.rows.findIndex((r) => sides.flags.every((f) => r[f] === input[f]))] : [input[sides.x], input[sides.y]];
@@ -261,9 +289,10 @@ export async function mountBreak(root, { url, navigate, signal }) {
 
   /* The page ----------------------------------------------------------------------------------- */
   root.append(h('div', { class: 'page page--wide bk' },
-    h('div', { class: 'bk-bench' },
-      h('div', { class: 'bk-left' }, h('h1', { class: 'bk-title' }, 'Change one symbol. Every test passes. ', h('span', { class: 'is-wrong' }, 'The answer is wrong.')),
-        pane, h('div', { class: 'bk-tests' }, h('div', { class: 'bk-ticks', role: 'group', 'aria-label': 'Worked examples' }, ticks), testWords), verdict),
+    h('h1', { class: 'bk-title' }, 'Change one symbol. Every test passes. ', h('span', { class: 'is-wrong' }, 'The answer is wrong.')),
+    // Three inputs or more make longer sentences under the code: the editor leaves them the room.
+    h('div', { class: 'bk-bench', style: contract.inputs.length > 2 ? '--bk-below:462px' : null },
+      h('div', { class: 'bk-left' }, pane, h('div', { class: 'bk-tests' }, h('div', { class: 'bk-ticks', role: 'group', 'aria-label': 'Worked examples' }, ticks), testWords, first), verdict),
       right),
     gallery({ now: name, signal }), missedBar(),
     h('section', { class: 'bk-notes', 'aria-labelledby': 'bk-notes-h' }, h('h2', { id: 'bk-notes-h', class: 'bk-h' }, 'What is proved, and what this page works out'),
@@ -271,12 +300,13 @@ export async function mountBreak(root, { url, navigate, signal }) {
         h('p', {}, 'Rattle proved the function as it is written in the file. The changed function is run by this page, in your browser. Rattle was not run on it. One input at which a rule is false is enough to know that no proof exists.'),
         h('p', {}, 'The wrong inputs are counted exactly. These functions compare, add and subtract, so the square of inputs falls into pieces with straight edges, and the inputs in each piece can be counted. Where a function cannot be cut up like that, the page shows a wrong input and gives no count.'),
         h('p', {}, 'Changing a program on purpose to see whether its tests notice is called mutation testing. A changed program that passes them all is a surviving mutant. One that makes no difference is an equivalent mutant.'),
-        h('p', {}, h('a', { href: contractHref(name), 'data-route': '' }, 'Open this contract'), ' for its rules in words, the Python that calls it, and how to run the proof yourself.')))));
+        h('p', {}, openLink, ' for its rules in words, the Python that calls it, and how to run the proof yourself.')))));
 
   const room = () => {
+    text.fit();
     const wide = matchMedia('(min-width: 1080px)').matches;
     const top = picture.el.getBoundingClientRect().top + window.scrollY;
-    picture.el.style.setProperty('--room', String(Math.round(wide ? Math.max(400, Math.min(1180, window.innerHeight - top - 134)) : Math.max(250, window.innerHeight * 0.44))));
+    picture.el.style.setProperty('--room', String(Math.round(wide ? Math.max(400, Math.min(1180, window.innerHeight - top - 136)) : Math.max(250, window.innerHeight * 0.44))));
     right.style.setProperty('--room', picture.el.style.getPropertyValue('--room'));
     picture.size();
   };
@@ -293,5 +323,6 @@ export async function mountBreak(root, { url, navigate, signal }) {
   const wanted = url.searchParams.get('change') ?? '', index = /^\d{1,4}$/.test(wanted) && Number(wanted) < changes.length ? Number(wanted) : null;
   current = base(opening, proved); showSides(opening); picture.set(current); room();
   await choose(index, { arrive: true });
+  if (index === null && !reduced()) text.invite();
   return () => { run += 1; endRace(); worker?.terminate(); worker = null; picture.destroy(); window.removeEventListener('resize', room); };
 }
