@@ -207,6 +207,17 @@ def test_no_contract_has_a_precondition():
         assert not re.search(r"^\s*requires\b", path.read_text(encoding="utf-8"), re.M), path
 
 
+@pytest.mark.parametrize("path", GUIDES)
+def test_commands_name_files_that_exist(path):
+    page = (ROOT / path).read_text(encoding="utf-8")
+    for name in re.findall(r"(?<![\w./-])((?:tests|scripts|frontend|formal)/[\w./*-]+\.(?:py|mjs|js|rt|json|csv))\b", page):
+        assert list(ROOT.glob(name)), f"{path}: {name}"
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    targets = {name for line in re.findall(r"^([a-z][\w -]*):", makefile, re.M) for name in line.split()}
+    named = {a or b for a, b in re.findall(r"^make ([a-z][\w-]*)|`make ([a-z][\w-]*)", page, re.M)}
+    assert named <= targets, f"{path}: {named - targets}"
+
+
 def test_explorer_readme_names_files_that_exist():
     page = (ROOT / SITE).read_text(encoding="utf-8")
     names = re.findall(r"`((?:src|assets)/[\w./*-]+)`", page)

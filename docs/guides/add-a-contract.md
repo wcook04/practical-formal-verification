@@ -147,8 +147,22 @@ them with your own:
 
 `--build` also puts the compiled library in `.microcosm/rattle/`, which Git ignores.
 
-If Rattle refuses the contract, it prints a counterexample: inputs for which the
-function breaks the rule. Either of the two may be the one that is wrong.
+### If Rattle refuses
+
+Rattle prints a counterexample: inputs for which the function breaks the rule. Suppose
+the last line of the example said `is_green` in place of `!is_green`. The message,
+shortened here, is:
+
+```text
+error: `saturation_working_run_missing` has goals that its tactic doesn't prove
+    goal returns, line 7 : ⟦result ≡ (require_working && (not is_green))⟧
+      -- The hypotheses hold, and the goal fails
+      -- `known.args.is_green` = `std.Bool.false`, `known.args.require_working` = `std.Bool.true`
+```
+
+Read the last line first. With a working run required and a status that is not green,
+the function returned false, and the rule says true. Either of the two may be the one
+that is wrong.
 
 ## 3. Test the callers
 
@@ -174,6 +188,9 @@ With the new contract it prints:
 refreshed Rattle section: 878 contracts across 88 components
 ```
 
+If it still says 877, step 2 has not saved a new result: the count comes from
+`verification.json`.
+
 If you also changed a component's description, inputs or Dafny proof, rebuild the whole
 index with the [command in the script guide](../../scripts/README.md#component-explorer-snapshot).
 
@@ -181,7 +198,7 @@ The totals are pinned on purpose, so a new contract makes some tests fail until 
 update them. These hold totals:
 
 ```sh
-PYTHONPATH=src /tmp/plectis-dev-venv/bin/python -m pytest tests/test_component_rattle.py tests/test_docs_proof_numbers.py
+PYTHONPATH=src /tmp/plectis-dev-venv/bin/python -m pytest tests/test_component_rattle.py tests/test_rattle_docs.py
 node --test frontend/tests/*.test.mjs
 ```
 

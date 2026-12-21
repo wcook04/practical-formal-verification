@@ -97,7 +97,7 @@ There are 4,294,967,296 choices for `a` and as many for `b`, which makes more th
 text of the function and shows that the three rules hold for any `a` and `b`.
 
 The contract also has nine worked examples in
-[`values.json`](../../formal/rattle/values.json), written by hand. Three of them:
+[`values.json`](../../formal/rattle/values.json), chosen for its edges. Three of them:
 
 | `a` | `b` | Result | Why it is there |
 |---|---|---|---|
