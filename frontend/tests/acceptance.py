@@ -1061,7 +1061,7 @@ def main(argv=None):
           } finally { globalThis.fetch = originalFetch; }
         }""")
         check("navigation aborts a pending map mount and keeps the new route",
-              navigation == {"aborted": True, "title": "88 Python programs, each with one job", "maps": 0, "explorerMode": False}, str(navigation))
+              navigation == {"aborted": True, "title": "88 Python programs and the proved functions they call", "maps": 0, "explorerMode": False}, str(navigation))
 
         # A route module may arrive after navigation. It must never mount then.
         import_context = browser.new_context(viewport={"width": 1440, "height": 790})
@@ -1082,7 +1082,7 @@ def main(argv=None):
                    path: location.pathname };
         }""")
         check("a delayed route import cannot mount after navigation",
-              after_import == {"title": "88 Python programs, each with one job", "maps": 0, "path": "/catalogue"}, str(after_import))
+              after_import == {"title": "88 Python programs and the proved functions they call", "maps": 0, "path": "/catalogue"}, str(after_import))
         import_context.close()
 
         # 8b. The Rattle contracts: a component's section, a contract page

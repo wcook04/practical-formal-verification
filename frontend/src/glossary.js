@@ -22,7 +22,7 @@ export const TERMS = {
   rattle: { word: 'Rattle', line: 'A programming language with a program prover built in: a function is accepted only when its rules are proved. All 877 contracts are written in it.' },
   dafny: { word: 'Dafny', line: 'Another programming language with a program prover, separate from Rattle. Sixteen larger computations here are written and proved in it, and the system runs the Python that Dafny generates from them.' },
   lean: { word: 'Lean', line: 'A language and proof checker used mostly for mathematics. Four of the 88 components come with proofs written in Lean.' },
-  component: { word: 'component', line: 'One of the 88 Python programs on this site. Each does one job, such as checking a benchmark or a saved result, and can be run on its own.' },
+  component: { word: 'component', line: 'One of the 88 Python programs on this site. One checks a benchmark, another a saved result; each can be run on its own.' },
   function: { word: 'Python function', line: 'A named piece of a Python program; the 88 components have 2,978 between them. 615 of them call at least one contract; the Python around each call is tested, not proved.' },
   u32: { word: 'u32', line: 'A whole number from 0 to 4,294,967,295, the numbers that fit in 32 binary digits with no sign.' },
   bool: { word: 'Boolean', line: 'A value that is either true or false.' },
