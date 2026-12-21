@@ -13,36 +13,41 @@
 import { append, h } from './dom.js';
 
 export const TERMS = {
-  contract: { word: 'contract', line: 'A rule, written in the language Rattle, that says what one function must return. Rattle has proved that the function follows the rule on every input the contract allows.' },
-  proved: { word: 'proved', line: 'Shown to hold for every input, by a program that checks each step of the argument. A test shows only that the inputs it tried gave the right answer.' },
-  prover: { word: 'program prover', line: 'A program that reads some code and a rule about it, and accepts the pair only if the code follows the rule on every input.' },
-  rattle: { word: 'Rattle', line: 'A program prover. It reads a small function and its contract together, and accepts them only if the function meets the contract on every input. All 877 contracts here are written in it.' },
-  dafny: { word: 'Dafny', line: 'A second language with its own program prover, unrelated to Rattle. Sixteen larger computations here are written and proved in it, and the components run the Python that Dafny generated.' },
-  lean: { word: 'Lean', line: 'A proof assistant, used mostly for mathematics. Four of the 88 components come with proofs written in Lean.' },
-  component: { word: 'component', line: 'One of the 88 Python programs in Plectis. Each does one job, such as checking a benchmark or validating a saved result, and can be run on its own.' },
-  function: { word: 'Python function', line: 'A named piece of a Python program. The 88 components have 2,978 between them. A function that calls a proved contract still has ordinary, unproved Python around the call.' },
-  ensures: { word: 'ensures', line: 'The keyword that opens a rule in a contract: whatever the inputs, the statement after it must be true of the result. Logicians call it a postcondition.' },
-  precondition: { word: 'precondition', line: 'A rule about what the inputs must be before a function may be called. None of these contracts has one: each covers every combination of its inputs.' },
-  u32: { word: 'u32', line: 'An unsigned 32-bit number: a whole number from 0 to 4,294,967,295.' },
+  contract: { word: 'contract', line: 'A small function written in Rattle, together with rules about what it returns. Rattle has proved that the function keeps the rules on every input.' },
+  rule: { word: 'rule', line: 'A statement about a function’s result that must be true whatever the inputs are. In the code it starts with ensures; the usual technical name is postcondition.' },
+  ensures: { word: 'ensures', line: 'The word that starts a rule in a contract: the statement after it must be true of the result, whatever the inputs are. Such a statement is also called a postcondition.' },
+  precondition: { word: 'precondition', line: 'A condition the inputs must meet before a proof says anything about a function. None of the 877 contracts has one, so each proof covers every combination of inputs.' },
+  proved: { word: 'proved', line: 'Shown to be true of every input at once, by an argument that a program has checked step by step. A test shows only that the inputs it tried gave the right answer.' },
+  prover: { word: 'program prover', line: 'A program that takes some code and a rule about it, and accepts them only with a proof that the code keeps the rule on every input. Rattle and Dafny are two of them.' },
+  rattle: { word: 'Rattle', line: 'A programming language with a program prover built in: a function is accepted only when its rules are proved. All 877 contracts are written in it.' },
+  dafny: { word: 'Dafny', line: 'Another programming language with a program prover, separate from Rattle. Sixteen larger computations here are written and proved in it, and the system runs the Python that Dafny generates from them.' },
+  lean: { word: 'Lean', line: 'A language and proof checker used mostly for mathematics. Four of the 88 components come with proofs written in Lean.' },
+  component: { word: 'component', line: 'One of the 88 Python programs on this site. Each does one job, such as checking a benchmark or a saved result, and can be run on its own.' },
+  function: { word: 'Python function', line: 'A named piece of a Python program; the 88 components have 2,978 between them. 615 of them call at least one contract; the Python around each call is tested, not proved.' },
+  u32: { word: 'u32', line: 'A whole number from 0 to 4,294,967,295, the numbers that fit in 32 binary digits with no sign.' },
   bool: { word: 'Boolean', line: 'A value that is either true or false.' },
-  saturate: { word: 'saturate', line: 'Stop at the largest number that fits, 4,294,967,295, instead of wrapping round to zero.' },
-  mir: { word: 'MIR', line: 'Rattle’s intermediate representation: the simplified form of a function that Rattle’s compiler produces. The proof is about this form.' },
-  decision: { word: 'decision', line: 'A contract for one yes-or-no or which-one choice that a component acts on, written by hand.' },
-  predicate: { word: 'compiled predicate', line: 'A contract for a true-or-false test in a component’s Python. Two separate translators turned the same expression into the Rattle code and into the rule, and Rattle proved that the two agree on every input.' },
-  outcome: { word: 'outcome rule', line: 'A contract for how one stage ends: whether a check passes, a source is accepted or a saved result may be reused.' },
-  value: { word: 'computed value', line: 'A contract for a number, such as a total. It gives the exact formula, and usually further facts, such as an upper limit.' },
-  shared: { word: 'shared contract', line: 'One of 53 contracts for code that belongs to no single component, such as writing a saved result or packing a budget.' },
-  example: { word: 'worked example', line: 'A set of inputs with the answer they must give. Rattle also proved the function’s answer on each one.' },
-  mutant: { word: 'broken copy', line: 'The same code with one deliberate mistake put in. The prover must reject it; if it did not, the rule would be too weak to catch that mistake.' },
-  backend: { word: 'backend', line: 'The copy of the function that Python calls. By default it is Python generated from the Rattle source. On a Mac with an Apple chip it can be a compiled library, built from the same source.' },
-  replay: { word: 'replay', line: 'Running a component again on its stored public inputs and comparing what comes out with what was recorded.' },
-  receipt: { word: 'receipt', line: 'The file a run leaves behind: what was run, on which inputs, and what came out.' },
-  digest: { word: 'SHA-256', line: 'A 64-digit fingerprint of a file. If one character of the file changes, so does the fingerprint.' },
-  snapshot: { word: 'snapshot', line: 'The saved copy of the records that these pages read. Opening a page runs no proof and no component.' },
-  coverage: { word: 'coverage', line: 'How much of the system a check reaches: for example, how many of the 88 components have a rerun set up.' },
-  endtoend: { word: 'end to end', line: 'All the way from the files a component reads to the result it writes, including the Python between the proved functions. No component is proved end to end.' },
-  fixture: { word: 'fixture', line: 'A stored example input that a component is run on. A negative fixture is one it must refuse.' },
+  saturate: { word: 'saturate', line: 'To stop at the largest number that fits, 4,294,967,295. Ordinary 32-bit addition would start again from 0.' },
+  decision: { word: 'decision', line: 'A contract, written by hand, for a yes-or-no or which-one choice that a component acts on.' },
+  predicate: { word: 'compiled predicate', line: 'A contract for a true-or-false test that was already in a component’s Python. Two separate translators turned the test into the Rattle function and into its rule, and Rattle proved that the two agree on every input.' },
+  outcome: { word: 'outcome rule', line: 'A contract for how one stage ends: whether a check passes, a source is accepted or a saved result may be used again.' },
+  value: { word: 'computed value', line: 'A contract for a number, such as a total or a distance. Its rules give the exact formula and usually more, such as an upper limit.' },
+  shared: { word: 'shared contract', line: 'One of 53 contracts for code that several components use, such as writing a saved result to disk.' },
+  example: { word: 'worked example', line: 'Inputs written down with the answer they must give. The Python version is run on every one, and Rattle proves each answer too.' },
+  mutant: { word: 'broken copy', line: 'A copy of a function with one mistake put in on purpose. A good rule is false of the broken copy, so the prover must reject it.' },
+  generated: { word: 'generated Python version', line: 'Python that a program wrote from the proved Rattle functions, and the version that normally runs. The program that wrote it is tested, not proved.' },
+  backend: { word: 'compiled library', line: 'The proved Rattle functions as machine code, built by Rattle for a Mac with an Apple chip. Where it has not been built, the generated Python version runs in its place.' },
+  mir: { word: 'MIR', line: 'Rattle’s intermediate representation: the simpler form its compiler turns a function into on the way to machine code. The proofs are about this form.' },
+  endtoend: { word: 'end to end', line: 'From the files a component reads all the way to the result it writes, with all the Python in between. No component is proved end to end.' },
+  replay: { word: 'rerun', line: 'Running a component again on its stored inputs and comparing the result with the one saved before.' },
+  receipt: { word: 'saved result', line: 'The file a run writes: what was run, on which inputs, and what came out.' },
+  digest: { word: 'SHA-256', line: 'A 64-character fingerprint of a file. Change one character of the file and the fingerprint changes too.' },
+  snapshot: { word: 'snapshot', line: 'The saved copy of the project’s records that these pages read. Opening a page runs no proof and no component.' },
+  coverage: { word: 'coverage', line: 'How much of the system a kind of check reaches: for example, how many of the 88 components can be rerun with one command.' },
+  fixture: { word: 'fixture', line: 'A stored input that a component is run on in its tests. A negative fixture is one the component must refuse.' },
 };
+
+/** The word as a heading: capital first letter, except where the case is part of the name. */
+const heading = (word) => (word === 'u32' ? word : word[0].toUpperCase() + word.slice(1));
 
 let openPop = null; // { box, anchor, pinned }
 let openTimer = 0, closeTimer = 0, quiet = null;
@@ -117,8 +122,8 @@ function leave() {
 export function term(id, text = null) {
   const entry = TERMS[id];
   if (!entry) return document.createTextNode(text ?? id);
-  const body = () => [h('p', { class: 'pop__term' }, entry.word[0].toUpperCase() + entry.word.slice(1)), h('p', { class: 'pop__line' }, entry.line),
-    h('a', { class: 'pop__more', href: `/guide#term-${id}`, 'data-route': '' }, 'All the terms, in the guide')];
+  const body = () => [h('p', { class: 'pop__term' }, heading(entry.word)), h('p', { class: 'pop__line' }, entry.line),
+    h('a', { class: 'pop__more', href: `/guide#term-${id}`, 'data-route': '' }, 'All the words, with their meanings')];
   const el = h('button', { type: 'button', class: 'term', 'aria-expanded': 'false', 'data-term': id }, text ?? entry.word);
   el.addEventListener('pointerenter', (e) => {
     if (e.pointerType === 'touch') return;
@@ -154,5 +159,5 @@ export function withTerms(text) {
 /** Every entry, as the guide's list of terms. */
 export function termList(ids = Object.keys(TERMS)) {
   return append(h('dl', { class: 'terms' }), ids.map((id) => h('div', { class: 'terms__row', id: `term-${id}` },
-    h('dt', {}, TERMS[id].word[0].toUpperCase() + TERMS[id].word.slice(1)), h('dd', {}, TERMS[id].line))));
+    h('dt', {}, heading(TERMS[id].word)), h('dd', {}, TERMS[id].line))));
 }
