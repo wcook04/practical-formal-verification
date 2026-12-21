@@ -65,7 +65,113 @@ export function kindCount(kind, n) {
   return `${Number(n).toLocaleString('en-GB')} ${n === 1 ? k.one : k.many}`;
 }
 
-export const PROOF_DOMAIN = 'Rattle proves each contract for every value of its declared Boolean and unsigned 32-bit inputs, at Rattle\'s intermediate representation (MIR). Python supplies those inputs when the component runs; the Python around the call is outside the proof.';
+/** Rattle and a contract, in two plain sentences, where a reader first meets them. */
+export const RATTLE_INTRO = 'Rattle is a program prover: a program that checks a stated rule holds for every allowed input, where a unit test checks only the inputs it tries. A contract is one such rule, written in Rattle\'s own language, for one small Python function: it states the result the function must return, and Rattle proves its version of the function returns it.';
+
+export const PROOF_DOMAIN = 'Rattle proves the rule for every possible value of the inputs (true or false, or whole numbers from 0 to 4,294,967,295). It proves this for the Rattle version of the function, compiled to Rattle\'s intermediate representation (MIR), the form the prover checks. Python works out those inputs and runs the function; that Python code is tested, and it is not proved.';
+
+/** One line keying the notation the contracts use. */
+export const NOTATION = '≡ means equals; cond c a b means “if c then a, otherwise b”; leb x y means x ≤ y, ltb x y means x < y and eqb x y means x = y; → means “implies”.';
+
+// Terms the records' claim sentences use without saying what they mean. The
+// claim stays as recorded; a gloss line under it explains the term.
+const GLOSSES = [
+  [/\bkernel\b/i, '“Kernel” here means the small function the contract proves.'],
+  [/\bu32 maximum\b|\bu32\b/i, 'The u32 maximum is 4,294,967,295, the largest unsigned 32-bit whole number.'],
+  [/\bsaturat/i, 'Saturating means stopping at the largest value instead of wrapping round to zero.'],
+  [/\bMIR\b/, 'MIR is Rattle\'s intermediate representation, the form the prover checks.'],
+];
+/** Plain glosses for the house terms a claim uses, or an empty list. */
+export function claimGlosses(claim) {
+  const text = String(claim || '');
+  return GLOSSES.filter(([re]) => re.test(text)).map(([, words]) => words);
+}
+
+// How Python turns an observed value into a predicate's numbered input,
+// as projection.rt states it (project_json_value): the value's family and
+// whether it is empty.
+const CATEGORY = [[0, 'missing or null'], [1, 'false'], [2, 'the integer 0'], [3, 'the float 0.0'], [4, 'an empty string'], [5, 'an empty list'],
+  [6, 'an empty dict'], [7, 'true'], [8, 'a non-zero integer'], [9, 'a non-zero float'], [10, 'a non-empty list'], [11, 'a non-empty dict'],
+  [12, 'a string the expression does not name']];
+export const CATEGORY_WORDS = CATEGORY;
+const MISSING = Symbol('missing');
+function categoryOf(v) {
+  if (v === MISSING || v === null || v === undefined) return 0;
+  if (typeof v === 'boolean') return v ? 7 : 1;
+  if (typeof v === 'number') return Number.isInteger(v) ? (v ? 8 : 2) : (v ? 9 : 3);
+  if (typeof v === 'string') return v ? 12 : 4;
+  if (Array.isArray(v)) return v.length ? 10 : 5;
+  if (typeof v === 'object') return Object.keys(v).length ? 11 : 6;
+  return null;
+}
+const rankOf = (v) => (typeof v === 'number' && Number.isInteger(v) ? (v < 0 ? 0 : Math.min(v + 1, 4294967295)) : null);
+const lengthOf = (v) => (typeof v === 'string' || Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : null);
+const MODES = { category: categoryOf, rank: rankOf, length: lengthOf };
+
+/**
+ * For a compiled predicate, which Python value each numbered input stands
+ * for: the parameters and the dictionary fields the expression reads, in the
+ * order it first reads them, each with how it is turned into a number. The
+ * answer is kept only when every recorded Rattle example is a recorded
+ * Python example turned into numbers that way, with the same result, and no
+ * Python example turns into a Rattle example with a different result
+ * (examples that give the same inputs are stored once); otherwise null.
+ */
+export function predicateSources(rule) {
+  const params = rule?.parameters || [];
+  const order = Array.isArray(rule?.input_order) ? rule.input_order : [];
+  const py = rule?.python_cases || [];
+  const cases = (rule?.cases || []).filter((c) => Array.isArray(c?.arguments));
+  if (!rule?.expression || !params.length || !order.length || !py.length || !cases.length) return null;
+  const ops = [];
+  const re = /\b([A-Za-z_]\w*)(?:\.get\(\s*['"]([^'"]+)['"]|\[\s*['"]([^'"]+)['"]\s*\])?/g;
+  let m;
+  while ((m = re.exec(rule.expression))) {
+    if (!params.includes(m[1])) continue;
+    const field = m[2] ?? m[3] ?? null;
+    if (!ops.some((o) => o.param === m[1] && o.field === field)) ops.push({ param: m[1], field, via: m[2] != null ? 'get' : m[3] != null ? 'index' : null });
+  }
+  if (ops.length !== order.length) return null;
+  const valueAt = (pyCase, op) => {
+    const args = Object.fromEntries(params.map((p, i) => [p, (pyCase.arguments || [])[i]]));
+    const base = Object.hasOwn(args, op.param) ? args[op.param] : MISSING;
+    if (op.field == null) return base;
+    return base && typeof base === 'object' && !Array.isArray(base) && Object.hasOwn(base, op.field) ? base[op.field] : MISSING;
+  };
+  const same = (mode, got, want) => got === want || (mode === 'category' && got === 12 && want >= 12);
+  // Each input's mode: the first under which every Rattle example's value
+  // for that input comes from some Python example with the same result.
+  const modes = ops.map((op, i) => Object.keys(MODES).find((name) => cases.every((c) => py.some((pc) => {
+    const got = MODES[name](valueAt(pc, op));
+    return got != null && c.result === pc.result && same(name, got, c.arguments[i]);
+  }))));
+  if (modes.some((x) => !x)) return null;
+  // Then every Rattle example must be one Python example turned into numbers,
+  // and no Python example may turn into a Rattle example with another
+  // result. Python values outside the proof's inputs have no Rattle example.
+  const vectors = py.map((pc) => ({ vec: ops.map((op, i) => MODES[modes[i]](valueAt(pc, op))), result: pc.result }));
+  const matches = (v, c) => v.vec.every((x, i) => x != null && same(modes[i], x, c.arguments[i]));
+  // A non-empty string is category 12 or above (12 unless the expression
+  // names it), so only an exact match can show a contradiction.
+  const exactly = (v, c) => v.vec.every((x, i) => x != null && x === c.arguments[i] && !(modes[i] === 'category' && x === 12));
+  if (!cases.every((c) => vectors.some((v) => v.result === c.result && matches(v, c)))) return null;
+  if (vectors.some((v) => cases.some((c) => c.result !== v.result && exactly(v, c)))) return null;
+  return ops.map((op, i) => ({ input: order[i], ...op, mode: modes[i] }));
+}
+
+/** The Python an input stands for, as code: row.get('field'), row['field'] or the parameter. */
+export const sourceCode = (s) => (s.field == null ? s.param : s.via === 'index' ? `${s.param}['${s.field}']` : `${s.param}.get('${s.field}')`);
+export const MODE_WORDS = { category: 'its kind of value, as a numbered category', rank: 'its integer rank: 0 for a negative number, otherwise the number plus one', length: 'its length' };
+
+/** How a contract's examples came to be, in the records' own words when they give them. */
+export function casesCaption(rule) {
+  if (rule?.cases_note) return rule.cases_note;
+  return 'Example inputs stored with the contract, each with the result the contract requires. The proof covers every input; the prover also checks that each example gives its result.';
+}
+export function pythonCasesCaption(rule) {
+  if (rule?.python_cases_note) return rule.python_cases_note;
+  return 'The same inputs as Python values, with what the original Python expression returned. These are checked against the compiled code; they are not part of the proof.';
+}
 
 const TYPE_WORDS = { u32: 'unsigned 32-bit integer', bool: 'Boolean' };
 /** A declared input type in words, with the exact type kept beside it. */
@@ -88,12 +194,12 @@ export function namedKinds(summary) {
   return names.map((name, i) => ({ name, kind: kinds[i] || '' }));
 }
 
-/** "8 proved contracts guard this component: 2 decisions, 3 compiled predicates, …" */
+/** "8 proved contracts check functions in this component: 2 decisions, 3 compiled predicates, …" */
 export function leadLine(summary, subject = 'this component') {
   const by = summary?.by_kind || {};
   const parts = KINDS.filter((k) => by[k]).map((k) => kindCount(k, by[k]));
   const total = summary?.contracts ?? parts.length;
-  const head = `${Number(total).toLocaleString('en-GB')} proved ${total === 1 ? 'contract guards' : 'contracts guard'} ${subject}`;
+  const head = `${Number(total).toLocaleString('en-GB')} proved ${total === 1 ? 'contract checks a function' : 'contracts check functions'} in ${subject}`;
   return parts.length ? `${head}: ${listWords(parts)}.` : `${head}.`;
 }
 
@@ -105,7 +211,7 @@ export function listWords(items) {
 /** The replay line, as the records state it. */
 export function replayWords(replay) {
   if (replay === 'admitted_both_backends') return 'Its public replay was admitted on both Rattle backends, native and portable Python.';
-  if (replay === 'metadata_or_build_witness_only') return 'Its public replay runner was limited to metadata or build-witness checks on the Rattle backends; the replay itself was not admitted.';
+  if (replay === 'metadata_or_build_witness_only') return 'Its replay was not rerun on the Rattle versions; only its metadata and build were checked.';
   return 'No replay result is recorded for it.';
 }
 
@@ -155,12 +261,12 @@ export function valueWords(value) {
 
 /**
  * A page path to return to, or null. Only a page of this explorer qualifies:
- * a root-relative path to a component or the contracts list, never another
+ * a root-relative path to a component, the contracts list or the catalogue, never another
  * origin, a protocol-relative URL or a script.
  */
 export function safeBack(value) {
   if (typeof value !== 'string' || value.length > 600) return null;
-  if (!/^\/(components\/[a-z][a-z0-9_]*|contracts)(\?[^#\s]*)?(#[A-Za-z0-9_~.-]*)?$/.test(value)) return null;
+  if (!/^\/(components\/[a-z][a-z0-9_]*|contracts|catalogue)(\?[^#\s]*)?(#[A-Za-z0-9_~.-]*)?$/.test(value)) return null;
   return value;
 }
 
@@ -221,9 +327,23 @@ export function sourceOf(source) {
     && /^[0-9a-f]{40}$/.test(source.commit || '') ? { repository: source.repository, commit: source.commit } : null;
 }
 
-/** Every contract with its owner, from the overview rows and the shared hosts. */
+/**
+ * Every contract with its owner. With the API's rule_index each row also
+ * carries its claim and Python function, so the list can search them;
+ * an older index lists names and kinds from the overview rows.
+ */
 export function allContracts(rows, rattle) {
   const out = [];
+  if (Array.isArray(rattle?.rule_index) && rattle.rule_index.length) {
+    const hosts = new Map((rattle.shared || []).map((s) => [s.host_id, s.label || s.host_id]));
+    for (const r of rattle.rule_index) {
+      const shared = r.owner_type === 'shared';
+      const row = shared ? null : rows.byId.get(r.owner_id);
+      out.push({ name: r.name, kind: r.kind || '', symbol: r.symbol || '', claim: r.claim || '', in_ordinary_replay: r.in_ordinary_replay ?? null,
+        owner: { type: shared ? 'shared' : 'component', id: r.owner_id }, ownerTitle: shared ? hosts.get(r.owner_id) || r.owner_id : row?.title || r.owner_id, family: row?.family || '' });
+    }
+    return out;
+  }
   for (const row of rows.byId.values()) {
     for (const { name, kind } of namedKinds(row.rattle)) {
       out.push({ name, kind, owner: { type: 'component', id: row.id }, ownerTitle: row.title, family: row.family });
@@ -232,10 +352,18 @@ export function allContracts(rows, rattle) {
   for (const host of rattle?.shared || []) {
     const rules = host.rules || namedKinds(host).map((r) => ({ ...r }));
     for (const rule of rules) {
-      out.push({ name: rule.name, kind: rule.kind || '', symbol: rule.symbol || '', claim: rule.claim || '', owner: { type: 'shared', id: host.host_id }, ownerTitle: host.label || host.host_id, family: '' });
+      out.push({ name: rule.name, kind: rule.kind || '', symbol: rule.symbol || '', claim: rule.claim || '', in_ordinary_replay: rule.in_ordinary_replay ?? null, owner: { type: 'shared', id: host.host_id }, ownerTitle: host.label || host.host_id, family: '' });
     }
   }
   return out;
 }
+
+// Two state sentences from evidence.js give a speaking role to things that
+// cannot speak; the pages this module serves show them reworded.
+const REWORD = new Map([
+  ['Nobody has recorded a check that the written rules say the right thing.', 'Nobody has recorded a check that the written rules are the right rules.'],
+  ['So it cannot say the two still match.', 'So we cannot tell whether the two still match.'],
+]);
+export const reworded = (text) => (typeof text === 'string' && REWORD.has(text) ? REWORD.get(text) : text);
 
 export { loadTogether };

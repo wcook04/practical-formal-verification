@@ -8,9 +8,9 @@ import { ApiError, apiPath, getEnvelope } from '../api.js';
 import { contractGlyph, h } from '../dom.js';
 import { sourceHref } from '../evidence.js';
 import {
-  PROOF_DOMAIN, RATTLE_MISSING, hostId, kindOne, kindPlain, kindTitle, loadRattle, rowId, safeBack, sourceOf,
+  NOTATION, PROOF_DOMAIN, RATTLE_MISSING, casesCaption, claimGlosses, hostId, kindOne, kindPlain, loadRattle, pythonCasesCaption, rowId, safeBack, sourceOf,
 } from '../rattle.js';
-import { backPill, codeBlock, codeList, examplesTable, figures, inputOrder, inputsTable, postconditionList } from './contractparts.js';
+import { backPill, codeBlock, codeList, examplesTable, figures, inputOrder, inputsTable, offRunTag, postconditionList } from './contractparts.js';
 import { failure } from './component.js';
 
 export async function mountContract(root, { id: name, url, signal }) {
@@ -58,27 +58,29 @@ export async function mountContract(root, { id: name, url, signal }) {
   const caseCount = Array.isArray(cases) ? cases.length : 0;
 
   const left = h('div', { class: 'ctp-main reader__steps' },
-    section('guards', 'The Python function it guards',
+    h('section', { id: 's-reach', class: 'ctp-reach', 'aria-labelledby': 'h-reach' },
+        h('h2', { id: 'h-reach' }, 'How far the proof reaches'),
+        h('p', {}, PROOF_DOMAIN),
+        h('p', { class: 'small' }, 'This contract covers one function\'s result. The component as a whole is not proved end to end.')),
+    section('guards', 'The Python function it checks',
       h('p', {}, h('code', { class: 'ctp-symbol' }, rule.symbol || 'not recorded'),
         owner?.type === 'component' ? [' in the component ', ownerLink, '.'] : [' in the shared code ', ownerLink, ', which every component uses.']),
-      where ? h('p', { class: 'small' }, 'Python source: ', href ? h('a', { href, rel: 'noopener', target: '_blank' }, h('code', {}, where), ' ↗') : h('code', {}, where),
-        source ? null : h('span', { class: 'muted' }, ' (this snapshot records no exact commit, so the file is named without a link)')) : null,
-      rule.in_ordinary_replay === true ? h('p', { class: 'small muted' }, 'It runs in the component\'s ordinary replay.') : rule.in_ordinary_replay === false ? h('p', { class: 'small muted' }, 'It does not run in the component\'s ordinary replay.') : null),
+      where ? h('p', { class: 'small' }, 'Python source: ', href ? h('a', { href, rel: 'noopener', target: '_blank' }, h('code', {}, where), ' ↗') : h('code', {}, where)) : null,
+      rule.in_ordinary_replay === true ? h('p', { class: 'small muted' }, 'It is reached on the component\'s ordinary replay.')
+        : rule.in_ordinary_replay === false ? h('p', { class: 'small' }, offRunTag(rule), ' It is not reached on the component\'s ordinary replay. In the Rattle records some calls run only on a cache hit, an alternate entry point or a negative fixture.') : null),
     section('inputs', 'Inputs', inputsTable(rule),
       h('p', { class: 'small muted' }, `It returns ${rule.result === 'bool' ? 'a Boolean (true or false)' : rule.result === 'u32' ? 'an unsigned 32-bit integer' : 'a value'}.`)),
     rule.kind === 'values' ? section('post', `Postconditions (${(rule.postconditions || []).length})`,
-      h('p', { class: 'small muted' }, 'Each is a property of the result, named and then stated exactly as the contract states it. Rattle proves every one for every input.',
+      h('p', { class: 'small muted' }, 'Each is a property of the result, named and then written out exactly as in the contract. Rattle proves every one for every input.',
         (rule.postconditions || []).includes('exact') ? ' The one named exact gives the result as an equation.' : ''),
+      h('p', { class: 'small ct-notation' }, NOTATION),
       postconditionList(rule.postconditions, text?.text || '', rule.name),
       rule.shared_implementation ? h('p', { class: 'small' }, 'The arithmetic comes from the shared implementation ', h('code', {}, rule.shared_implementation), ', proved once and used by several contracts.') : null) : null,
     rule.expression ? section('predicate', 'The Python expression it compiles',
-      h('p', { class: 'small muted' }, 'The body of the Python function, a Boolean expression over ', codeList(rule.parameters || []), '. It is compiled to Rattle, and the contract proves the compiled code gives exactly the rule stated from this expression.'),
+      h('p', { class: 'small muted' }, 'The body of the Python function: a Boolean expression over ', codeList(rule.parameters || []), '. It is compiled to Rattle, and the contract proves the compiled code gives exactly the rule written from this expression.'),
       codeBlock(rule.expression, { name: rule.name, label: 'Python expression', lang: 'python' })) : null,
     section('outside', 'Left to Python',
-      h('div', { class: 'limit ct-limit' }, rule.outside || 'The records name nothing further.')),
-    section('reach', 'How far the proof reaches',
-      h('p', {}, PROOF_DOMAIN),
-      h('p', { class: 'small muted' }, 'Proving this contract proves this one function\'s result. It does not prove the component end to end.')));
+      h('div', { class: 'limit ct-limit' }, rule.outside || 'The records name nothing further.')));
 
   const right = h('div', { class: 'ctp-side' },
     section('text', 'The contract, as Rattle checks it',
@@ -93,33 +95,41 @@ export async function mountContract(root, { id: name, url, signal }) {
             textHref ? [' · ', h('a', { href: textHref, rel: 'noopener', target: '_blank' }, 'View in source ↗')] : null)),
         h('p', { class: 'note' }, 'Copied from the Rattle source when this snapshot was made, and checked against its fingerprint.'),
       ] : h('p', { class: 'small muted' }, `No Rattle text was saved with this snapshot${rule.proof_source ? `; the contract is in ${rule.proof_source}` : ''}.`)),
-    section('cases', `Recorded examples (${caseCount})`,
-      h('p', { class: 'small muted' }, 'Argument values recorded from the component\'s fixtures, with the result the contract must give. The proof covers every input; these are the ones Python was seen to supply.'),
-      examplesTable(cases, inputOrder(rule)),
-      rule.case_count > caseCount ? h('p', { class: 'note' }, `Showing ${caseCount} of ${rule.case_count}; the snapshot keeps the first ${caseCount}.`) : null),
-    rule.python_cases?.length ? section('python-cases', `What Python returned (${rule.python_case_count ?? rule.python_cases.length})`,
-      h('p', { class: 'small muted' }, 'The same predicate run as the original Python, on Python values. These observations are checked against the compiled code; they are not part of the proof.'),
-      examplesTable(rule.python_cases, rule.parameters || [], { resultLabel: 'Python returned', label: 'Python observations' })) : null);
+    section('cases', `Worked examples (${rule.case_count ?? caseCount})`,
+      h('p', { class: 'small muted ct-caption' }, casesCaption(rule)),
+      rule.case_count > caseCount ? h('p', { class: 'note' }, `Showing ${caseCount} of ${rule.case_count}; the snapshot keeps the first ${caseCount}.`) : null,
+      examplesTable(cases, inputOrder(rule), { label: 'Worked examples' })),
+    rule.python_cases?.length ? section('python-cases', `The same examples in Python (${rule.python_case_count ?? rule.python_cases.length})`,
+      h('p', { class: 'small muted ct-caption' }, pythonCasesCaption(rule)),
+      examplesTable(rule.python_cases, rule.parameters || [], { resultLabel: 'Python returned', label: 'Python examples' })) : null);
 
   page.replaceChildren(
     h('div', { class: 'ctp-top' }, back,
       h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' },
         h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'),
-        h('a', { href: '/contracts', 'data-route': '' }, 'Contracts'), h('span', { 'aria-hidden': 'true' }, '/'),
+        owner?.type === 'component' ? h('a', { href: '/catalogue', 'data-route': '' }, 'Components') : h('a', { href: '/contracts', 'data-route': '' }, 'Contracts'),
+        h('span', { 'aria-hidden': 'true' }, '/'),
         ownerLink.cloneNode(true))),
     h('header', { class: 'ctp-head' },
       h('p', { class: `ctp-kind kind--${rule.kind}` }, contractGlyph(rule.kind), `${kindOne(rule.kind)} contract, proved in Rattle`),
       h('h1', { class: 'page-title ctp-title' }, h('code', {}, rule.name)),
       h('p', { class: 'page-lede ctp-claim' }, rule.claim || 'No claim is recorded for this contract.'),
+      claimGlosses(rule.claim).map((g) => h('p', { class: 'small ct-gloss' }, g)),
       kindPlain(rule.kind) ? h('p', { class: 'small muted' }, `${kindOne(rule.kind)}: ${kindPlain(rule.kind)}.`) : null,
       figures([
-        { label: 'Inputs', value: String(inputOrder(rule).length), note: 'Boolean or unsigned 32-bit' },
-        rule.kind === 'values' ? { label: 'Postconditions', value: String((rule.postconditions || []).length), note: 'proved of the result' } : null,
-        { label: 'Recorded examples', value: String(rule.examples ?? caseCount), note: caseCount && rule.examples && caseCount < rule.examples ? `first ${caseCount} shown` : 'from fixtures' },
-        { label: 'Proved for', value: 'Every input', note: 'at Rattle\'s intermediate representation', tone: 'proved' },
+        { label: 'Inputs', value: String(inputOrder(rule).length), note: inputTypes(rule) },
+        rule.kind === 'values' ? { label: 'Postconditions', value: String((rule.postconditions || []).length), note: 'properties proved of the result' } : null,
+        { label: 'Worked examples', value: String(rule.case_count ?? rule.examples ?? caseCount), note: 'stored with the contract' },
+        { label: 'Proved for every input', value: 'Yes', note: 'of the Rattle version of this function. The Python that calls it is not proved.' },
       ])),
     h('div', { class: 'ctp-grid' }, left, right));
   return () => {};
+}
+
+function inputTypes(rule) {
+  const types = new Set(Object.values(rule.inputs || {}));
+  if (!types.size) return 'none';
+  return [types.has('bool') ? 'Boolean' : null, types.has('u32') ? 'unsigned 32-bit' : null].filter(Boolean).join(' and ') || [...types].join(', ');
 }
 
 async function ownerOf(rule, options) {

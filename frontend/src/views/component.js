@@ -12,12 +12,12 @@ import {
 } from '../evidence.js';
 import { renderGuide } from '../markdown.js';
 import { runsStrip } from './proofparts.js';
-import { PROOF_DOMAIN, RATTLE_MISSING, leadLine } from '../rattle.js';
-import { contractGroups, figures, flowList, notProvedBlock } from './contractparts.js';
+import { PROOF_DOMAIN, RATTLE_INTRO, RATTLE_MISSING, leadLine, reworded, safeBack } from '../rattle.js';
+import { backPill, contractGroups, figures, flowList, notProvedBlock } from './contractparts.js';
 
 const INK_CLASS = { ran: 'ink-ran', stated: 'ink-stated', saved: 'ink-saved', unknown: 'ink-unknown' };
 
-export async function mountComponent(root, { id, signal }) {
+export async function mountComponent(root, { id, url, signal }) {
   const page = h('div', { class: 'page' }, h('p', { class: 'muted', role: 'status' }, 'Loading the component…'));
   root.append(page);
   let model, detail;
@@ -48,7 +48,7 @@ export async function mountComponent(root, { id, signal }) {
   document.title = `${c.title} · Practical formal verification`;
 
   const fact = (facet, status, glyph) => {
-    const [text, caution, known] = stateWords(facet, status);
+    const [text, caution, known] = stateWords(facet, status).map((v, i) => (i < 2 ? reworded(v) : v));
     return h('li', { class: `fact${known ? '' : ' fact--unknown'}` }, glyph,
       h('span', {}, h('span', { class: 'fact__text' }, text), caution ? h('span', { class: 'fact__caution' }, caution) : null));
   };
@@ -58,41 +58,57 @@ export async function mountComponent(root, { id, signal }) {
   const r = detail.rattle || null;
   const here = `/components/${encodeURIComponent(id)}`;
 
-  // The Rattle contracts lead: they guard every component, so they come
-  // first, at full size, with the limit stated once where it applies.
+  // The Rattle contracts lead: they check functions in every component, so
+  // they come first, at full size. One block then states everything that
+  // is not proved, from the contracts and from the component's own record.
+  const rules = r?.rules || [];
+  const onRun = rules.filter((x) => x.in_ordinary_replay === true).length;
+  const offRun = rules.filter((x) => x.in_ordinary_replay === false).length;
+  const isAre = (n) => (n === 1 ? 'is' : 'are');
+  const runHead = offRun === rules.length
+    ? `None of its ${count(rules.length, 'contract')} is reached on its ordinary replay.`
+    : `${offRun} of its ${count(rules.length, 'contract')} ${isAre(offRun)} not reached on its ordinary replay; ${onRun} ${isAre(onRun)}.`;
+  const runLine = offRun
+    ? `${runHead} Each such contract is marked “Not on the ordinary run”. In the Rattle records some calls run only on a cache hit, an alternate entry point or a negative fixture.`
+    : onRun ? `All ${count(onRun, 'contract')} are reached on its ordinary replay.` : null;
   const rattle = h('section', { id: 's-rattle', class: 'cp-rattle', 'aria-labelledby': 'h-rattle' },
     h('h2', { id: 'h-rattle' }, 'Proved in Rattle'),
     r ? [
+      h('p', { class: 'small ct-intro' }, RATTLE_INTRO),
       h('p', { class: 'ct-lead' }, leadLine(r)),
-      h('p', { class: 'small ct-domain' }, 'Each contract states what one Python function in this component must return. ', PROOF_DOMAIN),
+      runLine ? h('p', { class: 'small' }, runLine) : null,
+      h('p', { class: 'small muted ct-domain' }, PROOF_DOMAIN),
       r.flow?.length ? [h('h3', {}, 'The path through its contracts'), flowList(r.flow)] : null,
-      r.rules?.length
-        ? contractGroups(r.rules, { source: model.source, back: here })
+      rules.length
+        ? contractGroups(rules, { source: model.source, back: here })
         : h('p', { class: 'small muted' }, 'The contract names are recorded, but this snapshot carries no detail for them.'),
-      notProvedBlock(r),
     ] : h('p', { class: 'state' }, RATTLE_MISSING));
 
-  // Left: what is proved and its limits. Right: what the component does, in
-  // detail, beside the contracts rather than after them.
+  const factWords = (facet, status) => { const [text, caution] = stateWords(facet, status).map(reworded); return caution ? `${text} ${caution}` : text; };
+  const notChecked = [
+    factWords('whole_claim', facets.whole_claim?.status),
+    factWords('requirements_review', facets.requirements_review?.status),
+    factWords('fresh_replay', detail.evidence_state?.fresh_replay?.status),
+    factWords('current_backend_binding', detail.evidence_state?.current_backend_binding?.status),
+  ];
+  const ceiling = claim.claim_ceiling_restated || claim.claim_ceiling || '';
+  // The write-up often repeats the record's limit word for word; then the
+  // page states it once, in the write-up.
+  const repeated = ceiling && writeup.textContent.replace(/\s+/g, ' ').includes(ceiling.replace(/\s+/g, ' ').trim().slice(0, 120));
   const limits = h('div', { class: 'reader__steps cp-steps cp-limits' },
-    section('claim', 'What it covers',
-      h('div', { class: 'limit' }, claim.claim_ceiling_restated || claim.claim_ceiling || 'No limit is written down.')),
+    section('open', 'What is not proved',
+      notProvedBlock(r, notChecked),
+      h('div', { class: 'actions' },
+        h('a', { class: 'btn btn--ink', href: `/#o=${encodeURIComponent(`comp:${id}`)}`, 'data-route': '' }, 'Show it on the map'),
+        h('a', { class: 'btn', href: withQuery('/graph', { type: 'organ', id }), 'data-route': '' }, 'Related records'))),
+    ceiling && !repeated ? section('claim', 'What it covers', h('div', { class: 'limit' }, ceiling)) : null,
     kernel ? section('contract', 'Proved in Dafny',
-      h('p', { class: 'small' }, 'Separately from the Rattle contracts, one decision inside this component is made by a small computation whose code the Dafny prover has checked against written rules. The component calls that checked code; the rest of the component is outside this proof.'),
+      h('p', { class: 'small' }, 'Dafny is the first prover: separately from the Rattle contracts, one decision inside this component is made by a small computation whose code Dafny has checked against written rules. The component calls that checked code; the rest of the component is outside this proof.'),
       h('div', { class: 'kernel-callout' },
         h('p', { class: 'kernel-callout__name' }, keyGlyph('kernel'), proofShortName(kernel)),
         h('p', { class: 'statement' }, kernel.statement),
         h('p', { class: 'small muted' }, `Dafny passed ${count(kernel.verifiedTasks || 0, 'proof check')} and rejected ${count(kernel.mutants.length, 'deliberately broken version')}.`),
-        h('div', { class: 'actions' }, h('a', { class: 'btn btn--ink', href: `/proofs/${encodeURIComponent(kernel.id)}`, 'data-route': '' }, 'Open the Dafny proof page')))) : null,
-    section('open', 'What isn’t checked',
-      h('ul', { class: 'facts' },
-        fact('whole_claim', facets.whole_claim?.status, keyGlyph('absent')),
-        fact('requirements_review', facets.requirements_review?.status, keyGlyph('absent')),
-        fact('fresh_replay', detail.evidence_state?.fresh_replay?.status, keyGlyph('absent')),
-        fact('current_backend_binding', detail.evidence_state?.current_backend_binding?.status, keyGlyph('absent'))),
-      h('div', { class: 'actions' },
-        h('a', { class: 'btn btn--ink', href: `/#o=${encodeURIComponent(`comp:${id}`)}`, 'data-route': '' }, 'Show it on the map'),
-        h('a', { class: 'btn', href: withQuery('/graph', { type: 'organ', id }), 'data-route': '' }, 'Related records'))));
+        h('div', { class: 'actions' }, h('a', { class: 'btn btn--ink', href: `/proofs/${encodeURIComponent(kernel.id)}?${new URLSearchParams({ from: `${here}#s-contract` })}`, 'data-route': '' }, 'Open the Dafny proof page')))) : null);
 
   const side = h('div', { class: 'reader__steps cp-steps' },
     c.plain ? section('plain', 'What it does', h('p', { class: 'cp-plain' }, c.plain)) : null,
@@ -124,16 +140,20 @@ export async function mountComponent(root, { id, signal }) {
     r ? figures([
       { label: 'Proved contracts', value: String(r.contracts ?? 0), note: 'checked by Rattle', tone: 'proved' },
       { label: 'Computed values', value: String(by.values || 0), note: r.postconditions ? `${count(r.postconditions, 'postcondition')}` : 'none in this component' },
-      r.function_bodies != null ? { label: 'Function bodies with a contract', value: `${r.bodies_with_contract ?? 0} of ${r.function_bodies}`, note: 'Python function bodies' } : null,
+      r.function_bodies != null ? { label: 'Python functions with a contract', value: `${r.bodies_with_contract ?? 0} of ${r.function_bodies}`, note: 'the rest run unproved' } : null,
       kernel ? { label: 'Proved in Dafny', value: '1', note: 'computation it calls' } : null,
       { label: 'Proved end to end', value: 'No', note: 'the component as a whole', tone: 'limit' },
     ]) : null);
 
   page.className = 'page page--wide cp';
+  const from = safeBack(url?.searchParams.get('from'));
   page.replaceChildren(
-    h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' },
-      h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'),
-      h('a', { href: withQuery('/catalogue', { family: c.family }), 'data-route': '' }, familyName(c.family))),
+    h('div', { class: 'ctp-top' },
+      from ? backPill(from, from.startsWith('/catalogue') ? 'all components' : 'where you were') : null,
+      h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' },
+        h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'),
+        h('a', { href: '/catalogue', 'data-route': '' }, 'Components'), h('span', { 'aria-hidden': 'true' }, '/'),
+        h('a', { href: withQuery('/catalogue', { family: c.family }), 'data-route': '' }, familyName(c.family)))),
     head,
     h('div', { class: 'cp-grid' }, h('div', { class: 'cp-left' }, rattle, limits), h('div', { class: 'cp-side' }, aside, side)));
   return () => {};
@@ -164,7 +184,7 @@ function connectionsSection(model, c) {
       h('span', { class: 'row__sub' }, sub)));
   };
   return h('section', { id: 's-links' }, h('h2', {}, `Connections (${wired.length + imports.length})`),
-    h('p', { class: 'small muted' }, 'Connections declared in the source code. They say these components are meant to work together, not that one has called the other.'),
+    h('p', { class: 'small muted' }, 'The source code declares that these components are meant to work together. A declared connection is no record of one calling the other.'),
     h('ul', { class: 'rows' },
       imports.map(([id, out]) => row(id, out ? 'Its code imports this one' : 'This one\'s code imports it')),
       wired.map((id) => row(id, `Declared connection · ${familyName(model.byId.get(id)?.family)}`))));

@@ -531,7 +531,14 @@ def main(argv=None):
         page.wait_for_selector("#s-rattle .ct-row")
         lead = page.locator("#s-rattle .ct-lead").inner_text()
         check("a component page leads its Rattle section with the real counts",
-              lead.startswith("8 proved contracts guard this component: 2 decisions, 3 compiled predicates"), lead)
+              lead.startswith("8 proved contracts check functions in this component: 2 decisions, 3 compiled predicates"), lead)
+        first_row = page.locator("#s-rattle .ct-row > summary").first
+        check("a closed contract row leads with what it checks, then its Python function and name in code",
+              first_row.locator(".ct-row__claim").inner_text().strip()[:1].isupper()
+              and first_row.locator(".ct-row__meta code").count() >= 1, first_row.inner_text()[:120])
+        check("the component page introduces Rattle and states what is not proved in one block",
+              "Rattle is a program prover" in page.locator("#s-rattle").inner_text()
+              and page.locator("#s-open .ct-limit--body li").count() >= 5)
         check("the component page names both provers",
               page.locator("#h-rattle").inner_text() == "Proved in Rattle" and page.locator(".ct-figures").count() == 1)
         row = "#c-benchmark_held_out_guard_total"
@@ -546,6 +553,11 @@ def main(argv=None):
               "Back to Benchmark integrity replay" in pill and page.locator(".ctp-claim").inner_text().strip() != "", pill)
         check("a contract page shows its Rattle text with line numbers and its examples",
               page.locator(".ctp-excerpt .dafny__no").count() > 3 and page.locator(".ct-cases tbody tr").count() == 7)
+        caption = page.locator("#s-cases .ct-caption").inner_text()
+        check("the examples caption says where the examples come from, as the records do",
+              "written by hand" in caption and "fixture" not in caption, caption[:120])
+        check("how far the proof reaches sits under the figures, before the details",
+              page.evaluate("document.querySelector('#s-reach').getBoundingClientRect().top < document.querySelector('#s-guards').getBoundingClientRect().top"))
         page.locator(".back-pill").click()
         page.wait_for_function(f"document.querySelector('{row}')?.open === true")
         page.wait_for_timeout(200)
@@ -557,6 +569,11 @@ def main(argv=None):
         direct = page.locator(".back-pill").get_attribute("href")
         check("a directly opened contract page returns to its owner's row",
               direct.endswith("/components/agent_benchmark_integrity_anti_gaming_replay#c-benchmark_held_out_guard_total"), direct)
+        page.goto(f"{base}/contracts/body_agent_benchmark_integrity_anti_gaming_replay_benchmark_score_overclaimed", wait_until="load")
+        page.wait_for_selector(".ct-inputs")
+        supplied = page.locator(".ct-inputs tbody").inner_text()
+        check("a compiled predicate's inputs name the Python fields they stand for",
+              "row.get('benchmark_score_claimed')" in supplied and "7 means true" in page.locator("#s-inputs").inner_text(), supplied[:160])
         page.goto(f"{base}/contracts/no_such_contract", wait_until="load")
         page.wait_for_selector("h1")
         page.wait_for_function("document.querySelector('h1').textContent !== ''")
@@ -579,6 +596,12 @@ def main(argv=None):
         page.wait_for_selector(".ct-list .row")
         check("a reload keeps the contracts search", page.input_value("#ct-find") == "total"
               and page.locator('.chip[aria-pressed="true"]').count() == 1)
+        page.goto(f"{base}/contracts?q=token%20estimate", wait_until="load")
+        page.wait_for_selector(".ct-list .row")
+        check("contract search matches the words of a claim", page.locator("#c-recipe_round_up_token_groups").count() == 1,
+              page.locator(".ctl-main [role=status]").inner_text())
+        order = page.evaluate("() => { const f = document.querySelector('#ct-owner'), r = document.querySelector('.ct-list .row a'); return !!(f.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }")
+        check("the filters come before the list in keyboard order", order)
         page.get_by_role("button", name="Reset search and filters").click()
         page.select_option("#ct-owner", "crown")
         page.wait_for_timeout(200)
@@ -591,6 +614,19 @@ def main(argv=None):
         page.goto(f"{base}/catalogue", wait_until="load")
         page.wait_for_selector(".ct-tally")
         check("catalogue rows show each component's contract tally", page.locator(".row .ct-tally").count() >= 20)
+        page.locator(".rows .row a").first.click()
+        page.wait_for_selector(".back-pill")
+        check("a component opened from the catalogue shows a way back to it", "Back to all components" in page.locator(".back-pill").inner_text())
+        page.locator(".back-pill").click()
+        page.wait_for_selector(".rows .row")
+        check("the way back returns to the catalogue", "/catalogue" in page.url and "#cat-" in page.url, page.url)
+        page.goto(f"{base}/components/agent_sandbox_policy_escape_replay", wait_until="load")
+        page.wait_for_selector("#s-contract")
+        page.get_by_role("link", name="Open the Dafny proof page").click()
+        page.wait_for_selector(".back-pill")
+        check("a Dafny proof page opened from its component shows a way back",
+              "Back to Replay sandbox policy decisions" in page.locator(".back-pill").inner_text()
+              and "Components" in page.locator(".trail").inner_text())
 
         # An index from before the Rattle records still loads, and says so.
         def without_rattle(route):
@@ -610,9 +646,10 @@ def main(argv=None):
         rattle_phone = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark", device_scale_factor=2)
         rp = rattle_phone.new_page()
         rp.on("pageerror", lambda e: errors.append(str(e)))
-        for path in ("/components/agent_benchmark_integrity_anti_gaming_replay", "/contracts/benchmark_held_out_guard_total", "/contracts"):
+        for path in ("/components/agent_benchmark_integrity_anti_gaming_replay", "/contracts/benchmark_held_out_guard_total", "/contracts",
+                     "/contracts/replay_producer", "/proofs/proof%3A%3Adafny%3A%3Asandbox_policy"):
             rp.goto(f"{base}{path}", wait_until="load")
-            rp.wait_for_selector(".ct-figures")
+            rp.wait_for_selector(".ct-figures, .chain")
             name = path.strip("/").replace("/", "-")
             rp.screenshot(path=str(args.out / f"phone-{name}.png"))
             check(f"{path} reflows at phone width", not rp.evaluate("document.documentElement.scrollWidth > window.innerWidth"))

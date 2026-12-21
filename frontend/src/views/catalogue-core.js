@@ -63,7 +63,7 @@ export function componentRow(item, { href, onEnter, onLeave, onPick, tally = nul
   if (onLeave) el.addEventListener('pointerleave', () => onLeave(item));
   if (onEnter) el.addEventListener('focus', () => onEnter(item));
   if (onLeave) el.addEventListener('blur', () => onLeave(item));
-  return h('li', { class: `row${tally ? ' row--tally' : ''}` }, el);
+  return h('li', { class: `row${tally ? ' row--tally' : ''}`, id: `cat-${String(item.organ_id).replace(/[^A-Za-z0-9_.-]/g, '_')}` }, el);
 }
 
 /**

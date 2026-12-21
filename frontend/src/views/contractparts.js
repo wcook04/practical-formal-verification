@@ -7,7 +7,8 @@
 import { h, contractGlyph } from '../dom.js';
 import { count, sourceHref } from '../evidence.js';
 import {
-  KINDS, contractHref, ensuresClause, exampleOf, kindCount, kindTitle, listWords, replayWords, rowId, typeWords, valueWords,
+  CATEGORY_WORDS, KINDS, MODE_WORDS, contractHref, ensuresClause, exampleOf, kindCount, kindTitle, listWords, predicateSources, replayWords, rowId,
+  sourceCode, typeWords, valueWords,
 } from '../rattle.js';
 
 const KEYWORDS = new Set('fn ensures requires let if else return while for in match true false cond not mut'.split(' '));
@@ -62,19 +63,40 @@ export function inputOrder(rule) {
 
 /**
  * The inputs a contract declares, each with its exact type and the type in
- * words; for a computed value, the Python expression that supplies it.
+ * words, and the Python that supplies it: for a computed value the argument
+ * expression, for a compiled predicate the field it stands for when the
+ * recorded Python examples confirm it.
  */
-export function inputsTable(rule) {
+export function inputsTable(rule, { sources = undefined } = {}) {
   const inputs = rule?.inputs || {};
   const order = inputOrder(rule);
   if (!order.length) return h('p', { class: 'small muted' }, 'It takes no inputs.');
   const supplied = Array.isArray(rule.arguments) && rule.arguments.length === order.length ? rule.arguments : null;
-  return h('div', { class: 'ct-scroll', tabindex: '0', role: 'region', 'aria-label': 'Inputs' }, h('table', { class: 'table ct-table ct-inputs' },
+  const from = sources === undefined ? (rule.kind === 'predicates' ? predicateSources(rule) : null) : sources;
+  const pyCell = (i) => {
+    if (supplied) return h('td', {}, h('code', { class: 'ct-wrap' }, supplied[i]));
+    if (from) return h('td', {}, h('code', { class: 'ct-wrap' }, sourceCode(from[i])), h('span', { class: 'ct-sub muted' }, MODE_WORDS[from[i].mode]));
+    return null;
+  };
+  const table = h('div', { class: 'ct-scroll', tabindex: '0', role: 'region', 'aria-label': 'Inputs' }, h('table', { class: 'table ct-table ct-inputs' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Input'), h('th', { scope: 'col' }, 'Type'), h('th', { scope: 'col' }, 'In words'),
-      supplied ? h('th', { scope: 'col' }, 'Python supplies it as') : null)),
+      supplied || from ? h('th', { scope: 'col' }, 'Python supplies it as') : null)),
     h('tbody', {}, order.map((name, i) => h('tr', {},
       h('td', {}, h('code', {}, name)), h('td', {}, h('code', {}, String(inputs[name]))), h('td', { class: 'muted' }, typeWords(inputs[name])),
-      supplied ? h('td', {}, h('code', { class: 'ct-wrap' }, supplied[i])) : null)))));
+      pyCell(i))))));
+  if (rule.kind !== 'predicates') return table;
+  const notes = [];
+  if (from?.some((s) => s.mode === 'category')) {
+    const seen = new Set((rule.cases || []).flatMap((c) => (c.arguments || []).filter((v, i) => from[i]?.mode === 'category')));
+    const keyed = CATEGORY_WORDS.filter(([n]) => seen.has(n) || n === 0 || n === 7);
+    notes.push(h('p', { class: 'small' }, 'Python first sorts each value into a numbered category. In this contract\'s examples: ',
+      keyed.map(([n, w], i) => [i ? '; ' : '', h('strong', { class: 'figures' }, String(n)), ` means ${w}`]),
+      [...seen].some((n) => n > 12) ? '; 13 and above name one of the strings the expression compares against' : '', '.'));
+  } else if (!from) {
+    notes.push(h('p', { class: 'small muted' }, `Python turns the values the expression reads into ${order.length === 1 ? 'this numbered input' : 'these numbered inputs'}. The records do not name the value behind each one, and the recorded examples do not settle it.`));
+  }
+  if (from) notes.push(h('p', { class: 'small muted' }, 'Which Python value each input stands for is read from the expression and matched against every recorded Python example.'));
+  return [table, ...notes];
 }
 
 /**
@@ -101,51 +123,62 @@ export function examplesTable(cases, order = [], { resultLabel = 'Expected resul
     cols = [...order];
     for (const r of rows) if (r.args && typeof r.args === 'object') for (const k of Object.keys(r.args)) if (!cols.includes(k)) cols.push(k);
   }
-  const cell = (v) => h('td', { class: `${typeof v === 'number' ? 'num ' : ''}${typeof v === 'boolean' ? `is-${v} ` : ''}figures`.trim() }, valueWords(v));
+  const cell = (v, extra = '') => h('td', { class: `${extra} ${typeof v === 'number' ? 'num ' : ''}${typeof v === 'boolean' ? `is-${v} ` : ''}figures`.trim() }, valueWords(v));
   return h('div', { class: 'ct-scroll', tabindex: '0', role: 'region', 'aria-label': label },
     h('table', { class: 'table ct-table ct-cases' },
       h('thead', {}, h('tr', {},
         h('th', { scope: 'col', class: 'num' }, h('span', { class: 'sr-only' }, 'Example number'), '#'),
-        cols.map((c) => h('th', { scope: 'col', class: 'ct-arg' }, h('code', {}, c))),
-        h('th', { scope: 'col', class: 'ct-expect' }, resultLabel))),
+        h('th', { scope: 'col', class: 'ct-expect' }, resultLabel),
+        cols.map((c) => h('th', { scope: 'col', class: 'ct-arg' }, h('code', {}, c))))),
       h('tbody', {}, rows.map((r, i) => h('tr', {},
         h('td', { class: 'num muted figures' }, String(i + 1)),
-        cols.map((c, j) => cell(positional ? (Array.isArray(r.args) ? r.args[j] : undefined) : r.args?.[c])),
-        cell(r.expected))))));
+        cell(r.expected, 'ct-expect'),
+        cols.map((c, j) => cell(positional ? (Array.isArray(r.args) ? r.args[j] : undefined) : r.args?.[c])))))));
+}
+
+/** The small mark for a contract off the component's ordinary run. */
+export function offRunTag(rule) {
+  return rule.in_ordinary_replay === false ? h('span', { class: 'ct-tag' }, 'Not on the ordinary run') : null;
 }
 
 /**
- * One contract as a row that opens. Closed: kind mark, the Python function
- * it guards, the contract name. Open: the claim, inputs, postconditions or
- * predicate, what is left to Python, the source and the contract page.
+ * One contract as a row that opens. Closed: its kind mark and what it
+ * checks, in the records' own sentence, with the Python function and the
+ * contract's name beneath in small code type. Open: the inputs,
+ * postconditions or predicate, what is left to Python and the source.
  */
 export function contractRow(rule, { source = null, back = null, open = false } = {}) {
   const href = sourceHref(source, rule.source, rule.line ? [rule.line] : null);
   const where = rule.source ? `${rule.source}${rule.line ? `, line ${rule.line}` : ''}` : '';
   const id = rowId(rule.name);
   const body = h('div', { class: 'ct-row__body' },
-    rule.claim ? h('p', { class: 'ct-claim' }, rule.claim) : null,
     h('div', { class: 'ct-row__grid' },
       h('div', {},
         h('h4', {}, 'Inputs'), inputsTable(rule),
         rule.kind === 'values' && rule.postconditions?.length ? [h('h4', {}, `Postconditions (${rule.postconditions.length})`),
           h('p', { class: 'ct-names' }, rule.postconditions.map((n) => h('code', {}, n)))] : null,
-        rule.parameters?.length ? h('p', { class: 'small' }, 'Compiled from the Python body over ', codeList(rule.parameters), '.') : null,
         rule.kind === 'values' && rule.shared_implementation ? h('p', { class: 'small' }, 'Uses the shared arithmetic ', h('code', {}, rule.shared_implementation), '.') : null,
-        rule.expression ? [h('h4', {}, 'The Python expression it compiles'), codeBlock(rule.expression, { name: rule.name, label: 'Python expression', lang: 'python' })] : null),
+        rule.expression ? [h('h4', {}, 'The Python expression it compiles'),
+          rule.parameters?.length ? h('p', { class: 'small muted' }, 'A Boolean expression over ', codeList(rule.parameters), '.') : null,
+          codeBlock(rule.expression, { name: rule.name, label: 'Python expression', lang: 'python' })] : null),
       h('div', {},
         rule.outside ? [h('h4', {}, 'Left to Python'), h('p', { class: 'ct-outside' }, rule.outside)] : null,
         h('h4', {}, 'Where it runs'),
-        h('p', { class: 'small' }, 'Guards ', h('code', {}, rule.symbol || 'a Python function'),
+        h('p', { class: 'small' }, 'Checks ', h('code', {}, rule.symbol || 'a Python function'),
           where ? [' in ', href ? h('a', { href, rel: 'noopener', target: '_blank' }, h('code', {}, where), ' ↗') : h('code', {}, where)] : null, '.'),
-        rule.examples != null ? h('p', { class: 'small muted' }, `${count(rule.examples, 'recorded example')}.${rule.in_ordinary_replay === true ? ' It runs in the component\'s ordinary replay.' : rule.in_ordinary_replay === false ? ' It does not run in the component\'s ordinary replay.' : ''}`) : null)),
+        rule.in_ordinary_replay === false ? h('p', { class: 'small' }, 'It is not reached on the component\'s ordinary replay. In the Rattle records some calls run only on a cache hit, an alternate entry point or a negative fixture.')
+          : rule.in_ordinary_replay === true ? h('p', { class: 'small muted' }, 'It is reached on the component\'s ordinary replay.') : null,
+        rule.examples != null ? h('p', { class: 'small muted' }, `${count(rule.examples, 'worked example')} stored with the contract.`) : null)),
     h('p', { class: 'ct-row__go' }, h('a', { class: 'btn', href: contractHref(rule.name, back ? `${back}#${id}` : null), 'data-route': '' }, 'Open the contract page →')));
   return h('details', { class: `ct-row kind--${rule.kind}`, id, open: open || null },
     h('summary', {},
       contractGlyph(rule.kind),
       h('span', { class: 'ct-row__head' },
-        h('code', { class: 'ct-row__symbol' }, rule.symbol || 'shared code'),
-        h('code', { class: 'ct-row__name' }, rule.name)),
+        h('span', { class: 'ct-row__claim' }, rule.claim || h('code', {}, rule.name)),
+        h('span', { class: 'ct-row__meta' },
+          rule.symbol ? h('code', { class: 'ct-row__symbol' }, rule.symbol) : null,
+          rule.claim ? h('code', { class: 'ct-row__name' }, rule.name) : null,
+          offRunTag(rule))),
       h('span', { class: 'sr-only' }, `, ${kindTitle(rule.kind)}`)),
     body);
 }
@@ -170,19 +203,25 @@ export function flowList(flow) {
   return h('ol', { class: 'ct-flow' }, flow.map((step) => h('li', {}, step)));
 }
 
-/** The one plain statement of what the contracts leave open for a component. */
-export function notProvedBlock(r) {
-  const items = [...(r.open || [])];
-  const bodies = r.function_bodies != null
-    ? `${Number(r.bodies_with_contract || 0).toLocaleString('en-GB')} of its ${count(r.function_bodies, 'Python function body', 'Python function bodies')} carry a contract; the rest run unproved, and Python's own meaning is not proved for any of them.`
+/**
+ * The one plain statement of what is not proved for a component: the
+ * records' open items, its functions without a contract, the trusted
+ * Python, the whole component and its replay, then any further limits the
+ * page passes in.
+ */
+export function notProvedBlock(r, extra = []) {
+  const items = [...(r?.open || [])];
+  const bodies = r?.function_bodies != null
+    ? `${Number(r.bodies_with_contract || 0).toLocaleString('en-GB')} of its ${count(r.function_bodies, 'Python function')} have a contract; the other ${Number(r.function_bodies - (r.bodies_with_contract || 0)).toLocaleString('en-GB')} run unproved.`
     : null;
-  return h('div', { class: 'limit ct-limit' },
-    h('span', { class: 'limit__label' }, 'Not proved here'),
-    items.length ? h('ul', {}, items.map((t) => h('li', {}, t))) : null,
+  return h('div', { class: 'limit ct-limit ct-limit--body' },
     h('ul', {},
+      items.map((t) => h('li', {}, t)),
       bodies ? h('li', {}, bodies) : null,
-      h('li', {}, 'The component as a whole is not proved end to end.'),
-      r.replay ? h('li', {}, replayWords(r.replay)) : null));
+      r ? h('li', {}, 'The Python language itself, and the Python code around each contract, are trusted without proof.') : null,
+      r ? h('li', {}, 'The component as a whole is not proved end to end.') : null,
+      r?.replay ? h('li', {}, replayWords(r.replay)) : null,
+      extra.filter(Boolean).map((t) => h('li', {}, t))));
 }
 
 /** The visible way back: a pill to the exact place the reader came from. */

@@ -123,18 +123,14 @@ page outside the map reads them:
 An index built before these records still loads; the pages say the Rattle
 records are missing from that snapshot.
 
+Delivered after the first review: `rule_index` on `GET /api/v1/rattle` (every
+rule's kind, owner, Python function, claim and replay label), which the
+contracts list searches, and `cases_origin`, `cases_note` and
+`python_cases_note` on each rule, which caption its example tables.
+
 ## Next pass
 
-### 1. Search contracts by function and claim
-
-The contracts list searches names and owners for the 824 component
-contracts, because the overview rows carry only `rule_names` and
-`rule_kinds`. Adding each rule's `symbol` and a bounded `claim` to the
-overview row (or to `GET /api/v1/rattle` as a flat list) would let the list
-search the Python function and what each contract proves, as it already does
-for the 53 shared ones.
-
-### 2. Contract tallies on the component list
+### 1. Contract tallies on the component list
 
 The catalogue reads the map overview after its list has drawn, only for each
 row's contract tally. The same summary on `GET /api/v1/components` items
@@ -142,21 +138,21 @@ row's contract tally. The same summary on `GET /api/v1/components` items
 filter there would let the catalogue filter components by kind with the
 server's paging.
 
-### 3. Excerpts for the four workflow cores
+### 2. Excerpts for the four workflow cores
 
 `proof_details` covers the twelve component kernels only. The cores' proof
 pages list their specification by name because no excerpt is retained.
 Extract the same bounded excerpts and changed lines for `repair`,
 `compatibility`, `views` and `replay_admission`.
 
-### 4. Names for the verified tasks
+### 3. Names for the verified tasks
 
 Each flower on the map has one petal per verified task, and the retained
 metadata records only a count (`tasks_availability: unrecorded`). Recording
 task names when Dafny runs (from its verification log) would let a petal say
 what it checked.
 
-### 5. Local runs on the map
+### 4. Local runs on the map
 
 `serve-components --fresh-runs` now admits saved local runs at startup. The
 map can show an admitted local run by lighting that component's spoke and
@@ -166,14 +162,14 @@ server with.
 
 ## Later, or needing a decision
 
-### 6. Requirements reviews and clause coverage
+### 5. Requirements reviews and clause coverage
 
 The schemas for a named, dated requirements review and for clause-level claim
 coverage exist, and both lists are empty. The ownership repair is the natural
 first review record. With real records, the map's outer ring could say "3 of 5
 clauses mapped" instead of unknown, still without a score.
 
-### 7. Typed relations beyond imports
+### 6. Typed relations beyond imports
 
 The ten lexical imports are the only typed relations. Relations read from code
 (runs, reads saved results of, checks copied files of) with path and line

@@ -171,15 +171,15 @@ test('an aborted route cannot consume a transport that returns late', async () =
 
 // ---- The Rattle words and data helpers -----------------------------------
 import {
-  allContracts, contractHref, ensuresClause, exampleOf, indexRows, kindCount, leadLine, replayWords, safeBack, valueWords,
+  allContracts, casesCaption, claimGlosses, contractHref, ensuresClause, exampleOf, indexRows, kindCount, leadLine, predicateSources, replayWords, safeBack, valueWords,
 } from '../src/rattle.js';
 
 test('a component lead states the real counts of each kind', () => {
   const summary = { contracts: 8, by_kind: { decisions: 2, predicates: 3, outcomes: 2, values: 1 } };
-  assert.equal(leadLine(summary), '8 proved contracts guard this component: 2 decisions, 3 compiled predicates, 2 outcome rules and 1 computed value.');
-  assert.equal(leadLine({ contracts: 1, by_kind: { values: 1 } }), '1 proved contract guards this component: 1 computed value.');
+  assert.equal(leadLine(summary), '8 proved contracts check functions in this component: 2 decisions, 3 compiled predicates, 2 outcome rules and 1 computed value.');
+  assert.equal(leadLine({ contracts: 1, by_kind: { values: 1 } }), '1 proved contract checks a function in this component: 1 computed value.');
   assert.equal(kindCount('predicates', 1), '1 compiled predicate');
-  assert.match(replayWords('metadata_or_build_witness_only'), /metadata or build-witness/);
+  assert.match(replayWords('metadata_or_build_witness_only'), /not rerun on the Rattle versions; only its metadata and build/);
   assert.match(replayWords('admitted_both_backends'), /both Rattle backends/);
 });
 
@@ -212,4 +212,46 @@ test('every contract is listed once with its owner, shared hosts included', () =
   const all = allContracts(rows, { shared: [{ host_id: 'crown', label: 'Component harness', rules: [{ name: 'z', kind: 'protocol', symbol: 's', claim: 'c' }] }] });
   assert.deepEqual(all.map((c) => [c.name, c.kind, c.owner.type, c.owner.id]), [['x', 'decisions', 'component', 'c1'], ['y', 'values', 'component', 'c1'], ['z', 'protocol', 'shared', 'crown']]);
   assert.equal(rows.byId.get('c2').rattle, null, 'an index without Rattle records leaves the field empty');
+});
+
+test('the contracts list reads claims and Python functions from rule_index when the API has it', () => {
+  const rows = indexRows({ components: [{ organ_id: 'c1', title: 'One', classification: { family: 'f' } }] }, 'r1');
+  const all = allContracts(rows, {
+    shared: [{ host_id: 'crown', label: 'Component harness' }],
+    rule_index: [
+      { name: 'recipe_round_up_token_groups', kind: 'values', owner_type: 'component', owner_id: 'c1', symbol: '_token_estimate', claim: 'Round the token estimate up to whole groups.', in_ordinary_replay: false },
+      { name: 'z', kind: 'protocol', owner_type: 'shared', owner_id: 'crown', symbol: 's', claim: 'c', in_ordinary_replay: null },
+    ],
+  });
+  assert.deepEqual(all.map((c) => [c.name, c.ownerTitle, c.family, c.in_ordinary_replay]), [['recipe_round_up_token_groups', 'One', 'f', false], ['z', 'Component harness', '', null]]);
+  assert.ok(all[0].claim.includes('token estimate'));
+});
+
+test('a predicate input is tied to its Python field only when every recorded example agrees', () => {
+  const rule = {
+    kind: 'predicates', parameters: ['row'], input_order: ['v0', 'v1'],
+    expression: "row.get('benchmark_score_claimed') is True or row.get('metric_claim_authorized') is True",
+    cases: [{ arguments: [7, 0], result: true }, { arguments: [0, 7], result: true }, { arguments: [0, 0], result: false }, { arguments: [8, 12], result: false }],
+    python_cases: [{ arguments: [{ benchmark_score_claimed: true }], result: true }, { arguments: [{ metric_claim_authorized: true }], result: true },
+      { arguments: [{}], result: false }, { arguments: [{ benchmark_score_claimed: 1, metric_claim_authorized: 'true' }], result: false }],
+  };
+  assert.deepEqual(predicateSources(rule).map((s) => [s.input, s.field, s.mode]), [['v0', 'benchmark_score_claimed', 'category'], ['v1', 'metric_claim_authorized', 'category']]);
+  // Examples stored once may come in any order.
+  assert.ok(predicateSources({ ...rule, cases: [...rule.cases].reverse() }));
+  // An example that contradicts the Python result breaks the match, so nothing is claimed.
+  const contradicted = { ...rule, cases: [{ arguments: [7, 0], result: false }, ...rule.cases.slice(1)] };
+  assert.equal(predicateSources(contradicted), null);
+  // Python values outside the proof's inputs need no Rattle example.
+  assert.ok(predicateSources({ ...rule, python_cases: [...rule.python_cases, { arguments: [[]], result: false }] }));
+  const ranked = { kind: 'predicates', parameters: ['returncode'], input_order: ['v0'], expression: 'returncode == 0 or returncode == 1',
+    cases: [{ arguments: [1], result: true }, { arguments: [0], result: false }, { arguments: [3], result: false }],
+    python_cases: [{ arguments: [0], result: true }, { arguments: [-4], result: false }, { arguments: [2], result: false }] };
+  assert.equal(predicateSources(ranked)[0].mode, 'rank');
+});
+
+test('house terms in a claim get a plain gloss, and example captions follow the records', () => {
+  assert.equal(claimGlosses('The kernel adds the count, capped at the u32 maximum.').length, 2);
+  assert.deepEqual(claimGlosses('Reject a replay row.'), []);
+  assert.equal(casesCaption({ cases_note: 'Every combination of the seven inputs.' }), 'Every combination of the seven inputs.');
+  assert.doesNotMatch(casesCaption({}), /fixture|seen to supply/);
 });

@@ -100,9 +100,11 @@
 .ct-row > summary:hover .ct-row__symbol { color: var(--accent); }
 .ct-row[open] > summary { box-shadow: inset 2px 0 0 var(--ct-ink, var(--accent)); background: color-mix(in srgb, var(--ct-ink, var(--accent)) 7%, transparent); }
 .ct-row > summary .kind-mark { margin-top: 0.3rem; }
-.ct-row__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.1rem 1rem; min-width: 0; }
-.ct-row__symbol { font-size: 0.88rem; font-weight: 650; color: var(--code-ink); overflow-wrap: anywhere; }
-.ct-row__name { font-size: 0.76rem; color: var(--muted); overflow-wrap: anywhere; }
+.ct-row__head { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.ct-row__claim { font-size: 0.98rem; line-height: 1.45; color: var(--ink); max-width: var(--ct-measure, 72ch); }
+.ct-row__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.9rem; }
+.ct-row__symbol { font-size: 0.78rem; font-weight: 650; color: var(--code-ink); overflow-wrap: anywhere; }
+.ct-row__name { font-size: 0.74rem; color: var(--muted); overflow-wrap: anywhere; }
 .ct-row:target > summary, .ct-row.is-target > summary { outline: 2px solid var(--ct-ink, var(--accent)); outline-offset: -2px; }
 .ct-row__body { padding: 0.3rem 0.4rem 1.1rem 1.15rem; box-shadow: inset 2px 0 0 var(--ct-ink, var(--accent)); }
 .ct-claim { margin: 0.4rem 0 0; font-family: var(--font-serif); font-size: 1.06rem; line-height: 1.55; max-width: var(--ct-measure); }
@@ -130,13 +132,16 @@
 .ct-cases td { font-family: var(--font-mono); font-size: 0.8rem; }
 .ct-cases td.is-true { color: var(--ct-values); }
 .ct-cases td.is-false { color: var(--muted); }
-.ct-cases th.ct-expect, .ct-cases td:last-child { border-left: 1px solid var(--home-line-strong); padding-left: 0.8rem; font-weight: 650; }
+.ct-cases th.ct-expect, .ct-cases td.ct-expect { border-right: 1px solid var(--home-line-strong); font-weight: 650; }
 .ct-cases tbody tr:hover { background: color-mix(in srgb, var(--ink) 3.5%, transparent); }
 .ct-cases th, .ct-cases td { text-align: right; }
 .ct-cases th:first-child, .ct-cases td:first-child { padding-right: 1.2rem; }
 
 /* Code in the editor look (the proof pages' .dafny grid), and the clauses. */
 .rt-code { margin: 0; max-height: 36rem; overflow: auto; font-size: 0.82rem; }
+/* Long contract lines wrap inside their own line, with a hanging indent, so
+   no clause is cut off at the edge of the box. */
+.rt-code .dafny__text { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2ch; text-indent: -2ch; }
 .dafny.rt-code { padding: 0.7rem 0; }
 .tok-f { color: color-mix(in oklab, var(--accent) 55%, var(--code-ink)); }
 .ct-post { margin: 0.4rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
@@ -247,3 +252,79 @@
 .graph-page .edge-groups h3:first-child { margin-top: 0; }
 .graph-page .ref-list li { padding: 0.4rem 0; border-bottom: 1px solid var(--home-line); line-height: 1.5; }
 .graph-page .ref { overflow-wrap: anywhere; }
+
+
+/* ---- Round two: first-read review fixes -------------------------------- */
+/* The tag for a contract off the component's ordinary run. */
+.ct-tag { display: inline-block; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 650; line-height: 1.2; padding: 0.12rem 0.45rem;
+  border: 1px solid var(--home-line); border-radius: 999px; color: var(--ink-soft); background: color-mix(in srgb, var(--ink) 5%, transparent); white-space: nowrap; }
+p.small .ct-tag { margin-right: 0.3rem; }
+.ct-list .row__sub .ct-tag { margin-left: 0.4rem; }
+.ct-list .row__sub code { font-size: 0.78rem; }
+.ct-list .row__title { line-height: 1.4; }
+.ct-sub { display: block; font-size: var(--fs-small); line-height: 1.35; margin-top: 0.15rem; }
+/* Inputs: cells wrap instead of being cut off. */
+.ct-inputs td, .ct-inputs th { white-space: normal; }
+.ct-inputs td code, .ct-wrap { white-space: normal; overflow-wrap: anywhere; }
+.ct-table.ct-inputs { min-width: 0; width: 100%; }
+/* Glosses, notation and the Rattle introduction. */
+.ct-gloss { margin: 0.35rem 0 0; color: var(--ink-soft); max-width: var(--ct-measure, 72ch); }
+.ct-notation { color: var(--ink-soft); font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.55; max-width: var(--ct-measure, 72ch); }
+.ct-intro { max-width: var(--ct-measure, 72ch); color: var(--ink-soft); line-height: 1.55; }
+.ct-caption { max-width: var(--ct-measure, 72ch); }
+/* How far the proof reaches: under the figures, at body size. */
+.ctp-reach { margin-top: 1.2rem; padding: 0.9rem 1.1rem; border-left: 3px solid var(--weave-red); background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+  border-radius: 0 var(--r-md) var(--r-md) 0; max-width: 80ch; }
+.ctp-reach h2 { margin: 0 0 0.4rem !important; font-size: 1.15rem; }
+.ctp-reach p { margin: 0.3rem 0 0; line-height: 1.55; }
+/* The one "What is not proved" block, at body size. */
+.ct-limit--body { font-size: 1rem; line-height: 1.55; max-width: 76ch; margin-top: 0.6rem; }
+.ct-limit--body li { margin: 0.4rem 0; }
+/* Selected filter chips: filled, so the choice reads at a glance. */
+.ctl .chip[aria-pressed="true"], .cat .chip[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.ctl .chip[aria-pressed="true"] .chip__n, .cat .chip[aria-pressed="true"] .chip__n { color: inherit; opacity: 0.8; }
+.facet__note { margin: -0.2rem 0 0.5rem; }
+/* Contracts: the introduction beside the figures; search and filters come
+   before the list in reading order and sit in the right column. */
+.ctl-head__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem 3rem; align-items: start; }
+.ctl-head__grid .page-lede { max-width: 62ch; }
+@media (min-width: 1100px) {
+  .ctl-head__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .ctl-head__grid .ct-figures { margin-top: 0.4rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ctl-head__grid .ct-figure:nth-child(3n + 1) { padding-left: 0; border-left: 0; }
+  .ctl-head__grid .ct-figure:nth-child(n + 4) { border-top: 1px solid var(--home-line); }
+}
+.ctl-find { min-width: 0; }
+.ctl-filters > summary { cursor: pointer; list-style: none; margin-top: 1rem !important; }
+.ctl-filters > summary::-webkit-details-marker { display: none; }
+.ctl-filters > summary::after { content: ' ▾'; font-size: 0.8em; color: var(--muted); }
+.ctl-filters:not([open]) > summary::after { content: ' ▸'; }
+@media (min-width: 1000px) {
+  .ctl-grid { grid-template-areas: "main find" "main side"; grid-template-rows: auto 1fr; }
+  .ctl-find { grid-area: find; }
+  .ctl-main { grid-area: main; }
+  .ctl-side { grid-area: side; position: static; max-height: none; overflow: visible; }
+}
+/* Catalogue: the introduction beside the key for its marks. */
+.cat-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem 3rem; align-items: start; }
+@media (min-width: 1100px) { .cat-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.cat-key .cat-note { margin: 0.5rem 0 0; line-height: 1.6; color: var(--ink-soft); }
+.cat-mark { white-space: nowrap; }
+.cat-mark .glyph { vertical-align: -1px; }
+/* Prose code in write-ups never pushes the page sideways. */
+.writeup code, .reader code, .page-lede code { overflow-wrap: anywhere; }
+/* The proof page's step key: above the steps, at reading size. */
+.chain__key { font-size: var(--fs-small); line-height: 1.5; color: var(--ink-soft); margin: 0 0 0.8rem; max-width: 52ch; }
+.reader--proof .chain-figure.has-current .chain-step:not(.is-current) { opacity: 0.6; }
+.ctp-main > .ctp-reach:first-child { margin-top: 0.3rem; }
+.ct-list .row__sub code, .ct-list .row__title { overflow-wrap: anywhere; } .ct-list .row > a { min-width: 0; } .ct-list .row__sub { min-width: 0; }
+.ct-names code { overflow-wrap: anywhere; white-space: normal; max-width: 100%; }
+.ctp-main > section.ctp-reach { padding: 0.9rem 1.2rem 1rem; margin-bottom: 1.6rem; }
+.ct-list .row__title, .ct-list .row__sub { max-width: 82ch; }
+/* Example tables hug their columns; only numbers align right. */
+.ct-table.ct-cases { width: auto; min-width: min(100%, 22rem); }
+.ct-cases td:not(.num), .ct-cases th.ct-arg:not(.num) { text-align: left; }
+.ct-cases td.num, .ct-cases th.num { text-align: right; }
+.ct-cases td, .ct-cases th { padding-left: 0.9rem; padding-right: 0.9rem; }
+@media (min-width: 1900px) { .ctp-grid { grid-template-columns: minmax(0, 46rem) minmax(0, 1fr); } }
+.ct-cases th.ct-expect { text-align: left; }

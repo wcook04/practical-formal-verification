@@ -12,9 +12,11 @@ import { callerWords, count, fileWords, moduleWords, proofShortName, setLabels, 
 import { chainFigure, followSections } from './chain.js';
 import { failure } from './component.js';
 import { loadWriteup } from '../markdown.js';
+import { reworded, safeBack } from '../rattle.js';
+import { backPill } from './contractparts.js';
 import { ownershipFigure, specificationParts, variantsPart } from './proofparts.js';
 
-export async function mountProof(root, { id, signal }) {
+export async function mountProof(root, { id, url, signal }) {
   const page = h('div', { class: 'page' }, h('p', { class: 'muted', role: 'status' }, 'Loading the proof…'));
   root.append(page);
   let model;
@@ -42,7 +44,7 @@ export async function mountProof(root, { id, signal }) {
   document.title = `${name} · Practical formal verification`;
   const source = model.source;
   const fact = (facet, status, glyph) => {
-    const [text, caution, known] = stateWords(facet, status);
+    const [text, caution, known] = stateWords(facet, status).map((v, i) => (i < 2 ? reworded(v) : v));
     return h('li', { class: `fact${known ? '' : ' fact--unknown'}` }, glyph, h('span', {}, h('span', { class: 'fact__text' }, text), caution ? h('span', { class: 'fact__caution' }, caution) : null));
   };
   // Files named in words, each a link to exact source when there is one.
@@ -144,16 +146,21 @@ export async function mountProof(root, { id, signal }) {
     { id: 'fresh', title: 'Not checked', note: 'no new run, no review of the rules', state: 'absent', ink: 'faint' },
   ];
   const figure = chainFigure(steps, { label: `How ${name} is checked` });
+  const from = safeBack(url?.searchParams.get('from'));
+  const back = from ? backPill(from, component && from.startsWith(`/components/${encodeURIComponent(component.id)}`) ? component.title : 'where you were')
+    : component ? backPill(`/components/${encodeURIComponent(component.id)}#s-contract`, component.title) : null;
   page.replaceChildren(
-    h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' },
-      h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'),
-      component ? h('a', { href: `/components/${encodeURIComponent(component.id)}`, 'data-route': '' }, component.title) : h('span', {}, kernel ? 'No component' : 'Toolkit computations'),
-      h('span', { 'aria-hidden': 'true' }, '/'), h('span', {}, id)),
+    h('div', { class: 'ctp-top' }, back,
+      h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' },
+        h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'),
+        component ? [h('a', { href: '/catalogue', 'data-route': '' }, 'Components'), h('span', { 'aria-hidden': 'true' }, '/'),
+          h('a', { href: `/components/${encodeURIComponent(component.id)}`, 'data-route': '' }, component.title)] : h('span', {}, kernel ? 'No component' : 'Toolkit computations'),
+        h('span', { 'aria-hidden': 'true' }, '/'), h('span', {}, name))),
     h('h1', { class: 'page-title' }, name),
     h('p', { class: 'page-lede' }, kernel
-      ? `A small computation inside ${component ? component.title : 'a component'}. Its rules are written in Dafny, a prover checked the code against them, and the checked code is compiled into the Python that the component calls. The proof covers this computation, not the whole component.`
+      ? `A small computation inside ${component ? component.title : 'a component'}. Its rules are written in Dafny, a prover checked the code against them, and the checked code is compiled into the Python that the component calls. The proof covers this one computation; the rest of the component is outside it.`
       : 'A small computation that the toolkit itself uses. Its rules are written in Dafny, a prover checked the code against them, and the checked code is compiled into the Python that the toolkit calls.'),
-    h('p', { class: 'note figures' }, `Read from snapshot ${model.revision.slice(0, 12)}.${source ? ` Source links open the code at commit ${source.commit.slice(0, 10)}.` : ''}`),
+    ...(source ? [h('p', { class: 'note figures' }, `Source links open the code at commit ${source.commit.slice(0, 10)}.`)] : []),
     h('div', { class: 'reader reader--proof' }, body, h('div', { class: 'reader__figure' }, figure.el)));
   figure.onPick((sid) => document.getElementById(`s-${sid}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
   return followSections(sections, (sid) => figure.setCurrent(sid));

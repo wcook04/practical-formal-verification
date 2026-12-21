@@ -8,9 +8,9 @@ import { ApiError, apiPath, getEnvelope } from '../api.js';
 import { contractGlyph, h } from '../dom.js';
 import { count, familyName, setLabels } from '../evidence.js';
 import {
-  ALL_KINDS, RATTLE_MISSING, allContracts, kindOne, contractHref, hostId, kindCount, kindPlain, kindTitle, loadRattle, overviewRows, rowId,
+  ALL_KINDS, RATTLE_INTRO, RATTLE_MISSING, allContracts, kindOne, contractHref, hostId, kindCount, kindPlain, kindTitle, loadRattle, overviewRows, rowId,
 } from '../rattle.js';
-import { contractGroups, figures, flowList } from './contractparts.js';
+import { contractGroups, figures, flowList, offRunTag } from './contractparts.js';
 import { failure } from './component.js';
 
 const PAGE = 50;
@@ -72,7 +72,8 @@ export async function mountContracts(root, { url, signal }) {
   let shown = PAGE;
   const anchor = decodeURIComponent((url.hash || '').slice(1));
 
-  const search = h('input', { type: 'search', id: 'ct-find', value: state.q, maxlength: '160', placeholder: 'Search contract names and their owners…', autocomplete: 'off', spellcheck: 'false' });
+  const searchable = all.some((c) => c.claim);
+  const search = h('input', { type: 'search', id: 'ct-find', value: state.q, maxlength: '160', placeholder: searchable ? 'Search by what a contract checks, its Python function or its name…' : 'Search contract names and their owners…', autocomplete: 'off', spellcheck: 'false' });
   const sentence = h('p', { class: 'small muted', 'aria-live': 'polite' });
   const status = h('p', { class: 'small muted figures', role: 'status', 'aria-live': 'polite' });
   const list = h('ul', { class: 'rows ct-list', 'aria-label': 'Contracts' });
@@ -87,8 +88,12 @@ export async function mountContracts(root, { url, signal }) {
     const back = `/contracts${queryOf(state)}`;
     return h('li', { class: 'row', id: rowId(c.name) }, h('a', { href: contractHref(c.name, `${back}#${rowId(c.name)}`), 'data-route': '' },
       contractGlyph(c.kind),
-      h('span', { class: 'row__title' }, h('code', { class: 'ct-list__name' }, c.name)),
-      h('span', { class: 'row__sub' }, `${kindOne(c.kind)} · ${c.owner.type === 'shared' ? 'shared code: ' : ''}${c.ownerTitle}${c.symbol ? ` · guards ${c.symbol}` : ''}`)));
+      h('span', { class: 'row__title' }, c.claim || h('code', { class: 'ct-list__name' }, c.name)),
+      h('span', { class: 'row__sub' },
+        c.symbol ? [h('code', {}, c.symbol), ' · '] : null,
+        c.claim ? [h('code', {}, c.name), ' · '] : null,
+        `${kindOne(c.kind)} · ${c.owner.type === 'shared' ? 'shared code: ' : ''}${c.ownerTitle}`,
+        offRunTag(c))));
   }
 
   function chip(key, value, label, n, glyph = null) {
@@ -103,11 +108,12 @@ export async function mountContracts(root, { url, signal }) {
     const kindBase = base('kind');
     const famBase = base('family');
     const ownerSelect = h('select', { id: 'ct-owner', class: 'ct-select', onchange: (e) => { state.owner = e.target.value; shown = PAGE; commit(); } },
-      h('option', { value: '' }, 'Every component and shared host'),
+      h('option', { value: '' }, 'All components and shared code'),
       h('optgroup', { label: 'Shared code' }, (rattle.shared || []).map((s) => h('option', { value: s.host_id, selected: state.owner === s.host_id || null }, `${s.label || s.host_id} (${s.contracts})`))),
       h('optgroup', { label: 'Components' }, owners.map((o) => h('option', { value: o.id, selected: state.owner === o.id || null }, `${o.title} (${o.rattle?.contracts ?? 0})`))));
     facets.replaceChildren(
       h('div', { class: 'facet', role: 'group', 'aria-label': 'Kind' }, h('h3', {}, 'Kind'),
+        h('p', { class: 'small muted facet__note' }, `One kind at a time. Counts include the ${t.shared_contracts ?? 0} contracts in shared code.`),
         h('div', { class: 'facet__choices' }, ALL_KINDS.filter((k) => all.some((c) => c.kind === k)).map((k) => chip('kind', k, kindTitle(k), kindBase.filter((c) => c.kind === k).length, contractGlyph(k))))),
       h('div', { class: 'facet', role: 'group', 'aria-label': 'Family' }, h('h3', {}, 'Family'),
         h('div', { class: 'facet__choices' },
@@ -158,34 +164,37 @@ export async function mountContracts(root, { url, signal }) {
     h('dd', {}, kindPlain(k.id) ? `${kindPlain(k.id).replace(/^./, (s) => s.toUpperCase())}.` : (k.description || '')))));
 
   const hosts = (rattle.shared || []).map((s) => hostBlock(s, rows.source, state.owner === s.host_id));
-  page.replaceChildren(
+  page.replaceChildren(...[
     trail,
     h('header', { class: 'ctl-head' },
       h('h1', { class: 'page-title' }, 'Contracts'),
-      h('p', { class: 'page-lede' }, `Every contract Rattle has proved inside the backend. Each one states what a single Python function must return, and Rattle proves it for every value of the function's Boolean and unsigned 32-bit inputs. ${count(t.contracts ?? all.length, 'contract')} in all: ${count(t.component_contracts ?? 0, 'contract')} inside the ${t.components ?? rows.byId.size} components and ${t.shared_contracts ?? 0} in the shared code they all use.`),
-      figures([
-        { label: 'Proved contracts', value: String(t.contracts ?? all.length), note: 'run inside the backend', tone: 'proved' },
-        { label: 'Components with contracts', value: `${[...rows.byId.values()].filter((r) => r.rattle?.contracts).length} of ${rows.byId.size}`, note: `${t.component_contracts ?? ''} contracts` },
-        { label: 'Computed values', value: String(t.values ?? ''), note: `${t.value_postconditions ?? ''} postconditions` },
-        { label: 'Function bodies with a contract', value: `${(t.bodies_with_contract ?? 0).toLocaleString('en-GB')} of ${(t.function_bodies ?? 0).toLocaleString('en-GB')}`, note: 'Python function bodies' },
-        { label: 'Components proved end to end', value: String(t.components_proved_end_to_end ?? 0), note: `of ${t.components ?? rows.byId.size}`, tone: 'limit' },
-      ])),
+      h('div', { class: 'ctl-head__grid' },
+        h('div', {},
+          h('p', { class: 'page-lede' }, RATTLE_INTRO),
+          h('p', { class: 'small' }, `This page lists every contract Rattle has proved in the backend: ${count(t.contracts ?? all.length, 'contract')}, ${count(t.component_contracts ?? 0, 'contract')} inside the ${t.components ?? rows.byId.size} components and ${t.shared_contracts ?? 0} in the shared code they all use.`)),
+        figures([
+          { label: 'Proved contracts', value: String(t.contracts ?? all.length), note: 'checked by Rattle', tone: 'proved' },
+          { label: 'Components with contracts', value: `${[...rows.byId.values()].filter((r) => r.rattle?.contracts).length} of ${rows.byId.size}`, note: `${t.component_contracts ?? ''} contracts` },
+          { label: 'Computed values', value: String(t.values ?? ''), note: sharedValues(rattle, t) },
+          { label: 'Python functions with a contract', value: `${(t.bodies_with_contract ?? 0).toLocaleString('en-GB')} of ${(t.function_bodies ?? 0).toLocaleString('en-GB')}`, note: 'the rest run unproved' },
+          { label: 'Components proved end to end', value: String(t.components_proved_end_to_end ?? 0), note: `of ${t.components ?? rows.byId.size}`, tone: 'limit' },
+        ]))),
     h('div', { class: 'ctl-grid' },
-      h('div', { class: 'ctl-main' },
+      h('section', { class: 'ctl-find', 'aria-label': 'Search and filters' },
         h('div', { class: 'find', style: 'margin-top:0' }, h('label', { class: 'sr-only', for: 'ct-find' }, 'Search contracts'), search),
-        sentence, status, list, more),
-      h('aside', { class: 'ctl-side', 'aria-label': 'Filters' },
-        h('h2', { class: 'ctl-side__title' }, 'Filters'), facets,
+        h('details', { class: 'ctl-filters', open: matchMedia('(min-width: 1000px)').matches || state.kind || state.family || state.owner ? '' : null }, h('summary', { class: 'ctl-side__title' }, 'Filters'), facets)),
+      h('div', { class: 'ctl-main' }, sentence, status, list, more),
+      h('aside', { class: 'ctl-side', 'aria-label': 'About the contracts' },
         (rattle.shared || []).length ? [h('h2', { class: 'ctl-side__title' }, 'Shared code'),
-          h('p', { class: 'small muted', style: 'margin:0 0 0.4rem' }, `${count(t.shared_contracts ?? 0, 'contract')} in code every component uses. Each host opens below the list.`),
+          h('p', { class: 'small muted', style: 'margin:0 0 0.4rem' }, `${count(t.shared_contracts ?? 0, 'contract')} in code every component uses, in ${count(rattle.shared.length, 'part')}. Each part opens below the list.`),
           h('ul', { class: 'ctl-hostlinks' }, rattle.shared.map((s) => h('li', {}, h('a', { href: `#${hostId(s.host_id)}`, onclick: (e) => { e.preventDefault(); openHost(s.host_id); } }, s.label || s.host_id), h('span', { class: 'chip__n figures' }, ` ${s.contracts}`))))] : null,
         h('h2', { class: 'ctl-side__title' }, 'The four kinds in the components'), kindsBox,
-        h('p', { class: 'note' }, 'The shared code also has effect protocol steps, replay priorities, input projections and budget packing steps; each shared host below says which.'),
+        h('p', { class: 'note' }, 'The shared code also has effect protocol steps, replay priorities, input projections and budget packing steps; each shared part below lists which.'),
         rattle.anti_claim ? h('div', { class: 'limit ct-limit' }, h('span', { class: 'limit__label' }, 'Not proved by any of them'), rattle.anti_claim) : null)),
     hosts.length ? h('section', { class: 'ctl-hosts', id: 's-shared', 'aria-labelledby': 'h-shared' },
-      h('h2', { id: 'h-shared' }, `Shared code (${count(hosts.length, 'host')}, ${count(t.shared_contracts ?? 0, 'contract')})`),
-      h('p', { class: 'small muted ctl-hosts__lede' }, 'Code every component uses: the harness, replay, input projection, JSON, queues, traces, workers, receipt writes, SQLite updates, budgets and priority. Each host is listed with its path through its contracts and what it leaves open.'),
-      h('div', { class: 'ctl-hosts__grid' }, hosts)) : null);
+      h('h2', { id: 'h-shared' }, `Shared code (${count(hosts.length, 'part')}, ${count(t.shared_contracts ?? 0, 'contract')})`),
+      h('p', { class: 'small muted ctl-hosts__lede' }, 'Code every component uses: the harness, replay, input projection, JSON, queues, traces, workers, receipt writes, SQLite updates, budgets and priority. Each part is listed with its path through its contracts and what it leaves open.'),
+      h('div', { class: 'ctl-hosts__grid' }, hosts)) : null].filter(Boolean));
   function openHost(id) {
     const el = document.getElementById(hostId(id));
     if (!el) return;
@@ -195,6 +204,13 @@ export async function mountContracts(root, { url, signal }) {
   }
   commit();
   return () => { clearTimeout(debounce); };
+}
+
+/** "99 in components, 12 in shared code", from the shared parts' own counts. */
+function sharedValues(rattle, t) {
+  const shared = (rattle.shared || []).reduce((n, s) => n + (s.values || 0), 0);
+  if (!shared || t.values == null) return `${t.value_postconditions ?? ''} postconditions`;
+  return `${t.values - shared} in components, ${shared} in shared code; ${t.value_postconditions ?? ''} postconditions`;
 }
 
 const queryOf = (state) => {
