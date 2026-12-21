@@ -316,3 +316,45 @@ def test_cold_asset_reads_for_different_files_do_not_block_each_other(tmp_path, 
         assert server._asset_pending == {}
     finally:
         server.server_close()
+
+
+def test_a_shared_link_shows_the_page_s_own_title_words_and_picture(tmp_path):
+    import re
+    spec = importlib.util.spec_from_file_location("plectis_page_heads", ROOT / "frontend" / "page_heads.py")
+    heads_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(heads_module)
+
+    def record(path, data):
+        target = tmp_path / "api" / "v1" / f"{path}.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps({"data": data}), encoding="utf-8")
+    record("components", {"items": [{"organ_id": "one", "title": "Check \"one\" & two", "summary": "It checks one thing."}]})
+    record("components/one", {"rattle": {"contracts": 8}})
+    record("rattle/rules/clock_distance", {"claim": "The shorter way round. " + "A long second sentence follows here. " * 9})
+    record("proofs/proof~3a~3adafny~3a~3amcp_authority", {"modeled_contracts": [{"statement": "Each flag matches its rule."}]})
+    record("cores/repair", {"statement": "The plan is the least one."})
+    for name in ("assets/share/map.png", "share/contracts/clock_distance.png"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(b"png")
+    encode = lambda identity: identity.replace(":", "~3a")  # noqa: E731
+    heads = heads_module.Heads(tmp_path, encode)
+    shell = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+
+    contract = heads.write(shell, "contracts/clock_distance")
+    assert "<title>Clock distance, proved for every input · Practical Formal Verification</title>" in contract
+    assert 'property="og:image" content="https://wcook04.github.io/practical-formal-verification/explorer/share/contracts/clock_distance.png"' in contract
+    words = re.search(r'property="og:description" content="([^"]*)"', contract)[1]
+    assert words.startswith("The shorter way round.") and words.endswith(".") and len(words) <= heads_module.DESCRIPTION_LIMIT
+    component = heads.write(shell, "components/one")
+    assert "Check &quot;one&quot; &amp; two" in component and "It uses 8 functions proved in Rattle." in component
+    assert "explorer/assets/share/map.png" in component  # no picture of its own yet
+    assert "MCP authority, proved in Dafny" in heads.write(shell, "proofs/proof::dafny::mcp_authority")
+    assert heads.of("proofs/core::dafny::repair")["title"] == heads.of("proofs/repair")["title"] == "Repair planner, proved in Dafny"
+    # Every fixed page of the export has words of its own, and no two share a title.
+    export = (ROOT / "frontend" / "export_static.py").read_text(encoding="utf-8")
+    fixed = re.findall(r'"([^"]*)"', re.search(r"routes = \[(.*?)\]", export)[1])
+    assert set(fixed) == set(heads_module.PAGES)
+    assert len({heads.of(route)["title"] for route in fixed}) == len(fixed)
+    names = (ROOT / "frontend" / "src" / "evidence.js").read_text(encoding="utf-8")
+    for core, name in heads_module.CORE_NAMES.items():
+        assert f"{core}: ['{name}'" in names

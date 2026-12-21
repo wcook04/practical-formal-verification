@@ -49,6 +49,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "src"))
 
+import page_heads  # noqa: E402  (each page's own title, description and picture)
 import serve  # noqa: E402  (the explorer's own server and backend launcher)
 
 SCHEMA = "plectis_component_explorer_static_export_v1"
@@ -338,10 +339,11 @@ def write_pages(out: Path, facts: dict, stamp: str) -> int:
     # Proof pages are addressed by kernel proof IDs, core IDs and core proof IDs.
     # A host decodes the URL before looking for the file, so the file keeps the ID.
     routes += [f"proofs/{i}" for i in sorted({*facts["proofs"], *facts["cores"], *facts["core_proofs"]})]
+    heads = page_heads.Heads(out, file_id)
     for route in routes:
         target = out / (f"{route}.html" if route else "index.html")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(page_html(shell, route, stamp), encoding="utf-8")
+        target.write_text(heads.write(page_html(shell, route, stamp), route), encoding="utf-8")
     return len(routes)
 
 
