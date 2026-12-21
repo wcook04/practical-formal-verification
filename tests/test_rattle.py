@@ -323,18 +323,42 @@ def _derivation_claim():
     return claim
 
 
+def _bound_derivation_digest(claim):
+    """The derivation digest the generated backend binds beside this claim's source."""
+    from plectis.rattle._generated import COMPONENT_RULES
+    wanted = {k: claim[k] for k in ("source", "symbol", "anchor")}
+    found = {row["derivation_sha256"] for rows in COMPONENT_RULES.values() for row in rows
+             if row.get("derivation") == wanted}
+    assert len(found) == 1
+    return found.pop()
+
+
 def test_withheld_export_stub_uses_the_retained_derivation_digest(monkeypatch):
     import ast
     from pathlib import Path
     claim = _derivation_claim()
     path = Path(claim["source"])
-    monkeypatch.setattr(rattle, "WITHHELD", {})
-    recomputed = rattle.hook(rattle.ROOT, claim, derivation=True)
-    assert rattle.WITHHELD == {}
+    bound = _bound_derivation_digest(claim)
     stub = {path: (EXPORT_STUB.splitlines(), ast.parse(EXPORT_STUB))}
-    assert rattle.hook(rattle.ROOT, claim, parsed=stub, derivation=True) == recomputed
+    monkeypatch.setattr(rattle, "WITHHELD", {})
+    assert rattle.hook(rattle.ROOT, claim, parsed=stub, derivation=True) == bound
     assert rattle.WITHHELD == {WITHHELD_SOURCE: claim["symbol"]}
-    assert rattle.retained_source(WITHHELD_SOURCE) == rattle.digest((rattle.ROOT / path).read_bytes())
+
+    monkeypatch.setattr(rattle, "WITHHELD", {})
+    actual = rattle.hook(rattle.ROOT, claim, derivation=True)
+    checked_out = (rattle.ROOT / path).read_bytes()
+    if rattle.withheld_stub(ast.parse(checked_out)):
+        # A standalone export carries the stub in place of the source: the check
+        # must take the retained digest and name the withheld file.
+        assert actual == bound
+        assert rattle.WITHHELD == {WITHHELD_SOURCE: claim["symbol"]}
+        assert rattle.retained_source(WITHHELD_SOURCE) != rattle.digest(checked_out)
+    else:
+        # The ordinary checkout carries the source: the digest is recomputed from
+        # it and equals the one the stub path would have used.
+        assert actual == bound
+        assert rattle.WITHHELD == {}
+        assert rattle.retained_source(WITHHELD_SOURCE) == rattle.digest(checked_out)
 
 
 def test_withheld_stub_is_refused_outside_a_derivation_and_without_a_retained_digest(monkeypatch):

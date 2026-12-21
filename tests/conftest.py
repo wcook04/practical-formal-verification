@@ -49,3 +49,57 @@ def keep_tracked_runtime_shell_receipts_read_only(
         original_write_json_atomic(path, payload)
 
     monkeypatch.setattr(runtime_shell, "write_json_atomic", write_json_atomic)
+
+
+# A standalone export (`microcosm_core.release_export`) replaces each withheld
+# private source body with a short stub. These are the three stub shapes it
+# writes; a test that reads one of those bodies cannot run in the export.
+WITHHELD_STUB_SCHEMA = "microcosm_withheld_private_source_stub_v1"
+WITHHELD_STUB_HEADING = "Public Plectis compatibility stub for a withheld private source module."
+
+
+def _is_withheld_stub(path: Path) -> bool:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    if path.suffix == ".py":
+        lines = text.splitlines()
+        return "PUBLIC_MICROCOSM_STUB = True" in lines and any(
+            line.startswith("WITHHELD_PRIVATE_SOURCE_REF = ") for line in lines
+        )
+    if path.suffix == ".json":
+        try:
+            import json
+
+            payload = json.loads(text)
+        except ValueError:
+            return False
+        return isinstance(payload, dict) and payload.get("schema_version") == WITHHELD_STUB_SCHEMA
+    return text.startswith(WITHHELD_STUB_HEADING + "\n")
+
+
+def withheld_export_sources(*paths: Path) -> list[str]:
+    """Return the given source files (or files under given directories) that are
+    absent or are a standalone export's withheld-source stub, relative to the root."""
+    found = []
+    for path in paths:
+        files = sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path]
+        for file in files:
+            if not file.exists() or _is_withheld_stub(file):
+                try:
+                    found.append(file.relative_to(MICROCOSM_ROOT).as_posix())
+                except ValueError:
+                    found.append(file.as_posix())
+    return found
+
+
+def skip_if_withheld_in_export(*paths: Path) -> None:
+    """Skip only when a file this test reads is withheld from this standalone export."""
+    withheld = withheld_export_sources(*paths)
+    if withheld:
+        pytest.skip(
+            "standalone export withholds the source this test reads: "
+            + ", ".join(withheld[:3])
+            + (f" and {len(withheld) - 3} more" if len(withheld) > 3 else "")
+        )

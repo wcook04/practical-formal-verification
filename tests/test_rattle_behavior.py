@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from conftest import skip_if_withheld_in_export
 from microcosm_core.engine_room import bridge_campaign_dag
 from microcosm_core.organs import (
     agent_closeout_faithfulness_audit as closeout,
@@ -231,6 +232,7 @@ def test_demo_console_witnesses_reject_missing_source_evidence(
 ):
     source_ref = f"apps/demo-take-console/Sources/DemoTakeConsoleApp/{filename}"
     source = demo_console._copied_source(FIXTURES.parents[1], source_ref)
+    skip_if_withheld_in_export(source)
     destination = demo_console._copied_source(tmp_path, source_ref)
     destination.parent.mkdir(parents=True)
     original = source.read_text(encoding="utf-8")
@@ -489,6 +491,9 @@ def test_route_repair_state_requires_every_anchor_for_the_known_pattern():
 
 def test_demo_console_report_requires_all_witnesses_without_building_swift(monkeypatch):
     root = FIXTURES.parents[1]
+    skip_if_withheld_in_export(
+        *(demo_console._copied_source(root, ref) for ref in demo_console.SOURCE_REQUIRED_ANCHORS)
+    )
     build = {"status": "pass", "engine_id": "recorded_build_observation"}
     monkeypatch.setattr(demo_console, "_swiftpm_build_witness", lambda _: build)
     control = {"module_count": len(demo_console.SOURCE_REQUIRED_ANCHORS)}

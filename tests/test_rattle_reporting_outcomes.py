@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import skip_if_withheld_in_export
 from microcosm_core.organs import agent_route_observability_runtime as reports
 
 
@@ -12,6 +13,13 @@ ROOT = Path(__file__).resolve().parents[1]
 BUNDLES = ROOT / "examples" / reports.ORGAN_ID
 FIXTURE = ROOT / "fixtures" / "first_wave" / reports.ORGAN_ID / "input"
 COMPLIANCE_BUNDLE = BUNDLES / "exported_route_compliance_audit_bundle"
+# The copied source body each replay bundle executes. A standalone export withholds
+# these, so the bundle blocks there on its own source manifest before any rule runs.
+REQUIRED_SOURCE_BODY = {
+    "multi_agent_fanin_replay": "system/lib/continuation_packet.py",
+    "bridge_dispatch_yield_resume": "tools/meta/bridge/bridge_resume.py",
+    "controller_heartbeat": "system/lib/controller_heartbeat.py",
+}
 
 
 @pytest.fixture
@@ -85,6 +93,10 @@ def public_source_checks(monkeypatch):
 def test_observability_report_admission(
     tmp_path, monkeypatch, public_source_checks, bundle, run, rule, source_check
 ):
+    if bundle in REQUIRED_SOURCE_BODY:
+        skip_if_withheld_in_export(
+            BUNDLES / f"exported_{bundle}_bundle" / "source_modules" / REQUIRED_SOURCE_BODY[bundle]
+        )
     if source_check:
         public_source_checks(source_check)
     if bundle is None:

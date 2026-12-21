@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import skip_if_withheld_in_export
 from microcosm_core.organs import batch7_secondary_runtime_capsule as book
 from microcosm_core.organs import batch8_compliance_pipeline_capsule as pipeline
 from microcosm_core.organs._crown_jewel_common import imported_source_modules
@@ -12,6 +13,7 @@ from plectis.rattle import decide
 
 
 PUBLIC_ROOT = Path(__file__).resolve().parents[1]
+STAGE_EXTRACT = "system/lib/pipeline/stage_extract.py"
 
 
 @pytest.fixture
@@ -83,9 +85,10 @@ def test_shard_selection_rule_agrees_with_copied_selection(limit: int) -> None:
         {"id": "default-group-first"},
         {"id": "default-group-second", "concept_group": "general"},
     ]
+    skip_if_withheld_in_export(pipeline._copied_source(PUBLIC_ROOT, STAGE_EXTRACT))
     with imported_source_modules(pipeline._copied_source(PUBLIC_ROOT, "")):
         stage_extract = pipeline._load_copied_source_module(
-            PUBLIC_ROOT, "system/lib/pipeline/stage_extract.py"
+            PUBLIC_ROOT, STAGE_EXTRACT
         )
         groups = {}
         ids = set()
@@ -96,6 +99,7 @@ def test_shard_selection_rule_agrees_with_copied_selection(limit: int) -> None:
 
 
 def test_shard_exercise_detects_wrong_selection(monkeypatch: pytest.MonkeyPatch) -> None:
+    skip_if_withheld_in_export(pipeline._copied_source(PUBLIC_ROOT, STAGE_EXTRACT))
     outcomes = set()
 
     def track(name, *facts):

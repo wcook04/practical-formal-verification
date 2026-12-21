@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import skip_if_withheld_in_export
 from microcosm_core.organs import (
     batch10_live_source_drift_capsule as drift,
     batch11_saturation_engines_capsule as saturation,
@@ -20,6 +21,21 @@ from microcosm_core.organs import (
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# Copied source bodies whose exact digests and anchors an exercise requires. A
+# standalone export withholds these, so the exercise blocks there before any rule runs.
+REQUIRED_SOURCE_BODIES = {
+    saturation: tuple(
+        ROOT / "examples" / saturation.ORGAN_ID
+        / "exported_batch11_saturation_engines_capsule_bundle/source_modules/ai_workflow/tools/meta/dissemination"
+        / name
+        for name in (
+            "build_holographic_research_bundle.py",
+            "portability_gate.py",
+            "projection_secret_scan.py",
+        )
+    ),
+}
 
 
 def _changed_input(tmp_path, host, file_name, fields, value):
@@ -89,6 +105,7 @@ def _changed_input(tmp_path, host, file_name, fields, value):
 def test_capsule_outcome_controls_exercise_and_preserves_evidence(
     tmp_path, monkeypatch, host, rule, file_name, fields, value, finding_code, evidence
 ):
+    skip_if_withheld_in_export(*REQUIRED_SOURCE_BODIES.get(host, ()))
     decide = host.decide
     recorded = []
     force_opposite = False
