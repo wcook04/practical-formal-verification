@@ -134,23 +134,24 @@ function open({ root, engine, steps: read, record, done }) {
   }
 
   // On a small window the drawing takes all of it for the length of the walk. The
-  // page's own head no longer covers any of it then, so its insets wait until the end.
+  // page's own head covers none of it then, so whatever room the page asks for,
+  // before or during the walk, waits until the end.
   const small = matchMedia('(max-width: 899px), (max-height: 560px)');
+  const none = { top: 0, right: 0, bottom: 0, left: 0 }, { setInsets } = engine;
   let spreads = false, covered = null;
-  function uncover() {
-    const now = engine.insets?.();
-    if (!spreads || !now || !(now.top || now.right || now.bottom || now.left)) return;
-    covered = { ...now };
-    engine.setInsets({ top: 0, right: 0, bottom: 0, left: 0 });
-  }
   function spread(on) {
-    if (on !== spreads) {
-      spreads = on;
-      doc.classList.toggle('is-touring-wide', on);
-      engine.resize?.();
-      if (!on && covered) { engine.setInsets(covered); covered = null; }
+    if (on === spreads) return;
+    spreads = on;
+    doc.classList.toggle('is-touring-wide', on);
+    engine.resize?.();
+    if (on) {
+      covered = engine.insets?.() || none;
+      setInsets?.(none);
+      engine.setInsets = (next) => { covered = { ...none, ...next }; };
+    } else {
+      engine.setInsets = setInsets;
+      setInsets?.(covered);
     }
-    uncover();
   }
 
   /* ---- The light ----------------------------------------------------------- */
@@ -271,7 +272,7 @@ function open({ root, engine, steps: read, record, done }) {
     spread(small.matches);
     draw(false);
     // The drawing refits itself to the new window first.
-    settle = setTimeout(() => { if (!shut) { uncover(); measure(); show({ jump: true }); } }, 140);
+    settle = setTimeout(() => { if (!shut) { measure(); show({ jump: true }); } }, 140);
   }
   const onScroll = () => draw(false);
   const away = () => close({ left: true });
@@ -295,7 +296,7 @@ function open({ root, engine, steps: read, record, done }) {
     for (const el of held) el.inert = false;
     doc.classList.remove('is-touring');
     const resized = spreads;
-    if (root.isConnected) spread(false); else doc.classList.remove('is-touring-wide');
+    if (root.isConnected) spread(false); else { doc.classList.remove('is-touring-wide'); engine.setInsets = setInsets; }
     engine.hold(false);
     const parts = [dim, ring, card];
     if (left || reduced()) for (const el of parts) el.remove();

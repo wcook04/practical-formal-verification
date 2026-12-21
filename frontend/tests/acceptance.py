@@ -520,19 +520,22 @@ def walk_checks(browser, base, check, out):
             page.screenshot(path=str(out / f"{name}-{stop}.png"))
             at = page.evaluate("""() => {
               const box = (s) => document.querySelector(s).getBoundingClientRect(), c = box('.tour'), r = box('.tour-ring'), n = box('.tour__next');
-              return { title: document.querySelector('.tour__title').textContent, next: `${Math.round(n.x)},${Math.round(n.bottom)}`,
+              // How many colours stand in the top of the drawing: an empty band has one or two.
+              const canvas = document.querySelector('.explorer canvas'), k = canvas.width / canvas.clientWidth;
+              const top = new Uint32Array(canvas.getContext('2d').getImageData(0, 12 * k, canvas.width, 140 * k).data.buffer);
+              return { colours: new Set(top).size, title: document.querySelector('.tour__title').textContent, next: `${Math.round(n.x)},${Math.round(n.bottom)}`,
                 over: c.left < r.right && r.left < c.right && c.top < r.bottom && r.top < c.bottom,
                 inside: c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= innerHeight, wide: document.documentElement.scrollWidth > innerWidth };
             }""")
             titles.append(at["title"])
             places.add(at["next"].rsplit(",", 1)[0])
-            if at["over"] or not at["inside"] or at["wide"]:
+            if at["over"] or not at["inside"] or at["wide"] or at["colours"] < 6:
                 faults.append((stop, at))
             if stop < 7:
                 page.keyboard.press("ArrowRight")
         check(f"{name}: seven stops, from the 88 programs to what isn't proved",
               titles[0] == "88 Python programs" and titles[4] == "A mistake examples miss" and titles[-1] == "What isn’t proved", "; ".join(titles))
-        check(f"{name}: the card stays in the window, off what is lit, and Next keeps its place", not faults and len(places) == 1, f"{faults} {places}")
+        check(f"{name}: the drawing starts at the top, the card stays off what is lit, and Next keeps its place", not faults and len(places) == 1, f"{faults} {places}")
         check(f"{name}: the last stop opens How it works and one contract",
               [a.get_attribute("href").split("?")[0] for a in page.locator(".tour__door").all()] == ["/guide", "/contracts/affinity_clock_distance"])
         page.keyboard.press("Escape")
@@ -632,7 +635,7 @@ def list_checks(browser, base, check, out):
         page.fill("#ct-find", question)
         page.wait_for_selector(f"#c-{name}")
         check("a contract is found by the words of its question, which leads its row", page.locator(f"#c-{name} .row__title").inner_text() == question
-              and page.locator(f"#c-{name} .ctl-row__name").inner_text() == name, page.locator(f"#c-{name}").inner_text())
+              and page.locator(f"#c-{name} .ctl-meta__name").inner_text() == name, page.locator(f"#c-{name}").inner_text())
         page.locator(".lb-reset").click()
         talls = page.evaluate("[...new Set([...document.querySelectorAll('.ctl-row')].map(e => Math.round(e.getBoundingClientRect().height)))]")
         check("every row of the list has one height", max(talls) - min(talls) <= 1, str(talls))
