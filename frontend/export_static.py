@@ -255,6 +255,8 @@ def parity_cases(explorer: Explorer, facts: dict) -> list:
     for field in FILTER_FIELDS:
         queries += [{field: str(row["value"])} for row in facts["meta"]["data"]["component_filters"].get(field, [])]
     queries += [{"q": q} for q in SEARCHES]
+    queries += [{"rattle_kind": kind} for kind in ("decisions", "predicates", "outcomes", "values")]
+    queries.append({"rattle_kind": "values", "q": "replay"})
     first = facts["meta"]["data"]["component_filters"]
     queries.append({"q": "a", **{f: str(first[f][0]["value"]) for f in FILTER_FIELDS[:2] if first.get(f)}})
     for query in queries:
@@ -271,6 +273,7 @@ def parity_cases(explorer: Explorer, facts: dict) -> list:
                     break
             cases.append({"list": api("components", limit=limit, **query), "pages": pages})
     case(api("components", family="no_such_family"))
+    case(api("components", rattle_kind="no_such_kind"))
     case(api("components", q=" "))
     case(api("components", unknown="x"))
     case(api("components", facts["components"][0]))

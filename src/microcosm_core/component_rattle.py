@@ -19,7 +19,12 @@ SHARED_KINDS = ("decisions", "protocol", "priority", "projection", "packing", "v
 MAX_CONTRACT_TEXT_BYTES = 8 * 1024
 MAX_CASES = 64
 MAX_TEXT_CASES = 12
-MAX_TEXTS_BYTES = 900_000
+MAX_TEXTS_BYTES = 1_000_000
+# One question per contract and one sentence per component, written for readers.
+PLAIN_WORDS = "core/plain_words.json"
+PLAIN_WORDS_SCHEMA = "plectis_plain_words_v1"
+MAX_QUESTION = 90
+MAX_DOES = 110
 MAX_PYTHON_CASES = 32
 MAX_RULE_BYTES = 48 * 1024
 REPLAY_MODES = ("admitted_both_backends", "metadata_or_build_witness_only")
@@ -86,7 +91,7 @@ def _count(value):
 
 def _rule(row, kinds):
     _require(type(row) is dict and _RULE <= set(row) and set(row) <= _RULE | {
-        "expression", "parameters", "postconditions", "shared_implementation", "arguments", "value_names"}, "rule fields")
+        "expression", "parameters", "postconditions", "shared_implementation", "arguments", "value_names", "question"}, "rule fields")
     name = row["name"]
     _require(type(name) is str and _NAME.fullmatch(name) and len(name) <= 160, "rule name")
     _require(row["kind"] in kinds, "rule kind: " + name)
@@ -125,6 +130,27 @@ def _rule(row, kinds):
                  and _NAME.fullmatch(row["shared_implementation"])), "shared implementation: " + name)
         _require(_texts(row["arguments"], 16, 400) and len(row["arguments"]) == len(row["inputs"]), "arguments: " + name)
         _require(type(row["in_ordinary_replay"]) is bool, "value replay evidence: " + name)
+
+
+def question_ok(value):
+    return _text(value, MAX_QUESTION) and value.endswith("?") and "\n" not in value
+
+
+def does_ok(value):
+    return _text(value, MAX_DOES) and "\n" not in value
+
+
+def _plain_words(section, rules):
+    """Every contract has a question and every component a sentence, or the section has none of them."""
+    components = section["components"].values()
+    if PLAIN_WORDS not in section["source_sha256"]:
+        _require(not any("question" in row for row in rules) and not any("does" in item for item in components),
+                 "plain words without their source")
+        return
+    for row in rules:
+        _require(question_ok(row.get("question")), "question: " + row["name"])
+    for organ, item in section["components"].items():
+        _require(does_ok(item.get("does")), "sentence: " + organ)
 
 
 def _claims_authority(value):
@@ -316,7 +342,7 @@ def validate_rattle_section(section, component_ids):
              and all(_text(note, 600) for note in notes), "case notes")
     names = []
     for organ, item in components.items():
-        _require(type(item) is dict and set(item) == _COMPONENT, "component fields: " + organ)
+        _require(type(item) is dict and set(item) - {"does"} == _COMPONENT, "component fields: " + organ)
         rules = item["rules"]
         _require(type(rules) is list and 6 <= len(rules) <= 32, "component rule count: " + organ)
         for row in rules:
@@ -408,6 +434,7 @@ def validate_rattle_section(section, component_ids):
              and all(_SHA.fullmatch(value or "") for value in sources.values()), "source hashes")
     for text in [row["contract_text"] for row in details.values()] + list(section["helpers"].values()):
         _require(sources.get(text["source"]) == text["source_sha256"], "contract source binding")
+    _plain_words(section, all_rules)
     _checks(section, all_rules)
     evidence = section["evidence"]
     _require(type(evidence) is dict and set(evidence) == {"basis", "origin", "files"} and _text(evidence["basis"], 800)
@@ -452,6 +479,18 @@ def component_summary(section, organ):
     return result
 
 
+def component_words(section, organ):
+    """The component's sentence for readers, as fields of its record; none when the index has no plain words."""
+    item = section["components"][organ]
+    return {"does": item["does"]} if "does" in item else {}
+
+
+def component_list_row(section, organ):
+    """The three facts the component list shows for each row."""
+    item = section["components"][organ]
+    return {"contracts": item["contracts"], "by_kind": dict(item["by_kind"]), "replay": item["replay"]}
+
+
 def component_detail(section, organ):
     item = section["components"][organ]
     result = component_summary(section, organ)
@@ -477,7 +516,8 @@ def rule_rows(section):
     owners += [("shared", host["host_id"], host["rules"]) for host in section["shared"]]
     for owner_type, owner_id, rules in owners:
         rows.extend({"name": row["name"], "kind": row["kind"], "owner_type": owner_type, "owner_id": owner_id,
-                     "symbol": row["symbol"], "claim": row["claim"], "in_ordinary_replay": row["in_ordinary_replay"]}
+                     "symbol": row["symbol"], "claim": row["claim"], "in_ordinary_replay": row["in_ordinary_replay"],
+                     **({"question": row["question"]} if "question" in row else {})}
                     for row in rules)
     return rows
 
@@ -509,7 +549,7 @@ def texts(section):
     contracts = {}
     for name, view in rule_index(section).items():
         contracts[name] = {
-            **{key: view[key] for key in ("input_order", "inputs", "result", "kind", "owner")},
+            **{key: view[key] for key in ("input_order", "inputs", "result", "kind", "owner", "question") if key in view},
             "text": view["contract_text"]["text"], "helpers": [helper["name"] for helper in view["helpers"]],
             "cases": view["cases"][:MAX_TEXT_CASES]}
     return {"contracts": contracts, "helpers": {name: item["text"] for name, item in section["helpers"].items()}}

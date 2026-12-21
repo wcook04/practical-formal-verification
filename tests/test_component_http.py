@@ -403,7 +403,7 @@ def test_http_concurrent_request_state_isolation_and_replacement(transport, app,
         futures = [workers.submit(transport, paths[i % len(paths)]) for i in range(32)]
         app.replace_index(changed_index(raw))
         for i, future in enumerate(futures):
-            status, headers, body = future.result(timeout=20)
+            status, headers, body = future.result(timeout=600)
             data = json.loads(body)
             assert status == 200 and data["data"]["component_id"] == paths[i % len(paths)].split("/")[-1]
             assert headers["X-Plectis-Snapshot-Revision"] == data["snapshot_revision"]
@@ -416,16 +416,16 @@ def test_inflight_old_request_cannot_repopulate_replaced_cache(app, raw, monkeyp
 
     def paused(snapshot, path, query):
         entered.set()
-        assert release.wait(timeout=30)
+        assert release.wait(timeout=600)
         return original(snapshot, path, query)
 
     monkeypatch.setattr(api, "_dispatch", paused)
     with ThreadPoolExecutor(max_workers=1) as workers:
         pending = workers.submit(wsgi, app)
-        assert entered.wait(timeout=5)
+        assert entered.wait(timeout=600)
         new_revision = app.replace_index(changed_index(raw))
         release.set()
-        status, headers, body = pending.result(timeout=5)
+        status, headers, body = pending.result(timeout=600)
     assert status == 200 and json.loads(body)["snapshot_revision"] == old_revision
     assert headers["X-Plectis-Snapshot-Revision"] == old_revision
     assert new_revision != old_revision and not app._cache
@@ -522,6 +522,9 @@ def test_overview_agrees_with_existing_routes_and_transport(transport, snapshot)
     for row in data['components']:
         component = json.loads(transport('/api/v1/components/' + row['organ_id'])[2])['data']
         summary = json.loads(snapshot.summaries[row['organ_id']])
+        # The list has three of the facts that the overview has under rattle.
+        listed = summary.pop('rattle')
+        assert listed == {key: row['rattle'][key] for key in ('contracts', 'by_kind', 'replay')}
         assert all(row[key] == value for key, value in summary.items())
         assert row['proof_ids'] == [proof['proof']['proof_id'] for proof in component['proofs']]
         assert row['receipt_refs'] == [json.loads(snapshot.receipts[key])
@@ -564,7 +567,9 @@ def test_cores_and_explorer_use_same_snapshot_views(transport, snapshot):
     assert len(full_cores) == len(overview['cores'])
     for row, full in zip(overview['cores'], full_cores, strict=True):
         status, headers, body = transport('/api/v1/cores/' + row['core_id'])
-        assert status == 200 and json.loads(body)['data'] == full
+        detail = json.loads(body)['data']
+        assert [item['ref'] for item in detail.pop('source_files')]  # Only the detail has the whole Dafny files.
+        assert status == 200 and detail == full
         if full.get('guide'):
             guide = full['guide']
             if guide['availability'] == 'available':

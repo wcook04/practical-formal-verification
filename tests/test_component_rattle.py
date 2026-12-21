@@ -273,6 +273,26 @@ def test_value_names_come_from_the_calling_module(raw, snapshot):
     assert data(snapshot, "/api/v1/rattle/rules/write_transition")["value_names"] == named["write_transition"]
 
 
+def test_component_list_has_contract_counts_and_a_kind_filter(snapshot, schemas, raw):
+    def listed(query=""):
+        items, cursor = [], ""
+        while cursor is not None:
+            page = data(snapshot, "/api/v1/components", "limit=50" + query + (f"&cursor={cursor}" if cursor else ""))
+            items, cursor = items + page["items"], page["next_cursor"]
+        return items
+    components = raw["rattle"]["components"]
+    rows = listed()
+    validate(schemas, "ComponentSummary", rows[0])
+    assert {row["organ_id"]: row["rattle"] for row in rows} == {
+        organ: {key: item[key] for key in ("contracts", "by_kind", "replay")} for organ, item in components.items()}
+    for kind in KINDS:
+        assert [row["organ_id"] for row in listed("&rattle_kind=" + kind)] == sorted(
+            organ for organ, item in components.items() if item["by_kind"][kind])
+    assert call(snapshot, "/api/v1/components", "rattle_kind=protocol")[0] == 400
+    first = data(snapshot, "/api/v1/components", "limit=5&rattle_kind=values")["next_cursor"]
+    assert call(snapshot, "/api/v1/components", "limit=5&rattle_kind=decisions&cursor=" + first)[0] == 400
+
+
 def test_texts_repeat_every_rule_detail_in_one_response(snapshot, schemas):
     status, headers, body = call(snapshot, "/api/v1/rattle/texts")
     assert status == 200 and headers["ETag"] and len(body) < component_rattle.MAX_TEXTS_BYTES + 300
@@ -281,7 +301,7 @@ def test_texts_repeat_every_rule_detail_in_one_response(snapshot, schemas):
     assert set(texts) == {"contracts", "helpers"} and len(texts["contracts"]) == 877 and len(texts["helpers"]) == 14
     for name, row in texts["contracts"].items():
         rule = json.loads(snapshot.rattle_rules[name])
-        assert row == {**{key: rule[key] for key in ("input_order", "inputs", "result", "kind", "owner")},
+        assert row == {**{key: rule[key] for key in ("input_order", "inputs", "result", "kind", "owner", "question")},
                        "text": rule["contract_text"]["text"], "cases": rule["cases"][:12],
                        "helpers": [helper["name"] for helper in rule["helpers"]]}
         assert all(texts["helpers"][helper["name"]] == helper["text"] for helper in rule["helpers"])
@@ -377,7 +397,7 @@ def test_rule_index_lists_every_rule_with_its_claim(snapshot):
     listing = data(snapshot, "/api/v1/rattle")
     rows = listing["rule_index"]
     assert len(rows) == 877 and len({row["name"] for row in rows}) == 877
-    assert all(set(row) == {"name", "kind", "owner_type", "owner_id", "symbol", "claim", "in_ordinary_replay"}
+    assert all(set(row) == {"name", "kind", "owner_type", "owner_id", "symbol", "claim", "in_ordinary_replay", "question"}
                for row in rows)
     components = [row["owner_id"] for row in rows if row["owner_type"] == "component"]
     assert components == sorted(components) and len(components) == 824

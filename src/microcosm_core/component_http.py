@@ -325,16 +325,25 @@ class ComponentSnapshot:
             classification = {key: organs[identity][key] for key in _CLASSIFICATION_FIELDS}
             view = views["by_component"][identity]
             view["classification"] = row["classification"] = classification
-            self.components[identity], self.summaries[identity] = _json(view), _json(row)
+            if rattle is not None:
+                words = component_rattle.component_words(rattle, identity)
+                view.update(words)
+                row.update(words)
+            listed = row if rattle is None else {**row, "rattle": component_rattle.component_list_row(rattle, identity)}
+            self.components[identity], self.summaries[identity] = _json(view), _json(listed)
         self.claims = {row["claim_id"]: _json(row) for row in index["nodes"]["claim"]}
         self.proofs = {identity: _json(view) for identity, view in views["by_proof"].items()}
         self.filters = {key: defaultdict(set) for key in _CLASSIFICATION_FIELDS}
         for row in index["nodes"]["organ"]:
             for key in _CLASSIFICATION_FIELDS:
                 self.filters[key][row[key]].add(row["organ_id"])
+        # A component is listed under each kind of which it calls at least one contract.
+        self.rattle_kinds = {} if rattle is None else {
+            kind: frozenset(identity for identity, item in rattle["components"].items() if item["by_kind"][kind])
+            for kind in component_rattle.COMPONENT_KINDS}
         self.ids = tuple(sorted(self.components))
         self.search_text = MappingProxyType({row["organ_id"]: "\n".join(
-            row[field] for field in ("organ_id", "title", "summary")).casefold()
+            row[field] for field in ("organ_id", "title", "summary", "does") if field in row).casefold()
             for row in summaries})
         self.nodes = {}
         for kind, rows in index["nodes"].items():
@@ -660,7 +669,7 @@ def _dispatch(snapshot, path, query):
             (view["proof"] if resource == "proofs" else view)["source_files"] = snapshot.proof_sources[resource, identity]
         return view
     if resource == "components":
-        _allowed(query, {*_CLASSIFICATION_FIELDS, "q", "limit", "cursor"})
+        _allowed(query, {*_CLASSIFICATION_FIELDS, "rattle_kind", "q", "limit", "cursor"})
         ids = set(snapshot.ids)
         search = query.get("q", "").strip().casefold()
         if "q" in query:
@@ -672,8 +681,14 @@ def _dispatch(snapshot, path, query):
                 if not _LABEL.fullmatch(query[name]) or query[name] not in lookup:
                     _bad("unknown component filter")
                 ids.intersection_update(lookup[query[name]])
+        if "rattle_kind" in query:
+            if query["rattle_kind"] not in snapshot.rattle_kinds:
+                _bad("unknown component filter")
+            ids &= snapshot.rattle_kinds[query["rattle_kind"]]
         rows = [snapshot.summaries[key] for key in sorted(ids)]
         identity = [resource, *[query.get(key) for key in _CLASSIFICATION_FIELDS]]
+        if "rattle_kind" in query:
+            identity.append(["rattle_kind", query["rattle_kind"]])
         if search:
             identity.append(search)
     elif resource in {"claims", "proofs", "cores"}:

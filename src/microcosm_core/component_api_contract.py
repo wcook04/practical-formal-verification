@@ -337,6 +337,9 @@ def openapi_document():
         "type": ["string", "integer"]}}, field=text, value_python=text)
     schemas["RattleRuleDetail"]["allOf"][1]["properties"].update(python_cases=_array(python_case),
                                                                      python_case_count=count, python_cases_note=text)
+    schemas["RattleListRow"] = _object(contracts=count, by_kind={"type": "object", "additionalProperties": count},
+                                       replay=replay_mode)
+    schemas["ComponentSummary"]["properties"]["rattle"] = _ref("RattleListRow")
     schemas["RattleTexts"] = _object(
         contracts={"type": "object", "additionalProperties": _object(
             text={**text, "description": "The contract's exact source text."},
@@ -347,6 +350,14 @@ def openapi_document():
             cases={**_array(case), "maxItems": 12, "description": "The first 12 examples of the rule detail."})},
         helpers={"type": "object", "additionalProperties": text,
                  "description": "The exact source text of every called Rattle function, by name."})
+    question = {**text, "maxLength": 90, "description": "The question the contract answers, written for readers. It is "
+                "no part of the proof; claim and the ensures clauses state what was checked."}
+    schemas["RattleRule"]["properties"]["question"] = question
+    schemas["Rattle"]["properties"]["rule_index"]["items"]["properties"]["question"] = question
+    schemas["RattleTexts"]["properties"]["contracts"]["additionalProperties"]["properties"]["question"] = question
+    for name in ("ComponentSummary", "OverviewComponent", "MapOverviewComponent", "Component"):
+        schemas[name]["properties"]["does"] = {**text, "maxLength": 110, "description":
+            "One sentence, written for readers, that says what the component does. It is no part of any proof."}
     for name in ("Overview", "MapOverview"):
         schemas[name]["properties"]["rattle"] = _ref("RattleOverview")
     for name in ("OverviewComponent", "MapOverviewComponent"):
@@ -418,7 +429,8 @@ def openapi_document():
         ("/overview", "overview", "OverviewSelectionResponse", [parameter("view", {"enum": ["map"]},
             "Omit for the complete overview. map removes duplicated collections and limits receipt summaries to map fields.")]),
         ("/components", "listComponents", "ComponentSummaryPageResponse", [
-            *filter_parameters, parameter("q", {"type": "string", "minLength": 1, "maxLength": MAX_SEARCH_LENGTH},
+            *filter_parameters, parameter("rattle_kind", {"enum": ["decisions", "predicates", "outcomes", "values"]},
+                "Select components that call at least one contract of this kind."), parameter("q", {"type": "string", "minLength": 1, "maxLength": MAX_SEARCH_LENGTH},
                 "Trimmed, case-insensitive literal substring of ID, title or summary. No regex or ranking."), *pagination]),
         ("/components/{organ_id}", "getComponent", "ComponentResponse", [
             parameter("organ_id", {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, required=True, location="path")]),

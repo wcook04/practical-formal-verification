@@ -339,7 +339,8 @@ Contract version 1.7.0 adds the Rattle proof records; 1.8.0 adds the
 `fixture` form of a Python example; 1.9.0 adds `helpers`, `functions`,
 `functions_scope`, `checks`, `value_names`, `functions_calling_a_contract` and
 `functions_inventoried`; 1.10.0 adds `/api/v1/rattle/texts`, `/api/v1/programs`
-with its source route, `source_files` and `generated_python`. All are described
+with its source route, `source_files`, `generated_python`, and `rattle` and
+`rattle_kind` on the component list. All are described
 below, and no existing field changes. Rattle proves contracts at
 its intermediate representation (MIR) for every value of the declared Boolean
 and unsigned 32-bit inputs; Python supplies the observations. The backend calls
@@ -507,6 +508,25 @@ its `arguments` is the argument as Python source text, for example
 rule (`name`, `kind`, `owner_type`, `owner_id`, `symbol`, `claim`,
 `in_ordinary_replay`), components by ID and then shared hosts, for listing and
 search. It is not part of the overview.
+
+Each row of `/api/v1/components` has `rattle`: `contracts`, `by_kind` and
+`replay`, with the values of the component's own record. `rattle_kind` selects
+the components that call at least one contract of a kind (`decisions`,
+`predicates`, `outcomes` or `values`); it combines with the other filters and
+with `q`.
+
+`question` is one plain question per contract, for example "How far apart are
+two times of day?". It is on every record that has `claim`: `rules[]` of a
+component and of a shared host, `rule_index[]` of `/api/v1/rattle`, and the
+rule's own route; `/api/v1/rattle/texts` has it too. `does` is one plain
+sentence per component, on the rows of `/api/v1/components` and of both
+overview views, and on `/api/v1/components/<id>`; `q` on the component list also
+searches it. Both are written for readers, in `core/plain_words.json`. They
+are no part of the proof: the recorded `claim` and the `ensures` clauses state
+what was checked. The index builder records the file's SHA-256 and stops when a
+contract or component has no entry, when a name is unknown, when a question is
+longer than 90 characters or does not end in "?", or when a sentence is longer
+than 110. An index saved without the file has neither field.
 
 `/api/v1/rattle/texts` has `contracts`, keyed by rule name, and `helpers`, which
 maps the name of each called Rattle function to its text. Each contract has

@@ -18,8 +18,9 @@ import runpy
 
 from microcosm_core.component_programs import public_source
 from microcosm_core.component_rattle import (
-    COMPONENT_KINDS, KIND_ORDER, MAX_CASES, MAX_CONTRACT_TEXT_BYTES, MAX_PYTHON_CASES, SCHEMA,
-    SHARED_KINDS, validate_rattle_section,
+    COMPONENT_KINDS, KIND_ORDER, MAX_CASES, MAX_CONTRACT_TEXT_BYTES, MAX_DOES, MAX_PYTHON_CASES,
+    MAX_QUESTION, PLAIN_WORDS, PLAIN_WORDS_SCHEMA, SCHEMA, SHARED_KINDS, does_ok, question_ok,
+    validate_rattle_section,
 )
 from microcosm_core.projections.component_rattle_checks import (
     TOOLCHAIN, build_checks, value_names,
@@ -498,6 +499,11 @@ def build_rattle_section(root, inventory=None):
                           {name: helper["text"] for name, helper in helpers.items()}, proof_refs, exercised)
     all_rules = [row for item in components.values() for row in item["rules"]] + [
         row for host in shared for row in host["rules"]]
+    words = plain_words(root, [row["name"] for row in all_rules], components)
+    for row in all_rules:
+        row["question"] = words["contracts"][row["name"]]
+    for organ, item in components.items():
+        item["does"] = words["components"][organ]
     kind_counts = {kind: sum(item["by_kind"][kind] for item in components.values()) for kind in COMPONENT_KINDS}
     section = {
         "schema": verification["schema"], "status": verification["status"],
@@ -541,10 +547,31 @@ def build_rattle_section(root, inventory=None):
         "functions_scope": FUNCTIONS_SCOPE,
         "checks": checks,
         "program_files": _program_files(root, all_rules),
-        "source_sha256": {ref: _sha(_read(root, ref)) for ref in sorted({*SOURCE_REFS, *proof_refs, TOOLCHAIN})},
+        "source_sha256": {ref: _sha(_read(root, ref)) for ref in sorted(
+            {*SOURCE_REFS, *proof_refs, TOOLCHAIN, PLAIN_WORDS})},
     }
     validate_rattle_section(section, registry)
     return section
+
+
+def plain_words(root, contracts, components):
+    """Read the reader questions and sentences; each contract and component must have exactly one."""
+    def unique(pairs):
+        if len(dict(pairs)) != len(pairs):
+            raise ValueError("duplicate name in " + PLAIN_WORDS)
+        return dict(pairs)
+
+    words = json.loads(_read(root, PLAIN_WORDS).decode("utf-8"), object_pairs_hook=unique)
+    if set(words) != {"schema_version", "contracts", "components"} or words["schema_version"] != PLAIN_WORDS_SCHEMA:
+        raise ValueError("unsupported fields or schema_version in " + PLAIN_WORDS)
+    for key, expected, accepted, rule in (
+            ("contracts", contracts, question_ok, f"one line of at most {MAX_QUESTION} characters that ends in '?'"),
+            ("components", components, does_ok, f"one line of at most {MAX_DOES} characters")):
+        for problem, names in (("missing", set(expected) - set(words[key])), ("unknown", set(words[key]) - set(expected)),
+                               ("not " + rule, {name for name, text in words[key].items() if not accepted(text)})):
+            if names:
+                raise ValueError(f"{PLAIN_WORDS}: {key} {problem}: " + ", ".join(sorted(names)[:10]))
+    return words
 
 
 def _program_files(root, rules):

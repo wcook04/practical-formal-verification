@@ -98,14 +98,14 @@ export function createStaticApi(load) {
   const envelope = async (data) => ({ schema_version: API_SCHEMA, snapshot_revision: await revision(), data });
 
   async function components(query) {
-    allowed(query, [...CLASSIFICATION_FIELDS, 'q', 'limit', 'cursor']);
+    allowed(query, [...CLASSIFICATION_FIELDS, 'rattle_kind', 'q', 'limit', 'cursor']);
     const all = (await cached('api/v1/components.json')).data.items;
     const meta = (await cached('api/v1/index.json')).data;
     let rows = all;
     const search = (query.q || '').trim().toLowerCase();
     if ('q' in query) {
       if (!search || query.q.length > MAX_SEARCH_LENGTH) bad('search must contain 1 to 160 characters with non-whitespace text');
-      rows = rows.filter((row) => [row.organ_id, row.title, row.summary].join('\n').toLowerCase().includes(search));
+      rows = rows.filter((row) => [row.organ_id, row.title, row.summary, ...(row.does ? [row.does] : [])].join('\n').toLowerCase().includes(search));
     }
     for (const name of CLASSIFICATION_FIELDS) {
       if (!(name in query)) continue;
@@ -114,7 +114,13 @@ export function createStaticApi(load) {
       // The server filters on the organ record; summaries carry it as classification.
       rows = rows.filter((row) => String(row.classification?.[name]) === query[name]);
     }
-    const identity = ['components', ...CLASSIFICATION_FIELDS.map((k) => query[k] ?? null), ...(search ? [search] : [])];
+    const kind = query.rattle_kind;
+    if (kind !== undefined) {
+      if (!all.some((row) => row.rattle && Object.hasOwn(row.rattle.by_kind, kind))) bad('unknown component filter');
+      rows = rows.filter((row) => row.rattle.by_kind[kind] > 0);
+    }
+    const identity = ['components', ...CLASSIFICATION_FIELDS.map((k) => query[k] ?? null),
+      ...(kind !== undefined ? [['rattle_kind', kind]] : []), ...(search ? [search] : [])];
     return page(rows, query, identity);
   }
 
