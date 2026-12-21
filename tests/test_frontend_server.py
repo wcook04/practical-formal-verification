@@ -194,7 +194,7 @@ def test_proxy_preserves_gzip_conditional_and_head_representation(explorer):
 
 def test_static_assets_compress_revalidate_and_preserve_head(explorer):
     import gzip
-    path = '/src/map/engine.js'
+    path = '/src/map/host.js'
     status, plain_headers, plain = explorer(path)
     assert status == 200 and 'content-encoding' not in plain_headers
     status, headers, body = explorer(path, headers={'Accept-Encoding': 'gzip'})
