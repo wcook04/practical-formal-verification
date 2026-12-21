@@ -2060,18 +2060,18 @@ def run_route_plane_bundle(
             str(item.get("error_code") or ""),
         ),
     )
-    status = (
-        PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and route_result["selected_row_ids"]
-        and source_module_result["status"] == PASS
-        and lease_result["status"] == PASS
-        and entry_result["status"] == PASS
-        and affordance_result["status"] == PASS
-        and code_arch_result["renderer_schema_match_status"] == PASS
-        else "blocked"
+    bundle_passes = decide(
+        "navigation_route_plane_bundle_verdict",
+        scan_result["status"] == PASS,
+        not all_findings,
+        bool(route_result["selected_row_ids"]),
+        source_module_result["status"] == PASS,
+        lease_result["status"] == PASS,
+        entry_result["status"] == PASS,
+        affordance_result["status"] == PASS,
+        code_arch_result["renderer_schema_match_status"] == PASS,
     )
+    status = PASS if bundle_passes else "blocked"
     bundle_id = str(
         manifest.get("bundle_id")
         or "navigation_hologram_route_plane_exported_route_plane_bundle"
@@ -2242,7 +2242,15 @@ def run(input_dir: str | Path, out_dir: str | Path, command: str | None = None) 
     result = base_receipt(ORGAN_ID, FIXTURE_ID, command=command)
     result.update(
         {
-            "status": PASS if not missing_cases and scan_result["status"] == PASS else "blocked",
+            "status": (
+                PASS
+                if decide(
+                    "navigation_route_plane_fixture_verdict",
+                    not missing_cases,
+                    scan_result["status"] == PASS,
+                )
+                else "blocked"
+            ),
             "validator_id": VALIDATOR_ID,
             "anti_claim": NAV_ANTI_CLAIM,
             "authority_ceiling": NAV_AUTHORITY_CEILING,

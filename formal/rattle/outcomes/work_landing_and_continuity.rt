@@ -1,0 +1,147 @@
+// bridge_phase_continuity_runtime
+fn bridge_transport_job_continues(yielded: bool, job_transport_allowed: bool, packet_transport_allowed: bool, payload_omitted: bool, job_id_matches: bool, claim_ref_matches: bool, packet_unconsumed: bool, fresh_heartbeat: bool, phase_matches: bool, continuity_matches: bool) -> bool
+    ensures { result ≡ (yielded && (job_transport_allowed && (packet_transport_allowed && (payload_omitted && (job_id_matches && (claim_ref_matches && (packet_unconsumed && (fresh_heartbeat && (phase_matches && continuity_matches))))))))) }
+{
+    if !yielded { return false; }
+    if !job_transport_allowed { return false; }
+    if !packet_transport_allowed { return false; }
+    if !payload_omitted { return false; }
+    if !job_id_matches { return false; }
+    if !claim_ref_matches { return false; }
+    if !packet_unconsumed { return false; }
+    if !fresh_heartbeat { return false; }
+    if !phase_matches { return false; }
+    continuity_matches
+}
+
+// bridge_phase_continuity_runtime
+fn bridge_rollback_failure_refuses_writes(expected_case: bool, validation_failed: bool, rollback_required: bool, writes_denied: bool) -> bool
+    ensures { result ≡ (expected_case && (validation_failed && (rollback_required && writes_denied))) }
+{
+    if !expected_case { return false; }
+    if !validation_failed { return false; }
+    if !rollback_required { return false; }
+    writes_denied
+}
+
+// bridge_phase_continuity_runtime
+fn bridge_fixture_outcome(validation_clean: bool, private_scan_passes: bool, negative_cases_complete: bool) -> bool
+    ensures { result ≡ (validation_clean && (private_scan_passes && negative_cases_complete)) }
+{
+    if !validation_clean { return false; }
+    if !private_scan_passes { return false; }
+    negative_cases_complete
+}
+
+// concurrency_mission_control
+fn concurrency_failure_matrix_outcome(original_passes: bool, cases_match: bool, accepts_match: bool, blocks_sufficient: bool, repairs_sufficient: bool, sources_sufficient: bool, failure_classes_complete: bool) -> bool
+    ensures { result ≡ (original_passes && (cases_match && (accepts_match && (blocks_sufficient && (repairs_sufficient && (sources_sufficient && failure_classes_complete)))))) }
+{
+    if !original_passes { return false; }
+    if !cases_match { return false; }
+    if !accepts_match { return false; }
+    if !blocks_sufficient { return false; }
+    if !repairs_sufficient { return false; }
+    if !sources_sufficient { return false; }
+    failure_classes_complete
+}
+
+// concurrency_mission_control
+fn concurrency_engine_composition_outcome(original_passes: bool, failure_matrix_passes: bool, bridge_membrane_passes: bool, ledger_seed_passes: bool, claim_lens_passes: bool, closure_lens_passes: bool, engine_ids_complete: bool) -> bool
+    ensures { result ≡ (original_passes && (failure_matrix_passes && (bridge_membrane_passes && (ledger_seed_passes && (claim_lens_passes && (closure_lens_passes && engine_ids_complete)))))) }
+{
+    if !original_passes { return false; }
+    if !failure_matrix_passes { return false; }
+    if !bridge_membrane_passes { return false; }
+    if !ledger_seed_passes { return false; }
+    if !claim_lens_passes { return false; }
+    if !closure_lens_passes { return false; }
+    engine_ids_complete
+}
+
+// durable_agent_work_landing_replay
+fn landing_cache_identity_matches(schema_matches: bool, organ_matches: bool, export_mode_matches: bool) -> bool
+    ensures { result ≡ (schema_matches && (organ_matches && export_mode_matches)) }
+{
+    if !schema_matches { return false; }
+    if !organ_matches { return false; }
+    export_mode_matches
+}
+
+// durable_agent_work_landing_replay
+fn landing_cache_basis_current(basis_present: bool, digest_matches: bool, inputs_present: bool) -> bool
+    ensures { result ≡ (basis_present && (digest_matches && inputs_present)) }
+{
+    if !basis_present { return false; }
+    if !digest_matches { return false; }
+    inputs_present
+}
+
+// durable_agent_work_landing_replay
+fn landing_replay_outcome(negatives_complete: bool, scan_clean: bool, source_admissible: bool, projection_passes: bool, landing_policy_passes: bool, workflow_runs_pass: bool) -> bool
+    ensures { result ≡ (negatives_complete && (scan_clean && (source_admissible && (projection_passes && (landing_policy_passes && workflow_runs_pass))))) }
+{
+    if !negatives_complete { return false; }
+    if !scan_clean { return false; }
+    if !source_admissible { return false; }
+    if !projection_passes { return false; }
+    if !landing_policy_passes { return false; }
+    workflow_runs_pass
+}
+
+// mission_transaction_work_spine
+fn mission_work_spine_source_imports_pass(task_ledger_ok: bool, work_ledger_ok: bool, checkpoint_ok: bool, mission_control_ok: bool) -> bool
+    ensures { result ≡ (task_ledger_ok && work_ledger_ok && checkpoint_ok && mission_control_ok) }
+{
+    if !task_ledger_ok { return false; }
+    if !work_ledger_ok { return false; }
+    if !checkpoint_ok { return false; }
+    mission_control_ok
+}
+
+// mission_transaction_work_spine
+fn mission_work_spine_bundle_verdict(scan_ok: bool, findings_clear: bool, workitems_present: bool, accepted_claims_present: bool, imports_ok: bool, actions_in_order: bool, preflight_ok: bool, real_snapshot_ok: bool) -> bool
+    ensures { result ≡ (scan_ok && findings_clear && workitems_present && accepted_claims_present && imports_ok && actions_in_order && preflight_ok && real_snapshot_ok) }
+{
+    if !scan_ok { return false; }
+    if !findings_clear { return false; }
+    if !workitems_present { return false; }
+    if !accepted_claims_present { return false; }
+    if !imports_ok { return false; }
+    if !actions_in_order { return false; }
+    if !preflight_ok { return false; }
+    real_snapshot_ok
+}
+
+// mission_transaction_work_spine
+fn mission_work_spine_fixture_verdict(negatives_present: bool, scan_ok: bool, real_snapshot_ok: bool) -> bool
+    ensures { result ≡ (negatives_present && scan_ok && real_snapshot_ok) }
+{
+    if !negatives_present { return false; }
+    if !scan_ok { return false; }
+    real_snapshot_ok
+}
+
+// semantic_singleflight_dedup_runtime
+fn singleflight_observes_leader_result(leader: bool, exit_ok: bool, stdout_matches: bool) -> bool
+    ensures { result ≡ (leader && exit_ok && stdout_matches) }
+{
+    if !leader { return false; }
+    exit_ok && stdout_matches
+}
+
+// semantic_singleflight_dedup_runtime
+fn singleflight_observes_completed_reuse(initial_leader: bool, completed_reused: bool, run_matches: bool, executed_once: bool) -> bool
+    ensures { result ≡ (initial_leader && completed_reused && run_matches && executed_once) }
+{
+    if !initial_leader { return false; }
+    completed_reused && run_matches && executed_once
+}
+
+// semantic_singleflight_dedup_runtime
+fn singleflight_replay_report_ready(positive_cases_present: bool, positive_cases_passed: bool, negative_roster_covered: bool, negative_cases_observed: bool) -> bool
+    ensures { result ≡ (positive_cases_present && positive_cases_passed && negative_roster_covered && negative_cases_observed) }
+{
+    if !positive_cases_present { return false; }
+    positive_cases_passed && negative_roster_covered && negative_cases_observed
+}

@@ -582,21 +582,24 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_belief_state_process_reward_bundle_validation_result_v1"
+    if not (
+        decide(
+            "accept_belief_reward_receipt_identity",
+            payload.get("schema_version") == "exported_belief_state_process_reward_bundle_validation_result_v1",
+            payload.get("organ_id") == ORGAN_ID,
+            payload.get("input_mode") == "exported_belief_state_process_reward_bundle",
+        )
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_belief_state_process_reward_bundle":
         return None
     basis = _freshness_basis(input_dir, include_negative=False)
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_belief_reward_bundle",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1798,6 +1801,7 @@ def validate_semantic_recompute(payloads: dict[str, object]) -> dict[str, Any]:
                     )
                 )
 
+    references_clean = len(findings) == 0
     blocked_rows = [row for row in semantic_rows if row["reason_codes"]]
     for row in blocked_rows:
         findings.append(
@@ -1814,7 +1818,11 @@ def validate_semantic_recompute(payloads: dict[str, object]) -> dict[str, Any]:
         )
 
     return {
-        "status": PASS if not findings else "blocked",
+        "status": PASS if decide(
+            "pass_belief_semantic_recompute",
+            references_clean,
+            not blocked_rows,
+        ) else "blocked",
         "semantic_recompute_row_count": len(semantic_rows),
         "semantic_recompute_verified_count": len(semantic_rows) - len(blocked_rows),
         "semantic_recompute_blocked_count": len(blocked_rows),
@@ -2012,22 +2020,29 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and public_trace["status"] == PASS
-        and not positive_findings
-        and projection["status"] == PASS
-        and reward_policy["status"] == PASS
-        and episodes["status"] == PASS
-        and belief_states["status"] == PASS
-        and feedback["status"] == PASS
-        and rewards["status"] == PASS
-        and trajectories["status"] == PASS
-        and cold_replay["status"] == PASS
-        and semantics["status"] == PASS
-        and (
-            input_mode != "exported_belief_state_process_reward_bundle"
-            or source_modules["status"] == PASS
+        if decide(
+            "pass_belief_reward_evidence_admission",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            public_trace["status"] == PASS,
+            not positive_findings,
+        )
+        and decide(
+            "pass_belief_reward_model_stages",
+            projection["status"] == PASS,
+            reward_policy["status"] == PASS,
+            episodes["status"] == PASS,
+            belief_states["status"] == PASS,
+            feedback["status"] == PASS,
+            rewards["status"] == PASS,
+            trajectories["status"] == PASS,
+            cold_replay["status"] == PASS,
+            semantics["status"] == PASS,
+        )
+        and decide(
+            "require_belief_reward_bundle_source",
+            input_mode != "exported_belief_state_process_reward_bundle",
+            source_modules["status"] == PASS,
         )
         else "blocked"
     )

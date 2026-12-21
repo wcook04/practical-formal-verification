@@ -1447,18 +1447,20 @@ def run(
     blocking_findings = _blocking_findings(
         findings, include_negative=include_negative
     )
-    source_modules_ok = source_module_result["status"] == PASS or (
-        source_module_result["status"] == "not_present"
-        and not require_source_module_manifest
+    source_modules_ok = decide(
+        "allow_doctrine_lesson_source_mode",
+        source_module_result["status"] == PASS,
+        source_module_result["status"] == "not_present",
+        not require_source_module_manifest,
     )
-    status = (
-        PASS
-        if not blocking_findings
-        and not missing_negative_cases
-        and secret_scan.get("status") == PASS
-        and source_modules_ok
-        else "fail"
+    passes = decide(
+        "admit_doctrine_lesson_report",
+        not blocking_findings,
+        not missing_negative_cases,
+        secret_scan.get("status") == PASS,
+        source_modules_ok,
     )
+    status = PASS if passes else "fail"
     receipt_refs = _receipt_paths(
         output_dir,
         acceptance_out=Path(acceptance_out) if acceptance_out else None,

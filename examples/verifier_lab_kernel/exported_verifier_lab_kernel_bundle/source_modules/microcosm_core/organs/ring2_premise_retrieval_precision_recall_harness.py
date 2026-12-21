@@ -423,15 +423,13 @@ def _fresh_precision_recall_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_ring2_precision_recall_bundle_validation_result_v1"
+    if not decide(
+        "ring2_cached_metadata_eligible",
+        payload.get("schema_version") == "exported_ring2_precision_recall_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_ring2_precision_recall_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_ring2_precision_recall_bundle":
         return None
     if payload.get("command") not in {
         command,
@@ -442,9 +440,11 @@ def _fresh_precision_recall_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "ring2_cached_basis_current",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1102,7 +1102,14 @@ def _evaluate(
             )
 
     return {
-        "status": PASS if rows and not findings else "blocked",
+        "status": PASS if decide(
+            "ring2_metric_evaluation_ready",
+            bool(rows),
+            not missing_modes,
+            adversarial_ok,
+            len(rows) >= minimum,
+            not aggregate_mismatches,
+        ) else "blocked",
         "problem_count": len(rows),
         "mean_precision_at_k": mean_precision,
         "mean_recall_at_k": mean_recall,
@@ -1338,12 +1345,15 @@ def _build_result(
         bundle_manifest = {}
     status = (
         PASS
-        if not missing
-        and not floor_findings
-        and not run_material["findings"]
-        and source_artifacts["source_artifacts_pass"]
-        and evaluation["status"] == PASS
-        and not secret_scan["blocking_hit_count"]
+        if decide(
+            "ring2_retrieval_report_ready",
+            not missing,
+            not floor_findings,
+            not run_material["findings"],
+            bool(source_artifacts["source_artifacts_pass"]),
+            evaluation["status"] == PASS,
+            not secret_scan["blocking_hit_count"],
+        )
         else "blocked"
     )
     result = {

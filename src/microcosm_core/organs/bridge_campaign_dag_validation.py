@@ -19,6 +19,8 @@ from typing import Any, Mapping, Sequence
 from microcosm_core.engine_room.bridge_campaign_dag import validate_campaign
 from microcosm_core.receipts import utc_now, write_json_atomic
 
+from plectis.rattle import decide
+
 
 ORGAN_ID = "bridge_campaign_dag_validation"
 FIXTURE_ID = f"first_wave.{ORGAN_ID}"
@@ -145,9 +147,18 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     if case_type == "negative":
         expected_codes = EXPECTED_NEGATIVE_CASES.get(case_id, ())
         codes_present = all(code in reject_codes for code in expected_codes)
-        observed_ok = (not observed_valid) and expectation_met and codes_present
+        observed_ok = decide(
+            "observe_bridge_dag_negative_case",
+            not observed_valid,
+            expectation_met,
+            codes_present,
+        )
     else:
-        observed_ok = observed_valid and expectation_met
+        observed_ok = decide(
+            "observe_bridge_dag_positive_case",
+            observed_valid,
+            expectation_met,
+        )
 
     return {
         "case_id": case_id,
@@ -180,11 +191,14 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
     status = (
         "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
+        if decide(
+            "pass_bridge_dag_fixture_matrix",
+            bool(positive_rows),
+            bool(negative_rows),
+            positive_pass,
+            negative_observed,
+            expected_negatives_present,
+        )
         else "fail"
     )
     return {

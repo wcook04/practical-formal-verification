@@ -578,9 +578,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "memory_receipt_basis_reusable",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -2333,14 +2335,17 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and public_agent_execution_trace["status"] == PASS
-        and projection["status"] == PASS
-        and memory_policy["status"] == PASS
-        and episodes["status"] == PASS
-        and replays["status"] == PASS
-        and source_imports["status"] == PASS
+        if decide(
+            "memory_final_report_pass",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            public_agent_execution_trace["status"] == PASS,
+            projection["status"] == PASS,
+            memory_policy["status"] == PASS,
+            episodes["status"] == PASS,
+            replays["status"] == PASS,
+            source_imports["status"] == PASS,
+        )
         else "blocked"
     )
     return {

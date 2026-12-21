@@ -10,9 +10,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 15616,
+      "byte_count": 15710,
       "classification": "public_package_body",
-      "line_count": 393,
+      "line_count": 396,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "annex_knowledge_routing_organ_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/organs/annex_knowledge_routing.py",
@@ -21,17 +21,17 @@
         "def run"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:2cd13eaa49415d9260ce217e9e5f8e7c1d576e5f0ebc2dac1e4b313161fbcb98",
+      "sha256": "sha256:75a12885834f665750a9ee83cca288a00f38fc68a6232e87223400df7d23f13f",
       "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/organs/annex_knowledge_routing.py",
       "source_role": "Organ wrapper that surfaces the capsule as a first-class organ: loads bounded fixture cases, drives the REAL capsule entrypoint route_catalog per case, compares observed routing status / top slug / score / matched note id against fixture expectations, self-falsifies on two planted no_match negatives via EXPECTED_NEGATIVE_CASES, and emits body-free result/board/validation/acceptance receipts. Mirrors the bridge_campaign_dag_validation contract exactly.",
-      "source_sha256": "2cd13eaa49415d9260ce217e9e5f8e7c1d576e5f0ebc2dac1e4b313161fbcb98",
+      "source_sha256": "75a12885834f665750a9ee83cca288a00f38fc68a6232e87223400df7d23f13f",
       "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
       "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/organs/annex_knowledge_routing.py",
-      "target_sha256": "2cd13eaa49415d9260ce217e9e5f8e7c1d576e5f0ebc2dac1e4b313161fbcb98",
+      "target_sha256": "75a12885834f665750a9ee83cca288a00f38fc68a6232e87223400df7d23f13f",
       "validation_refs": [
         "microcosm_core.organs.annex_knowledge_routing.run",
         "tests/test_annex_knowledge_routing.py"

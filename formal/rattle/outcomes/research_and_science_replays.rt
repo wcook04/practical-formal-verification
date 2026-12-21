@@ -1,0 +1,269 @@
+// batch12_market_dashboard_read_model_capsule
+fn pass_dashboard_read_model_exercise(clean_payload: bool, validators_clear: bool, freshness_clear: bool, related_clear: bool) -> bool
+    ensures { result ≡ (clean_payload && validators_clear && freshness_clear && related_clear) }
+{
+    if !clean_payload { return false; }
+    if !validators_clear { return false; }
+    if !freshness_clear { return false; }
+    related_clear
+}
+
+// batch12_prediction_market_board_capsule
+fn prediction_orphan_remains_unidentified(identity_missing: bool, liquidity_zero: bool) -> bool
+    ensures { result ≡ (identity_missing && liquidity_zero) }
+{
+    if !identity_missing { return false; }
+    liquidity_zero
+}
+
+// batch12_prediction_market_board_capsule
+fn prediction_aggregate_dedup_witness(single_market: bool, expected_volume: bool) -> bool
+    ensures { result ≡ (single_market && expected_volume) }
+{
+    if !single_market { return false; }
+    expected_volume
+}
+
+// batch12_prediction_market_board_capsule
+fn prediction_no_previous_green_witness(unavailable: bool, no_lane_deltas: bool) -> bool
+    ensures { result ≡ (unavailable && no_lane_deltas) }
+{
+    if !unavailable { return false; }
+    no_lane_deltas
+}
+
+// batch12_prediction_market_board_capsule
+fn prediction_missingness_lanes_witness(healthy_omitted: bool, zero_rows_reported: bool, degraded_reported: bool) -> bool
+    ensures { result ≡ (healthy_omitted && zero_rows_reported && degraded_reported) }
+{
+    if !healthy_omitted { return false; }
+    if !zero_rows_reported { return false; }
+    degraded_reported
+}
+
+// batch12_prediction_market_board_capsule
+fn pass_prediction_provider_witnesses(multisignal_flags_match: bool, fred_flags_match: bool) -> bool
+    ensures { result ≡ (multisignal_flags_match && fred_flags_match) }
+{
+    if !multisignal_flags_match { return false; }
+    fred_flags_match
+}
+
+// batch12_prediction_market_board_capsule
+fn pass_prediction_market_exercise(duplicate_pairs_agree: bool, board_witnesses_pass: bool, helpers_clear: bool) -> bool
+    ensures { result ≡ (duplicate_pairs_agree && board_witnesses_pass && helpers_clear) }
+{
+    if !duplicate_pairs_agree { return false; }
+    if !board_witnesses_pass { return false; }
+    helpers_clear
+}
+
+// derived_fact_provider_runtime
+fn fact_provider_negative_outcome(expected_ok: bool, expectations_met: bool, degraded: bool, error_marker_matches: bool) -> bool
+    ensures { result ≡ ((not expected_ok) && (expectations_met && (degraded && error_marker_matches))) }
+{
+    if expected_ok { return false; }
+    if !expectations_met { return false; }
+    if !degraded { return false; }
+    error_marker_matches
+}
+
+// derived_fact_provider_runtime
+fn fact_provider_positive_outcome(expected_ok: bool, expectations_met: bool, status_ok: bool) -> bool
+    ensures { result ≡ (expected_ok && (expectations_met && status_ok)) }
+{
+    if !expected_ok { return false; }
+    if !expectations_met { return false; }
+    status_ok
+}
+
+// derived_fact_provider_runtime
+fn fact_provider_fixture_outcome(has_positive_cases: bool, has_negative_cases: bool, positives_pass: bool, negatives_pass: bool, negative_ids_complete: bool) -> bool
+    ensures { result ≡ (has_positive_cases && (has_negative_cases && (positives_pass && (negatives_pass && negative_ids_complete)))) }
+{
+    if !has_positive_cases { return false; }
+    if !has_negative_cases { return false; }
+    if !positives_pass { return false; }
+    if !negatives_pass { return false; }
+    negative_ids_complete
+}
+
+// finance_forecast_evaluation_spine
+fn admit_forecast_evaluation(input_clear: bool, boundary_clear: bool, split_clear: bool, source_ok: bool) -> bool
+    ensures { result ≡ (input_clear && boundary_clear && split_clear && source_ok) }
+{
+    if !input_clear || !boundary_clear { return false; }
+    split_clear && source_ok
+}
+
+// finance_forecast_evaluation_spine
+fn use_standalone_forecast_contract(export_mode: bool, source_ok: bool, manifest_present: bool) -> bool
+    ensures { result ≡ (export_mode && source_ok && manifest_present) }
+{
+    if !export_mode { return false; }
+    source_ok && manifest_present
+}
+
+// finance_forecast_evaluation_spine
+fn accept_live_forecast_witness(command_ok: bool, payload_computed: bool, reality_ok: bool, spa_ok: bool, mcs_ok: bool, dm_ok: bool, hln_ok: bool) -> bool
+    ensures { result ≡ (command_ok && payload_computed && reality_ok && spa_ok && mcs_ok && dm_ok && hln_ok) }
+{
+    if !command_ok || !payload_computed { return false; }
+    if !reality_ok || !spa_ok { return false; }
+    if !mcs_ok { return false; }
+    dm_ok && hln_ok
+}
+
+// finance_forecast_evaluation_spine
+fn observe_forecast_hln_negative_case(hln_case: bool, reported_refusal: bool, expected_reason: bool) -> bool
+    ensures { result ≡ (hln_case && reported_refusal && expected_reason) }
+{
+    if !hln_case { return false; }
+    reported_refusal && expected_reason
+}
+
+// materials_chemistry_closed_loop_lab_safety_replay
+fn lab_public_report_table_verdict(table_one: bool, table_two: bool, table_three: bool, table_four: bool, findings_clear: bool, body_free: bool, negatives_complete: bool) -> bool
+    ensures { result ≡ (table_one && table_two && table_three && table_four && findings_clear && body_free && negatives_complete) }
+{
+    if !table_one { return false; }
+    if !table_two { return false; }
+    if !table_three { return false; }
+    if !table_four { return false; }
+    if !findings_clear { return false; }
+    if !body_free { return false; }
+    negatives_complete
+}
+
+// materials_chemistry_closed_loop_lab_safety_replay
+fn lab_public_report_policy_verdict(publication_flags_ok: bool, recorded_check_passes: bool) -> bool
+    ensures { result ≡ (publication_flags_ok && recorded_check_passes) }
+{
+    if !publication_flags_ok { return false; }
+    recorded_check_passes
+}
+
+// mechanistic_interpretability_circuit_attribution_replay
+fn attribution_public_evidence_passes(features_present: bool, replays_present: bool, findings_clear: bool, sequence_ok: bool, runtime_ok: bool, sources_ok: bool, body_free: bool, negatives_complete: bool) -> bool
+    ensures { result ≡ (features_present && replays_present && findings_clear && sequence_ok && runtime_ok && sources_ok && body_free && negatives_complete) }
+{
+    if !features_present { return false; }
+    if !replays_present { return false; }
+    if !findings_clear { return false; }
+    if !sequence_ok { return false; }
+    if !runtime_ok { return false; }
+    if !sources_ok { return false; }
+    if !body_free { return false; }
+    negatives_complete
+}
+
+// mechanistic_interpretability_circuit_attribution_replay
+fn attribution_report_metadata_passes(body_absent: bool, weights_absent: bool, activations_absent: bool, prompts_absent: bool, reasoning_absent: bool, edges_present: bool, release_unauthorized: bool) -> bool
+    ensures { result ≡ (body_absent && weights_absent && activations_absent && prompts_absent && reasoning_absent && edges_present && release_unauthorized) }
+{
+    if !body_absent { return false; }
+    if !weights_absent { return false; }
+    if !activations_absent { return false; }
+    if !prompts_absent { return false; }
+    if !reasoning_absent { return false; }
+    if !edges_present { return false; }
+    release_unauthorized
+}
+
+// mechanistic_interpretability_circuit_attribution_replay
+fn attribution_public_receipt_verdict(policy_ok: bool, scan_ok: bool) -> bool
+    ensures { result ≡ (policy_ok && scan_ok) }
+{
+    if !policy_ok { return false; }
+    scan_ok
+}
+
+// prediction_oracle_reconciliation
+fn reconciliation_packet_ready(findings_clear: bool, branch_floor: bool, prediction_floor: bool, oracle_floor: bool, numeric_floor: bool, stock_present: bool, etf_present: bool, mutation_present: bool) -> bool
+    ensures { result ≡ (findings_clear && branch_floor && prediction_floor && oracle_floor && numeric_floor && stock_present && etf_present && mutation_present) }
+{
+    if !findings_clear { return false; }
+    branch_floor && prediction_floor && oracle_floor && numeric_floor && stock_present && etf_present && mutation_present
+}
+
+// prediction_oracle_reconciliation
+fn reconciliation_report_ready(packet_passed: bool, negatives_covered: bool, scan_clear: bool, source_imports_passed: bool) -> bool
+    ensures { result ≡ (packet_passed && negatives_covered && scan_clear && source_imports_passed) }
+{
+    if !packet_passed { return false; }
+    negatives_covered && scan_clear && source_imports_passed
+}
+
+// research_replication_rubric_artifact_replay
+fn replication_replay_report_ready(negatives_covered: bool, scan_clear: bool, trace_ok: bool, projection_ok: bool, policy_ok: bool, replays_ok: bool, source_imports_ok: bool, execution_ok: bool) -> bool
+    ensures { result ≡ (negatives_covered && scan_clear && trace_ok && projection_ok && policy_ok && replays_ok && source_imports_ok && execution_ok) }
+{
+    if !negatives_covered { return false; }
+    scan_clear && trace_ok && projection_ok && policy_ok && replays_ok && source_imports_ok && execution_ok
+}
+
+// research_replication_rubric_artifact_replay
+fn replication_cached_metadata_eligible(schema_matches: bool, owner_matches: bool, receipt_passed: bool, mode_matches: bool) -> bool
+    ensures { result ≡ (schema_matches && owner_matches && receipt_passed && mode_matches) }
+{
+    if !schema_matches { return false; }
+    owner_matches && receipt_passed && mode_matches
+}
+
+// research_replication_rubric_artifact_replay
+fn replication_cached_basis_current(basis_matches: bool, complete_inputs: bool) -> bool
+    ensures { result ≡ (basis_matches && complete_inputs) }
+{
+    if !basis_matches { return false; }
+    complete_inputs
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn permit_spatial_replay_metadata(boundary_refs_match: bool, body_policies_match: bool, bodies_excluded: bool, videos_excluded: bool, sensor_data_excluded: bool, robot_permission_absent: bool, av_permission_absent: bool) -> bool
+    ensures { result ≡ (boundary_refs_match && body_policies_match && bodies_excluded && videos_excluded && sensor_data_excluded && robot_permission_absent && av_permission_absent) }
+{
+    if !boundary_refs_match { return false; }
+    if !body_policies_match { return false; }
+    if !bodies_excluded { return false; }
+    if !videos_excluded { return false; }
+    if !sensor_data_excluded { return false; }
+    if !robot_permission_absent { return false; }
+    av_permission_absent
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn permit_spatial_replay_claims(locations_unclaimed: bool, product_unclaimed: bool, video_authority_absent: bool, geographic_accuracy_unclaimed: bool, release_not_authorized: bool) -> bool
+    ensures { result ≡ (locations_unclaimed && product_unclaimed && video_authority_absent && geographic_accuracy_unclaimed && release_not_authorized) }
+{
+    if !locations_unclaimed { return false; }
+    if !product_unclaimed { return false; }
+    if !video_authority_absent { return false; }
+    if !geographic_accuracy_unclaimed { return false; }
+    release_not_authorized
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn admit_spatial_simulation_report(scenes_present: bool, replays_present: bool, transitions_match: bool, positive_clear: bool, unsafe_payloads_absent: bool, negative_coverage: bool, boundary_valid: bool, authority_valid: bool, source_modules_allowed: bool, scan_clear: bool) -> bool
+    ensures { result ≡ (scenes_present && replays_present && transitions_match && positive_clear && unsafe_payloads_absent && negative_coverage && boundary_valid && authority_valid && source_modules_allowed && scan_clear) }
+{
+    if !scenes_present { return false; }
+    if !replays_present { return false; }
+    if !transitions_match { return false; }
+    if !positive_clear { return false; }
+    if !unsafe_payloads_absent { return false; }
+    if !negative_coverage { return false; }
+    if !boundary_valid { return false; }
+    if !authority_valid { return false; }
+    if !source_modules_allowed { return false; }
+    scan_clear
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn check_spatial_cache_identity(expected_schema: bool, expected_organ: bool, expected_mode: bool, command_matches: bool) -> bool
+    ensures { result ≡ (expected_schema && expected_organ && expected_mode && command_matches) }
+{
+    if !expected_schema { return false; }
+    if !expected_organ { return false; }
+    if !expected_mode { return false; }
+    command_matches
+}

@@ -506,13 +506,13 @@ def _fresh_loop_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("card_schema_version") != CARD_SCHEMA_VERSION:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_verifier_trace_repair_bundle":
-        return None
-    if payload.get("freshness_digest") != freshness_digest:
+    if not decide(
+        "reuse_verifier_repair_receipt",
+        payload.get("card_schema_version") == CARD_SCHEMA_VERSION,
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_verifier_trace_repair_bundle",
+        payload.get("freshness_digest") == freshness_digest,
+    ):
         return None
     result = dict(payload)
     result["receipt_reused"] = True
@@ -1947,14 +1947,17 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and source_modules["source_modules_pass"]
-        and attempts["status"] == PASS
-        and curriculum["status"] == PASS
-        and promotion["status"] == PASS
-        and toy_repair["status"] == PASS
+        if decide(
+            "accept_verifier_repair_result",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            projection["status"] == PASS,
+            bool(source_modules["source_modules_pass"]),
+            attempts["status"] == PASS,
+            curriculum["status"] == PASS,
+            promotion["status"] == PASS,
+            toy_repair["status"] == PASS,
+        )
         else "blocked"
     )
     return {

@@ -387,9 +387,12 @@ def _mutation_governance_matrix() -> dict[str, Any]:
     }
     return {
         "status": "pass"
-        if positive["repo_patch_allowed"]
-        and negative["prohibit_file_writes"]
-        and ledger_budget["status"] == "blocked"
+        if decide(
+            "governance_mutation_exercise_pass",
+            positive["repo_patch_allowed"],
+            negative["prohibit_file_writes"],
+            ledger_budget["status"] == "blocked",
+        )
         else "blocked",
         "mechanism_id": "mutation_governance_intent_gate",
         "positive_intent": positive,
@@ -436,7 +439,11 @@ def _observe_apply_compiler_matrix() -> dict[str, Any]:
     parsed = _extract_operations_from_artifact("```json\n" + json.dumps(artifact) + "\n```")
     malformed = _extract_operations_from_artifact("```json\n{\"operations\": \"bad\"}\n```")
     return {
-        "status": "pass" if len(parsed) == 2 and malformed == [] else "blocked",
+        "status": "pass" if decide(
+            "governance_apply_compiler_exercise_pass",
+            len(parsed) == 2,
+            malformed == [],
+        ) else "blocked",
         "mechanism_id": "observe_apply_plan_compiler",
         "strategy_ladder": [
             "prefer_artifact",
@@ -717,12 +724,12 @@ def _reviewer_decision(
     """
     if any(row.get("status") == "fail" for row in command_receipts):
         return "patch_sequence"
-    if any(row.get("status") == "fail" for row in persona_results) or any(
-        value == "fail" for value in route_quality.values()
-    ):
-        return "patch_front_door"
-    if any(row.get("status") == "warn" for row in persona_results) or any(
-        value == "warn" for value in route_quality.values()
+    if decide(
+        "governance_front_door_needs_patch",
+        any(row.get("status") == "fail" for row in persona_results),
+        any(value == "fail" for value in route_quality.values()),
+        any(row.get("status") == "warn" for row in persona_results),
+        any(value == "warn" for value in route_quality.values()),
     ):
         return "patch_front_door"
     return REVIEWER_GAUNTLET_REPORT_DECISION
@@ -755,10 +762,13 @@ def _reviewer_gauntlet_matrix() -> dict[str, Any]:
     }
     return {
         "status": "pass"
-        if decision == REVIEWER_GAUNTLET_REPORT_DECISION
-        and all(row["status"] == "pass" for row in complete_personas)
-        and all(value == "pass" for value in complete_route_quality.values())
-        and missing_boundary_safety["status"] == "warn"
+        if decide(
+            "governance_reviewer_exercise_pass",
+            decision == REVIEWER_GAUNTLET_REPORT_DECISION,
+            all(row["status"] == "pass" for row in complete_personas),
+            all(value == "pass" for value in complete_route_quality.values()),
+            missing_boundary_safety["status"] == "warn",
+        )
         else "blocked",
         "mechanism_id": "flagship_reviewer_persona_gauntlet_adjudicator",
         "complete_status": "pass"
@@ -815,7 +825,13 @@ def _release_toggle_triage_matrix() -> dict[str, Any]:
     authority = [{"blocker_id": "operator_public_approval_absent", "queue_class": "authority"}]
     switch = [{"blocker_id": "public_toggle_no_go", "queue_class": "switch"}]
     return {
-        "status": "pass" if operational and authority and switch and gate["status"] == "no_go" else "blocked",
+        "status": "pass" if decide(
+            "governance_release_exercise_pass",
+            bool(operational),
+            bool(authority),
+            bool(switch),
+            gate["status"] == "no_go",
+        ) else "blocked",
         "mechanism_id": "release_public_toggle_blocker_closure_triage",
         "operational_blocker_count": len(operational),
         "authority_blocker_count": len(authority),
@@ -981,7 +997,11 @@ def _receipt_reuse_matrix() -> dict[str, Any]:
     live_only_safe = receipt["source_graph_fingerprint"] == source_graph["source_graph_fingerprint"]
     changed = _changed_stable_inputs(changed_graph["stable_inputs"], receipt["stable_inputs"])
     return {
-        "status": "pass" if live_only_safe and changed else "blocked",
+        "status": "pass" if decide(
+            "governance_receipt_exercise_pass",
+            live_only_safe,
+            bool(changed),
+        ) else "blocked",
         "mechanism_id": "constitution_workspace_receipt_reuse_decider",
         "live_state_only_safe_to_reuse": live_only_safe,
         "stable_changed_count": len(changed),
@@ -1053,7 +1073,11 @@ def _finance_temporal_matrix() -> dict[str, Any]:
     except ValueError:
         invalid = True
     return {
-        "status": "pass" if "Mon Jun 01" in weekend["horizon_label"] and invalid else "blocked",
+        "status": "pass" if decide(
+            "governance_horizon_example_pass",
+            "Mon Jun 01" in weekend["horizon_label"],
+            bool(invalid),
+        ) else "blocked",
         "mechanism_id": "finance_no_lookahead_temporal_contract",
         "weekend_roll_forward_label": weekend["horizon_label"],
         "invalid_horizon_rejected": invalid,
@@ -1075,7 +1099,11 @@ def _session_wave_matrix() -> dict[str, Any]:
         states["C"] = "skipped"
     stop_abort = {"D": "aborted"}
     return {
-        "status": "pass" if states["C"] == "skipped" and stop_abort["D"] == "aborted" else "blocked",
+        "status": "pass" if decide(
+            "governance_session_wave_example_pass",
+            states["C"] == "skipped",
+            stop_abort["D"] == "aborted",
+        ) else "blocked",
         "mechanism_id": "session_dependency_wave_executor",
         "node_states": {**states, **stop_abort},
         "claim_ceiling": "Synthetic dependency-ready wave only; no provider dispatch.",
@@ -1149,12 +1177,13 @@ def _resolve_blocked_groups(groups: list[dict[str, Any]]) -> int:
         deps = [str(dep).strip() for dep in group.get("depends_on") or [] if str(dep).strip()]
         states = [label_to_state.get(dep, "pending") for dep in deps]
         role = str(group.get("role") or "probe").lower()
-        should_block = (
-            all(state in blocking for state in states)
-            if role in {"synthesis", "evaluation"}
-            else any(state in blocking for state in states)
-        )
-        if deps and should_block:
+        if decide(
+            "governance_group_blocks_from_dependencies",
+            bool(deps),
+            role in {"synthesis", "evaluation"},
+            all(state in blocking for state in states),
+            any(state in blocking for state in states),
+        ):
             group["runtime_state"] = "blocked"
             group["response_status"] = "blocked"
             group["response_error_category"] = "blocked_by_upstream"
@@ -1182,10 +1211,13 @@ def _role_aware_dag_matrix() -> dict[str, Any]:
     by_label = {group["label"]: group for group in groups}
     return {
         "status": "pass"
-        if blocked == 1
-        and by_label["downstream"].get("runtime_state") == "blocked"
-        and by_label["synthesis"].get("runtime_state") != "blocked"
-        and by_label["quality_downstream"].get("runtime_state") != "blocked"
+        if decide(
+            "governance_role_aware_example_pass",
+            blocked == 1,
+            by_label["downstream"].get("runtime_state") == "blocked",
+            by_label["synthesis"].get("runtime_state") != "blocked",
+            by_label["quality_downstream"].get("runtime_state") != "blocked",
+        )
         else "blocked",
         "mechanism_id": "role_aware_dag_block_propagation",
         "newly_blocked_count": blocked,
@@ -1636,9 +1668,10 @@ def evaluate_negative_case(
         public_root = public_root_for_path(input_dir)
         payload = _negative_case_payloads(input_dir).get(case_id, {})
         probe = _compute_negative_case_probe(case_id, payload, public_root=public_root)
-        if (
-            source_manifest.get("status") == "pass"
-            and probe.get("computed_value") is True
+        if decide(
+            "governance_negative_evidence_admitted",
+            source_manifest.get("status") == "pass",
+            probe.get("computed_value") is True,
         ):
             return _semantic_negative_result(case_id, expected_codes)
         return _semantic_negative_not_rejected(
@@ -1775,7 +1808,11 @@ def _build_integrity_matrix(
             mechanism_id,
             "exact_macro_body_copied_but_port_exercises_refactor",
         )
-        if mechanism.get("status") == "pass" and all(case["computed"] for case in cases):
+        if decide(
+            "governance_integrity_row_keep",
+            mechanism.get("status") == "pass",
+            all(case["computed"] for case in cases),
+        ):
             action = "keep"
         elif classification == "under_bound_binding_repair":
             action = "block"
@@ -1869,6 +1906,7 @@ def _evaluate(
                     observed=mechanism.get("status"),
                 )
             )
+    mechanisms_pass = not findings
     integrity_summary = integrity["summary"]
     if integrity_summary["fixture_verdict_echo_risk_count"]:
         findings.append(
@@ -1888,7 +1926,12 @@ def _evaluate(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "governance_capsule_exercise_pass",
+            mechanisms_pass,
+            not integrity_summary["fixture_verdict_echo_risk_count"],
+            source_manifest.get("module_count", 0) == 10,
+        ) else "blocked",
         "input_manifest_schema": input_path.joinpath(PROBE_MANIFEST_NAME).name,
         "mechanism_count": len(mechanisms),
         "mechanism_ids": [str(row.get("mechanism_id")) for row in mechanisms],

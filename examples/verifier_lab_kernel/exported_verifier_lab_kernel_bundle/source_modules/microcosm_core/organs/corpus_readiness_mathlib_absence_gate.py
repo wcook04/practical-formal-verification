@@ -1633,10 +1633,13 @@ def validate_source_module_imports(
     copied_count = sum(
         1
         for row in imports
-        if row["exists"]
-        and row["digest_match"]
-        and row.get("source_digest_match") is not False
-        and row.get("relation_pass") is not False
+        if decide(
+            "corpus_source_import_counts",
+            bool(row["exists"]),
+            bool(row["digest_match"]),
+            row.get("source_digest_match") is not False,
+            row.get("relation_pass") is not False,
+        )
     )
     source_modules_pass = not findings
     return {
@@ -1784,14 +1787,14 @@ def _build_result(
     )
     error_codes = sorted({finding["error_code"] for finding in findings})
     unexpected_findings = _unexpected_findings(findings, expected)
-    status = (
-        PASS
-        if not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_imports["source_modules_pass"]
-        and not unexpected_findings
-        else "blocked"
+    corpus_accepted = decide(
+        "corpus_readiness_outcome",
+        not missing,
+        not secret_scan["blocking_hit_count"],
+        bool(source_imports["source_modules_pass"]),
+        not unexpected_findings,
     )
+    status = PASS if corpus_accepted else "blocked"
     bundle_manifest = (
         read_json_strict(input_dir / "bundle_manifest.json")
         if (input_dir / "bundle_manifest.json").is_file()

@@ -701,11 +701,14 @@ def _capture_helper_bridge_contract(public_root: Path) -> dict[str, Any]:
     )
     return {
         "status": "pass"
-        if helper_commands_present
-        and bridge_uses_sorted_config
-        and repo_python_fallback
-        and helper_script_bound_to_repo
-        and host_output_bound
+        if decide(
+            "pass_demo_capture_bridge_witness",
+            helper_commands_present,
+            bridge_uses_sorted_config,
+            repo_python_fallback,
+            helper_script_bound_to_repo,
+            host_output_bound,
+        )
         else "blocked",
         "engine_id": "capture_helper_bridge_contract",
         "helper_commands_present": helper_commands_present,
@@ -831,7 +834,7 @@ def _hotkey_audio_meter_contract(public_root: Path) -> dict[str, Any]:
         )
     )
     return {
-        "status": "pass" if hotkey_guard and audio_gate else "blocked",
+        "status": "pass" if decide("pass_demo_hotkey_meter_witness", bool(hotkey_guard), bool(audio_gate)) else "blocked",
         "engine_id": "hotkey_audio_meter_contract",
         "hotkey_requires_control_option_command_m": hotkey_guard,
         "audio_meter_permission_device_and_clamp_present": audio_gate,
@@ -879,7 +882,13 @@ def _transcribe_payload_builder(public_root: Path) -> dict[str, Any]:
         )
     )
     return {
-        "status": "pass" if decode_config and payload_schema and srt_output and missing_audio_guard else "blocked",
+        "status": "pass" if decide(
+            "pass_demo_transcription_witness",
+            bool(decode_config),
+            bool(payload_schema),
+            bool(srt_output),
+            bool(missing_audio_guard),
+        ) else "blocked",
         "engine_id": "transcribe_payload_builder",
         "whisper_decode_config_present": decode_config,
         "public_transcript_payload_schema_present": payload_schema,
@@ -919,7 +928,8 @@ def _evaluate(
                     observed=engine.get("status"),
                 )
             )
-    if source_manifest.get("module_count", 0) < len(SOURCE_REQUIRED_ANCHORS):
+    module_count_low = source_manifest.get("module_count", 0) < len(SOURCE_REQUIRED_ANCHORS)
+    if module_count_low:
         findings.append(
             finding(
                 "BATCH7_DEMO_TAKE_SOURCE_MODULE_COUNT_LOW",
@@ -929,7 +939,16 @@ def _evaluate(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_demo_console_exercise",
+            engines[0].get("status") == "pass",
+            engines[1].get("status") == "pass",
+            engines[2].get("status") == "pass",
+            engines[3].get("status") == "pass",
+            engines[4].get("status") == "pass",
+            engines[5].get("status") == "pass",
+            not module_count_low,
+        ) else "blocked",
         "input_manifest_schema": input_path.joinpath(EXERCISE_MANIFEST_NAME).name,
         "engine_count": len(engines),
         "engine_ids": [str(engine.get("engine_id")) for engine in engines],

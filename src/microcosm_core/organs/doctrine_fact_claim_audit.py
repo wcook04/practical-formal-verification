@@ -523,14 +523,17 @@ def evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any
     findings: list[dict[str, Any]] = []
     assertions = load_json_object(input_dir / "fact_assertions.json", findings, label="fact assertions")
     dag = load_json_object(input_dir / "fact_dag.json", findings, label="fact DAG")
+    input_finding_count = len(findings)
     numeric_claims = _evaluate_numeric_claims(
         input_dir=input_dir,
         source_manifest=source_manifest,
         findings=findings,
     )
+    numeric_checks_clean = len(findings) == input_finding_count
     fact_rows = [row for row in assertions.get("facts", []) if isinstance(row, dict)]
     expected_count = assertions.get("expected_fact_count")
-    if expected_count != len(fact_rows):
+    fact_count_matches = not (expected_count != len(fact_rows))
+    if not fact_count_matches:
         findings.append(
             finding(
                 "DOCTRINE_FACT_COUNT_MISMATCH",
@@ -543,6 +546,7 @@ def evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any
     fact_ids = {str(row.get("fact_id")) for row in fact_rows if row.get("fact_id")}
     code_locus_count = 0
     verified_locus_count = 0
+    findings_before_loci = len(findings)
     for row in fact_rows:
         fact_id = str(row.get("fact_id") or "")
         loci = [locus for locus in row.get("code_loci", []) if isinstance(locus, dict)]
@@ -582,6 +586,7 @@ def evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any
                 continue
             verified_locus_count += 1
 
+    code_loci_clean = len(findings) == findings_before_loci
     dag_edges = [row for row in dag.get("edges", []) if isinstance(row, dict)]
     unknown_edge_refs: list[str] = []
     for edge in dag_edges:
@@ -607,8 +612,16 @@ def evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any
         numeric_claims=numeric_claims,
     )
 
+    doctrine_checks_pass = decide(
+        "doctrine_fact_exercise_outcome",
+        input_finding_count == 0,
+        numeric_checks_clean,
+        fact_count_matches,
+        code_loci_clean,
+        not unknown_edge_refs,
+    )
     return {
-        "status": PASS if not findings else "blocked",
+        "status": PASS if doctrine_checks_pass else "blocked",
         "fact_count": len(fact_rows),
         "expected_fact_count": expected_count,
         "code_locus_count": code_locus_count,
@@ -663,7 +676,10 @@ def evaluate_negative_case(
     public_root = public_root_for_path(source_input)
     source_manifest = validate_source_manifest(source_input, SPEC, public_root=public_root)
     findings.extend(source_manifest.get("findings", []))
+    source_findings_count = len(findings)
     payloads = _semantic_case_payloads(source_input, findings)
+    payloads_clean = len(findings) == source_findings_count
+    findings_before_mutation = len(findings)
 
     if case_id == "wrong_fact_count":
         assertions = payloads["fact_assertions.json"]
@@ -708,9 +724,18 @@ def evaluate_negative_case(
         for name, payload in payloads.items():
             _write_json(case_input / name, payload)
         exercise = evaluate(case_input, public_root, source_manifest)
-    findings.extend(exercise.get("findings", []))
+    mutation_recognized = len(findings) == findings_before_mutation
+    exercise_findings = exercise.get("findings", [])
+    findings.extend(exercise_findings)
+    negative_path_passes = decide(
+        "doctrine_mutated_exercise_outcome",
+        source_findings_count == 0,
+        payloads_clean,
+        mutation_recognized,
+        not exercise_findings,
+    )
     return {
-        "status": PASS if not findings else "blocked",
+        "status": PASS if negative_path_passes else "blocked",
         "error_codes": sorted(
             {
                 str(row.get("error_code"))

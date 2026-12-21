@@ -801,7 +801,11 @@ def source_backed_approval_adjudication(
     error_code = str(decision_result.get("error_code") or "")
     ok = bool(decision_result.get("ok"))
     return {
-        "status": "pass" if ok or error_code == "claim_conflict" else "blocked",
+        "status": "pass" if decide(
+            "pass_macro_approval_witness",
+            ok,
+            error_code == "claim_conflict",
+        ) else "blocked",
         "ok": ok,
         "approval_id": str(request.get("approval_id") or request.get("id") or ""),
         "decision": str(decision.get("decision") or "approve").lower(),
@@ -1727,7 +1731,11 @@ def source_backed_config_authority_audit(
     findings = validation.get("errors") if isinstance(validation.get("errors"), list) else []
     warnings = validation.get("warnings") if isinstance(validation.get("warnings"), list) else []
     return {
-        "status": "pass" if bool(validation.get("valid")) and not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_macro_config_authority_witness",
+            bool(validation.get("valid")),
+            not findings,
+        ) else "blocked",
         "row_count": int(validation.get("row_count") or 0),
         "findings": list(findings),
         "warning_count": len(warnings),
@@ -1837,7 +1845,6 @@ def source_backed_admission_decision(
         'return "summary_first"',
     )
     missing_anchors = [anchor for anchor in required_anchors if anchor not in source_text]
-    source_contract_status = "pass" if not missing_anchors else "blocked"
     source_contract_findings = [
         {
             "code": "host_pressure_source_anchor_missing",
@@ -1845,6 +1852,29 @@ def source_backed_admission_decision(
             "missing": missing_anchors,
         }
     ] if missing_anchors else []
+
+    admission = quote.get("host_pressure_admission")
+    admission = admission if isinstance(admission, Mapping) else {}
+    admission_body = admission.get("admission")
+    admission_body = admission_body if isinstance(admission_body, Mapping) else {}
+    recommendation = str(quote.get("recommendation") or "")
+    admission_decision = str(admission.get("decision") or admission_body.get("decision") or "")
+    expected_block = decide(
+        "block_host_pressure_action",
+        str(policy or "auto").strip().lower() == "auto",
+        quote.get("host_pressure_attach_allowed") is True,
+        admission.get("status") == "available",
+        bool(admission.get("should_block_run")),
+        admission_decision == "require_operator_override"
+        or recommendation.startswith(("queue_", "use_cached"))
+        or "summary" in recommendation
+        or "override" in recommendation,
+    )
+    if expected_block != (decision.get("allow") is False):
+        source_contract_findings.append(
+            {"code": "host_pressure_block_decision_mismatch", "module_id": HOST_PRESSURE_MODULE_ID}
+        )
+    source_contract_status = "blocked" if source_contract_findings else "pass"
     return {
         "status": "pass" if source_contract_status == "pass" else "blocked",
         "decision_status": decision.get("status"),
@@ -2657,8 +2687,11 @@ def _run_all_exercises(
             "exercise_id": "worker_job_budget_forbidden_surface_gate",
             "status": (
                 "pass"
-                if worker_block["source_contract_status"] == "pass"
-                and worker_allow["source_contract_status"] == "pass"
+                if decide(
+                    "pass_macro_worker_gate_pair",
+                    worker_block["source_contract_status"] == "pass",
+                    worker_allow["source_contract_status"] == "pass",
+                )
                 else "blocked"
             ),
             "blocked_job_status": worker_block["status"],
@@ -2695,7 +2728,8 @@ def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any
     findings: list[dict[str, Any]] = []
     manifest = _load_json(input_dir / PROBE_MANIFEST_NAME)
     mechanisms = manifest.get("mechanisms")
-    if not isinstance(mechanisms, list):
+    mechanism_list_present = isinstance(mechanisms, list)
+    if not mechanism_list_present:
         mechanisms = []
         findings.append(
             finding(
@@ -2705,7 +2739,8 @@ def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any
             )
         )
     fixtures = manifest.get("positive_fixture")
-    if not isinstance(fixtures, Mapping):
+    fixture_present = isinstance(fixtures, Mapping)
+    if not fixture_present:
         fixtures = {}
         findings.append(
             finding(
@@ -2759,7 +2794,9 @@ def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any
         )
     try:
         runtime_exercises = _run_all_exercises(fixtures, source_bodies, source_paths)
+        runtime_raised = False
     except Exception as exc:
+        runtime_raised = True
         runtime_exercises = {}
         findings.append(
             finding(
@@ -2781,7 +2818,15 @@ def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_macro_engine_capsule",
+            mechanism_list_present,
+            fixture_present,
+            not missing_mechanisms,
+            not blocked_mechanisms,
+            not runtime_raised,
+            not failed,
+        ) else "blocked",
         "mechanism_count": len(mechanism_rows),
         "mechanisms": mechanism_rows,
         "runtime_exercises": runtime_exercises,

@@ -282,10 +282,12 @@ def validate_campaign(
         "campaign_id must be non-empty kebab-case",
     )
     result.add("CR004", "ok" if intent else "reject", "intent", "intent is required")
-    plan_ok = bool(plan_path) and (
-        plan_path.startswith("tools/meta/apply/observe_plans/")
-        or "/cycle_" in plan_path
-        or plan_path.startswith("obsidian/")
+    plan_ok = decide(
+        "accept_bridge_plan_path_category",
+        bool(plan_path),
+        plan_path.startswith("tools/meta/apply/observe_plans/"),
+        "/cycle_" in plan_path,
+        plan_path.startswith("obsidian/"),
     )
     result.add(
         "CR005",
@@ -298,7 +300,11 @@ def validate_campaign(
     unique_labels = {label for label in labels if label}
     result.add(
         "CR017",
-        "ok" if len(unique_labels) == len(labels) and all(labels) else "reject",
+        "ok" if decide(
+            "accept_bridge_dag_node_labels",
+            len(unique_labels) == len(labels),
+            all(labels),
+        ) else "reject",
         "nodes",
         "node labels must be unique and non-empty",
     )
@@ -394,7 +400,11 @@ def validate_campaign(
         "continuation.next_action must be non-empty and bounded",
     )
 
-    if len(synthesis_nodes) == 1 and not cycles:
+    if decide(
+        "check_bridge_probe_reachability",
+        len(synthesis_nodes) == 1,
+        not cycles,
+    ):
         synth_label = _node_label(synthesis_nodes[0])
         reachable = _reachable_dependencies(synth_label, nodes_by_label)
         # Dangling depends_on labels land in `reachable` but have no node row;
@@ -422,7 +432,11 @@ def validate_campaign(
         f"requested workers must not exceed provider safe_parallelism ({safe_parallelism})",
     )
 
-    if require_existing_plan and repo_root is not None:
+    if decide(
+        "check_bridge_plan_file_exists",
+        bool(require_existing_plan),
+        repo_root is not None,
+    ):
         result.add(
             "CR019",
             "ok" if (repo_root / plan_path).is_file() else "reject",
@@ -486,7 +500,11 @@ def validate_fixture_dir(input_dir: Path) -> dict[str, Any]:
         "anti_claims": list(ANTI_CLAIMS),
         "case_count": len(rows),
         "passed_case_count": sum(1 for row in rows if row["expectation_met"]),
-        "status": "pass" if rows and all(row["expectation_met"] for row in rows) else "fail",
+        "status": "pass" if decide(
+            "pass_bridge_direct_validator_fixtures",
+            bool(rows),
+            all(row["expectation_met"] for row in rows),
+        ) else "fail",
         "cases": rows,
     }
 

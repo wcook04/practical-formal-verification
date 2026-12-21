@@ -2523,7 +2523,7 @@ def _build_integrity_matrix(
         probe_check = probe_checks[case_id]
         mechanism_computed_value = bool(mechanism.get(computed_key))
         fixture_computed_value = bool(probe_check.get("computed_value"))
-        computed = mechanism_computed_value and fixture_computed_value
+        computed = decide("saturation_negative_case_agrees", mechanism_computed_value, fixture_computed_value)
         rows.append(
             {
                 "mechanism_id": mechanism_id,
@@ -2621,7 +2621,8 @@ def _evaluate(
     case_payloads = _negative_case_payloads(input_path)
     integrity = _build_integrity_matrix(mechanisms, source_manifest, case_payloads)
     findings: list[dict[str, Any]] = []
-    if [row["mechanism_id"] for row in mechanisms] != list(EXPECTED_MECHANISMS):
+    mechanism_order_matches = [row["mechanism_id"] for row in mechanisms] == list(EXPECTED_MECHANISMS)
+    if not mechanism_order_matches:
         findings.append(
             finding(
                 "BATCH11_MECHANISM_ORDER_INVALID",
@@ -2630,8 +2631,10 @@ def _evaluate(
                 observed=[row["mechanism_id"] for row in mechanisms],
             )
         )
+    mechanisms_pass = True
     for mechanism in mechanisms:
         if mechanism.get("status") != "pass":
+            mechanisms_pass = False
             findings.append(
                 finding(
                     "BATCH11_MECHANISM_BLOCKED",
@@ -2641,7 +2644,8 @@ def _evaluate(
                 )
             )
     declared_module_ids = {row.get("module_id") for row in source_manifest.get("modules", [])}
-    if not set(EXPECTED_MODULE_IDS).issubset(declared_module_ids):
+    required_modules_present = set(EXPECTED_MODULE_IDS).issubset(declared_module_ids)
+    if not required_modules_present:
         findings.append(
             finding(
                 "BATCH11_SOURCE_MODULE_COUNT_INVALID",
@@ -2679,7 +2683,13 @@ def _evaluate(
         if mechanism_id in TIER_B_MECHANISMS
     ]
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_saturation_exercise",
+            mechanism_order_matches,
+            mechanisms_pass,
+            required_modules_present,
+            not integrity["summary"]["fixture_verdict_echo_risk_count"],
+        ) else "blocked",
         "input_manifest_schema": input_path.joinpath(PROBE_MANIFEST_NAME).name,
         "mechanism_count": len(mechanisms),
         "mechanism_ids": [str(row.get("mechanism_id")) for row in mechanisms],
@@ -2769,19 +2779,23 @@ def _run_batch11_crown_jewel_organ(
     for name in SPEC.required_inputs:
         load_json_object(input_path / name, findings, label=name)
 
+    required_inputs_clear = len(findings) == 0
     source_manifest = _augment_source_manifest_with_public_refactors(
         validate_source_manifest(input_path, SPEC, public_root=public_root),
         public_root=public_root,
     )
-    findings.extend(source_manifest.get("findings", []))
+    source_findings = source_manifest.get("findings", [])
+    findings.extend(source_findings)
     exercise = _evaluate(input_path, public_root, source_manifest)
-    findings.extend(exercise.get("findings", []))
+    exercise_findings = exercise.get("findings", [])
+    findings.extend(exercise_findings)
     negative_cases = validate_negative_cases(
         input_path,
         SPEC.expected_negative_cases,
         negative_case_evaluator=evaluate_negative_case,
     )
-    findings.extend(negative_cases.get("findings", []))
+    negative_findings = negative_cases.get("findings", [])
+    findings.extend(negative_findings)
 
     forbidden_classes = load_forbidden_classes(public_root / "core/private_state_forbidden_classes.json")
     scan_candidates = [input_path / name for name in SPEC.required_inputs]
@@ -2791,7 +2805,8 @@ def _run_batch11_crown_jewel_organ(
         forbidden_classes=forbidden_classes,
         display_root=public_root,
     )
-    if secret_scan.get("blocking_hit_count", 0) != 0:
+    secret_scan_clear = secret_scan.get("blocking_hit_count", 0) == 0
+    if not secret_scan_clear:
         findings.append(
             finding(
                 "CROWN_JEWEL_FIXTURE_SECRET_SCAN_BLOCKED",
@@ -2800,7 +2815,14 @@ def _run_batch11_crown_jewel_organ(
             )
         )
 
-    status = PASS if not findings else "blocked"
+    status = PASS if decide(
+        "pass_saturation_before_receipt_scan",
+        required_inputs_clear,
+        not source_findings,
+        not exercise_findings and exercise.get("status") == PASS,
+        not negative_findings,
+        bool(secret_scan_clear),
+    ) else "blocked"
     out_path.mkdir(parents=True, exist_ok=True)
     result_path = out_path / (
         BUNDLE_RESULT_NAME if input_mode == BUNDLE_INPUT_MODE else RESULT_NAME
@@ -2858,8 +2880,13 @@ def _run_batch11_crown_jewel_organ(
         "body_in_receipt": False,
     }
     payload["receipt_body_scan"] = scan_receipt_payload_for_bodies(payload)
-    if payload["receipt_body_scan"]["status"] != PASS:
+    if decide(
+        "block_saturation_receipt",
+        payload["status"] == PASS,
+        payload["receipt_body_scan"]["status"] == PASS,
+    ):
         payload["status"] = "blocked"
+    if payload["receipt_body_scan"]["status"] != PASS:
         payload["error_codes"] = sorted(
             set(payload["error_codes"]) | {"CROWN_JEWEL_RECEIPT_BODY_SCAN_BLOCKED"}
         )

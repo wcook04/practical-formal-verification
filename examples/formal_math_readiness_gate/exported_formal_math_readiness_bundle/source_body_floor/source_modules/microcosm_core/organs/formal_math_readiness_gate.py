@@ -927,6 +927,10 @@ def validate_corpus_readiness(
     }
 
 
+def _tactic_availability_unprobed(available_claim: bool, receipt_ref: object) -> bool:
+    return decide("flag_readiness_unprobed_tactic", available_claim, available_claim and bool(receipt_ref))
+
+
 def validate_tactic_portfolio(
     payload: object,
     negative_payload: object | None = None,
@@ -964,9 +968,8 @@ def validate_tactic_portfolio(
     for row in _rows(payload, "tactics"):
         tactic_id = str(row.get("tactic_id") or "tactic")
         probe_receipt_ref = row.get("probe_receipt_ref")
-        if (
-            str(row.get("availability_status") or "unknown") == PASS
-            and not probe_receipt_ref
+        if _tactic_availability_unprobed(
+            str(row.get("availability_status") or "unknown") == PASS, probe_receipt_ref
         ):
             _record(
                 findings,
@@ -977,9 +980,10 @@ def validate_tactic_portfolio(
                 subject_id=tactic_id,
                 subject_kind="tactic_availability",
             )
-        if _is_synthetic_probe_ref(probe_receipt_ref) and not (
-            realness_evidence
-            and realness_evidence.get("tactic_probe_evidence_bound") is True
+        if decide(
+            "flag_readiness_unbound_tactic_probe",
+            _is_synthetic_probe_ref(probe_receipt_ref),
+            bool(realness_evidence and realness_evidence.get("tactic_probe_evidence_bound") is True),
         ):
             _record(
                 findings,
@@ -997,8 +1001,8 @@ def validate_tactic_portfolio(
             negative_payload.get("expected_negative_case_id")
             or "tactic_availability_without_probe"
         )
-        if negative_payload.get("claims_available") is True and not negative_payload.get(
-            "probe_receipt_ref"
+        if _tactic_availability_unprobed(
+            negative_payload.get("claims_available") is True, negative_payload.get("probe_receipt_ref")
         ):
             _record(
                 findings,

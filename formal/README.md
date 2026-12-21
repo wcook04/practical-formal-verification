@@ -1,9 +1,9 @@
 # Formal executable cores
 
-The [Rattle backend](rattle/README.md) proves two decisions per component
-on normalized inputs, plus a replay classifier and a budget update. All 88
-components call Rattle rules. The coverage map distinguishes live decisions
-from reference checks and identifies the remaining unproved work.
+The [Rattle backend](rattle/README.md) proves component decisions,
+outcome and cache rules, common replay and receipt checks and a budget
+update on normalized inputs. All 88 components call Rattle. The behavior
+inventory describes each route and the remaining Python proof obligations.
 
 Four workflow and replay decision cores, plus twelve [component computations](components/README.md),
 have Dafny specifications. Their generated Python is called by the public APIs

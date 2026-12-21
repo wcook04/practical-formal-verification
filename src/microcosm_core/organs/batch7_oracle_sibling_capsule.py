@@ -470,7 +470,16 @@ def _subject_index_engine(repo_root: Path) -> dict[str, Any]:
         ),
     }
     return {
-        "status": "pass" if all(required.values()) else "blocked",
+        "status": "pass" if decide(
+            "pass_oracle_subject_index_witness",
+            bool(required["metadata_success"]),
+            bool(required["valid_prediction_targets_sorted"]),
+            bool(required["xom_has_stock_support"]),
+            bool(required["xle_has_etf_support"]),
+            bool(required["tlt_stays_contextual"]),
+            bool(required["missing_admissible_support_target_preserved"]),
+            bool(required["subject_price_map_hydrated"]),
+        ) else "blocked",
         "engine_id": "oracle_subject_index_grounding_map",
         "source_tool": "tools.oracle.subject_index.run",
         **required,
@@ -519,7 +528,13 @@ def _subject_snapshot_engine(repo_root: Path) -> dict[str, Any]:
         and predictions[0].get("target_id") == "XOM",
     }
     return {
-        "status": "pass" if all(required.values()) else "blocked",
+        "status": "pass" if decide(
+            "pass_oracle_subject_snapshot_witness",
+            bool(required["metadata_success"]),
+            bool(required["source_artifact_id_preserved"]),
+            bool(required["subject_run_id_preserved"]),
+            bool(required["prediction_payload_hydrated"]),
+        ) else "blocked",
         "engine_id": "oracle_subject_snapshot_hydration",
         "source_tool": "tools.oracle.subject_snapshot.run",
         **required,
@@ -587,12 +602,42 @@ def _truth_diff_macro_engine(repo_root: Path) -> dict[str, Any]:
         "dropped_series_detected": data.get("dropped_series") == ["OIL"],
     }
     return {
-        "status": "pass" if all(required.values()) else "blocked",
+        "status": "pass" if decide(
+            "pass_oracle_truth_diff_witness",
+            bool(required["metadata_success"]),
+            bool(required["subject_as_of_preserved"]),
+            bool(required["truth_as_of_preserved"]),
+            bool(required["changed_series_ranked"]),
+            bool(required["value_field_changed"]),
+            bool(required["new_series_detected"]),
+            bool(required["dropped_series_detected"]),
+        ) else "blocked",
         "engine_id": "oracle_truth_diff_macro_series_delta",
         "source_tool": "tools.oracle.truth_diff_macro.run",
         **required,
         "claim_ceiling": "Deterministic macro before/after diff only; no market feed access occurs.",
     }
+
+
+def _quartet_alias_plan_agrees(
+    quartet: list[dict[str, str]], artifacts_dir: Path, plan: Mapping[str, Any]
+) -> bool:
+    expected = []
+    for artifact in quartet:
+        canonical_id = artifact["canonical_artifact_id"]
+        source_id = artifact["source_node_id"]
+        if decide(
+            "quartet_needs_alias",
+            (artifacts_dir / f"{canonical_id}.json").exists(),
+            (artifacts_dir / f"{source_id}.json").exists(),
+        ):
+            expected.append((canonical_id, source_id))
+    observed = [
+        (action["canonical_artifact_id"], action["source_node_id"])
+        for action in plan["repair_actions"]
+        if action["action_kind"] == "materialize_alias"
+    ]
+    return sorted(expected) == sorted(observed)
 
 
 def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
@@ -606,9 +651,10 @@ def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="batch7_oracle_quartet_") as tmp:
         subject_run = Path(tmp) / "subject"
         truth_run = Path(tmp) / "truth"
+        artifacts_dir = truth_run / "artifacts"
         subject_run.mkdir(parents=True)
         _write_json(
-            truth_run / "artifacts" / "oracle_truth_diff_equity.json",
+            artifacts_dir / "oracle_truth_diff_equity.json",
             _artifact(
                 {
                     "status": "AVAILABLE",
@@ -618,12 +664,14 @@ def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
             ),
         )
         try:
-            plan = modules["run_quartet"].build_quartet_repair_plan(
-                subject_run, truth_run
-            )
-            receipt = modules["run_quartet"].materialize_missing_aliases(
-                subject_run, truth_run
-            )
+            planner = modules["run_quartet"]
+            plan = planner.build_quartet_repair_plan(subject_run, truth_run)
+            plan_agrees = _quartet_alias_plan_agrees(planner.QUARTET, artifacts_dir, plan)
+            if plan_agrees:
+                receipt = planner.materialize_missing_aliases(subject_run, truth_run)
+                plan_agrees = _quartet_alias_plan_agrees(
+                    planner.QUARTET, artifacts_dir, receipt["post_plan"]
+                )
         except Exception as exc:  # pragma: no cover - defensive receipt shaping.
             return {
                 "status": "blocked",
@@ -632,7 +680,14 @@ def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
                 "error_type": type(exc).__name__,
                 "body_in_receipt": False,
             }
-        alias_path = truth_run / "artifacts" / "prediction_reconciliation.json"
+        if not plan_agrees:
+            return {
+                "status": "blocked",
+                "engine_id": "oracle_quartet_repair_alias_plan",
+                "error_code": "BATCH7_ORACLE_QUARTET_ALIAS_PLAN_MISMATCH",
+                "body_in_receipt": False,
+            }
+        alias_path = artifacts_dir / "prediction_reconciliation.json"
         alias_payload = json.loads(alias_path.read_text(encoding="utf-8"))
     readiness = plan.get("readiness", {}) if isinstance(plan, dict) else {}
     artifacts = plan.get("artifacts", []) if isinstance(plan, dict) else []
@@ -658,7 +713,14 @@ def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
         "godmode_engine_not_invoked": True,
     }
     return {
-        "status": "pass" if all(required.values()) else "blocked",
+        "status": "pass" if decide(
+            "pass_oracle_quartet_materialization_witness",
+            bool(required["plan_status_blocked_until_source_nodes_exist"]),
+            bool(required["prediction_reconciliation_aliasable"]),
+            bool(required["deepest_missing_target_preserved"]),
+            bool(required["materialize_alias_written"]),
+            bool(required["alias_metadata_preserved"]),
+        ) else "blocked",
         "engine_id": "oracle_quartet_repair_alias_plan",
         "source_tool": "tools.oracle.run_quartet.build_quartet_repair_plan",
         "materializer": "tools.oracle.run_quartet.materialize_missing_aliases",
@@ -1027,7 +1089,8 @@ def _evaluate(
         _original_pytest_engine(repo_root, pytest_witness),
     ]
     findings: list[dict[str, Any]] = []
-    if source_manifest.get("status") != "pass":
+    source_verified = source_manifest.get("status") == "pass"
+    if not source_verified:
         findings.append(
             finding(
                 "BATCH7_ORACLE_SOURCE_MANIFEST_BLOCKED",
@@ -1035,7 +1098,8 @@ def _evaluate(
                 observed=source_manifest.get("status"),
             )
         )
-    if pytest_witness.get("status") != "pass":
+    test_witness_passes = pytest_witness.get("status") == "pass"
+    if not test_witness_passes:
         findings.append(
             finding(
                 "BATCH7_ORACLE_ORIGINAL_PYTEST_WITNESS_REQUIRED",
@@ -1054,7 +1118,16 @@ def _evaluate(
                 )
             )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_oracle_sibling_exercise",
+            source_verified,
+            test_witness_passes,
+            engines[0].get("status") == "pass",
+            engines[1].get("status") == "pass",
+            engines[2].get("status") == "pass",
+            engines[3].get("status") == "pass",
+            engines[4].get("status") == "pass",
+        ) else "blocked",
         "engine_count": len(engines),
         "engine_ids": [str(row["engine_id"]) for row in engines],
         "engines": engines,

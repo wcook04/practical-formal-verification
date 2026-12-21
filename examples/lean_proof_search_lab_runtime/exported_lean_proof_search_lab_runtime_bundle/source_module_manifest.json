@@ -10,9 +10,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 18503,
+      "byte_count": 18770,
       "classification": "public_package_body",
-      "line_count": 456,
+      "line_count": 462,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "lean_proof_search_lab_runtime_organ_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/organs/lean_proof_search_lab_runtime.py",
@@ -21,17 +21,17 @@
         "def run"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:d350fd13d59dd54ea206709f155fd841e4d14ee28ffdedc811386999df60a991",
+      "sha256": "sha256:580a3f1bc0a01f92dcec7526d8d6ea4b8043041b637e93518ed2ff625398f8a4",
       "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/organs/lean_proof_search_lab_runtime.py",
       "source_role": "Gated external-tool organ wrapper that surfaces the lean_proof_search_lab capsule: probes for the lean binary, runs the real proof-search over the fixture cases when Lean is present (tool_present_and_verified / tool_present_but_failed), returns a body-free terminal locked receipt when Lean is absent, and projects a result card plus body-free receipts. The runtime-spine bundle entry runs the exported bundle as a declared standalone contract without spawning Lean.",
-      "source_sha256": "d350fd13d59dd54ea206709f155fd841e4d14ee28ffdedc811386999df60a991",
+      "source_sha256": "580a3f1bc0a01f92dcec7526d8d6ea4b8043041b637e93518ed2ff625398f8a4",
       "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
       "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/organs/lean_proof_search_lab_runtime.py",
-      "target_sha256": "d350fd13d59dd54ea206709f155fd841e4d14ee28ffdedc811386999df60a991",
+      "target_sha256": "580a3f1bc0a01f92dcec7526d8d6ea4b8043041b637e93518ed2ff625398f8a4",
       "validation_refs": [
         "microcosm_core.organs.lean_proof_search_lab_runtime.run",
         "tests/test_lean_proof_search_lab_runtime.py"

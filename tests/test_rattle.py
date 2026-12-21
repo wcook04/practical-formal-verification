@@ -17,12 +17,22 @@ def decisions():
     return rattle.inventory()
 
 
-def test_all_registered_components_have_two_decisions_and_a_live_call(decisions):
+@pytest.fixture(scope="module")
+def evidence(decisions):
+    return rattle.evidence(decisions)
+
+
+def test_all_registered_components_have_live_decisions_and_outcomes(decisions):
     registry = rattle.read(ROOT / "core/organ_registry.json")["implemented_organs"]
     organs = sorted(row["organ_id"] for row in registry)
-    assert [d.organ for d in decisions if d.organ] == organs * 2
-    assert len({d.name for d in decisions}) == len(registry) * 2 + 2
-    assert {d.organ for d in decisions if d.runtime and d.organ} == set(organs)
+    assert all(d.runtime for d in decisions)
+    assert len({d.name for d in decisions}) == len(decisions)
+    for group in ("decisions", "behavior", "outcomes"):
+        assert {d.organ for d in decisions if d.organ and d.details["group"] == group} == set(organs)
+    bindings = rattle.read(rattle.STUDY / "bindings.json")
+    wired = {d.organ: d for d in decisions if d.organ and "derivation" in d.details}
+    assert wired.keys() == bindings.keys()
+    assert all(d.details["connection"] and d.source.startswith("src/") for d in wired.values())
     assert decisions[-1].name == "replay_state"
     trials = trial_program(decisions, {})
     for decision in decisions:
@@ -30,12 +40,12 @@ def test_all_registered_components_have_two_decisions_and_a_live_call(decisions)
     assert "ensures { result ≡ 0 }" in trials
 
 
-def test_anchors_and_saved_verification_match(decisions):
-    rattle.check_record(rattle.read(rattle.RECORD), rattle.evidence(decisions))
+def test_anchors_and_saved_verification_match(evidence):
+    rattle.check_record(rattle.read(rattle.RECORD), evidence)
 
 
-@pytest.mark.parametrize("corrupt", ["claim", "extra", "drop", "mutant", "source", "invent"])
-def test_stale_or_misleading_results_fail(decisions, corrupt):
+@pytest.mark.parametrize("corrupt", ["claim", "extra", "drop", "mutant", "source", "scope", "binding", "invent"])
+def test_stale_or_misleading_results_fail(decisions, evidence, corrupt):
     record = rattle.read(rattle.RECORD)
     results = record["results"]
     if corrupt == "claim":
@@ -46,12 +56,16 @@ def test_stale_or_misleading_results_fail(decisions, corrupt):
         results["python_comparisons"].pop("public_reveal_walkthrough")
     elif corrupt == "mutant":
         results["rejected_constant_returns"]["true"] -= 1
+    elif corrupt == "scope":
+        record["scope_sha256"] = "0" * 64
+    elif corrupt == "binding":
+        record["reference_only"]["metabolism_queue_reconciliation"] = "queue_lease_expired"
     elif corrupt == "source":
         record["sources_sha256"].pop("formal/rattle/packing.rt")
     else:
         record["decision_bindings_sha256"]["unknown_component"] = "a" * 64
     with pytest.raises(ValueError):
-        rattle.check_record(record, rattle.evidence(decisions))
+        rattle.check_record(record, evidence)
 
 
 def test_hook_pins_implementation_and_rejects_other_functions(tmp_path):
@@ -200,3 +214,23 @@ def test_coverage_lists_partial_contracts_and_keeps_callers_isolated(decisions):
         assert all(r["outside"] and r["claim"] for r in rules)
     by_id[decisions[0].organ][0]["inputs"].clear()
     assert coverage()[decisions[0].organ][0]["inputs"] == decisions[0].args
+
+def test_behavior_inventory_binds_runners_open_work_and_shared_rules(decisions):
+    from plectis.rattle import behavior, coverage
+
+    report = behavior()
+    assert report["components"].keys() == coverage().keys()
+    assert rattle.SCOPE.read_bytes() == rattle.scope_bytes(decisions)
+    assert report["shared"].keys() == {"crown", "replay"}
+    for item in report["components"].values():
+        assert item["entry"] in item["functions"]
+        assert item["flow"] and item["open"] and item["whole_component_proved"] is False
+    report["components"].clear()
+    assert behavior()["components"]
+
+
+def test_generated_trial_exit_codes_fit_u8_for_large_suites():
+    import re
+    source = trial_program([], {"example": [[True, False]] * 4100})
+    codes = [int(x) for x in re.findall(r"if !trial_\d+\(\) \{ return (\d+);", source)]
+    assert len(codes) > 255 and min(codes) == 1 and max(codes) == 255

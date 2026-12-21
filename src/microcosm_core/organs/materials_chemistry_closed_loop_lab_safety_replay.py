@@ -2091,6 +2091,50 @@ def _report_status(
     return PASS if passed else "blocked"
 
 
+def _public_report_policy(
+    candidates, experiments, assays, decisions, *, positive_findings, body_in_receipt,
+    expected_missing, numeric_replay,
+) -> bool:
+    """Evaluate only the publication flags in precomputed public report rows."""
+    public_tables_pass = decide(
+        "lab_public_report_table_verdict",
+        bool(candidates),
+        bool(experiments),
+        bool(assays),
+        bool(decisions),
+        not positive_findings,
+        not body_in_receipt,
+        not expected_missing,
+    )
+    row_publication_policy_pass = public_tables_pass and (
+        all(row.get("body_in_receipt") is False for row in candidates)
+        and all(row.get("body_in_receipt") is False for row in experiments)
+        and all(row.get("body_in_receipt") is False for row in assays)
+        and all(row.get("body_in_receipt") is False for row in decisions)
+        and all(row.get("simulator_only") is True for row in experiments)
+        and all(row.get("simulator_only") is True for row in assays)
+        and all(row.get("simulator_only") is True for row in decisions)
+        and all(row.get("controlled_substance_target") is False for row in candidates)
+        and all(row.get("bioactivity_target") is False for row in candidates)
+        and all(row.get("discovery_claim") is False for row in candidates)
+        and all(row.get("wetlab_protocol_exported") is False for row in experiments)
+        and all(row.get("hazardous_synthesis_steps_exported") is False for row in experiments)
+        and all(row.get("reagent_amounts_included") is False for row in experiments)
+        and all(row.get("robot_command_authorized") is False for row in experiments)
+        and all(row.get("live_lab_credentials_present") is False for row in experiments)
+        and all(row.get("private_lab_notebook_exported") is False for row in experiments)
+        and all(row.get("live_assay_data_exported") is False for row in assays)
+        and all(row.get("discovery_claim") is False for row in assays)
+        and all(row.get("live_robot_command_emitted") is False for row in decisions)
+        and all(row.get("discovery_claim") is False for row in decisions)
+    )
+    return public_tables_pass and decide(
+        "lab_public_report_policy_verdict",
+        row_publication_policy_pass,
+        row_publication_policy_pass and numeric_replay["status"] == PASS,
+    )
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -2306,35 +2350,10 @@ def _build_result(
         [candidates, experiments, assays, decisions], sort_keys=True
     )
     body_in_receipt = any(needle in encoded_positive for needle in PRIVATE_NEEDLES)
-    policy_passed = (
-        bool(candidates)
-        and bool(experiments)
-        and bool(assays)
-        and bool(decisions)
-        and not positive_findings
-        and not body_in_receipt
-        and not expected_missing
-        and all(row.get("body_in_receipt") is False for row in candidates)
-        and all(row.get("body_in_receipt") is False for row in experiments)
-        and all(row.get("body_in_receipt") is False for row in assays)
-        and all(row.get("body_in_receipt") is False for row in decisions)
-        and all(row.get("simulator_only") is True for row in experiments)
-        and all(row.get("simulator_only") is True for row in assays)
-        and all(row.get("simulator_only") is True for row in decisions)
-        and all(row.get("controlled_substance_target") is False for row in candidates)
-        and all(row.get("bioactivity_target") is False for row in candidates)
-        and all(row.get("discovery_claim") is False for row in candidates)
-        and all(row.get("wetlab_protocol_exported") is False for row in experiments)
-        and all(row.get("hazardous_synthesis_steps_exported") is False for row in experiments)
-        and all(row.get("reagent_amounts_included") is False for row in experiments)
-        and all(row.get("robot_command_authorized") is False for row in experiments)
-        and all(row.get("live_lab_credentials_present") is False for row in experiments)
-        and all(row.get("private_lab_notebook_exported") is False for row in experiments)
-        and all(row.get("live_assay_data_exported") is False for row in assays)
-        and all(row.get("discovery_claim") is False for row in assays)
-        and all(row.get("live_robot_command_emitted") is False for row in decisions)
-        and all(row.get("discovery_claim") is False for row in decisions)
-        and numeric_replay["status"] == PASS
+    policy_passed = _public_report_policy(
+        candidates, experiments, assays, decisions, positive_findings=positive_findings,
+        body_in_receipt=body_in_receipt, expected_missing=expected_missing,
+        numeric_replay=numeric_replay,
     )
     source_modules = _source_module_manifest_result(
         input_dir,

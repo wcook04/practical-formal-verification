@@ -243,11 +243,16 @@ def _evaluate_reference_cases(probe: Mapping[str, Any]) -> tuple[list[dict[str, 
         tolerance_raw = row.get("tolerance", 1e-6)
         if tolerance_raw is None:
             tolerance_raw = 1e-6
-        if (
-            not isinstance(samples, list)
-            or not _is_finite_number(expected_level)
-            or not _is_finite_number(tolerance_raw)
-            or float(tolerance_raw) < 0
+        has_samples = isinstance(samples, list)
+        expected_finite = has_samples and _is_finite_number(expected_level)
+        tolerance_valid = expected_finite and (
+            _is_finite_number(tolerance_raw) and not float(tolerance_raw) < 0
+        )
+        if not decide(
+            "accept_audio_numeric_probe",
+            has_samples,
+            expected_finite,
+            tolerance_valid,
         ):
             findings.append(
                 finding(
@@ -447,7 +452,11 @@ def _evaluate_negative_exercises(input_path: Path) -> tuple[dict[str, Any], list
         findings,
         label="unknown format negative",
     )
-    if empty_level != 0.0 or empty_payload.get("expected_level") != 0:
+    if not decide(
+        "accept_audio_empty_reference",
+        empty_level == 0.0,
+        empty_payload.get("expected_level") == 0,
+    ):
         findings.append(
             finding(
                 "BATCH8_AUDIO_LEVEL_EMPTY_BUFFER_ZERO",
@@ -455,7 +464,11 @@ def _evaluate_negative_exercises(input_path: Path) -> tuple[dict[str, Any], list
                 observed=empty_level,
             )
         )
-    if clamp_level != 1.0 or clamp_payload.get("expected_level") != 1:
+    if not decide(
+        "accept_audio_clamp_reference",
+        clamp_level == 1.0,
+        clamp_payload.get("expected_level") == 1,
+    ):
         findings.append(
             finding(
                 "BATCH8_AUDIO_LEVEL_CLAMP_REQUIRED",
@@ -463,7 +476,11 @@ def _evaluate_negative_exercises(input_path: Path) -> tuple[dict[str, Any], list
                 observed=clamp_level,
             )
         )
-    if not unknown_refused or unknown_payload.get("expected_decision") != "raise ValueError":
+    if not decide(
+        "accept_audio_format_refusal",
+        unknown_refused,
+        unknown_payload.get("expected_decision") == "raise ValueError",
+    ):
         findings.append(
             finding(
                 "BATCH8_AUDIO_LEVEL_UNKNOWN_FORMAT_REFUSED",
@@ -570,7 +587,12 @@ def _audio_evaluator(
         1 for row in byte_case_results if row.get("status") == "pass"
     )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_audio_probe_stages",
+            not case_findings,
+            not byte_case_findings,
+            not negative_findings,
+        ) else "blocked",
         "engine_id": "audio_level_rms_dsp_python_port",
         "source_language": "Swift",
         "port_language": "Python",

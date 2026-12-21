@@ -1,0 +1,80 @@
+{
+  "batch12_market_dashboard_read_model_capsule": {
+    "source": "src/microcosm_core/organs/batch12_market_dashboard_read_model_capsule.py",
+    "symbol": "_freshness_agrees_with_rattle",
+    "anchor": "\"fresh_green_feed\"",
+    "connection": "The host compares the Rattle verdict on written readiness facts and UTC date with the copied classifier's fresh-green state. A disagreement blocks the fixture witness and prevents a negative case from counting as observed."
+  },
+  "batch12_prediction_market_board_capsule": {
+    "source": "src/microcosm_core/organs/batch12_prediction_market_board_capsule.py",
+    "symbol": "_prediction_pairs_agree_with_rattle",
+    "anchor": "\"replace_duplicate_market\"",
+    "connection": "For adjacent source rows with market slugs and whole volumes in range, the host uses the Rattle verdict on their independently normalized markets to check which rows the copied board retains. A disagreement blocks the duplicate-market witness."
+  },
+  "batch6_unsurfaced_primitives_capsule": {
+    "source": "src/microcosm_core/organs/batch6_unsurfaced_primitives_capsule.py",
+    "symbol": "_expected_path_overlap",
+    "anchor": "\"scoped_paths_overlap\"",
+    "connection": "The public concurrency exercise compares each copied guard result with the rule's overlap verdict on equality and slash-delimited ancestry, and blocks on disagreement."
+  },
+  "batch7_macro_engines_capsule": {
+    "source": "src/microcosm_core/organs/batch7_macro_engines_capsule.py",
+    "symbol": "_impact_selector_agrees",
+    "anchor": "\"impact_selector_matches_change\"",
+    "connection": "The public regression-selection exercise compares the copied selector's matched paths with those admitted by Rattle using the declared artifact kinds, globs and changed paths, and blocks the exercise on disagreement."
+  },
+  "batch7_oracle_sibling_capsule": {
+    "source": "src/microcosm_core/organs/batch7_oracle_sibling_capsule.py",
+    "symbol": "_quartet_alias_plan_agrees",
+    "anchor": "\"quartet_needs_alias\"",
+    "connection": "The public quartet exercise checks proposed alias actions against the Rattle verdict for each canonical and source file. Disagreement blocks the exercise before alias materialization or in the returned plan after materialization."
+  },
+  "batch7_secondary_runtime_capsule": {
+    "source": "src/microcosm_core/organs/batch7_secondary_runtime_capsule.py",
+    "symbol": "_best_bid_matches_rule",
+    "anchor": "\"replace_best_bid\"",
+    "connection": "The rule selects the expected best bid and its size while scanning the fixture book in input order. A disagreement with the copied order-book parser blocks the capsule exercise."
+  },
+  "batch8_compliance_pipeline_capsule": {
+    "source": "src/microcosm_core/organs/batch8_compliance_pipeline_capsule.py",
+    "symbol": "_expected_shard_selection",
+    "anchor": "\"select_diverse_shard\"",
+    "connection": "The rule determines which normalized shards enter the expected selection and updates their group counters and selected IDs. A disagreement with the copied selector blocks the capsule exercise."
+  },
+  "batch8_policy_engines_capsule": {
+    "source": "src/microcosm_core/organs/batch8_policy_engines_capsule.py",
+    "symbol": "_annotation_collapse_agrees",
+    "anchor": "\"flag_annotation_collapse\"",
+    "connection": "The policy-engine capsule blocks its Lab audit exercise if the Rattle decision on synthetic annotation metadata disagrees with the copied audit's collapse finding. The exercise covers the similarity boundary, miner phase, and empty normalized sentences."
+  },
+  "batch8_structural_theses_capsule": {
+    "source": "src/microcosm_core/organs/batch8_structural_theses_capsule.py",
+    "symbol": "_forward_gate_agrees",
+    "anchor": "\"flag_forward_review_breach\"",
+    "connection": "The structural-theses capsule requires the copied validator's forward-review findings to match the candidates flagged by Rattle using the family results and review states. A disagreement blocks the capsule and invalidates its forward-breach rejection witness."
+  },
+  "batch8_tools_tail_primitives_capsule": {
+    "source": "src/microcosm_core/organs/batch8_tools_tail_primitives_capsule.py",
+    "symbol": "_root_patch_matches",
+    "anchor": "\"accept_root_patch\"",
+    "connection": "The public patch exercise compares the rule's expected root acceptance with the copied patch VM and requires a matching document update or an unchanged document on rejection."
+  },
+  "batch8_validator_checker_capsule": {
+    "source": "src/microcosm_core/organs/batch8_validator_checker_capsule.py",
+    "symbol": "_status_transition_requirements_met",
+    "anchor": "\"satisfy_transition_requirements\"",
+    "connection": "The status-policy exercise uses Rattle to check each allowed transition against the declared gate and evidence keys, and blocks its public engine if the complete fixture or either missing-rule case is misclassified."
+  },
+  "batch9_macro_engines_capsule": {
+    "source": "src/microcosm_core/organs/batch9_macro_engines_capsule.py",
+    "symbol": "source_backed_admission_decision",
+    "anchor": "\"block_host_pressure_action\"",
+    "connection": "The host computes the expected block from the original public quote and policy, and blocks the source-contract exercise if the copied admission consumer's decision disagrees."
+  },
+  "metabolism_queue_reconciliation": {
+    "source": "src/microcosm_core/engine_room/metabolism_runtime.py",
+    "symbol": "requeue_expired_jobs",
+    "anchor": "\"queue_lease_expired\"",
+    "connection": "Recovery ranks the stored expiry and bound clock using SQLite ordering, feeds those ranks and both eligibility flags to Rattle, and rolls back on a disagreement with SQLite. Only agreeing eligible jobs advance to the guarded recovery update."
+  }
+}

@@ -2242,21 +2242,25 @@ def _build_result(
     source_module_ok = decide(
         "tool_report_source_status", exported, source_status == PASS, source_status == "not_present"
     )
-    status = (
-        PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and tool_policy["status"] == PASS
-        and manifest["status"] == PASS
-        and calls["status"] == PASS
-        and results["status"] == PASS
-        and side_effects["status"] == PASS
-        and cold_replay["status"] == PASS
-        and public_trace["status"] == PASS
-        and source_module_ok
-        else "blocked"
+    tool_reports_ok = decide(
+        "mcp_public_replay_evidence_passes",
+        calls["status"] == PASS,
+        results["status"] == PASS,
+        side_effects["status"] == PASS,
+        cold_replay["status"] == PASS,
+        public_trace["status"] == PASS,
     )
+    receipt_ok = decide(
+        "mcp_public_tool_receipt_passes",
+        not missing,
+        secret_scan["blocking_hit_count"] == 0,
+        projection["status"] == PASS,
+        tool_policy["status"] == PASS,
+        manifest["status"] == PASS,
+        tool_reports_ok,
+        source_module_ok,
+    )
+    status = PASS if receipt_ok else "blocked"
     copied_body_landed = source_open_body_imports["status"] == PASS
     realness_evidence = _runtime_authority_evidence(
         status=status,

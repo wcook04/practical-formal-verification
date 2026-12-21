@@ -333,13 +333,16 @@ def audit_controller_coverage(*, root: Path | None = None, run_exercises: bool =
         demo_receipt is not None,
         exercise_passed,
     )
+    controller_complete = decide(
+        "engine_room_controller_complete", staged_pass, shared_integrated
+    )
     return {
         "schema_version": "engine_room_controller_audit_v1",
         "organ_id": ORGAN_ID,
         "status": "pass" if staged_pass else "fail",
         "controller_completion_status": (
             "staged_capsules_pass_shared_registry_integrated"
-            if staged_pass and shared_integrated
+            if controller_complete
             else "staged_capsules_pass_shared_integration_pending"
             if staged_pass
             else "staged_capsules_incomplete"
@@ -376,10 +379,11 @@ def run_demo(*, root: Path | None = None, capsule_ids: Sequence[str] = ()) -> di
     rows = [run_capsule(exercise, root=base) for exercise in exercises]
     target_ids = sorted({target for exercise in exercises for target in exercise.jewel_targets})
     passed = sum(1 for row in rows if row.get("status") == "pass")
+    exercise_passes = decide("engine_room_exercises_outcome", bool(rows), passed == len(rows))
     return {
         "schema_version": SCHEMA_VERSION,
         "organ_id": ORGAN_ID,
-        "status": "pass" if rows and passed == len(rows) else "fail",
+        "status": "pass" if exercise_passes else "fail",
         "claim_ceiling": CLAIM_CEILING,
         "capsule_count": len(rows),
         "passed_capsule_count": passed,

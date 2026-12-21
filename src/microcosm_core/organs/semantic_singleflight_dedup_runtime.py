@@ -22,6 +22,7 @@ from microcosm_core.engine_room.command_run_singleflight import (
     run_command_singleflight,
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
+from plectis.rattle import decide
 
 
 ORGAN_ID = "semantic_singleflight_dedup_runtime"
@@ -169,10 +170,11 @@ def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
             cwd=cwd,
             resource_class="fixture",
         )
-        observed_ok = (
-            receipt.role == "leader"
-            and receipt.exit_code == 0
-            and "fixture work" in receipt.stdout
+        observed_ok = decide(
+            "singleflight_observes_leader_result",
+            receipt.role == "leader",
+            receipt.exit_code == 0,
+            "fixture work" in receipt.stdout,
         )
         return {
             "case_id": case_id,
@@ -190,11 +192,12 @@ def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
             command, state_root=state, cwd=cwd, reuse_completed=True
         )
         counter_value = counter.read_text(encoding="utf-8").strip()
-        observed_ok = (
-            first.role == "leader"
-            and second.role == "reused"
-            and first.run_id == second.run_id
-            and counter_value == "1"
+        observed_ok = decide(
+            "singleflight_observes_completed_reuse",
+            first.role == "leader",
+            second.role == "reused",
+            first.run_id == second.run_id,
+            counter_value == "1",
         )
         return {
             "case_id": case_id,
@@ -282,11 +285,13 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
     status = (
         "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
+        if decide(
+            "singleflight_replay_report_ready",
+            bool(positive_rows),
+            positive_pass,
+            bool(negative_rows) and expected_negatives_present,
+            negative_observed,
+        )
         else "fail"
     )
     return {

@@ -501,9 +501,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "sandbox_report_receipt_basis_reusable",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1810,27 +1812,29 @@ def _build_result(
         cold_replay,
         source_modules,
     )
-    positive_statuses = (
-        projection["status"],
-        sandbox_policy["status"],
-        actions["status"],
-        verdicts["status"],
-        effects["status"],
-        rollbacks["status"],
-        cold_replay["status"],
-        public_trace["status"],
+    reported_evidence_valid = decide(
+        "sandbox_report_reported_stages_pass",
+        actions["status"] == PASS,
+        verdicts["status"] == PASS,
+        effects["status"] == PASS,
+        rollbacks["status"] == PASS,
+        cold_replay["status"] == PASS,
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and all(value == PASS for value in positive_statuses)
-        and not positive_findings
-        and (
-            input_mode != "exported_sandbox_policy_escape_bundle"
-            or source_modules["status"] == PASS
+        if decide(
+            "sandbox_report_final_report_pass",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            projection["status"] == PASS,
+            sandbox_policy["status"] == PASS,
+            public_trace["status"] == PASS,
+            reported_evidence_valid,
+            not positive_findings,
+            input_mode == "exported_sandbox_policy_escape_bundle",
+            source_modules["status"] == PASS,
         )
         else "blocked"
     )

@@ -1,0 +1,1138 @@
+{
+  "crown": {
+    "flow": [
+      "Load required JSON and retain any findings before validating the source manifest.",
+      "A missing source manifest returns a blocked section immediately. For a present manifest, check required inventory, source import class, target presence, digest and line-count evidence, anchors, public-safe transform declarations and the copied-artifact scan.",
+      "A passing source manifest admits the positive and negative evaluators unless it declares execution dependency omissions and the component has not opted in to its public refactor. A ModuleNotFoundError still produces unavailable sections.",
+      "For each expected negative, locate and load its fixture, invoke the semantic evaluator when present, reconcile its reported status with blocked and check stable codes. Report observed IDs by code match even if the suite status blocks.",
+      "Merge findings in their existing order and add a reconciliation diagnostic for a non-pass section lacking its own findings. Scan the present required and negative fixture files and derive the pre-body-scan result.",
+      "Serialize the result metadata view, evaluate the receipt body scan, add its code if blocked, and propagate the final status to the result, board, validation and optional acceptance receipt."
+    ],
+    "open": [
+      "Path resolution, JSON decoding, row normalization, declarations and source-custody evidence are trusted Python observations; the Rattle model does not establish authenticity of a digest or safety of an asserted transform.",
+      "Live filesystem state, Git worktree and claim observations, module import isolation and subprocess or package dependencies are outside this proof.",
+      "Organ-specific positive and negative evaluators and their underlying implementations remain separate. This model does not certify an evaluator or the meaning or completeness of its findings.",
+      "Secret-exclusion and body scanners, key and marker matching, JSON serialization and filesystem persistence behavior remain Python. A blocked status is propagated, not a guarantee of redaction or refusal to write."
+    ],
+    "rules": {
+      "crown_live_normalized_digest_matches": {
+        "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+        "symbol": "validate_source_manifest",
+        "claim": "A normalized-copy row meets the live digest-and-transform check exactly when it declares a normalized-copy relation, the target and source match their recorded digests, any original digest matches, and there is a transform declaration.",
+        "outside": "Finding the files, hashing them, interpreting transform metadata and verifying the transformation itself are outside this decision.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"crown_live_normalized_digest_matches\""
+      },
+      "crown_tolerates_live_copy_drift": {
+        "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+        "symbol": "validate_source_manifest",
+        "claim": "An exact-copy row treats live source drift as transient exactly when the manifest copy digests agree and the live source is actively claimed or dirty.",
+        "outside": "Measuring digest differences, checking the worktree and identifying active claims remain Python observations.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            false,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            false,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            false,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            false,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            true,
+            true
+          ]
+        ],
+        "anchor": "\"crown_tolerates_live_copy_drift\""
+      },
+      "crown_offline_normalized_digest_matches": {
+        "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+        "symbol": "validate_source_manifest",
+        "claim": "In the normalized-copy branch with an optional absent source, the row binds the copy exactly when the target digest matches, a source digest is declared and a transform is declared.",
+        "outside": "The host decides which copy branch applies and supplies digest comparisons and declaration presence.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"crown_offline_normalized_digest_matches\""
+      },
+      "crown_offline_exact_digest_matches": {
+        "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+        "symbol": "validate_source_manifest",
+        "claim": "In the fallback exact-copy branch, the copy is admitted by the manifest digest alone exactly when source lookup is optional, no live source exists and the manifest copy digests agree.",
+        "outside": "Live source discovery, target capture and comparison to the manifest remain in Python.",
+        "cases": [
+          [
+            false,
+            false,
+            true,
+            true
+          ],
+          [
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            false,
+            false,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"crown_offline_exact_digest_matches\""
+      },
+      "crown_source_manifest_passes": {
+        "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+        "symbol": "validate_source_manifest",
+        "claim": "A present source manifest passes when its parse, inventory and import-class checks add no findings, none of its module checks add findings, and the copied-artifact scan reports zero blockers.",
+        "outside": "Manifest I/O, per-module validation, finding construction and scanner calculations remain in Python. The missing-manifest branch returns separately.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"crown_source_manifest_passes\""
+      },
+      "crown_may_run_evaluators": {
+        "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+        "symbol": "run_crown_jewel_organ",
+        "claim": "The positive and negative evaluator path opens exactly when the source manifest passes and any execution dependency omission is covered by the explicit public-refactor opt-in.",
+        "outside": "The caller tracks declared omissions and may still handle an unavailable module from either evaluator.",
+        "cases": [
+          [
+            true,
+            false,
+            false,
+            true
+          ],
+          [
+            false,
+            false,
+            false,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "anchor": "\"crown_may_run_evaluators\""
+      },
+      "crown_negative_suite_passes": {
+        "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+        "symbol": "validate_negative_cases",
+        "claim": "The required negative suite passes exactly when every required fixture exists and parses, each semantic evaluator returns blocked, and all required error codes appear.",
+        "outside": "The host locates and parses fixtures, calls each semantic evaluator and compares the codes. Observed negative IDs are separately collected by code coverage, even on a semantic finding.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"crown_negative_suite_passes\""
+      },
+      "crown_section_needs_finding": {
+        "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+        "symbol": "run_crown_jewel_organ",
+        "claim": "A section adds a reconciliation finding exactly when it does not report pass and contributes no findings of its own.",
+        "outside": "String normalization, finding presence and the ordered construction of the diagnostic are supplied by Python.",
+        "cases": [
+          [
+            true,
+            false,
+            true
+          ],
+          [
+            false,
+            false,
+            false
+          ],
+          [
+            true,
+            true,
+            false
+          ]
+        ],
+        "anchor": "\"crown_section_needs_finding\""
+      },
+      "crown_pre_body_scan_passes": {
+        "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+        "symbol": "run_crown_jewel_organ",
+        "claim": "The initial result passes exactly when input loading, source manifest, exercise, negative suite and section reconciliation add no findings and the fixture scan reports zero blockers.",
+        "outside": "The host loads objects, runs the stages and counts the findings contributed by each in order. The result has not yet undergone the receipt body scan.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"crown_pre_body_scan_passes\""
+      },
+      "crown_receipt_body_scan_passes": {
+        "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+        "symbol": "scan_receipt_payload_for_bodies",
+        "claim": "The receipt body scan reports pass exactly when neither forbidden body keys nor private path markers were observed.",
+        "outside": "Walking the object, serializing it, and matching prohibited key names or text markers remain unproved.",
+        "cases": [
+          [
+            false,
+            false,
+            true
+          ],
+          [
+            true,
+            false,
+            false
+          ],
+          [
+            false,
+            true,
+            false
+          ]
+        ],
+        "anchor": "\"crown_receipt_body_scan_passes\""
+      },
+      "crown_final_receipt_passes": {
+        "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+        "symbol": "run_crown_jewel_organ",
+        "claim": "The status propagated to result, board, validation and optional acceptance is pass exactly when the initial outcome passed and the receipt body scan passes.",
+        "outside": "The host still adds the body-scan diagnostic on a failed scan and writes each receipt. Blocked receipts follow the same existing persistence policy.",
+        "cases": [
+          [
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"crown_final_receipt_passes\""
+      }
+    }
+  },
+  "replay": {
+    "flow": [
+      "Validate the selection universe and constrain output paths before running.",
+      "Normalize the runner and saved receipt, resolving verdicts and required native witnesses.",
+      "Check writer count, identities and public payload, then recheck source, receipt and input stability.",
+      "Combine the independent admission worker with the ordered replay checks, then classify the result."
+    ],
+    "open": [
+      "Runner execution, parsing, exception handling, selection and filesystem operations are Python.",
+      "Collection traversal, fact extraction, token encoding, digest equality and native tool observations are trusted."
+    ],
+    "rules": {
+      "replay_universe": {
+        "source": "src/microcosm_core/component_replay.py",
+        "symbol": "_validate_replay_selection",
+        "claim": "Reject empty, unnamed or duplicate route universes before selection.",
+        "outside": "Reading each identifier, set construction, universe equality and path confinement are host operations.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"replay_universe\""
+      },
+      "replay_lab_witness": {
+        "source": "src/microcosm_core/component_replay.py",
+        "symbol": "replay_verdict",
+        "claim": "A lab pass requires live mode, verification and the verified tool state.",
+        "outside": "Execution of Lean and the origin of tool observations remain external.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"replay_lab_witness\""
+      },
+      "replay_lake_execution": {
+        "source": "src/microcosm_core/component_replay.py",
+        "symbol": "_lake_witness",
+        "claim": "Require live mode, the absence of all three synthetic or non-live markers and both tools.",
+        "outside": "Python interprets missing markers and exact boolean values.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"replay_lake_execution\""
+      },
+      "replay_lake_witness": {
+        "source": "src/microcosm_core/component_replay.py",
+        "symbol": "_lake_witness",
+        "claim": "A Lake pass requires the live evidence, a completed successful build, declarations and every negative witness with no missing cases.",
+        "outside": "Tool and case observations are host facts.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"replay_lake_witness\""
+      },
+      "replay_identity": {
+        "source": "src/microcosm_core/component_replay.py",
+        "symbol": "_replay_row",
+        "claim": "Require every nonempty registry field and agreement between registry, runner, receipt and observation identities.",
+        "outside": "String comparison and digest construction are host operations.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"replay_identity\""
+      },
+      "replay_snapshots": {
+        "source": "src/microcosm_core/component_replay.py",
+        "symbol": "_replay_row",
+        "claim": "Require matching source, input and public payload snapshots with all required identities and a saved receipt.",
+        "outside": "The filesystem, byte representation and hashes remain trusted.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"replay_snapshots\""
+      },
+      "replay_row": {
+        "source": "src/microcosm_core/component_replay.py",
+        "symbol": "_replay_row",
+        "claim": "Admit exactly matching identities and snapshots with four pass judgments and matching native witness kinds.",
+        "outside": "The host normalizes individual fields and composes the identity and snapshot checks.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"replay_row\""
+      },
+      "replay_batch": {
+        "source": "src/microcosm_core/component_replay.py",
+        "symbol": "_replay_batch",
+        "claim": "Require independent admission, nonempty equal-length sequences, unique component IDs and accepted corresponding observations.",
+        "outside": "The host pairs rows in production order. Dafny checks the unordered batch and the host encodes tokens.",
+        "cases": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            false,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            true,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        ],
+        "anchor": "\"replay_batch\""
+      }
+    }
+  }
+}

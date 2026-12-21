@@ -570,7 +570,7 @@ def _write_gate_fixture(
         "affirmative_overclaim.md",
         findings,
     )
-    if safe_name is None or active_name is None:
+    if decide("reject_release_fixture_names", safe_name is not None, active_name is not None):
         return False
     if decide("release_fixture_name_collision", bool(active), safe_name == active_name):
         findings.append(
@@ -842,9 +842,12 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
     computed_cases = [
         {
             "case_id": "affirmative_open_source_production_ready_blocks",
-            "computed": active_gate.get("status") == "active_claim_blocked"
-            and any(hit.get("phrase_id") == "open_source" for hit in active_hits)
-            and any(hit.get("phrase_id") == "production_ready" for hit in active_hits),
+            "computed": decide(
+                "release_affirmative_claim_witness",
+                bool(active_gate.get("status") == "active_claim_blocked"),
+                any(hit.get("phrase_id") == "open_source" for hit in active_hits),
+                any(hit.get("phrase_id") == "production_ready" for hit in active_hits),
+            ),
             "observed": {
                 "status": active_gate.get("status"),
                 "active_phrase_ids": sorted({str(hit.get("phrase_id")) for hit in active_hits}),
@@ -852,7 +855,11 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
         },
         {
             "case_id": "assert_clear_returns_exit_2",
-            "computed": assert_clear_code == 2 and assert_clear_payload.get("ok") is False,
+            "computed": decide(
+                "release_assert_clear_rejection_witness",
+                assert_clear_code == 2,
+                assert_clear_payload.get("ok") is False,
+            ),
             "observed": {"exit_code": assert_clear_code, "payload": assert_clear_payload},
         },
         {
@@ -880,8 +887,11 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
         "active_phrase_ids": _active_phrase_ids(active_gate),
         "publication_overclaim_phrase_ids": _active_phrase_ids(publication_gate),
         "private_control_plane_phrase_ids": _active_phrase_ids(control_plane_gate),
-        "verdict_moved": _gate_status(safe_gate) == "clear_boundary_only"
-        and _gate_status(publication_gate) == "active_claim_blocked",
+        "verdict_moved": decide(
+            "release_publication_perturbation_moves",
+            _gate_status(safe_gate) == "clear_boundary_only",
+            _gate_status(publication_gate) == "active_claim_blocked",
+        ),
         "private_control_plane_leak_blocked": (
             _gate_status(control_plane_gate) == "active_claim_blocked"
         ),
@@ -925,14 +935,21 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
                     observed=row.get("observed"),
                 )
             )
+    exercise_passes = decide(
+        "pass_release_claim_exercise",
+        positive_boundary_clear,
+        bool(computed_cases[0]["computed"]),
+        bool(computed_cases[1]["computed"]),
+        bool(computed_cases[2]["computed"]),
+    )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if exercise_passes else "blocked",
         "mechanism_count": 1,
         "mechanisms": [
             {
                 "mechanism_id": "release_claim_language_gate",
                 "source_symbols": ["_classify_hit", "build_gate", "main --assert-clear"],
-                "status": "pass" if not findings else "blocked",
+                "status": "pass" if exercise_passes else "blocked",
                 "positive_boundary_clear": positive_boundary_clear,
                 "negative_cases": computed_cases,
             }

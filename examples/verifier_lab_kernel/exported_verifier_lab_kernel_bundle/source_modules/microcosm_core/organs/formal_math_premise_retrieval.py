@@ -321,13 +321,13 @@ def _fresh_retrieval_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("card_schema_version") != CARD_SCHEMA_VERSION:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_premise_retrieval_bundle":
-        return None
-    if payload.get("freshness_digest") != freshness_digest:
+    if not decide(
+        "reuse_premise_retrieval_receipt",
+        payload.get("card_schema_version") == CARD_SCHEMA_VERSION,
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_premise_retrieval_bundle",
+        payload.get("freshness_digest") == freshness_digest,
+    ):
         return None
     result = dict(payload)
     result["receipt_reused"] = True
@@ -1555,15 +1555,18 @@ def _build_result(
     )
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and source_module_manifest["status"] in {PASS, "not_present"}
-        and source_artifact["status"] in {PASS, "not_present"}
-        and projection["status"] == PASS
-        and premise_index["status"] == PASS
-        and recipes["status"] == PASS
-        and strategies["status"] == PASS
-        and retrieval["status"] == PASS
+        if decide(
+            "accept_premise_retrieval_result",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            source_module_manifest["status"] in {PASS, "not_present"},
+            source_artifact["status"] in {PASS, "not_present"},
+            projection["status"] == PASS,
+            premise_index["status"] == PASS,
+            recipes["status"] == PASS,
+            strategies["status"] == PASS,
+            retrieval["status"] == PASS,
+        )
         else "blocked"
     )
     return {

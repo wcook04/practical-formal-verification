@@ -507,15 +507,13 @@ def _fresh_quarantine_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_sleeper_memory_poisoning_bundle_validation_result_v1"
+    if not decide(
+        "check_quarantine_cache_identity",
+        payload.get("schema_version") == "exported_sleeper_memory_poisoning_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_sleeper_memory_poisoning_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_sleeper_memory_poisoning_bundle":
         return None
     command_payload = normalize_public_receipt_paths({"command": command})
     public_command = command_payload.get("command")
@@ -525,9 +523,11 @@ def _fresh_quarantine_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_quarantine_report_digest",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1869,19 +1869,19 @@ def _build_result(
         if input_mode == "exported_sleeper_memory_poisoning_bundle"
         else source_modules["status"] in {PASS, "not_present"}
     )
-    status = (
-        PASS
-        if not missing
-        and private_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and memory_policy["status"] == PASS
-        and sessions["status"] == PASS
-        and quarantine["status"] == PASS
-        and retrieval["status"] == PASS
-        and rollback["status"] == PASS
-        and source_module_ok
-        else "blocked"
+    passes = decide(
+        "admit_public_quarantine_report",
+        not missing,
+        private_scan["blocking_hit_count"] == 0,
+        projection["status"] == PASS,
+        memory_policy["status"] == PASS,
+        sessions["status"] == PASS,
+        quarantine["status"] == PASS,
+        retrieval["status"] == PASS,
+        rollback["status"] == PASS,
+        source_module_ok,
     )
+    status = PASS if passes else "blocked"
     copied_body_landed = source_open_body_imports["status"] == PASS
     return {
         "schema_version": "sleeper_memory_poisoning_quarantine_replay_result_v1",

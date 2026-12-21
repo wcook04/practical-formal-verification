@@ -10,9 +10,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 17295,
+      "byte_count": 17518,
       "classification": "public_package_body",
-      "line_count": 468,
+      "line_count": 473,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "semantic_singleflight_dedup_runtime_organ_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/organs/semantic_singleflight_dedup_runtime.py",
@@ -21,14 +21,17 @@
         "def run"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:2ab437d651edc9efe4c724920bd5d89890f960ff8d73f079cb5799dbb7510fe8",
+      "sha256": "sha256:1e56213b2ba4eec80d6afebaca09afb661e4f1b6d5301e33c851a1ac0075116f",
+      "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/organs/semantic_singleflight_dedup_runtime.py",
       "source_role": "Semantic singleflight dedup runtime organ wrapper, fixture exercises, and acceptance receipt writer",
-      "source_sha256": "2ab437d651edc9efe4c724920bd5d89890f960ff8d73f079cb5799dbb7510fe8",
+      "source_sha256": "1e56213b2ba4eec80d6afebaca09afb661e4f1b6d5301e33c851a1ac0075116f",
+      "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
+      "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/organs/semantic_singleflight_dedup_runtime.py",
-      "target_sha256": "2ab437d651edc9efe4c724920bd5d89890f960ff8d73f079cb5799dbb7510fe8",
+      "target_sha256": "1e56213b2ba4eec80d6afebaca09afb661e4f1b6d5301e33c851a1ac0075116f",
       "validation_refs": [
         "microcosm_core.organs.semantic_singleflight_dedup_runtime.run",
         "tests/test_semantic_singleflight_dedup_runtime.py"

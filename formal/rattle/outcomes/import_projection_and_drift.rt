@@ -1,0 +1,871 @@
+// batch10_governance_compilers_capsule
+fn governance_capsule_exercise_pass(mechanisms_pass: bool, no_echo_risk: bool, source_count_matches: bool) -> bool
+    ensures { result ≡ (mechanisms_pass && no_echo_risk && source_count_matches) }
+{
+    if !mechanisms_pass { return false; }
+    if !no_echo_risk { return false; }
+    source_count_matches
+}
+
+// batch10_governance_compilers_capsule
+fn governance_integrity_row_keep(mechanism_pass: bool, negative_probes_computed: bool) -> bool
+    ensures { result ≡ (mechanism_pass && negative_probes_computed) }
+{
+    if !mechanism_pass { return false; }
+    negative_probes_computed
+}
+
+// batch10_governance_compilers_capsule
+fn governance_negative_evidence_admitted(sources_pass: bool, probe_computed: bool) -> bool
+    ensures { result ≡ (sources_pass && probe_computed) }
+{
+    if !sources_pass { return false; }
+    probe_computed
+}
+
+// batch10_governance_compilers_capsule
+fn governance_front_door_needs_patch(persona_failure: bool, route_failure: bool, persona_warning: bool, route_warning: bool) -> bool
+    ensures { result ≡ (persona_failure || route_failure || persona_warning || route_warning) }
+{
+    (persona_failure || route_failure || persona_warning || route_warning)
+}
+
+// batch10_governance_compilers_capsule
+fn governance_group_blocks_from_dependencies(has_dependencies: bool, requires_all: bool, all_blocking: bool, any_blocking: bool) -> bool
+    ensures { result ≡ (has_dependencies && ((requires_all && all_blocking) || ((not requires_all) && any_blocking))) }
+{
+    (has_dependencies && ((requires_all && all_blocking) || ((!requires_all) && any_blocking)))
+}
+
+// batch10_governance_compilers_capsule
+fn governance_mutation_exercise_pass(patch_allowed: bool, writes_prohibited: bool, budget_blocked: bool) -> bool
+    ensures { result ≡ (patch_allowed && writes_prohibited && budget_blocked) }
+{
+    if !patch_allowed { return false; }
+    if !writes_prohibited { return false; }
+    budget_blocked
+}
+
+// batch10_governance_compilers_capsule
+fn governance_apply_compiler_exercise_pass(expected_operations: bool, malformed_refused: bool) -> bool
+    ensures { result ≡ (expected_operations && malformed_refused) }
+{
+    if !expected_operations { return false; }
+    malformed_refused
+}
+
+// batch10_governance_compilers_capsule
+fn governance_reviewer_exercise_pass(decision_matches: bool, personas_pass: bool, routes_pass: bool, boundary_warning: bool) -> bool
+    ensures { result ≡ (decision_matches && personas_pass && routes_pass && boundary_warning) }
+{
+    if !decision_matches { return false; }
+    if !personas_pass { return false; }
+    if !routes_pass { return false; }
+    boundary_warning
+}
+
+// batch10_governance_compilers_capsule
+fn governance_release_exercise_pass(has_operational: bool, has_authority: bool, has_switch: bool, release_refused: bool) -> bool
+    ensures { result ≡ (has_operational && has_authority && has_switch && release_refused) }
+{
+    if !has_operational { return false; }
+    if !has_authority { return false; }
+    if !has_switch { return false; }
+    release_refused
+}
+
+// batch10_governance_compilers_capsule
+fn governance_receipt_exercise_pass(live_only_safe: bool, stable_changes_observed: bool) -> bool
+    ensures { result ≡ (live_only_safe && stable_changes_observed) }
+{
+    if !live_only_safe { return false; }
+    stable_changes_observed
+}
+
+// batch10_governance_compilers_capsule
+fn governance_horizon_example_pass(weekend_resolved: bool, invalid_refused: bool) -> bool
+    ensures { result ≡ (weekend_resolved && invalid_refused) }
+{
+    if !weekend_resolved { return false; }
+    invalid_refused
+}
+
+// batch10_governance_compilers_capsule
+fn governance_session_wave_example_pass(skipped_after_dependency: bool, aborted_after_stop: bool) -> bool
+    ensures { result ≡ (skipped_after_dependency && aborted_after_stop) }
+{
+    if !skipped_after_dependency { return false; }
+    aborted_after_stop
+}
+
+// batch10_governance_compilers_capsule
+fn governance_role_aware_example_pass(one_blocked: bool, downstream_blocked: bool, synthesis_continues: bool, quality_continues: bool) -> bool
+    ensures { result ≡ (one_blocked && downstream_blocked && synthesis_continues && quality_continues) }
+{
+    if !one_blocked { return false; }
+    if !downstream_blocked { return false; }
+    if !synthesis_continues { return false; }
+    quality_continues
+}
+
+// batch10_live_source_drift_capsule
+fn drift_stale_digest_observed(stale_present: bool, differs: bool) -> bool
+    ensures { result ≡ (stale_present && differs) }
+{
+    if !stale_present { return false; }
+    differs
+}
+
+// batch10_live_source_drift_capsule
+fn pass_drift_digest_matrix(current_digests_match: bool, stale_digests_differ: bool, no_duplicates: bool, no_missing: bool, no_unexpected: bool, count_matches: bool) -> bool
+    ensures { result ≡ (current_digests_match && stale_digests_differ && no_duplicates && no_missing && no_unexpected && count_matches) }
+{
+    if !current_digests_match { return false; }
+    if !stale_digests_differ { return false; }
+    if !no_duplicates { return false; }
+    if !no_missing { return false; }
+    if !no_unexpected { return false; }
+    count_matches
+}
+
+// batch10_live_source_drift_capsule
+fn pass_live_drift_exercise(engines_clear: bool, engines_pass: bool, engine_roster_complete: bool, module_count_matches: bool) -> bool
+    ensures { result ≡ (engines_clear && engines_pass && engine_roster_complete && module_count_matches) }
+{
+    if !engines_clear { return false; }
+    if !engines_pass { return false; }
+    if !engine_roster_complete { return false; }
+    module_count_matches
+}
+
+// batch11_saturation_engines_capsule
+fn saturation_negative_case_agrees(mechanism_detects: bool, case_probe_detects: bool) -> bool
+    ensures { result ≡ (mechanism_detects && case_probe_detects) }
+{
+    if !mechanism_detects { return false; }
+    case_probe_detects
+}
+
+// batch11_saturation_engines_capsule
+fn pass_saturation_exercise(expected_order: bool, mechanisms_pass: bool, required_modules: bool, no_echo_risk: bool) -> bool
+    ensures { result ≡ (expected_order && mechanisms_pass && required_modules && no_echo_risk) }
+{
+    if !expected_order { return false; }
+    if !mechanisms_pass { return false; }
+    if !required_modules { return false; }
+    no_echo_risk
+}
+
+// batch11_saturation_engines_capsule
+fn pass_saturation_before_receipt_scan(required_inputs_clear: bool, source_clear: bool, exercise_clear: bool, negatives_clear: bool, secrets_clear: bool) -> bool
+    ensures { result ≡ (required_inputs_clear && source_clear && exercise_clear && negatives_clear && secrets_clear) }
+{
+    if !required_inputs_clear { return false; }
+    if !source_clear { return false; }
+    if !exercise_clear { return false; }
+    if !negatives_clear { return false; }
+    secrets_clear
+}
+
+// batch11_saturation_engines_capsule
+fn block_saturation_receipt(prior_pass: bool, body_scan_clear: bool) -> bool
+    ensures { result ≡ ((not prior_pass) || (not body_scan_clear)) }
+{
+    if !prior_pass { return true; }
+    !body_scan_clear
+}
+
+// batch12_release_claim_language_gate
+fn reject_release_fixture_names(safe_name_valid: bool, active_name_valid: bool) -> bool
+    ensures { result ≡ ((not safe_name_valid) || (not active_name_valid)) }
+{
+    if !safe_name_valid { return true; }
+    !active_name_valid
+}
+
+// batch12_release_claim_language_gate
+fn release_affirmative_claim_witness(gate_blocks: bool, open_source_hit: bool, production_ready_hit: bool) -> bool
+    ensures { result ≡ (gate_blocks && open_source_hit && production_ready_hit) }
+{
+    if !gate_blocks { return false; }
+    if !open_source_hit { return false; }
+    production_ready_hit
+}
+
+// batch12_release_claim_language_gate
+fn release_assert_clear_rejection_witness(expected_exit: bool, explicit_failure: bool) -> bool
+    ensures { result ≡ (expected_exit && explicit_failure) }
+{
+    if !expected_exit { return false; }
+    explicit_failure
+}
+
+// batch12_release_claim_language_gate
+fn release_publication_perturbation_moves(boundary_clear: bool, publication_blocked: bool) -> bool
+    ensures { result ≡ (boundary_clear && publication_blocked) }
+{
+    if !boundary_clear { return false; }
+    publication_blocked
+}
+
+// batch12_release_claim_language_gate
+fn pass_release_claim_exercise(boundary_clear: bool, affirmative_blocks: bool, cli_fails_closed: bool, control_plane_blocks: bool) -> bool
+    ensures { result ≡ (boundary_clear && affirmative_blocks && cli_fails_closed && control_plane_blocks) }
+{
+    if !boundary_clear { return false; }
+    if !affirmative_blocks { return false; }
+    if !cli_fails_closed { return false; }
+    control_plane_blocks
+}
+
+// batch5_authority_systems_capsule
+fn report_batch5_self_reference_risk(theorem_mentioned: bool, exact_present: bool) -> bool
+    ensures { result ≡ (theorem_mentioned && (not exact_present)) }
+{
+    if !theorem_mentioned { return false; }
+    !exact_present
+}
+
+// batch5_authority_systems_capsule
+fn pass_batch5_trace_pointer_witness(body_omitted: bool, pointer_present: bool) -> bool
+    ensures { result ≡ (body_omitted && pointer_present) }
+{
+    if !body_omitted { return false; }
+    pointer_present
+}
+
+// batch5_authority_systems_capsule
+fn pass_batch5_blast_radius_witness(target_has_dependents: bool, leaf_has_dependents: bool) -> bool
+    ensures { result ≡ (target_has_dependents && (not leaf_has_dependents)) }
+{
+    if !target_has_dependents { return false; }
+    !leaf_has_dependents
+}
+
+// batch5_authority_systems_capsule
+fn pass_batch5_doctrine_drift_witness(deleted_path_seen: bool, tombstone_seen: bool) -> bool
+    ensures { result ≡ (deleted_path_seen && tombstone_seen) }
+{
+    if !deleted_path_seen { return false; }
+    tombstone_seen
+}
+
+// batch5_authority_systems_capsule
+fn pass_batch5_authority_systems_exercise(required_sources_present: bool, receipt_validator_passes: bool, scope_replay_passes: bool, proof_contract_passes: bool, orphan_reaper_passes: bool, settlement_passes: bool, trace_compaction_passes: bool, blast_radius_passes: bool, doctrine_graph_passes: bool) -> bool
+    ensures { result ≡ (required_sources_present && receipt_validator_passes && scope_replay_passes && proof_contract_passes && orphan_reaper_passes && settlement_passes && trace_compaction_passes && blast_radius_passes && doctrine_graph_passes) }
+{
+    if !required_sources_present { return false; }
+    if !receipt_validator_passes { return false; }
+    if !scope_replay_passes { return false; }
+    if !proof_contract_passes { return false; }
+    if !orphan_reaper_passes { return false; }
+    if !settlement_passes { return false; }
+    if !trace_compaction_passes { return false; }
+    if !blast_radius_passes { return false; }
+    doctrine_graph_passes
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn pass_batch6_primitive_source_witness(required_modules_present: bool, required_anchors_present: bool) -> bool
+    ensures { result ≡ (required_modules_present && required_anchors_present) }
+{
+    if !required_modules_present { return false; }
+    required_anchors_present
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn pass_batch6_keyphrase_exercise(phrases_found: bool, only_stopwords: bool, salvage_present: bool) -> bool
+    ensures { result ≡ (phrases_found && (not only_stopwords) && salvage_present) }
+{
+    if !phrases_found { return false; }
+    if only_stopwords { return false; }
+    salvage_present
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn pass_batch6_handoff_exercise(related_score_high: bool, containment_seen: bool, unrelated_score_low: bool) -> bool
+    ensures { result ≡ (related_score_high && containment_seen && unrelated_score_low) }
+{
+    if !related_score_high { return false; }
+    if !containment_seen { return false; }
+    unrelated_score_low
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn pass_batch6_window_merge_exercise(appended_tail: bool, remerge_count_preserved: bool) -> bool
+    ensures { result ≡ (appended_tail && remerge_count_preserved) }
+{
+    if !appended_tail { return false; }
+    remerge_count_preserved
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn pass_batch6_temporal_join_exercise(video_at_expected_time: bool, pause_at_expected_time: bool) -> bool
+    ensures { result ≡ (video_at_expected_time && pause_at_expected_time) }
+{
+    if !video_at_expected_time { return false; }
+    pause_at_expected_time
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn pass_batch6_primitives_exercise(probe_input_clear: bool, modules_complete: bool, no_missing_mechanisms: bool, no_extra_mechanisms: bool, mechanism_anchors_pass: bool, source_exercises_pass: bool) -> bool
+    ensures { result ≡ (probe_input_clear && modules_complete && no_missing_mechanisms && no_extra_mechanisms && mechanism_anchors_pass && source_exercises_pass) }
+{
+    if !probe_input_clear { return false; }
+    if !modules_complete { return false; }
+    if !no_missing_mechanisms { return false; }
+    if !no_extra_mechanisms { return false; }
+    if !mechanism_anchors_pass { return false; }
+    source_exercises_pass
+}
+
+// batch7_demo_take_console_capsule
+fn pass_demo_capture_bridge_witness(commands_present: bool, sorted_config: bool, interpreter_fallback: bool, helper_repo_bound: bool, host_output_bound: bool) -> bool
+    ensures { result ≡ (commands_present && sorted_config && interpreter_fallback && helper_repo_bound && host_output_bound) }
+{
+    if !commands_present { return false; }
+    if !sorted_config { return false; }
+    if !interpreter_fallback { return false; }
+    if !helper_repo_bound { return false; }
+    host_output_bound
+}
+
+// batch7_demo_take_console_capsule
+fn pass_demo_hotkey_meter_witness(hotkey_guard: bool, audio_gate: bool) -> bool
+    ensures { result ≡ (hotkey_guard && audio_gate) }
+{
+    if !hotkey_guard { return false; }
+    audio_gate
+}
+
+// batch7_demo_take_console_capsule
+fn pass_demo_transcription_witness(decode_config: bool, payload_schema: bool, srt_output: bool, missing_audio_guard: bool) -> bool
+    ensures { result ≡ (decode_config && payload_schema && srt_output && missing_audio_guard) }
+{
+    if !decode_config { return false; }
+    if !payload_schema { return false; }
+    if !srt_output { return false; }
+    missing_audio_guard
+}
+
+// batch7_demo_take_console_capsule
+fn pass_demo_console_exercise(swift_build_passes: bool, recording_model_passes: bool, helper_bridge_passes: bool, recorder_store_passes: bool, hotkey_audio_passes: bool, transcription_passes: bool, module_count_sufficient: bool) -> bool
+    ensures { result ≡ (swift_build_passes && recording_model_passes && helper_bridge_passes && recorder_store_passes && hotkey_audio_passes && transcription_passes && module_count_sufficient) }
+{
+    if !swift_build_passes { return false; }
+    if !recording_model_passes { return false; }
+    if !helper_bridge_passes { return false; }
+    if !recorder_store_passes { return false; }
+    if !hotkey_audio_passes { return false; }
+    if !transcription_passes { return false; }
+    module_count_sufficient
+}
+
+// batch7_macro_engines_capsule
+fn pass_batch7_release_root_witness(functions_present: bool, missing_ref_reported: bool) -> bool
+    ensures { result ≡ (functions_present && missing_ref_reported) }
+{
+    if !functions_present { return false; }
+    missing_ref_reported
+}
+
+// batch7_macro_engines_capsule
+fn pass_batch7_source_surgeon_witness(patch_matches_fixture: bool, context_mismatch_rejected: bool, syntax_error_rejected: bool) -> bool
+    ensures { result ≡ (patch_matches_fixture && context_mismatch_rejected && syntax_error_rejected) }
+{
+    if !patch_matches_fixture { return false; }
+    if !context_mismatch_rejected { return false; }
+    syntax_error_rejected
+}
+
+// batch7_macro_engines_capsule
+fn pass_batch7_robust_center_witness(robust_center_correct: bool, mean_shows_outlier: bool, scale_positive: bool) -> bool
+    ensures { result ≡ (robust_center_correct && mean_shows_outlier && scale_positive) }
+{
+    if !robust_center_correct { return false; }
+    if !mean_shows_outlier { return false; }
+    scale_positive
+}
+
+// batch7_macro_engines_capsule
+fn pass_batch7_pagerank_witness(rank_mass_normalized: bool, missing_graph_empty: bool) -> bool
+    ensures { result ≡ (rank_mass_normalized && missing_graph_empty) }
+{
+    if !rank_mass_normalized { return false; }
+    missing_graph_empty
+}
+
+// batch7_macro_engines_capsule
+fn pass_batch7_macro_exercise(engines_pass: bool, expected_roster_observed: bool) -> bool
+    ensures { result ≡ (engines_pass && expected_roster_observed) }
+{
+    if !engines_pass { return false; }
+    expected_roster_observed
+}
+
+// batch7_oracle_sibling_capsule
+fn pass_oracle_subject_index_witness(metadata_success: bool, valid_prediction_targets_sorted: bool, xom_has_stock_support: bool, xle_has_etf_support: bool, tlt_stays_contextual: bool, missing_admissible_support_target_preserved: bool, subject_price_map_hydrated: bool) -> bool
+    ensures { result ≡ (metadata_success && valid_prediction_targets_sorted && xom_has_stock_support && xle_has_etf_support && tlt_stays_contextual && missing_admissible_support_target_preserved && subject_price_map_hydrated) }
+{
+    if !metadata_success { return false; }
+    if !valid_prediction_targets_sorted { return false; }
+    if !xom_has_stock_support { return false; }
+    if !xle_has_etf_support { return false; }
+    if !tlt_stays_contextual { return false; }
+    if !missing_admissible_support_target_preserved { return false; }
+    subject_price_map_hydrated
+}
+
+// batch7_oracle_sibling_capsule
+fn pass_oracle_subject_snapshot_witness(metadata_success: bool, source_artifact_id_preserved: bool, subject_run_id_preserved: bool, prediction_payload_hydrated: bool) -> bool
+    ensures { result ≡ (metadata_success && source_artifact_id_preserved && subject_run_id_preserved && prediction_payload_hydrated) }
+{
+    if !metadata_success { return false; }
+    if !source_artifact_id_preserved { return false; }
+    if !subject_run_id_preserved { return false; }
+    prediction_payload_hydrated
+}
+
+// batch7_oracle_sibling_capsule
+fn pass_oracle_truth_diff_witness(metadata_success: bool, subject_as_of_preserved: bool, truth_as_of_preserved: bool, changed_series_ranked: bool, value_field_changed: bool, new_series_detected: bool, dropped_series_detected: bool) -> bool
+    ensures { result ≡ (metadata_success && subject_as_of_preserved && truth_as_of_preserved && changed_series_ranked && value_field_changed && new_series_detected && dropped_series_detected) }
+{
+    if !metadata_success { return false; }
+    if !subject_as_of_preserved { return false; }
+    if !truth_as_of_preserved { return false; }
+    if !changed_series_ranked { return false; }
+    if !value_field_changed { return false; }
+    if !new_series_detected { return false; }
+    dropped_series_detected
+}
+
+// batch7_oracle_sibling_capsule
+fn pass_oracle_quartet_materialization_witness(plan_status_blocked_until_source_nodes_exist: bool, prediction_reconciliation_aliasable: bool, deepest_missing_target_preserved: bool, materialize_alias_written: bool, alias_metadata_preserved: bool) -> bool
+    ensures { result ≡ (plan_status_blocked_until_source_nodes_exist && prediction_reconciliation_aliasable && deepest_missing_target_preserved && materialize_alias_written && alias_metadata_preserved) }
+{
+    if !plan_status_blocked_until_source_nodes_exist { return false; }
+    if !prediction_reconciliation_aliasable { return false; }
+    if !deepest_missing_target_preserved { return false; }
+    if !materialize_alias_written { return false; }
+    alias_metadata_preserved
+}
+
+// batch7_oracle_sibling_capsule
+fn pass_oracle_sibling_exercise(source_verified: bool, tests_pass: bool, index_passes: bool, snapshot_passes: bool, truth_diff_passes: bool, quartet_passes: bool, test_engine_passes: bool) -> bool
+    ensures { result ≡ (source_verified && tests_pass && index_passes && snapshot_passes && truth_diff_passes && quartet_passes && test_engine_passes) }
+{
+    if !source_verified { return false; }
+    if !tests_pass { return false; }
+    if !index_passes { return false; }
+    if !snapshot_passes { return false; }
+    if !truth_diff_passes { return false; }
+    if !quartet_passes { return false; }
+    test_engine_passes
+}
+
+// batch7_secondary_runtime_capsule
+fn pass_secondary_stockgrid_terms(positive_momentum: bool, extreme_refused: bool, zscores_match: bool, defined_mean_matches: bool) -> bool
+    ensures { result ≡ (positive_momentum && (extreme_refused && (zscores_match && defined_mean_matches))) }
+{
+    if !positive_momentum || !extreme_refused || !zscores_match { return false; }
+    defined_mean_matches
+}
+
+// batch7_secondary_runtime_capsule
+fn pass_secondary_market_score(open_scores_positive: bool, resolved_score_zero: bool, lens_set_complete: bool) -> bool
+    ensures { result ≡ (open_scores_positive && (resolved_score_zero && lens_set_complete)) }
+{
+    if !open_scores_positive || !resolved_score_zero { return false; }
+    lens_set_complete
+}
+
+// batch7_secondary_runtime_capsule
+fn observe_secondary_extreme_momentum_rejection(reference_passed: bool, rejection_observed: bool) -> bool
+    ensures { result ≡ (reference_passed && rejection_observed) }
+{
+    if !reference_passed { return false; }
+    rejection_observed
+}
+
+// batch7_secondary_runtime_capsule
+fn observe_secondary_sorted_book_trap_rejection(reference_passed: bool, rejection_observed: bool) -> bool
+    ensures { result ≡ (reference_passed && rejection_observed) }
+{
+    if !reference_passed { return false; }
+    rejection_observed
+}
+
+// batch7_secondary_runtime_capsule
+fn observe_secondary_resolved_market_rejection(reference_passed: bool, rejection_observed: bool) -> bool
+    ensures { result ≡ (reference_passed && rejection_observed) }
+{
+    if !reference_passed { return false; }
+    rejection_observed
+}
+
+// batch7_secondary_runtime_capsule
+fn pass_secondary_runtime_exercise_set(engines_passed: bool, engine_set_present: bool) -> bool
+    ensures { result ≡ (engines_passed && engine_set_present) }
+{
+    if !engines_passed { return false; }
+    engine_set_present
+}
+
+// batch8_audio_level_rms_port
+fn accept_audio_numeric_probe(samples_present: bool, expected_finite: bool, tolerance_finite_nonnegative: bool) -> bool
+    ensures { result ≡ (samples_present && (expected_finite && tolerance_finite_nonnegative)) }
+{
+    if !samples_present || !expected_finite { return false; }
+    tolerance_finite_nonnegative
+}
+
+// batch8_audio_level_rms_port
+fn accept_audio_empty_reference(empty_zero: bool, expects_zero: bool) -> bool
+    ensures { result ≡ (empty_zero && expects_zero) }
+{
+    if !empty_zero { return false; }
+    expects_zero
+}
+
+// batch8_audio_level_rms_port
+fn accept_audio_clamp_reference(clamped_one: bool, expects_one: bool) -> bool
+    ensures { result ≡ (clamped_one && expects_one) }
+{
+    if !clamped_one { return false; }
+    expects_one
+}
+
+// batch8_audio_level_rms_port
+fn accept_audio_format_refusal(format_refused: bool, expects_value_error: bool) -> bool
+    ensures { result ≡ (format_refused && expects_value_error) }
+{
+    if !format_refused { return false; }
+    expects_value_error
+}
+
+// batch8_audio_level_rms_port
+fn pass_audio_probe_stages(numeric_reference_clean: bool, byte_reference_clean: bool, negative_exercises_clean: bool) -> bool
+    ensures { result ≡ (numeric_reference_clean && (byte_reference_clean && negative_exercises_clean)) }
+{
+    if !numeric_reference_clean || !byte_reference_clean { return false; }
+    negative_exercises_clean
+}
+
+// batch8_compliance_pipeline_capsule
+fn pass_compliance_registry_witness(registry_present: bool, self_audit_present: bool, bounded_builder_present: bool) -> bool
+    ensures { result ≡ (registry_present && (self_audit_present && bounded_builder_present)) }
+{
+    if !registry_present || !self_audit_present { return false; }
+    bounded_builder_present
+}
+
+// batch8_compliance_pipeline_capsule
+fn pass_compliance_baseline_companion(baseline_present: bool, coverage_present: bool) -> bool
+    ensures { result ≡ (baseline_present && coverage_present) }
+{
+    if !baseline_present { return false; }
+    coverage_present
+}
+
+// batch8_compliance_pipeline_capsule
+fn pass_compliance_observe_compile_helpers(text_count_matches: bool, mentions_match: bool, priorities_match: bool, questions_match: bool, source_present: bool) -> bool
+    ensures { result ≡ (text_count_matches && (mentions_match && (priorities_match && (questions_match && source_present)))) }
+{
+    if !text_count_matches || !mentions_match || !priorities_match || !questions_match { return false; }
+    source_present
+}
+
+// batch8_compliance_pipeline_capsule
+fn pass_compliance_pipeline_boundaries(dispatch_present: bool, processing_present: bool, select_emit_present: bool, truthful_receipt: bool) -> bool
+    ensures { result ≡ (dispatch_present && (processing_present && (select_emit_present && truthful_receipt))) }
+{
+    if !dispatch_present || !processing_present || !select_emit_present { return false; }
+    truthful_receipt
+}
+
+// batch8_compliance_pipeline_capsule
+fn recognize_compliance_scope_receipt(typed_receipt: bool, scope_selection: bool, no_fallback: bool) -> bool
+    ensures { result ≡ (typed_receipt && (scope_selection && no_fallback)) }
+{
+    if !typed_receipt || !scope_selection { return false; }
+    no_fallback
+}
+
+// batch8_compliance_pipeline_capsule
+fn pass_compliance_exercise_set(exercises_clean: bool, copied_source_complete: bool) -> bool
+    ensures { result ≡ (exercises_clean && copied_source_complete) }
+{
+    if !exercises_clean { return false; }
+    copied_source_complete
+}
+
+// batch8_policy_engines_capsule
+fn pass_copied_lab_audit_exercise(green_reference: bool, red_reference: bool, question_mark_failed: bool, annotation_matches: bool) -> bool
+    ensures { result ≡ (green_reference && (red_reference && (question_mark_failed && annotation_matches))) }
+{
+    if !green_reference || !red_reference || !question_mark_failed { return false; }
+    annotation_matches
+}
+
+// batch8_policy_engines_capsule
+fn pass_market_fusion_refusal_witness(known_refused: bool, known_has_reason: bool, known_gate_found: bool, unknown_refused: bool, unknown_gate_missing: bool, malformed_refused: bool, malformed_gate_missing: bool) -> bool
+    ensures { result ≡ (known_refused && (known_has_reason && (known_gate_found && (unknown_refused && (unknown_gate_missing && (malformed_refused && malformed_gate_missing)))))) }
+{
+    if !known_refused || !known_has_reason || !known_gate_found || !unknown_refused || !unknown_gate_missing || !malformed_refused { return false; }
+    malformed_gate_missing
+}
+
+// batch8_policy_engines_capsule
+fn pass_policy_capsule_exercises(manifest_matches: bool, module_set_complete: bool, exercise_results_clean: bool) -> bool
+    ensures { result ≡ (manifest_matches && (module_set_complete && exercise_results_clean)) }
+{
+    if !manifest_matches || !module_set_complete { return false; }
+    exercise_results_clean
+}
+
+// batch8_policy_engines_capsule
+fn observe_lab_question_output_refusal(red_status: bool, marker_observed: bool) -> bool
+    ensures { result ≡ (red_status && marker_observed) }
+{
+    if !red_status { return false; }
+    marker_observed
+}
+
+// batch8_policy_engines_capsule
+fn observe_candidate_gate_refusal(refused: bool, gate_missing: bool) -> bool
+    ensures { result ≡ (refused && gate_missing) }
+{
+    if !refused { return false; }
+    gate_missing
+}
+
+// batch8_structural_theses_capsule
+fn accept_structural_forward_breach_witness(checks_agree: bool, breach_detected: bool, expects_rejection: bool) -> bool
+    ensures { result ≡ (checks_agree && (breach_detected && expects_rejection)) }
+{
+    if !checks_agree || !breach_detected { return false; }
+    expects_rejection
+}
+
+// batch8_structural_theses_capsule
+fn accept_structural_control_leak_witness(leak_detected: bool, expects_rejection: bool) -> bool
+    ensures { result ≡ (leak_detected && expects_rejection) }
+{
+    if !leak_detected { return false; }
+    expects_rejection
+}
+
+// batch8_structural_theses_capsule
+fn match_structural_reference_members(winner_confirmed: bool, loser_refuted: bool, loser_valid: bool, control_marked: bool, control_unconfirmed: bool) -> bool
+    ensures { result ≡ (winner_confirmed && (loser_refuted && (loser_valid && (control_marked && control_unconfirmed)))) }
+{
+    if !winner_confirmed || !loser_refuted || !loser_valid || !control_marked { return false; }
+    control_unconfirmed
+}
+
+// batch8_structural_theses_capsule
+fn match_structural_reference_authority(members_match: bool, memory_matches: bool, authority_clear: bool) -> bool
+    ensures { result ≡ (members_match && (memory_matches && authority_clear)) }
+{
+    if !members_match || !memory_matches { return false; }
+    authority_clear
+}
+
+// batch8_structural_theses_capsule
+fn pass_structural_fixture_evaluator(family_valid: bool, forward_agrees: bool, negatives_clean: bool, fixture_matches: bool) -> bool
+    ensures { result ≡ (family_valid && (forward_agrees && (negatives_clean && fixture_matches))) }
+{
+    if !family_valid || !forward_agrees || !negatives_clean { return false; }
+    fixture_matches
+}
+
+// batch8_tools_tail_primitives_capsule
+fn pass_tail_tools_copied_mechanism(modules_present: bool, anchors_present: bool) -> bool
+    ensures { result ≡ (modules_present && anchors_present) }
+{
+    if !modules_present { return false; }
+    anchors_present
+}
+
+// batch8_tools_tail_primitives_capsule
+fn pass_tail_observer_diff_witness(evidence_matches: bool, predictions_match: bool, malformed_skipped: bool) -> bool
+    ensures { result ≡ (evidence_matches && (predictions_match && malformed_skipped)) }
+{
+    if !evidence_matches || !predictions_match { return false; }
+    malformed_skipped
+}
+
+// batch8_tools_tail_primitives_capsule
+fn pass_tail_ledger_identity_witness(alias_matches: bool, prefixes_match: bool, missing_identity_refused: bool) -> bool
+    ensures { result ≡ (alias_matches && (prefixes_match && missing_identity_refused)) }
+{
+    if !alias_matches || !prefixes_match { return false; }
+    missing_identity_refused
+}
+
+// batch8_tools_tail_primitives_capsule
+fn pass_tail_shadow_parser_witness(no_hard_failure: bool, miner_coverage: bool, spine_coverage: bool, prediction_coverage: bool, malformed_observed: bool) -> bool
+    ensures { result ≡ (no_hard_failure && (miner_coverage && (spine_coverage && (prediction_coverage && malformed_observed)))) }
+{
+    if !no_hard_failure || !miner_coverage || !spine_coverage || !prediction_coverage { return false; }
+    malformed_observed
+}
+
+// batch8_tools_tail_primitives_capsule
+fn pass_tail_tools_capsule(manifest_valid: bool, mechanisms_present: bool, mechanism_sources_present: bool, exercises_passed: bool) -> bool
+    ensures { result ≡ (manifest_valid && (mechanisms_present && (mechanism_sources_present && exercises_passed))) }
+{
+    if !manifest_valid || !mechanisms_present || !mechanism_sources_present { return false; }
+    exercises_passed
+}
+
+// batch9_macro_engines_capsule
+fn pass_macro_approval_witness(adjudicated_ok: bool, conflict_refused: bool) -> bool
+    ensures { result ≡ (adjudicated_ok || conflict_refused) }
+{
+    if adjudicated_ok { return true; }
+    conflict_refused
+}
+
+// batch9_macro_engines_capsule
+fn pass_macro_config_authority_witness(config_valid: bool, audit_clean: bool) -> bool
+    ensures { result ≡ (config_valid && audit_clean) }
+{
+    if !config_valid { return false; }
+    audit_clean
+}
+
+// batch9_macro_engines_capsule
+fn pass_macro_worker_gate_pair(block_source_witness: bool, allow_source_witness: bool) -> bool
+    ensures { result ≡ (block_source_witness && allow_source_witness) }
+{
+    if !block_source_witness { return false; }
+    allow_source_witness
+}
+
+// batch9_macro_engines_capsule
+fn pass_macro_engine_capsule(mechanism_list_present: bool, fixture_present: bool, expected_mechanisms_present: bool, required_sources_present: bool, runtime_returned: bool, exercises_passed: bool) -> bool
+    ensures { result ≡ (mechanism_list_present && (fixture_present && (expected_mechanisms_present && (required_sources_present && (runtime_returned && exercises_passed))))) }
+{
+    if !mechanism_list_present || !fixture_present || !expected_mechanisms_present || !required_sources_present || !runtime_returned { return false; }
+    exercises_passed
+}
+
+// engine_room_demo
+fn engine_room_fixture_outcome(has_positive_case: bool, positives_pass: bool, negatives_rejected: bool) -> bool
+    ensures { result ≡ (has_positive_case && (positives_pass && negatives_rejected)) }
+{
+    if !has_positive_case { return false; }
+    if !positives_pass { return false; }
+    negatives_rejected
+}
+
+// engine_room_demo
+fn engine_room_exercises_outcome(has_exercises: bool, all_exercises_pass: bool) -> bool
+    ensures { result ≡ (has_exercises && all_exercises_pass) }
+{
+    if !has_exercises { return false; }
+    all_exercises_pass
+}
+
+// engine_room_demo
+fn engine_room_controller_complete(staged_passes: bool, shared_integration_present: bool) -> bool
+    ensures { result ≡ (staged_passes && shared_integration_present) }
+{
+    if !staged_passes { return false; }
+    shared_integration_present
+}
+
+// generated_projection_drift_runtime
+fn accept_projection_replay_suite(has_positive: bool, has_negative: bool, all_positive_passed: bool, all_negative_observed: bool, expected_present: bool) -> bool
+    ensures { result ≡ (has_positive && has_negative && all_positive_passed && all_negative_observed && expected_present) }
+{
+    if !has_positive || !has_negative { return false; }
+    if !expected_present { return false; }
+    all_positive_passed && all_negative_observed
+}
+
+// macro_projection_import_protocol
+fn macro_import_bundle_verdict(negative_complete: bool, scan_clean: bool, protocol_ok: bool, cleaning_ok: bool, plan_ok: bool, severance_ok: bool) -> bool
+    ensures { result ≡ (negative_complete && scan_clean && protocol_ok && cleaning_ok && plan_ok && severance_ok) }
+{
+    if !negative_complete { return false; }
+    if !scan_clean { return false; }
+    if !protocol_ok { return false; }
+    if !cleaning_ok { return false; }
+    if !plan_ok { return false; }
+    severance_ok
+}
+
+// tool_server_pressure_inventory
+fn admit_pressure_inventory_report(inventory_clear: bool, negative_coverage: bool, scan_clear: bool, sources_allowed: bool) -> bool
+    ensures { result ≡ (inventory_clear && negative_coverage && scan_clear && sources_allowed) }
+{
+    if !inventory_clear { return false; }
+    if !negative_coverage { return false; }
+    if !scan_clear { return false; }
+    sources_allowed
+}
+
+// tool_server_pressure_inventory
+fn reuse_pressure_inventory_digest(digest_matches: bool, dependencies_present: bool) -> bool
+    ensures { result ≡ (digest_matches && dependencies_present) }
+{
+    if !digest_matches { return false; }
+    dependencies_present
+}
+
+// world_model_projection_drift_control_room
+fn qualify_projection_drift_evidence(witness_passes: bool, recompute_passes: bool, snapshot_passes: bool, source_refs_pass: bool, source_diff_passes: bool, source_modules_allowed: bool, geometry_allowed: bool) -> bool
+    ensures { result ≡ (witness_passes && recompute_passes && snapshot_passes && source_refs_pass && source_diff_passes && source_modules_allowed && geometry_allowed) }
+{
+    if !witness_passes { return false; }
+    if !recompute_passes { return false; }
+    if !snapshot_passes { return false; }
+    if !source_refs_pass { return false; }
+    if !source_diff_passes { return false; }
+    if !source_modules_allowed { return false; }
+    geometry_allowed
+}
+
+// world_model_projection_drift_control_room
+fn admit_projection_drift_report(rows_present: bool, positive_clear: bool, body_free_rows: bool, negative_coverage: bool, no_receipt_bodies: bool, no_source_authority: bool, no_live_repair: bool, no_source_mutation: bool, no_automatic_promotion: bool, clean_qualified_evidence: bool) -> bool
+    ensures { result ≡ (rows_present && positive_clear && body_free_rows && negative_coverage && no_receipt_bodies && no_source_authority && no_live_repair && no_source_mutation && no_automatic_promotion && clean_qualified_evidence) }
+{
+    if !rows_present { return false; }
+    if !positive_clear { return false; }
+    if !body_free_rows { return false; }
+    if !negative_coverage { return false; }
+    if !no_receipt_bodies { return false; }
+    if !no_source_authority { return false; }
+    if !no_live_repair { return false; }
+    if !no_source_mutation { return false; }
+    if !no_automatic_promotion { return false; }
+    clean_qualified_evidence
+}
+
+// world_model_projection_drift_control_room
+fn pass_projection_drift_scan_gate(policy_and_evidence_clear: bool, scan_clear: bool) -> bool
+    ensures { result ≡ (policy_and_evidence_clear && scan_clear) }
+{
+    if !policy_and_evidence_clear { return false; }
+    scan_clear
+}
+
+// world_model_projection_drift_control_room
+fn reuse_projection_drift_digest(digest_matches: bool, dependencies_present: bool) -> bool
+    ensures { result ≡ (digest_matches && dependencies_present) }
+{
+    if !digest_matches { return false; }
+    dependencies_present
+}
+
+// world_model_projection_drift_control_room
+fn check_projection_drift_cache_identity(expected_schema: bool, expected_organ: bool, status_passes: bool, bundle_mode: bool) -> bool
+    ensures { result ≡ (expected_schema && expected_organ && status_passes && bundle_mode) }
+{
+    if !expected_schema { return false; }
+    if !expected_organ { return false; }
+    if !status_passes { return false; }
+    bundle_mode
+}

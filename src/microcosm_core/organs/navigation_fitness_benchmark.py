@@ -132,7 +132,12 @@ def _observed_failure_kinds(receipt: Mapping[str, Any]) -> list[str]:
         failure_kind = row.get("sufficiency_failure_kind")
         if failure_kind and failure_kind not in kinds:
             kinds.append(str(failure_kind))
-        if row.get("latency_status") in {"fail", "timeout"} and "latency_fail" not in kinds:
+        latency_status = row.get("latency_status")
+        if decide(
+            "navigation_collect_latency_failure",
+            latency_status in {"fail", "timeout"},
+            "latency_fail" in kinds,
+        ):
             kinds.append("latency_fail")
     return kinds
 

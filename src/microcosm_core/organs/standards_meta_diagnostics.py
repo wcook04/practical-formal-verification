@@ -803,9 +803,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_standards_diagnostics_digest",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1649,14 +1651,14 @@ def _build_result(
         if isinstance(row.get("receipt_refs", []), list)
     )
     pressure_row_count = sum(1 for row in inventory_rows if row.get("pressure_row_ref"))
-    status = (
-        PASS
-        if not positive_findings
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_module_result["status"] in {PASS, "not_present"}
-        else "blocked"
+    passes = decide(
+        "admit_standards_diagnostics_report",
+        not positive_findings,
+        not missing,
+        not secret_scan["blocking_hit_count"],
+        source_module_result["status"] in {PASS, "not_present"},
     )
+    status = PASS if passes else "blocked"
     source_module_refs = [
         str(ref)
         for ref in source_module_result.get("source_refs", [])

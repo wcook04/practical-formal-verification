@@ -596,13 +596,13 @@ def _fresh_substrate_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("card_schema_version") != CARD_SCHEMA_VERSION:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_substrate_bundle":
-        return None
-    if payload.get("freshness_digest") != freshness_digest:
+    if not decide(
+        "pattern_bundle_receipt_current",
+        payload.get("card_schema_version") == CARD_SCHEMA_VERSION,
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_substrate_bundle",
+        payload.get("freshness_digest") == freshness_digest,
+    ):
         return None
     result = dict(payload)
     result["receipt_reused"] = True
@@ -1324,7 +1324,11 @@ def validate_pattern_bindings(
                     case_id=case_id,
                     pattern_id=pattern_id,
                 )
-        if len(findings) == row_errors_before and not case_id:
+        if decide(
+            "admit_valid_pattern_binding_row",
+            len(findings) == row_errors_before,
+            not case_id,
+        ):
             accepted_rows.append(row)
         else:
             rejected_ids.add(pattern_id)
@@ -1724,7 +1728,11 @@ def validate(input_dir: str | Path, out_dir: str | Path, command: str | None = N
     result = base_receipt(ORGAN_ID, FIXTURE_ID, command=command)
     result.update(
         {
-            "status": PASS if not missing_cases and scan_result["status"] == PASS else "blocked",
+            "status": PASS if decide(
+                "pattern_fixture_ready",
+                not missing_cases,
+                scan_result["status"] == PASS,
+            ) else "blocked",
             "accepted_count": len(accepted_rows),
             "rejected_count": len(set(binding_result["rejected_pattern_ids"]) | set(duplicate_result.get("rejected_pattern_ids", []))),
             "accepted_pattern_ids": sorted(str(row["pattern_id"]) for row in accepted_rows),
@@ -1875,12 +1883,15 @@ def validate_substrate_bundle(
     bundle_id = str(manifest.get("bundle_id") or "pattern_binding_exported_substrate_bundle")
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and not route_readiness_error_rules
-        and accepted_rows
-        and source_imports["status"] == PASS
-        and (route_readiness_projection is None or uses_route_readiness)
+        if decide(
+            "pattern_bundle_ready",
+            scan_result["status"] == PASS,
+            not all_findings,
+            not route_readiness_error_rules,
+            bool(accepted_rows),
+            source_imports["status"] == PASS,
+            route_readiness_projection is None or uses_route_readiness,
+        )
         else "blocked"
     )
     source_capsule_receipt = _source_capsule_receipt(accepted_rows, source_capsules)

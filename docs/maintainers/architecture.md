@@ -56,8 +56,12 @@ The [Rattle backend](../../formal/rattle/README.md) owns pure decisions on
 normalized inputs. Component callers own parsing, observations and diagnostics.
 `plectis.rattle.coverage()` exposes each decision and its boundary, independently
 of the Dafny subclaim index. The Rattle library is optional and carries its own
-digest pin in the generated Python module. The replay classifier consumes
-the existing admission verdict and host observations.
+digest pin in the generated Python module. The [scope checker](../../scripts/check/rattle_scope.py)
+builds the installed `plectis.rattle.behavior()` inventory from registered
+runners and reviewed outcome descriptions. This static traversal leaves
+Python behavior open. The replay host requires both independent admission
+and the Rattle checks for the ordered observations. Rattle then classifies
+the resulting verdict and host observations.
 
 The command-line aliases in `src/plectis/` still delegate to `microcosm_core`.
 Common catalogue behavior belongs there. The shared `component_replay.py` host

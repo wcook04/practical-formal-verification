@@ -1125,9 +1125,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "route_registry_cached_basis_current",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1369,10 +1371,13 @@ def _build_result(
     ]
     status = (
         PASS
-        if not positive["findings"]
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_module_result["status"] in {PASS, "not_present"}
+        if decide(
+            "route_registry_report_ready",
+            not positive["findings"],
+            not missing,
+            not secret_scan["blocking_hit_count"],
+            source_module_result["status"] in {PASS, "not_present"},
+        )
         else "blocked"
     )
     return {

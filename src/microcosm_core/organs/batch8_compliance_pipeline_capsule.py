@@ -21,7 +21,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, is_u32
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -614,9 +614,12 @@ def _compliance_registry_runtime_witness(
     )
     return {
         "status": "pass"
-        if registry_contract_present
-        and coverage_self_audit_present
-        and bounded_builder_present
+        if decide(
+            "pass_compliance_registry_witness",
+            registry_contract_present,
+            coverage_self_audit_present,
+            bounded_builder_present,
+        )
         else "blocked",
         "engine_id": "compliance_registry_runtime_witness",
         "witness_mode": "standalone_copied_source_contract",
@@ -724,7 +727,11 @@ def _baseline_companion_scanner_contract(
     )
     return {
         "status": "pass"
-        if baseline_contract_present and coverage_contract_present
+        if decide(
+            "pass_compliance_baseline_companion",
+            baseline_contract_present,
+            coverage_contract_present,
+        )
         else "blocked",
         "engine_id": "baseline_companion_scanner_contract",
         "scan_input_mode": "standalone_copied_source_contract",
@@ -740,6 +747,40 @@ def _baseline_companion_scanner_contract(
             "repo standard inventory scan."
         ),
     }
+
+
+def _expected_shard_selection(
+    pool: list[dict[str, Any]], limit: int
+) -> tuple[list[dict[str, Any]], dict[str, int], set[str]]:
+    chosen: list[dict[str, Any]] = []
+    group_counts: dict[str, int] = {}
+    selected_ids: set[str] = set()
+    for shard in pool:
+        shard_id = str(shard.get("id") or "").strip()
+        concept_group = str(shard.get("concept_group") or "general")
+        group_count = group_counts.get(concept_group, 0)
+        chosen_count = len(chosen)
+        if is_u32(chosen_count) and is_u32(limit) and is_u32(group_count):
+            select = decide(
+                "select_diverse_shard",
+                bool(shard_id),
+                shard_id in selected_ids,
+                chosen_count,
+                limit,
+                group_count,
+            )
+        else:
+            select = (
+                bool(shard_id)
+                and shard_id not in selected_ids
+                and chosen_count < limit
+                and group_count < 2
+            )
+        if select:
+            chosen.append(shard)
+            group_counts[concept_group] = group_count + 1
+            selected_ids.add(shard_id)
+    return chosen, group_counts, selected_ids
 
 
 def _pipeline_digest_and_shard_normalization(public_root: Path) -> dict[str, Any]:
@@ -778,16 +819,23 @@ def _pipeline_digest_and_shard_normalization(public_root: Path) -> dict[str, Any
         )
         group_counts: dict[str, int] = {}
         selected_ids: set[str] = set()
+        selection_limit = 4
+        expected_selection = _expected_shard_selection(shards_data["shards"], selection_limit)
         chosen = stage_extract._pick_diverse_shards(
             shards_data["shards"],
-            count=4,
+            count=selection_limit,
             group_counts=group_counts,
             selected_ids=selected_ids,
         )
+        selection_matches = (chosen, group_counts, selected_ids) == expected_selection
         directive_preserved = "need to preserve this directive" in digest
         status_normalized = shards_data["shards"][0]["status"] == "pending"
         variant_preserved = shards_data["shards"][0].get("status_variant") == "weird"
-        diversity_cap_applied = group_counts.get("alpha") == 2 and len(chosen) == 4
+        diversity_cap_applied = (
+            group_counts.get("alpha") == 2
+            and len(chosen) == selection_limit
+            and selection_matches
+        )
         copied_source_anchors = all(
             token in _read(public_root, "system/lib/pipeline/stage_extract.py")
             for token in (
@@ -879,14 +927,14 @@ def _pipeline_observe_compile_helpers(
         )
         return {
             "status": "pass"
-            if len(texts) == 2
-            and set(mentions) == set(known_files[:2])
-            and priority[:2] == known_files[:2]
-            and questions == [
-                "What pipeline helper is next?",
-                "Which compliance scanner is missing?",
-            ]
-            and source_contract_present
+            if decide(
+                "pass_compliance_observe_compile_helpers",
+                len(texts) == 2,
+                set(mentions) == set(known_files[:2]),
+                priority[:2] == known_files[:2],
+                questions == ["What pipeline helper is next?", "Which compliance scanner is missing?"],
+                source_contract_present,
+            )
             else "blocked",
             "engine_id": "pipeline_observe_compile_helpers",
             "flattened_text_count": len(texts),
@@ -948,16 +996,22 @@ def _pipeline_dispatch_process_boundary_contract(
             )
         )
         receipt_meta_truthful = (
-            source == "scope_typed_receipt"
-            and meta.get("selection_kind") == "scope"
-            and meta.get("is_fallback") is False
+            decide(
+                "recognize_compliance_scope_receipt",
+                source == "scope_typed_receipt",
+                meta.get("selection_kind") == "scope",
+                meta.get("is_fallback") is False,
+            )
         )
         return {
             "status": "pass"
-            if dispatch_boundary_present
-            and processing_boundary_present
-            and select_emit_boundary_present
-            and receipt_meta_truthful
+            if decide(
+                "pass_compliance_pipeline_boundaries",
+                dispatch_boundary_present,
+                processing_boundary_present,
+                select_emit_boundary_present,
+                receipt_meta_truthful,
+            )
             else "blocked",
             "engine_id": "pipeline_dispatch_process_boundary_contract",
             "dispatch_boundary_present": dispatch_boundary_present,
@@ -1006,17 +1060,18 @@ def _evaluate(
         ),
     ]
     findings: list[dict[str, Any]] = []
-    for engine in engines:
-        if engine.get("status") != "pass":
-            findings.append(
-                finding(
-                    "BATCH8_COMPLIANCE_PIPELINE_ENGINE_BLOCKED",
-                    "Compliance/pipeline engine exercise did not pass.",
-                    subject_id=str(engine.get("engine_id")),
-                    observed=engine.get("status"),
-                )
+    blocked_engines = [engine for engine in engines if engine.get("status") != "pass"]
+    for engine in blocked_engines:
+        findings.append(
+            finding(
+                "BATCH8_COMPLIANCE_PIPELINE_ENGINE_BLOCKED",
+                "Compliance/pipeline engine exercise did not pass.",
+                subject_id=str(engine.get("engine_id")),
+                observed=engine.get("status"),
             )
-    if source_manifest.get("module_count", 0) < len(SOURCE_REQUIRED_ANCHORS):
+        )
+    source_count_low = source_manifest.get("module_count", 0) < len(SOURCE_REQUIRED_ANCHORS)
+    if source_count_low:
         findings.append(
             finding(
                 "BATCH8_COMPLIANCE_PIPELINE_SOURCE_MODULE_COUNT_LOW",
@@ -1026,7 +1081,11 @@ def _evaluate(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_compliance_exercise_set",
+            not blocked_engines,
+            not source_count_low,
+        ) else "blocked",
         "input_manifest_schema": input_path.joinpath(EXERCISE_MANIFEST_NAME).name,
         "engine_count": len(engines),
         "engine_ids": [str(engine.get("engine_id")) for engine in engines],

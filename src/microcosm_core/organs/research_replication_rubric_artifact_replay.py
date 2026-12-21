@@ -676,15 +676,13 @@ def _fresh_replication_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_research_replication_bundle_validation_result_v1"
+    if not decide(
+        "replication_cached_metadata_eligible",
+        payload.get("schema_version") == "exported_research_replication_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_research_replication_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_research_replication_bundle":
         return None
     stored_command = payload.get("command")
     if stored_command not in {command, _stored_receipt_command(command)}:
@@ -693,9 +691,11 @@ def _fresh_replication_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "replication_cached_basis_current",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -2187,14 +2187,17 @@ def _build_result(
     }
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and public_agent_execution_trace["status"] == PASS
-        and projection["status"] == PASS
-        and replication_policy["status"] == PASS
-        and research_replays["status"] == PASS
-        and source_imports["status"] == PASS
-        and execution_artifact_replay["status"] == PASS
+        if decide(
+            "replication_replay_report_ready",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            public_agent_execution_trace["status"] == PASS,
+            projection["status"] == PASS,
+            replication_policy["status"] == PASS,
+            research_replays["status"] == PASS,
+            source_imports["status"] == PASS,
+            execution_artifact_replay["status"] == PASS,
+        )
         else "blocked"
     )
     return {

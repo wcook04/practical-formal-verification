@@ -1,23 +1,34 @@
 # Rattle in the component backend
 
-Each of the 88 registered components has two Rattle contracts on normalized
-facts. The Python hosts call 163 of those 176 decisions. The remaining 13
-are reference checks. Twelve describe predicates inside preserved source
-bundles and one models an expiry comparison performed by SQLite.
+All 88 registered components call Rattle. The [verification record](verification.json)
+binds 475 component rules to backend callers. The [original rules](decisions/)
+and [second group](behavior/) cover specific decisions. The 299
+[outcome rules](outcomes/) cover stages such as source admission, cache reuse,
+witness requirements, state transitions and final report acceptance.
+The number and scope of those stages vary by component.
 
-The [original rules](decisions/) and [additional rules](behavior/) each have
-a [claim file](claims.json) and a [second set of claims](behavior.json),
-respectively. Each record names the source, the Python function, examples
-and what remains outside the proof. The [verification record](verification.json)
-lists the actual call sites by component under `runtime_rules` and the other
-decisions under `reference_only`.
+The [original claims](claims.json) preserve the derivation of each predicate.
+[Bindings](bindings.json) connect the 12 preserved source predicates and the
+SQLite lease predicate to their runtime checks. A capsule can compare an
+observed result with a proved expectation and block on disagreement. The
+original engine still runs. The lease host uses SQLite ordering for its input
+ranks and rechecks eligibility inside the update. The proof covers the
+strict comparison. It does not prove SQL execution or concurrency.
+
+[Additional claims](behavior.json) and the [outcome inventory](outcomes.json)
+describe the stages, trusted observations, examples and remaining obligations.
+A runtime binding identifies a source call. Some calls run only on a cache
+hit, an alternate entry point or a negative fixture.
 
 ## Inspect an installed backend
 
 ```python
-from plectis.rattle import backend, coverage, decide
+from plectis.rattle import backend, behavior, coverage, decide
 
 print(backend())
+flow = behavior()["components"]["provider_context_recipe_budget_policy"]
+print(flow["entry"], flow["flow"], flow["open"])
+print(flow["functions"]["_recipe_projection"])
 for rule in coverage()["provider_context_recipe_budget_policy"]:
     print(rule["name"], rule["role"], rule["claim"], rule["outside"])
 assert decide("fits_recipe_section", 6, 6, 10) is False
@@ -39,13 +50,30 @@ library raises an error. Set `PLECTIS_RATTLE_BACKEND=python` to select the
 portable implementation or `PLECTIS_RATTLE_BACKEND=native` to require the
 local library. Set this before the first decision in a process.
 
-## Two more proved functions
+## Shared execution paths
+
+The [shared contracts](shared.rt) and [claims](shared.json) cover the
+common capsule harness and replay. Capsule checks cover manifest disposition,
+whether to invoke the evaluator, negative case evidence, section findings
+and the final scan of the receipt body. Only routes using that harness
+inherit those checks.
+
+[Replay precedence](lifecycle.rt) orders the report verdict, primary
+receipt errors and simultaneous source, receipt and input changes. For
+example, a changed receipt overrides a changed input in the same final
+snapshot. The replay host also checks lab and Lake witness requirements,
+identity, snapshots, verdicts and batch membership. The independent
+[Dafny worker](../replay/README.md) must accept the observations before a
+batch can pass. The Rattle batch contract requires a nonempty one-to-one
+ordered match with unique component IDs, on the facts supplied by the host.
+The host constructs the pairs and performs the traversal.
 
 The [replay classifier](replay.rt) selects exactly one of ten outcomes from
 nine flags. For example, an accepted pass takes precedence over a reported
 source change. [Tests](../../tests/test_rattle_replay.py) cover all 512 flag
-vectors and the host's status translation. The existing Dafny admission core
-still decides whether the observations meet the admission policy.
+vectors and the host's status translation.
+
+## Budget update
 
 Suppose a recipe has ten bytes and sections of six, six and four bytes.
 After the first section only four bytes remain. The next six must be skipped
@@ -65,11 +93,23 @@ those inputs, for example by measuring UTF-8 bytes or observing files.
 Parsing, external programs, side effects, the Python translation and caller
 equivalence remain outside the proofs. No whole component is certified.
 
+## Reading the behavior inventory
+
+`behavior()` returns a fresh copy of the installed inventory. The
+[scope checker](../../scripts/check/rattle_scope.py) reads each registered
+runner and follows references to named functions within that module.
+`functions` records conditionals, loops, exception sites and direct Rattle
+calls. `unresolved_hooks` identifies calls outside this static traversal.
+Callbacks in other modules, alternate fixture entry points and dynamic
+dispatch require separate inspection. Counts of syntax sites cannot measure
+execution paths or coverage. Every Python body remains a proof obligation.
+`shared` describes the common rules and `priority` lists ordered input flags.
+
 ## Recheck the backend
 
 `make check` checks the recorded input hashes, component and family coverage,
 Python function anchors, call names and arities, parameter examples and
-byte-for-byte regeneration of the portable module. It runs the examples
+byte-for-byte regeneration of the portable module and scope inventory. It runs the examples
 without invoking Rattle. The hashes identify the reviewed files and cannot
 authenticate the person who produced the record.
 
@@ -114,7 +154,7 @@ with a fresh logic cache. A full run performs these checks.
    and numeric boundaries. The [host comparisons](../../scripts/check/rattle_parity.py)
    also bind 547 Python results across nine components and 160 running totals
    to outputs captured before integration at commit `f2e161880e`.
-4. Replace each component rule with true and false in separate attempts.
+4. Replace each Boolean rule with true and false in separate attempts.
    Require a failed return obligation and counterexample for every named
    mutant. Also reject a budget test that ignores earlier spending and a
    replay classifier with the top two priorities reversed. A crash or syntax

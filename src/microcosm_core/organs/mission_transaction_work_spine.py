@@ -4326,22 +4326,25 @@ def run_mission_transaction_bundle(
         ),
         receipt_drain_prerequisite_status="public_work_landing_receipts_declared",
     )
-    status = (
-        PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and workitem_result["workitem_ids"]
-        and claim_result["accepted_claim_ids"]
-        and task_ledger_source_import["status"] == PASS
-        and work_ledger_source_import["status"] == PASS
-        and checkpoint_source_import["status"] == PASS
-        and mission_control_source_import["status"] == PASS
-        and transaction_result["ordered_controller_action_ids"] == ORDERED_CONTROLLER_ACTION_IDS
-        and public_mission_preflight["status"] == PASS
-        and real_snapshot_result is not None
-        and real_snapshot_result["status"] == PASS
-        else "blocked"
+    source_imports_ok = decide(
+        "mission_work_spine_source_imports_pass",
+        task_ledger_source_import["status"] == PASS,
+        work_ledger_source_import["status"] == PASS,
+        checkpoint_source_import["status"] == PASS,
+        mission_control_source_import["status"] == PASS,
     )
+    bundle_passes = decide(
+        "mission_work_spine_bundle_verdict",
+        scan_result["status"] == PASS,
+        not all_findings,
+        bool(workitem_result["workitem_ids"]),
+        bool(claim_result["accepted_claim_ids"]),
+        source_imports_ok,
+        transaction_result["ordered_controller_action_ids"] == ORDERED_CONTROLLER_ACTION_IDS,
+        public_mission_preflight["status"] == PASS,
+        real_snapshot_result is not None and real_snapshot_result["status"] == PASS,
+    )
+    status = PASS if bundle_passes else "blocked"
     bundle_fingerprint = _stable_hash(
         {
             "workitems": payloads["workitems"],
@@ -4706,9 +4709,12 @@ def run(input_dir: str | Path, out_dir: str | Path, command: str | None = None) 
         {
             "status": (
                 PASS
-                if not missing_cases
-                and scan_result["status"] == PASS
-                and real_snapshot_result["status"] == PASS
+                if decide(
+                    "mission_work_spine_fixture_verdict",
+                    not missing_cases,
+                    scan_result["status"] == PASS,
+                    real_snapshot_result["status"] == PASS,
+                )
                 else "blocked"
             ),
             "validator_id": VALIDATOR_ID,

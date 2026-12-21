@@ -128,9 +128,7 @@ PUBLIC_TESTS += $(addprefix tests/test_proof_diagnostic_evidence_spine.py::, \
 	test_public_ref_path_boundary_source_floor_directory_symlink_is_not_opened)
 PUBLIC_TESTS += tests/test_refresh_source_module_manifest.py
 PUBLIC_TESTS += $(filter-out tests/test_component_replays.py,$(wildcard tests/test_component_*.py))
-PUBLIC_TESTS += tests/test_legacy_kernel_checkers.py tests/test_rattle.py
-PUBLIC_TESTS += tests/test_rattle_behavior.py tests/test_rattle_codegen.py tests/test_rattle_replay.py tests/test_rattle_hosts.py
-PUBLIC_TESTS += tests/test_rattle_evidence.py tests/test_rattle_metadata.py
+PUBLIC_TESTS += tests/test_legacy_kernel_checkers.py $(sort $(wildcard tests/test_rattle*.py))
 PUBLIC_TESTS += tests/test_doctrine_source_projection.py
 PUBLIC_TESTS += tests/test_cognitive_operator_registry.py tests/test_proof_derived_governed_mutation_authorization.py
 PUBLIC_TESTS += tests/test_world_model_projection_drift_control_room.py

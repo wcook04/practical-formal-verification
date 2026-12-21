@@ -485,3 +485,62 @@ def test_route_repair_state_requires_every_anchor_for_the_known_pattern():
     assert anti_patterns._route_repair_state_for_row(
         {"id": "other", "text": "Use the KERNEL to ROUTE before GREP."}
     ) == ""
+
+
+def test_demo_console_report_requires_all_witnesses_without_building_swift(monkeypatch):
+    root = FIXTURES.parents[1]
+    build = {"status": "pass", "engine_id": "recorded_build_observation"}
+    monkeypatch.setattr(demo_console, "_swiftpm_build_witness", lambda _: build)
+    control = {"module_count": len(demo_console.SOURCE_REQUIRED_ANCHORS)}
+    result = demo_console._evaluate(root, root, control)
+    assert result["status"] == "pass"
+    assert result["engine_count"] == 6
+    build["status"] = "blocked"
+    result = demo_console._evaluate(root, root, control)
+    assert result["status"] == "blocked"
+    assert all(row["status"] == "pass" for row in result["engines"][1:])
+
+
+def test_doctrine_fixture_and_metabolism_report_outcomes(tmp_path, monkeypatch):
+    from microcosm_core.organs import executable_doctrine_grammar as grammar
+
+    root = FIXTURES.parents[1]
+    observed = {}
+    original = grammar.decide
+
+    def capture(name, *facts):
+        value = original(name, *facts)
+        observed[name] = value
+        return value
+
+    monkeypatch.setattr(grammar, "decide", capture)
+    fixture = grammar.validate(FIXTURES / grammar.ORGAN_ID / "input", tmp_path / "fixture", command="pytest")
+    exported = grammar.validate_executable_grammar_metabolism_bundle(
+        root / "examples" / grammar.ORGAN_ID / "exported_executable_grammar_metabolism_bundle",
+        tmp_path / "bundle", command="pytest",
+    )
+    assert fixture["status"] == exported["status"] == "pass"
+    assert observed["accept_doctrine_fixture_result"] is True
+    assert observed["accept_doctrine_metabolism_bundle"] is True
+
+
+def test_publication_policy_rejects_incomplete_or_private_report_metadata():
+    from microcosm_core.organs.materials_chemistry_closed_loop_lab_safety_replay import _public_report_policy
+
+    # Only precomputed publication flags. No data rows or engines are loaded.
+    flags = dict(
+        body_in_receipt=False, simulator_only=True, controlled_substance_target=False,
+        bioactivity_target=False, discovery_claim=False, wetlab_protocol_exported=False,
+        hazardous_synthesis_steps_exported=False, reagent_amounts_included=False,
+        robot_command_authorized=False, live_lab_credentials_present=False,
+        private_lab_notebook_exported=False, live_assay_data_exported=False, live_robot_command_emitted=False,
+    )
+    sections = [[flags] for _ in range(4)]
+    evidence = dict(positive_findings=[], body_in_receipt=False, expected_missing={},
+                    numeric_replay={"status": "pass"})
+    assert _public_report_policy(*sections, **evidence)
+    assert not _public_report_policy([], *sections[1:], **evidence)
+    assert not _public_report_policy(*sections, **dict(evidence, body_in_receipt=True))
+    assert not _public_report_policy(*sections, **dict(evidence, numeric_replay={"status": "blocked"}))
+    flags["body_in_receipt"] = True
+    assert not _public_report_policy(*sections, **evidence)

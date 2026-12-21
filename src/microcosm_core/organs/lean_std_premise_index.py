@@ -1302,7 +1302,11 @@ def _validate_protocol(payload: object) -> dict[str, Any]:
                 subject_kind="projection_protocol",
             )
         )
-    if not body_copied_material or stale_body_false:
+    if not decide(
+        "premise_protocol_has_real_copies",
+        bool(body_copied_material),
+        not stale_body_false,
+    ):
         findings.append(
             _finding(
                 "LEAN_STD_INDEX_REAL_SUBSTRATE_IMPORT_MISSING",
@@ -1497,9 +1501,17 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     if not isinstance(bundle_manifest, dict):
         bundle_manifest = {}
+    stages_clean = decide(
+        "premise_index_validation_layers_clean",
+        not protocol.get("findings"),
+        not index.get("findings"),
+        not policy.get("findings"),
+        not source_artifact.get("findings"),
+        not source_module_manifest.get("findings"),
+    )
     report_passed = decide(
         "premise_index_report_passes",
-        bool(positive_findings),
+        not stages_clean,
         bool(missing),
         bool(secret_scan["blocking_hit_count"]),
     )

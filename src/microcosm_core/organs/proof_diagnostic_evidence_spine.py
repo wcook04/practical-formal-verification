@@ -751,13 +751,13 @@ def _fresh_evidence_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("card_schema_version") != CARD_SCHEMA_VERSION:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_evidence_bundle":
-        return None
-    if payload.get("freshness_digest") != freshness_digest:
+    if not decide(
+        "diagnostic_bundle_receipt_current",
+        payload.get("card_schema_version") == CARD_SCHEMA_VERSION,
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_evidence_bundle",
+        payload.get("freshness_digest") == freshness_digest,
+    ):
         return None
     result = dict(payload)
     result["receipt_reused"] = True
@@ -2786,9 +2786,12 @@ def run(
         {
             "status": (
                 PASS
-                if not missing_cases
-                and scan_result["status"] == PASS
-                and diagnostic_rows_result["status"] == PASS
+                if decide(
+                    "diagnostic_fixture_ready",
+                    not missing_cases,
+                    scan_result["status"] == PASS,
+                    diagnostic_rows_result["status"] == PASS,
+                )
                 else "blocked"
             ),
             "validator_id": VALIDATOR_ID,
@@ -2942,14 +2945,17 @@ def run_evidence_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and artifact_result["status"] == PASS
-        and source_body_result["status"] == PASS
-        and not all_findings
-        and proof_result["accepted_check_ids"]
-        and not proof_result["rejected_check_ids"]
-        and diagnostic_rows_result["status"] == PASS
-        and provider_calls == 0
+        if decide(
+            "diagnostic_evidence_bundle_ready",
+            scan_result["status"] == PASS,
+            artifact_result["status"] == PASS,
+            source_body_result["status"] == PASS,
+            not all_findings,
+            bool(proof_result["accepted_check_ids"]),
+            not proof_result["rejected_check_ids"],
+            diagnostic_rows_result["status"] == PASS,
+            bool(provider_calls == 0),
+        )
         else "blocked"
     )
 

@@ -1652,15 +1652,13 @@ def _fresh_drift_control_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_projection_drift_control_bundle_validation_result_v1"
+    if not decide(
+        "check_projection_drift_cache_identity",
+        payload.get("schema_version") == "exported_projection_drift_control_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_projection_drift_control_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_projection_drift_control_bundle":
         return None
     if payload.get("command") != command:
         return None
@@ -1668,9 +1666,11 @@ def _fresh_drift_control_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_projection_drift_digest",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -2212,26 +2212,15 @@ def _build_result(
     expected_missing = {case_id: codes for case_id, codes in expected_missing.items() if codes}
     encoded_positive = json.dumps(drift_rows, sort_keys=True)
     body_free_public_rows = not any(needle in encoded_positive for needle in PRIVATE_NEEDLES)
-    policy_passed = (
-        bool(drift_rows)
-        and not positive_findings
-        and body_free_public_rows
-        and not expected_missing
-        and all(row.get("body_in_receipt") is False for row in drift_rows)
-        and all(row.get("source_authority_claim") is False for row in drift_rows)
-        and all(row.get("live_repair_authorized") is False for row in drift_rows)
-        and all(row.get("source_mutation_authorized") is False for row in drift_rows)
-        and all(
-            row.get("automatic_doctrine_promotion_authorized") is False
-            for row in drift_rows
-        )
-        and runtime_receipt_witness["status"] == PASS
-        and projection_recompute["status"] == PASS
-        and supplied_snapshot["status"] == PASS
-        and source_ref_evidence["status"] == PASS
-        and source_state_diff["status"] == PASS
-        and source_module_result["status"] in {PASS, "not_present"}
-        and view_quality_geometry_grade["status"] in {PASS, "not_present"}
+    evidence_qualified = decide(
+        "qualify_projection_drift_evidence",
+        runtime_receipt_witness["status"] == PASS,
+        projection_recompute["status"] == PASS,
+        supplied_snapshot["status"] == PASS,
+        source_ref_evidence["status"] == PASS,
+        source_state_diff["status"] == PASS,
+        source_module_result["status"] in {PASS, "not_present"},
+        view_quality_geometry_grade["status"] in {PASS, "not_present"},
     )
 
     scan = scan_paths(
@@ -2241,7 +2230,25 @@ def _build_result(
         ),
         display_root=public_root,
     )
-    status = PASS if policy_passed and scan.get("status") == PASS else "blocked"
+    policy_passed = decide(
+        "admit_projection_drift_report",
+        bool(drift_rows),
+        not positive_findings,
+        body_free_public_rows,
+        not expected_missing,
+        all(row.get("body_in_receipt") is False for row in drift_rows),
+        all(row.get("source_authority_claim") is False for row in drift_rows),
+        all(row.get("live_repair_authorized") is False for row in drift_rows),
+        all(row.get("source_mutation_authorized") is False for row in drift_rows),
+        all(row.get("automatic_doctrine_promotion_authorized") is False for row in drift_rows),
+        evidence_qualified,
+    )
+    passes = decide(
+        "pass_projection_drift_scan_gate",
+        policy_passed,
+        scan.get("status") == PASS,
+    )
+    status = PASS if passes else "blocked"
     fact_authority_mesh = _fact_authority_mesh_summary(drift_rows)
     return {
         "schema_version": "world_model_projection_drift_control_room_result_v1",

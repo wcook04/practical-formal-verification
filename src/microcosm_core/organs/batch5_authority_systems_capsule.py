@@ -362,7 +362,11 @@ def _proof_contract_gate_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
         failure_classes.append("sorry_token")
     if "i will" in lowered or "plan:" in lowered:
         failure_classes.append("plan_only")
-    if str(payload.get("declared_theorem") or "") in proof and "exact" not in lowered:
+    if decide(
+        "report_batch5_self_reference_risk",
+        str(payload.get("declared_theorem") or "") in proof,
+        "exact" in lowered,
+    ):
         failure_classes.append("self_reference_risk")
     return {
         "status": "pass" if failure_classes else "blocked",
@@ -452,7 +456,7 @@ def _trace_tape_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
         tape = f"{rendered[:head_budget]}\n#r0001 omitted_trace_bytes"
         omitted = len(rendered) - head_budget
     return {
-        "status": "pass" if omitted > 0 and "#r0001" in tape else "blocked",
+        "status": "pass" if decide("pass_batch5_trace_pointer_witness", omitted > 0, "#r0001" in tape) else "blocked",
         "density_strategy": "byte_budget_pointer_tape",
         "omission_receipt": {
             "omitted_byte_count": omitted,
@@ -486,7 +490,7 @@ def _blast_radius_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
     target_deps = set(target_rows)
     leaf_deps = set(leaf_rows)
     return {
-        "status": "pass" if target_deps and not leaf_deps else "blocked",
+        "status": "pass" if decide("pass_batch5_blast_radius_witness", bool(target_deps), bool(leaf_deps)) else "blocked",
         "target_transitive_dependents": sorted(target_deps),
         "leaf_transitive_dependents": sorted(leaf_deps),
         "honest_empty_leaf_bucket": not leaf_deps,
@@ -522,7 +526,7 @@ def _doctrine_graph_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
                 }
             )
     return {
-        "status": "pass" if drift_findings and tombstones else "blocked",
+        "status": "pass" if decide("pass_batch5_doctrine_drift_witness", bool(drift_findings), bool(tombstones)) else "blocked",
         "drift_findings": drift_findings,
         "tombstone_candidates": tombstones,
     }
@@ -903,7 +907,18 @@ def _evaluate(
     ]
 
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_batch5_authority_systems_exercise",
+            not missing_sources,
+            exercises["reasoning_execution_receipt_validator"].get("status") == "pass",
+            exercises["reasoning_execution_replay_scope_lineage"].get("status") == "pass",
+            exercises["lean_provider_repair_loop"].get("status") == "pass",
+            exercises["process_orphan_reaper"].get("status") == "pass",
+            exercises["generated_state_fixpoint_drainer"].get("status") == "pass",
+            exercises["agent_trace_tape_compactor"].get("status") == "pass",
+            exercises["system_blast_radius"].get("status") == "pass",
+            exercises["doctrine_graph_compiler"].get("status") == "pass",
+        ) else "blocked",
         "mechanism_count": len(EXPECTED_MECHANISMS),
         "mechanisms": [
             {"mechanism_id": key, "status": value.get("status")}

@@ -501,15 +501,13 @@ def _fresh_authorization_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_governed_mutation_authorization_bundle_validation_result_v1"
+    if not decide(
+        "governed_cached_metadata_eligible",
+        payload.get("schema_version") == "exported_governed_mutation_authorization_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_governed_mutation_authorization_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_governed_mutation_authorization_bundle":
         return None
     if payload.get("command") != command:
         return None
@@ -517,9 +515,11 @@ def _fresh_authorization_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "governed_cached_basis_current",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -2208,10 +2208,11 @@ def validate_mutation_proposals(
         if row["side_effect_class"] in {"scoped_config_write", "rollback"}
     ]
     action_classes = {row["action_class"] for row in authorized}
-    floor_blocked = (
-        len(authorized) != 3
-        or not set(REQUIRED_ACTION_CLASSES).issubset(action_classes)
-        or len(write_or_rollback) != 2
+    floor_blocked = not decide(
+        "governed_proposal_floor_present",
+        len(authorized) == 3,
+        set(REQUIRED_ACTION_CLASSES).issubset(action_classes),
+        len(write_or_rollback) == 2,
     )
     positive_findings = [row for row in rows if row["reason_codes"]]
     if floor_blocked and not positive_findings:
@@ -2225,7 +2226,11 @@ def validate_mutation_proposals(
             )
         )
     return {
-        "status": PASS if not floor_blocked and not positive_findings else "blocked",
+        "status": PASS if decide(
+            "governed_proposal_stage_ready",
+            not floor_blocked,
+            not positive_findings,
+        ) else "blocked",
         "proposal_count": len(rows),
         "authorized_mutation_count": len(authorized),
         "write_or_rollback_count": len(write_or_rollback),
@@ -3124,22 +3129,30 @@ def _build_result(
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
+    evidence_ready = decide(
+        "governed_evidence_stages_pass",
+        projection["status"] == PASS,
+        auth_policy["status"] == PASS,
+        proof_cells["status"] == PASS,
+        verdicts["status"] == PASS,
+        proposals["status"] == PASS,
+    )
+    effects_ready = decide(
+        "governed_effect_stages_pass",
+        governed_records["status"] == PASS,
+        side_effects["status"] == PASS,
+        rollbacks["status"] == PASS,
+        cold_replay["status"] == PASS,
+    )
     status = (
         PASS
-        if not missing
-        and private_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and auth_policy["status"] == PASS
-        and proof_cells["status"] == PASS
-        and verdicts["status"] == PASS
-        and proposals["status"] == PASS
-        and governed_records["status"] == PASS
-        and side_effects["status"] == PASS
-        and rollbacks["status"] == PASS
-        and cold_replay["status"] == PASS
-        and (
-            input_mode != "exported_governed_mutation_authorization_bundle"
-            or source_modules["status"] == PASS
+        if decide(
+            "governed_authorization_report_ready",
+            not missing,
+            private_scan["blocking_hit_count"] == 0,
+            evidence_ready,
+            effects_ready,
+            input_mode != "exported_governed_mutation_authorization_bundle" or source_modules["status"] == PASS,
         )
         else "blocked"
     )

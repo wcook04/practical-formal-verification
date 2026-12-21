@@ -10,9 +10,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 15195,
+      "byte_count": 15288,
       "classification": "public_package_body",
-      "line_count": 387,
+      "line_count": 390,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "generated_projection_drift_runtime_organ_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/organs/generated_projection_drift_runtime.py",
@@ -21,17 +21,17 @@
         "def run"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:9ea86b78cc933ff0c6588763bb62b345cea5b2feedd0234fb728b0852e3b6b91",
+      "sha256": "sha256:a27ed7c169f1fc8bc647ac955b46ce4ce0e76a75470c10a61d14d97589d0fdc2",
       "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/organs/generated_projection_drift_runtime.py",
       "source_role": "Surfaces the engine-room capsule as a first-class organ with the standard contract (bounded fixture cases, planted negatives, body-free receipts, result_card, CLI). _evaluate_case materialises each fixture's declared file tree into a per-case TemporaryDirectory scratch and calls the REAL capsule evaluate_case (no re-implementation, no baked answers); build_result returns status==pass only when both positives observe clean, both negatives are recomputed to drift carrying their expected status_reason marker, and the expected negative case ids are present.",
-      "source_sha256": "9ea86b78cc933ff0c6588763bb62b345cea5b2feedd0234fb728b0852e3b6b91",
+      "source_sha256": "a27ed7c169f1fc8bc647ac955b46ce4ce0e76a75470c10a61d14d97589d0fdc2",
       "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
       "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/organs/generated_projection_drift_runtime.py",
-      "target_sha256": "9ea86b78cc933ff0c6588763bb62b345cea5b2feedd0234fb728b0852e3b6b91",
+      "target_sha256": "a27ed7c169f1fc8bc647ac955b46ce4ce0e76a75470c10a61d14d97589d0fdc2",
       "validation_refs": [
         "microcosm_core.organs.generated_projection_drift_runtime.run",
         "tests/test_generated_projection_drift_runtime.py"

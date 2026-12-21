@@ -45,7 +45,7 @@ def trial_program(decisions, reference):
         i = len(trials) + 1
         trials.append("\n".join([f"fn trial_{i}() -> bool", "    ensures { result ≡ true }",
                                  "{", *calls[start:start+12], "    true", "}"]))
-        branches.append(f"    if !trial_{i}() {{ return {i}; }}")
+        branches.append(f"    if !trial_{i}() {{ return {1 + (i - 1) % 255}; }}")
     trials.append("\n".join(["fn main() -> u8", "    ensures { result ≡ 0 }", "{", *branches,
                              "    0", "}"]))
     return "\n\n".join(trials) + "\n"
@@ -170,7 +170,7 @@ def verify(root, study, decisions):
         exports = code.replace("\nfn ", '\n#[unsafe(no_mangle)]\npub extern "C" fn ')
         library, proof = run(root, work, "library", exports, native=True, library=True)
         comparisons = compare_library(library, decisions)
-        names = {d.name for d in decisions if d.organ}
+        names = {d.name for d in decisions if type(d.cases[0][-1]) is bool}
         # Rattle limits how many failed declarations appear in one diagnostic.
         # Require one actual counterexample per mutant, in bounded groups.
         for answer in ("true", "false"):

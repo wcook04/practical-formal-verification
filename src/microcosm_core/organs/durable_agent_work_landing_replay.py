@@ -649,22 +649,23 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         return None
     if not isinstance(payload, dict):
         return None
-    if (
-        payload.get("schema_version")
-        != "exported_work_landing_replay_bundle_validation_result_v1"
+    if not decide(
+        "landing_cache_identity_matches",
+        payload.get("schema_version") == "exported_work_landing_replay_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_work_landing_replay_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_work_landing_replay_bundle":
         return None
     basis = _freshness_basis(input_dir, include_negative=False)
     existing_basis = payload.get("freshness_basis")
-    if not isinstance(existing_basis, dict):
-        return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    has_basis = isinstance(existing_basis, dict)
+    digest_matches = has_basis and existing_basis.get("basis_digest") == basis["basis_digest"]
+    if not decide(
+        "landing_cache_basis_current",
+        has_basis,
+        digest_matches,
+        digest_matches and not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1152,19 +1153,19 @@ def _build_result(
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
-    status = (
-        PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and (
-            input_mode != "exported_work_landing_replay_bundle"
-            or source_module_imports["status"] == PASS
-        )
-        and projection["status"] == PASS
-        and landing_policy["status"] == PASS
-        and landing_runs["status"] == PASS
-        else "blocked"
+    source_admissible = (
+        input_mode != "exported_work_landing_replay_bundle" or source_module_imports["status"] == PASS
     )
+    accepted = decide(
+        "landing_replay_outcome",
+        not missing,
+        secret_scan["blocking_hit_count"] == 0,
+        source_admissible,
+        projection["status"] == PASS,
+        landing_policy["status"] == PASS,
+        landing_runs["status"] == PASS,
+    )
+    status = PASS if accepted else "blocked"
     return {
         "schema_version": "durable_agent_work_landing_replay_result_v1",
         "created_at": utc_now(),

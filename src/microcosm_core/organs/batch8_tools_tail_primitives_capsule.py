@@ -16,6 +16,7 @@ import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
+from types import ModuleType
 from typing import Any, Iterator, Mapping
 
 from plectis.rattle import decide
@@ -280,7 +281,11 @@ def _mechanism_status(
                 missing_anchors.append(f"{module_id}:{anchor}")
     return {
         "mechanism_id": str(mechanism.get("mechanism_id") or ""),
-        "status": "pass" if not missing_modules and not missing_anchors else "blocked",
+        "status": "pass" if decide(
+            "pass_tail_tools_copied_mechanism",
+            not missing_modules,
+            not missing_anchors,
+        ) else "blocked",
         "source_module_ids": module_ids,
         "claim_ceiling": mechanism.get("claim_ceiling"),
         "public_exercise": mechanism.get("public_exercise"),
@@ -326,14 +331,21 @@ def _exercise_observer_diff(rows: Mapping[str, Mapping[str, Any]], public_root: 
         ],
     ).to_json_dict()
     malformed_skipped = "skipped" not in json.dumps(evidence, sort_keys=True)
-    status = (
+    evidence_matches = (
         evidence["missed_ledger_ids"] == ["E2"]
         and evidence["extra_ledger_ids"] == ["E3"]
         and evidence["overlap_ledger_ids"] == ["E1"]
-        and [row["target_id"] for row in predictions["matching"]] == ["A"]
+    )
+    predictions_match = evidence_matches and (
+        [row["target_id"] for row in predictions["matching"]] == ["A"]
         and [row["target_id"] for row in predictions["divergent"]] == ["B"]
         and [row["target_id"] for row in predictions["missing_targets"]] == ["C"]
-        and malformed_skipped
+    )
+    status = decide(
+        "pass_tail_observer_diff_witness",
+        evidence_matches,
+        predictions_match,
+        malformed_skipped,
     )
     return {
         "exercise_id": "observer_set_diff_kernel",
@@ -343,6 +355,22 @@ def _exercise_observer_diff(rows: Mapping[str, Mapping[str, Any]], public_root: 
         "malformed_rows_skipped": malformed_skipped,
         "source_execution_relation": "verified_evidence_core_and_copied_prediction_body",
     }
+
+
+def _root_patch_matches(mod: ModuleType, op: str, payload: object) -> bool:
+    original = {"keep": True, "replace": "before"}
+    document = original.copy()
+    accepted = decide("accept_root_patch", op == "merge", isinstance(payload, dict))
+    try:
+        mutated, _ = mod._apply_op(document, op, "", payload)
+    except mod.VersionCommitterError:
+        return not accepted and document == original
+    return (
+        accepted
+        and mutated is True
+        and isinstance(payload, dict)
+        and document == {**original, **payload}
+    )
 
 
 def _exercise_version_committer(rows: Mapping[str, Mapping[str, Any]], public_root: Path) -> dict[str, Any]:
@@ -375,6 +403,10 @@ def _exercise_version_committer(rows: Mapping[str, Mapping[str, Any]], public_ro
         document_matches,
         document_matches and all(item[0] is True for item in applied),
         refused,
+    ) and all(
+        _root_patch_matches(mod, op, payload)
+        for op in ("merge", "set")
+        for payload in ({"replace": "after", "add": 1}, [1])
     )
     return {
         "exercise_id": "version_committer_json_patch_vm",
@@ -404,12 +436,13 @@ def _exercise_ledger_id(rows: Mapping[str, Mapping[str, Any]], public_root: Path
         mod.generate_ledger_id("STOCK", {"name": "missing ticker"})
     except ValueError:
         refused = True
-    status = (
-        mod.normalize_lane("poly") == "POLYMARKET"
-        and first == second
-        and first.startswith("P_")
-        and unknown.startswith("X_")
-        and refused
+    alias_matches = mod.normalize_lane("poly") == "POLYMARKET" and first == second
+    prefixes_match = alias_matches and first.startswith("P_") and unknown.startswith("X_")
+    status = decide(
+        "pass_tail_ledger_identity_witness",
+        bool(alias_matches),
+        bool(prefixes_match),
+        refused,
     )
     return {
         "exercise_id": "ledger_id_identity_hash_engine",
@@ -465,11 +498,14 @@ def _exercise_shadow(rows: Mapping[str, Mapping[str, Any]], public_root: Path) -
     stats = result["data"]["parse_stats"]
     malformed_tuple_count = stats["miners"]["failures_by_type"].get("comma_arity", 0)
     status = (
-        result["metadata"]["hard_failure"] is False
-        and stats["miners"]["parsed_ok"] >= len(mod.MINER_NODE_TO_LANE)
-        and stats["spine"]["parsed_ok"] >= 1
-        and stats["predictions"]["parsed_ok"] >= 1
-        and malformed_tuple_count >= 1
+        decide(
+            "pass_tail_shadow_parser_witness",
+            result["metadata"]["hard_failure"] is False,
+            stats["miners"]["parsed_ok"] >= len(mod.MINER_NODE_TO_LANE),
+            stats["spine"]["parsed_ok"] >= 1,
+            stats["predictions"]["parsed_ok"] >= 1,
+            malformed_tuple_count >= 1,
+        )
     )
     return {
         "exercise_id": "shadow_envelope_dsl_parser_coverage",
@@ -612,7 +648,8 @@ def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any
     findings: list[dict[str, Any]] = []
     manifest = _load_json(input_dir / PROBE_MANIFEST_NAME)
     mechanisms = manifest.get("mechanisms")
-    if not isinstance(mechanisms, list):
+    valid_manifest = isinstance(mechanisms, list)
+    if not valid_manifest:
         mechanisms = []
         findings.append(
             finding(
@@ -681,7 +718,13 @@ def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_tail_tools_capsule",
+            valid_manifest,
+            not missing_mechanisms,
+            not blocked_mechanisms,
+            not failed,
+        ) else "blocked",
         "mechanism_count": len(mechanism_rows),
         "mechanisms": mechanism_rows,
         "runtime_exercises": runtime_exercises,

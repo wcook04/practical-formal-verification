@@ -1662,11 +1662,15 @@ def _build_result(
     all_expectations_met = recipe_ids == sorted(EXPECTED_RECIPE_BUDGETS)
     status = (
         PASS
-        if not missing
-        and not floor_findings
-        and source_modules["status"] == PASS
-        and all_expectations_met
-        and not private_scan["blocking_hit_count"]
+        if decide(
+            "recipe_budget_report_ready",
+            not missing,
+            not recipe_floor_findings,
+            not section_floor_findings,
+            source_modules["status"] == PASS,
+            all_expectations_met,
+            not private_scan["blocking_hit_count"],
+        )
         else "blocked"
     )
     bundle_manifest = (

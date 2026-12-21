@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import sys
 
-__all__ = ["backend", "coverage", "decide", "is_u32"]
+__all__ = ["backend", "behavior", "coverage", "decide", "is_u32"]
 
 
 def is_u32(value: object) -> bool:
@@ -33,10 +33,10 @@ def _load_library(path, expected, rules):
         library = ctypes.CDLL(str(private))
     functions = {}
     types = {"b": ctypes.c_bool, "u": ctypes.c_uint32}
-    for name, (signature, _) in rules.items():
+    for name, (signature, portable) in rules.items():
         fn = library[name]
         fn.argtypes = [types[t] for t in signature]
-        fn.restype = ctypes.c_uint32 if name in {"replay_state", "packed_total"} else ctypes.c_bool
+        fn.restype = {bool: ctypes.c_bool, int: ctypes.c_uint32}[portable.__annotations__["return"]]
         functions[name] = fn
     return functions
 
@@ -73,6 +73,18 @@ def coverage() -> dict[str, list[dict]]:
     from ._generated import COMPONENT_RULES
 
     return deepcopy(COMPONENT_RULES)
+
+
+def behavior() -> dict:
+    """Describe flow, proof boundaries and syntactic reachability for the installed rules.
+
+    Each call reads a fresh copy of the checked inventory. The scope describes
+    reviewed build inputs. It does not attest to an individual execution.
+    """
+    from importlib.resources import files
+    import json
+
+    return json.loads(files(__package__).joinpath("_scope.json").read_bytes())
 
 
 def decide(name: str, *facts: bool | int) -> bool | int:

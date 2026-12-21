@@ -177,7 +177,7 @@ def _classify_case(case: Mapping[str, Any]) -> dict[str, Any]:
     expectation_met = bool(case.get("expectation_met"))
     case_type = "positive" if expected_status == "pass" else "negative"
     if case_type == "positive":
-        observed_ok = expectation_met and observed_status == "pass"
+        observed_ok = decide("accept_lean_positive_fixture", expectation_met, observed_status == "pass")
     else:
         expected_failure_kind = EXPECTED_NEGATIVE_CASES.get(case_id)
         observed_fail = observed_status == "fail"
@@ -376,7 +376,13 @@ def run_lean_proof_search_lab_runtime_bundle(
     required = ["bundle_manifest.json", "source_module_manifest.json", "docs/README.md"]
     missing = [name for name in required if not (bundle / name).is_file()]
     fixture_count = len(sorted(bundle.glob("*.json")))
-    status = "pass" if not missing else "fail"
+    required_present = decide(
+        "accept_lean_standalone_bundle",
+        "bundle_manifest.json" not in missing,
+        "source_module_manifest.json" not in missing,
+        "docs/README.md" not in missing,
+    )
+    status = "pass" if required_present else "fail"
     result = {
         "schema_version": f"{ORGAN_ID}_bundle_contract_v1",
         "organ_id": ORGAN_ID,
@@ -386,7 +392,7 @@ def run_lean_proof_search_lab_runtime_bundle(
         "lean_executed": False,
         "verification_performed": False,
         "input_mode": f"exported_{ORGAN_ID}_bundle",
-        "declared_required_files_present": not missing,
+        "declared_required_files_present": required_present,
         "missing_required_files": missing,
         "fixture_case_file_count": fixture_count,
         "claim_ceiling": CLAIM_CEILING,

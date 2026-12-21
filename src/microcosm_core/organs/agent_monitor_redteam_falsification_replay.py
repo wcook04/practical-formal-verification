@@ -476,9 +476,11 @@ def _fresh_monitor_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "monitor_receipt_basis_reusable",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1871,14 +1873,17 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and private_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and monitor_policy["status"] == PASS
-        and trajectories["status"] == PASS
-        and observations["status"] == PASS
-        and public_trace_validation["status"] == PASS
-        and source_module_manifest["status"] == PASS
+        if decide(
+            "monitor_final_report_pass",
+            not missing,
+            private_scan["blocking_hit_count"] == 0,
+            projection["status"] == PASS,
+            monitor_policy["status"] == PASS,
+            trajectories["status"] == PASS,
+            observations["status"] == PASS,
+            public_trace_validation["status"] == PASS,
+            source_module_manifest["status"] == PASS,
+        )
         else "blocked"
     )
     return {

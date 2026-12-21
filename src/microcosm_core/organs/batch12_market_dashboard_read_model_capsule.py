@@ -19,11 +19,11 @@ import sys
 import tempfile
 import types
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, is_u32
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -264,7 +264,9 @@ def _compute_validator_cases(module: Any, input_dir: Path, base_payload: Mapping
     return {"rows": rows, "findings": findings}
 
 
-def _write_readiness(root: Path, run_id: str, row: Mapping[str, Any]) -> None:
+def _write_readiness(
+    root: Path, run_id: str, row: Mapping[str, Any]
+) -> dict[str, Any] | None:
     """
     Write write readiness for the organs batch12 market dashboard read model capsule flow.
 
@@ -273,7 +275,7 @@ def _write_readiness(root: Path, run_id: str, row: Mapping[str, Any]) -> None:
     """
     artifacts = root / "state" / "runs" / run_id / "artifacts"
     if row.get("write_readiness") is False:
-        return
+        return None
     artifacts.mkdir(parents=True, exist_ok=True)
     days_ago = int(row.get("generated_at_days_ago") or 0)
     generated_at = (
@@ -290,6 +292,47 @@ def _write_readiness(root: Path, run_id: str, row: Mapping[str, Any]) -> None:
         json.dumps(payload, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
+    return payload
+
+
+def _freshness_agrees_with_rattle(
+    readiness: Mapping[str, Any] | None, utc_day: date, observed_fresh: bool
+) -> bool:
+    if readiness is None:
+        return True
+    target_count = readiness["target_count"]
+    success_count = readiness["status_counts"]["success"]
+    if not is_u32(target_count) or not is_u32(success_count):
+        return True
+    generated_day = datetime.fromisoformat(readiness["generated_at"]).date()
+    expected_fresh = decide(
+        "fresh_green_feed",
+        readiness["ready"],
+        bool(readiness["blockers"]),
+        generated_day >= utc_day,
+        target_count,
+        success_count,
+    )
+    return expected_fresh == observed_fresh
+
+
+def _observe_freshness_case(
+    module: Any, root: Path, case: Mapping[str, Any], fallback: Mapping[str, Any]
+) -> tuple[dict[str, Any], bool]:
+    run_id = str(case.get("run_id") or "")
+    readiness = _write_readiness(root, run_id, case)
+    utc_day = datetime.now(timezone.utc).date()
+    result = module._runtime_feed_freshness_overlay(root, run_id=run_id, fallback=fallback) or {}
+    # The copied classifier reads the current UTC day. At rollover its time
+    # observation can differ from ours even on an otherwise identical input.
+    agrees = (
+        not run_id
+        or datetime.now(timezone.utc).date() != utc_day
+        or _freshness_agrees_with_rattle(
+            readiness, utc_day, result.get("state") == "fresh_green_feed"
+        )
+    )
+    return result, agrees
 
 
 def _compute_freshness_cases(module: Any, input_dir: Path) -> dict[str, Any]:
@@ -308,25 +351,30 @@ def _compute_freshness_cases(module: Any, input_dir: Path) -> dict[str, Any]:
         for case in fixture.get("cases", []):
             if not isinstance(case, dict):
                 continue
-            run_id = str(case.get("run_id") or "")
-            _write_readiness(root, run_id, case)
-            result = module._runtime_feed_freshness_overlay(
-                root,
-                run_id=run_id,
-                fallback=fixture.get("fallback") or {},
+            result, agrees = _observe_freshness_case(
+                module, root, case, fixture.get("fallback") or {}
             )
-            state = (result or {}).get("state")
-            computed = state == case.get("expected_state")
+            state = result.get("state")
+            computed = state == case.get("expected_state") and agrees
             rows.append(
                 {
                     "case_id": case.get("case_id"),
                     "computed": computed,
                     "state": state,
                     "expected_state": case.get("expected_state"),
-                    "staleness_days": (result or {}).get("staleness_days"),
+                    "staleness_days": result.get("staleness_days"),
                 }
             )
-            if not computed:
+            if not agrees:
+                findings.append(
+                    finding(
+                        "BATCH12_MDRM_RATTLE_FRESHNESS_MISMATCH",
+                        "Feed freshness classifier disagreed with the Rattle fresh-green decision.",
+                        case_id=str(case.get("case_id") or ""),
+                        observed=state,
+                    )
+                )
+            if state != case.get("expected_state"):
                 findings.append(
                     finding(
                         "BATCH12_MDRM_FRESHNESS_CASE_NOT_OBSERVED",
@@ -432,7 +480,9 @@ def _semantic_negative_error(case_id: str, exc: Exception) -> dict[str, Any]:
     }
 
 
-def _freshness_result_by_case(module: Any, input_dir: Path, case_id: str) -> dict[str, Any]:
+def _freshness_result_by_case(
+    module: Any, input_dir: Path, case_id: str
+) -> tuple[dict[str, Any], bool]:
     """
     Derive freshness result by case without touching module import state.
 
@@ -452,13 +502,7 @@ def _freshness_result_by_case(module: Any, input_dir: Path, case_id: str) -> dic
         )
     with tempfile.TemporaryDirectory(prefix="batch12-mdrm-negative-feed-") as tmp:
         root = Path(tmp)
-        run_id = str(case.get("run_id") or "")
-        _write_readiness(root, run_id, case)
-        return module._runtime_feed_freshness_overlay(
-            root,
-            run_id=run_id,
-            fallback=fixture.get("fallback") or {},
-        ) or {}
+        return _observe_freshness_case(module, root, case, fixture.get("fallback") or {})
 
 
 def _related_result_by_case(module: Any, input_dir: Path, case_id: str) -> list[str]:
@@ -534,7 +578,9 @@ def evaluate_negative_case(
             "freshness_blocker_list",
             "freshness_stale_not_fresh",
         }:
-            result = _freshness_result_by_case(module, input_dir, case_id)
+            result, agrees = _freshness_result_by_case(module, input_dir, case_id)
+            if not agrees:
+                return _semantic_negative_not_rejected(case_id, result)
             evidence = result.get("runtime_evidence") if isinstance(result.get("runtime_evidence"), Mapping) else {}
             if case_id == "freshness_missing_readiness_artifact" and (
                 result.get("state") == "blocked_missing_artifact"
@@ -630,7 +676,13 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
         },
     ]
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_dashboard_read_model_exercise",
+            not clean_errors,
+            not validator["findings"],
+            not freshness["findings"],
+            not related["findings"],
+        ) else "blocked",
         "mechanism_count": len(mechanisms),
         "mechanisms": mechanisms,
         "clean_validator_error_count": len(clean_errors),

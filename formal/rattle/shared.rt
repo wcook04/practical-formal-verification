@@ -1,0 +1,198 @@
+// crown
+fn crown_live_normalized_digest_matches(normalized_relation: bool, target_digest: bool, source_digest: bool, original_digest: bool, transform_declaration: bool) -> bool
+    ensures { result ≡ (normalized_relation && target_digest && source_digest && original_digest && transform_declaration) }
+{
+    if !normalized_relation { return false; }
+    if !target_digest { return false; }
+    if !source_digest { return false; }
+    if !original_digest { return false; }
+    transform_declaration
+}
+
+// crown
+fn crown_tolerates_live_copy_drift(drift: bool, manifest_digest: bool, active_claim: bool, dirty: bool) -> bool
+    ensures { result ≡ (drift && manifest_digest && (active_claim || dirty)) }
+{
+    if !drift || !manifest_digest { return false; }
+    active_claim || dirty
+}
+
+// crown
+fn crown_offline_normalized_digest_matches(target_digest: bool, declared_source_digest: bool, transform_declaration: bool) -> bool
+    ensures { result ≡ (target_digest && declared_source_digest && transform_declaration) }
+{
+    if !target_digest { return false; }
+    if !declared_source_digest { return false; }
+    transform_declaration
+}
+
+// crown
+fn crown_offline_exact_digest_matches(source_required: bool, source_exists: bool, manifest_digest: bool) -> bool
+    ensures { result ≡ ((not source_required) && (not source_exists) && manifest_digest) }
+{
+    if source_required || source_exists { return false; }
+    manifest_digest
+}
+
+// crown
+fn crown_source_manifest_passes(manifest_clear: bool, modules_clear: bool, source_scan_clear: bool) -> bool
+    ensures { result ≡ (manifest_clear && modules_clear && source_scan_clear) }
+{
+    if !manifest_clear { return false; }
+    if !modules_clear { return false; }
+    source_scan_clear
+}
+
+// crown
+fn crown_may_run_evaluators(source_passed: bool, has_omissions: bool, refactor_allowed: bool) -> bool
+    ensures { result ≡ (source_passed && ((not has_omissions) || refactor_allowed)) }
+{
+    if !source_passed { return false; }
+    if !has_omissions { return true; }
+    refactor_allowed
+}
+
+// crown
+fn crown_negative_suite_passes(fixtures_clear: bool, semantic_status_clear: bool, codes_clear: bool) -> bool
+    ensures { result ≡ (fixtures_clear && semantic_status_clear && codes_clear) }
+{
+    if !fixtures_clear { return false; }
+    if !semantic_status_clear { return false; }
+    codes_clear
+}
+
+// crown
+fn crown_section_needs_finding(nonpass: bool, has_findings: bool) -> bool
+    ensures { result ≡ (nonpass && (not has_findings)) }
+{
+    if !nonpass { return false; }
+    !has_findings
+}
+
+// crown
+fn crown_pre_body_scan_passes(inputs_clear: bool, source_clear: bool, exercise_clear: bool, negatives_clear: bool, reconciliation_clear: bool, fixture_scan_clear: bool) -> bool
+    ensures { result ≡ (inputs_clear && source_clear && exercise_clear && negatives_clear && reconciliation_clear && fixture_scan_clear) }
+{
+    if !inputs_clear { return false; }
+    if !source_clear { return false; }
+    if !exercise_clear { return false; }
+    if !negatives_clear { return false; }
+    if !reconciliation_clear { return false; }
+    fixture_scan_clear
+}
+
+// crown
+fn crown_receipt_body_scan_passes(forbidden_keys: bool, private_markers: bool) -> bool
+    ensures { result ≡ ((not forbidden_keys) && (not private_markers)) }
+{
+    if forbidden_keys { return false; }
+    !private_markers
+}
+
+// crown
+fn crown_final_receipt_passes(pre_scan_passed: bool, body_scan_clear: bool) -> bool
+    ensures { result ≡ (pre_scan_passed && body_scan_clear) }
+{
+    if !pre_scan_passed { return false; }
+    body_scan_clear
+}
+
+// replay
+fn replay_universe(nonempty: bool, named: bool, unique: bool) -> bool
+    ensures { result ≡ (nonempty && named && unique) }
+{
+    if !nonempty { return false; }
+    if !named { return false; }
+    unique
+}
+
+// replay
+fn replay_lab_witness(live: bool, verified: bool, tool_verified: bool) -> bool
+    ensures { result ≡ (live && verified && tool_verified) }
+{
+    if !live { return false; }
+    if !verified { return false; }
+    tool_verified
+}
+
+// replay
+fn replay_lake_execution(live: bool, nonsynthetic: bool, live_flag: bool, real_receipt: bool, lean: bool, lake: bool) -> bool
+    ensures { result ≡ (live && nonsynthetic && live_flag && real_receipt && lean && lake) }
+{
+    if !live { return false; }
+    if !nonsynthetic { return false; }
+    if !live_flag { return false; }
+    if !real_receipt { return false; }
+    if !lean { return false; }
+    lake
+}
+
+// replay
+fn replay_lake_witness(live: bool, zero_exit: bool, timely: bool, ran: bool, declarations: bool, observed: bool, none_missing: bool) -> bool
+    ensures { result ≡ (live && zero_exit && timely && ran && declarations && observed && none_missing) }
+{
+    if !live { return false; }
+    if !zero_exit { return false; }
+    if !timely { return false; }
+    if !ran { return false; }
+    if !declarations { return false; }
+    if !observed { return false; }
+    none_missing
+}
+
+// replay
+fn replay_identity(component: bool, input_label: bool, evidence: bool, claim: bool, row_id: bool, runner_id: bool, receipt_id: bool, input_matches: bool, evidence_matches: bool, claim_matches: bool) -> bool
+    ensures { result ≡ (component && input_label && evidence && claim && row_id && runner_id && receipt_id && input_matches && evidence_matches && claim_matches) }
+{
+    if !component { return false; }
+    if !input_label { return false; }
+    if !evidence { return false; }
+    if !claim { return false; }
+    if !row_id { return false; }
+    if !runner_id { return false; }
+    if !receipt_id { return false; }
+    if !input_matches { return false; }
+    if !evidence_matches { return false; }
+    claim_matches
+}
+
+// replay
+fn replay_snapshots(source: bool, before: bool, after: bool, input_present: bool, input_equal: bool, payload_present: bool, payload_equal: bool, digest: bool, receipt: bool) -> bool
+    ensures { result ≡ (source && before && after && input_present && input_equal && payload_present && payload_equal && digest && receipt) }
+{
+    if !source { return false; }
+    if !before { return false; }
+    if !after { return false; }
+    if !input_present { return false; }
+    if !input_equal { return false; }
+    if !payload_present { return false; }
+    if !payload_equal { return false; }
+    if !digest { return false; }
+    receipt
+}
+
+// replay
+fn replay_row(identity: bool, snapshots: bool, runner_pass: bool, receipt_pass: bool, runner_verdict: bool, receipt_verdict: bool, known_kind: bool, runner_kind: bool, receipt_kind: bool) -> bool
+    ensures { result ≡ (identity && snapshots && runner_pass && receipt_pass && runner_verdict && receipt_verdict && known_kind && runner_kind && receipt_kind) }
+{
+    if !identity { return false; }
+    if !snapshots { return false; }
+    if !runner_pass { return false; }
+    if !receipt_pass { return false; }
+    if !runner_verdict { return false; }
+    if !receipt_verdict { return false; }
+    if !known_kind { return false; }
+    if !runner_kind { return false; }
+    receipt_kind
+}
+
+// replay
+fn replay_batch(kernel: bool, nonempty: bool, same_count: bool, unique: bool, valid_rows: bool) -> bool
+    ensures { result ≡ (kernel && nonempty && same_count && unique && valid_rows) }
+{
+    if !kernel { return false; }
+    if !nonempty { return false; }
+    if !same_count { return false; }
+    if !unique { return false; }
+    valid_rows
+}

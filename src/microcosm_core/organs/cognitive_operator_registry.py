@@ -717,11 +717,14 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         return None
     basis = _freshness_basis(input_dir, include_negative=False)
     existing_basis = payload.get("freshness_basis")
-    if not isinstance(existing_basis, dict):
-        return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    has_basis = isinstance(existing_basis, dict)
+    digest_matches = has_basis and existing_basis.get("basis_digest") == basis["basis_digest"]
+    if not decide(
+        "operator_registry_cache_reusable",
+        has_basis,
+        digest_matches,
+        digest_matches and not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1667,14 +1670,14 @@ def _build_result(
     active_operator_count = sum(
         1 for row in operator_rows if str(row.get("status") or "") == "active"
     )
-    status = (
-        PASS
-        if not positive_findings
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_module_result["status"] in {PASS, "not_present"}
-        else "blocked"
+    registry_accepted = decide(
+        "operator_registry_outcome",
+        not positive_findings,
+        not missing,
+        not secret_scan["blocking_hit_count"],
+        source_module_result["status"] in {PASS, "not_present"},
     )
+    status = PASS if registry_accepted else "blocked"
     source_module_refs = [
         str(ref)
         for ref in source_module_result.get("source_refs", [])

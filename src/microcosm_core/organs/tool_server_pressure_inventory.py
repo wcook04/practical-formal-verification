@@ -1514,9 +1514,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         return None
     basis = _freshness_basis(input_dir, include_negative=False)
     existing = payload.get("freshness_basis")
-    if not isinstance(existing, dict) or existing.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_pressure_inventory_digest",
+        isinstance(existing, dict) and existing.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1579,14 +1581,14 @@ def _build_result(
     findings = [*positive_findings, *negative["findings"], *source_module_result["findings"]]
     error_codes = sorted({f["error_code"] for f in findings})
     inv_summary = inventory.get("summary", {}) if isinstance(inventory, dict) else {}
-    status = (
-        PASS
-        if not positive_findings
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_module_result["status"] in {PASS, "not_present"}
-        else "blocked"
+    passes = decide(
+        "admit_pressure_inventory_report",
+        not positive_findings,
+        not missing,
+        not secret_scan["blocking_hit_count"],
+        source_module_result["status"] in {PASS, "not_present"},
     )
+    status = PASS if passes else "blocked"
     source_module_refs = [
         str(ref) for ref in source_module_result.get("source_refs", []) if isinstance(ref, str)
     ]

@@ -260,6 +260,55 @@ def _codes(findings: list[Mapping[str, Any]]) -> set[str]:
     return {str(row.get("error_code")) for row in findings if row.get("error_code")}
 
 
+def _forward_gate_agrees(
+    family: Mapping[str, Any], validation_findings: list[Mapping[str, Any]]
+) -> bool:
+    results = family.get("thesis_results", [])
+    refuted_or_control = {
+        row["structural_pattern"]
+        for row in results
+        if row.get("is_control") or row.get("correctness") == "claim_refuted_forward"
+    }
+    confirmed = {
+        row["structural_pattern"]
+        for row in results
+        if row.get("correctness") == "claim_confirmed_forward"
+    }
+    expected = []
+    for candidate in family.get("forward_lens", {}).get("candidates", []):
+        pattern = candidate.get("structural_pattern")
+        in_review = str(candidate.get("research_state")) == "review_candidate"
+        if decide(
+            "flag_forward_review_breach",
+            in_review,
+            pattern in refuted_or_control,
+            pattern in confirmed,
+        ):
+            expected.append(pattern)
+    observed = [
+        row.get("source")
+        for row in validation_findings
+        if row.get("error_code") == "FORWARD_GATE_BREACH"
+    ]
+    return expected == observed
+
+
+def _evaluate_forward_breach(
+    module: Any, family: Mapping[str, Any]
+) -> tuple[set[str], bool]:
+    breached = copy.deepcopy(family)
+    breached["forward_lens"]["candidates"].append(
+        {
+            "structural_pattern": "regulatory_moat_divergence",
+            "current_situation_descriptor": "smuggled forward candidate",
+            "research_state": "review_candidate",
+            "winner_language_allowed": False,
+        }
+    )
+    findings = module.validate_structural_thesis_family(breached)
+    return _codes(findings), _forward_gate_agrees(breached, findings)
+
+
 def _evaluate_negative_exercises(module: Any, probe: Mapping[str, Any], input_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """
     Produce the evaluate negative exercises value used by
@@ -326,17 +375,15 @@ def _evaluate_negative_exercises(module: Any, probe: Mapping[str, Any], input_pa
         )
 
     family = _build_family(module, probe)
-    breached = copy.deepcopy(family)
-    breached["forward_lens"]["candidates"].append(
-        {
-            "structural_pattern": "regulatory_moat_divergence",
-            "current_situation_descriptor": "smuggled forward candidate",
-            "research_state": "review_candidate",
-            "winner_language_allowed": False,
-        }
-    )
-    forward_codes = _codes(module.validate_structural_thesis_family(breached))
-    if "FORWARD_GATE_BREACH" not in forward_codes or forward_payload.get("expected_decision") != "reject":
+    forward_codes, forward_agrees = _evaluate_forward_breach(module, family)
+    if (
+        not decide(
+            "accept_structural_forward_breach_witness",
+            forward_agrees,
+            "FORWARD_GATE_BREACH" in forward_codes,
+            forward_payload.get("expected_decision") == "reject",
+        )
+    ):
         findings.append(
             finding(
                 "BATCH8_STRUCTURAL_THESES_FORWARD_GATE_BREACH_REJECTED",
@@ -351,7 +398,11 @@ def _evaluate_negative_exercises(module: Any, probe: Mapping[str, Any], input_pa
         if isinstance(row, dict) and row.get("is_control"):
             row["correctness"] = "claim_confirmed_forward"
     control_codes = _codes(module.validate_structural_thesis_family(leaked))
-    if "CONTROL_LEAK" not in control_codes or control_payload.get("expected_decision") != "reject":
+    if not decide(
+        "accept_structural_control_leak_witness",
+        "CONTROL_LEAK" in control_codes,
+        control_payload.get("expected_decision") == "reject",
+    ):
         findings.append(
             finding(
                 "BATCH8_STRUCTURAL_THESES_CONTROL_LEAK_REJECTED",
@@ -452,17 +503,8 @@ def evaluate_negative_case(
         }
     if case_id == "structural_theses_forward_gate_breach_rejected":
         family = _build_family(module, probe)
-        breached = copy.deepcopy(family)
-        breached["forward_lens"]["candidates"].append(
-            {
-                "structural_pattern": "regulatory_moat_divergence",
-                "current_situation_descriptor": "smuggled forward candidate",
-                "research_state": "review_candidate",
-                "winner_language_allowed": False,
-            }
-        )
-        forward_codes = _codes(module.validate_structural_thesis_family(breached))
-        rejected = "FORWARD_GATE_BREACH" in forward_codes
+        forward_codes, forward_agrees = _evaluate_forward_breach(module, family)
+        rejected = forward_agrees and "FORWARD_GATE_BREACH" in forward_codes
         return {
             "status": "blocked" if rejected else "pass",
             "case_id": case_id,
@@ -539,6 +581,14 @@ def _structural_evaluator(
             observed=validation_findings,
         )
     ] if validation_findings else []
+    forward_gate_agrees = _forward_gate_agrees(family, validation_findings)
+    if not forward_gate_agrees:
+        findings.append(
+            finding(
+                "BATCH8_STRUCTURAL_THESES_FORWARD_GATE_DISAGREEMENT",
+                "The Rattle forward-review findings differ from the copied validator.",
+            )
+        )
     negative_results, negative_findings = _evaluate_negative_exercises(module, probe, input_path)
     findings.extend(negative_findings)
 
@@ -550,14 +600,28 @@ def _structural_evaluator(
         for row in family.get("family_memory", [])
         if isinstance(row, Mapping)
     }
-    expected_clean = (
-        winner.get("correctness") == "claim_confirmed_forward"
-        and loser.get("correctness") == "claim_refuted_forward"
-        and loser.get("loser_is_valid_evidence") is True
-        and control.get("is_control") is True
-        and control.get("correctness") != "claim_confirmed_forward"
-        and memory.get("second_order_beneficiary", {}).get("memory_state") == "candidate_set"
-        and family.get("authority_boundary", {}).get("investment_recommendation_authorized") is False
+    expected_members = (
+        decide(
+            "match_structural_reference_members",
+            winner.get("correctness") == "claim_confirmed_forward",
+            loser.get("correctness") == "claim_refuted_forward",
+            loser.get("loser_is_valid_evidence") is True,
+            control.get("is_control") is True,
+            control.get("correctness") != "claim_confirmed_forward",
+        )
+    )
+    expected_memory = expected_members and (
+        memory.get("second_order_beneficiary", {}).get("memory_state") == "candidate_set"
+    )
+    expected_authority = expected_memory and (
+        family.get("authority_boundary", {}).get("investment_recommendation_authorized")
+        is False
+    )
+    expected_clean = decide(
+        "match_structural_reference_authority",
+        expected_members,
+        expected_memory,
+        expected_authority,
     )
     if not expected_clean:
         findings.append(
@@ -573,7 +637,13 @@ def _structural_evaluator(
         )
 
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_structural_fixture_evaluator",
+            not validation_findings,
+            forward_gate_agrees,
+            not negative_findings,
+            expected_clean,
+        ) else "blocked",
         "engine_id": "structural_theses_public_fixture_cp1_cp2",
         "source_language": "Python",
         "source_ref": SOURCE_REF,

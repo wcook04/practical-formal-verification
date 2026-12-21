@@ -15,6 +15,7 @@ import json
 import sys
 import tempfile
 from contextlib import contextmanager
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
@@ -291,6 +292,36 @@ def _write_green_lab_artifacts(artifacts_dir: Path) -> None:
     )
 
 
+def _annotation_collapse_agrees(lab: Any, root: Path) -> bool:
+    phase_one = lab.PHASE1_MINERS[0]
+    phase_two = lab.PHASE2_MINERS[0]
+    cases = (
+        (phase_two, "sampletext", "sampletexx"),
+        (phase_two, "sampletext", "sampletezz"),
+        (phase_one, "sampletext", "sampletexx"),
+        (phase_two, "", "sampletext"),
+        (phase_two, "sampletext", ""),
+    )
+    for index, (node_id, first, second) in enumerate(cases):
+        artifacts = root / f"annotation_{index}"
+        _write_green_lab_artifacts(artifacts)
+        # The sentences use normalized text. Periods preserve both positions
+        # even when one sentence has no text after normalization.
+        _write_lab_artifact(artifacts, node_id, [f"{{XOM, long, {first}. {second}.}}"])
+        expected = decide(
+            "flag_annotation_collapse",
+            node_id in lab.PHASE2_MINERS,
+            bool(first),
+            bool(second),
+            SequenceMatcher(a=first, b=second).ratio() >= 0.90,
+        )
+        audit = lab.compute_lab_contract_audit(artifacts)
+        observed = "ANNOTATION_COLLAPSE" in audit.get("hard_fails", [])
+        if expected != observed:
+            return False
+    return True
+
+
 def _exercise_lab_contract_audit(
     rows: Mapping[str, Mapping[str, Any]],
     public_root: Path,
@@ -333,13 +364,18 @@ def _exercise_lab_contract_audit(
             },
         )
         red = lab.compute_lab_contract_audit(red_artifacts)
+        annotation_collapse_agrees = _annotation_collapse_agrees(lab, root)
 
     hard_fails = list(red.get("hard_fails") or [])
     return {
         "status": "pass"
-        if green.get("status") == "green"
-        and red.get("status") == "red"
-        and "QUESTION_MARK_OUTPUT" in hard_fails
+        if decide(
+            "pass_copied_lab_audit_exercise",
+            green.get("status") == "green",
+            red.get("status") == "red",
+            "QUESTION_MARK_OUTPUT" in hard_fails,
+            annotation_collapse_agrees,
+        )
         else "blocked",
         "engine_id": "lab_contract_audit_deterministic_red_gate",
         "green_status": green.get("status"),
@@ -383,13 +419,16 @@ def _exercise_market_fusion(
     malformed_reasons = tuple(malformed.get("refusal_reasons") or ())
     return {
         "status": "pass"
-        if known.get("decision") == "refuse"
-        and known_reasons
-        and "candidate_situation_gate_missing" not in known_reasons
-        and unknown.get("decision") == "refuse"
-        and "candidate_situation_gate_missing" in unknown_reasons
-        and malformed.get("decision") == "refuse"
-        and "candidate_situation_gate_missing" in malformed_reasons
+        if decide(
+            "pass_market_fusion_refusal_witness",
+            known.get("decision") == "refuse",
+            bool(known_reasons),
+            "candidate_situation_gate_missing" not in known_reasons,
+            unknown.get("decision") == "refuse",
+            "candidate_situation_gate_missing" in unknown_reasons,
+            malformed.get("decision") == "refuse",
+            "candidate_situation_gate_missing" in malformed_reasons,
+        )
         else "blocked",
         "engine_id": "market_fusion_readiness_fail_closed_gate",
         "known_gate_decision": known.get("decision"),
@@ -465,7 +504,11 @@ def evaluate_negative_case(
     if case_id == "lab_contract_question_mark_red_gate":
         exercise = _exercise_lab_contract_audit(rows, public_root)
         hard_fails = list(exercise.get("red_hard_fails") or [])
-        rejected = exercise.get("red_status") == "red" and "QUESTION_MARK_OUTPUT" in hard_fails
+        rejected = decide(
+            "observe_lab_question_output_refusal",
+            exercise.get("red_status") == "red",
+            "QUESTION_MARK_OUTPUT" in hard_fails,
+        )
         return {
             "status": "blocked" if rejected else "pass",
             "case_id": case_id,
@@ -484,8 +527,11 @@ def evaluate_negative_case(
         exercise = _exercise_market_fusion(rows, public_root)
         missing_reasons = list(exercise.get("missing_gate_refusal_reasons") or [])
         rejected = (
-            exercise.get("missing_gate_decision") == "refuse"
-            and "candidate_situation_gate_missing" in missing_reasons
+            decide(
+                "observe_candidate_gate_refusal",
+                exercise.get("missing_gate_decision") == "refuse",
+                "candidate_situation_gate_missing" in missing_reasons,
+            )
         )
         return {
             "status": "blocked" if rejected else "pass",
@@ -546,7 +592,8 @@ def _capsule_evaluator(
     rows = _source_rows(input_path, public_root)
     findings: list[dict[str, Any]] = []
     engine_ids = [str(row.get("engine_id")) for row in mechanisms]
-    if set(engine_ids) != set(EXPECTED_ENGINES):
+    manifest_matches = set(engine_ids) == set(EXPECTED_ENGINES)
+    if not manifest_matches:
         findings.append(
             finding(
                 "BATCH8_POLICY_ENGINE_SET_MISMATCH",
@@ -589,7 +636,12 @@ def _capsule_evaluator(
         )
 
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_policy_capsule_exercises",
+            manifest_matches,
+            not missing_modules,
+            not blocked,
+        ) else "blocked",
         "engine_count": len(mechanisms),
         "engine_ids": sorted(engine_ids),
         "expected_engine_ids": list(EXPECTED_ENGINES),

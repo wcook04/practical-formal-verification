@@ -16,6 +16,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide
+
 from microcosm_core.engine_room.derived_fact_provider_engine import evaluate_case
 from microcosm_core.receipts import utc_now, write_json_atomic
 
@@ -159,9 +161,15 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
             and defect_error_class is not None
             and defect_error_class == expected_marker
         )
-        observed_ok = (not expected_ok) and expectation_met and observed_status == "degraded" and marker_present
+        observed_ok = decide(
+            "fact_provider_negative_outcome",
+            expected_ok, expectation_met, observed_status == "degraded", marker_present,
+        )
     else:
-        observed_ok = expected_ok and expectation_met and observed_status == "ok"
+        observed_ok = decide(
+            "fact_provider_positive_outcome",
+            expected_ok, expectation_met, observed_status == "ok",
+        )
 
     return {
         "case_id": case_id,
@@ -194,15 +202,12 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     negative_observed = all(row["observed_ok"] for row in negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
-    status = (
-        "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
-        else "fail"
+    provider_accepted = decide(
+        "fact_provider_fixture_outcome",
+        bool(positive_rows), bool(negative_rows), positive_pass,
+        negative_observed, expected_negatives_present,
     )
+    status = "pass" if provider_accepted else "fail"
     return {
         "schema_version": SCHEMA_VERSION,
         "organ_id": ORGAN_ID,

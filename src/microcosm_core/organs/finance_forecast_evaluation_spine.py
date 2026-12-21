@@ -114,11 +114,10 @@ def _is_exported_finance_bundle(input_dir: Path, source_manifest: dict[str, Any]
     The result is derived from `input_dir` and `source_manifest` with `is_file` and `get`;
     failing evidence is returned or raised exactly where the body says so.
     """
-    return (
-        input_dir.name == SPEC.bundle_input_mode
-        and source_manifest.get("status") == PASS
-        and (input_dir / "bundle_manifest.json").is_file()
-    )
+    export_mode = input_dir.name == SPEC.bundle_input_mode
+    source_ok = export_mode and source_manifest.get("status") == PASS
+    bundle_present = source_ok and (input_dir / "bundle_manifest.json").is_file()
+    return decide("use_standalone_forecast_contract", export_mode, source_ok, bundle_present)
 
 
 def _standalone_exported_statistics_contract(
@@ -482,10 +481,18 @@ def _evaluate_payloads(
 
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
-    findings: list[dict[str, Any]] = list(initial_findings or [])
-    findings.extend(_policy_findings(policy))
-    findings.extend(_lookahead_split_findings(paired))
-    if findings or source_manifest.get("status") != PASS:
+    input_findings = list(initial_findings or [])
+    policy_findings = _policy_findings(policy)
+    split_findings = _lookahead_split_findings(paired)
+    findings = [*input_findings, *policy_findings, *split_findings]
+    source_ok = not findings and not (source_manifest.get("status") != PASS)
+    if not decide(
+        "admit_forecast_evaluation",
+        not input_findings,
+        not policy_findings,
+        not split_findings,
+        source_ok,
+    ):
         return {
             "status": "blocked",
             "external_witness": {
@@ -528,7 +535,9 @@ def _evaluate_payloads(
         paired_loss_series=paired,
     )
     payload = stats.get("payload") if isinstance(stats.get("payload"), dict) else {}
-    if stats["returncode"] != 0 or payload.get("status") != "computed":
+    command_ok = not (stats["returncode"] != 0)
+    payload_computed = command_ok and not (payload.get("status") != "computed")
+    if not payload_computed:
         findings.append(
             finding(
                 "FINANCE_STATISTICS_SUBPROCESS_FAILED",
@@ -541,18 +550,23 @@ def _evaluate_payloads(
     mcs = payload.get("mcs") if isinstance(payload.get("mcs"), dict) else {}
     paired_loss = payload.get("paired_loss") if isinstance(payload.get("paired_loss"), dict) else {}
     hln = payload.get("hln_dependency_refusal") if isinstance(payload.get("hln_dependency_refusal"), dict) else {}
-    if reality.get("status") != "computed_bootstrap":
+    reality_ok = not (reality.get("status") != "computed_bootstrap")
+    spa_ok = not (spa.get("status") != "computed_bootstrap")
+    mcs_ok = mcs.get("implemented") is True
+    if not reality_ok:
         findings.append(finding("FINANCE_REALITY_CHECK_NOT_COMPUTED", "Reality Check must compute on the synthetic fixture."))
-    if spa.get("status") != "computed_bootstrap":
+    if not spa_ok:
         findings.append(finding("FINANCE_SPA_NOT_COMPUTED", "SPA must compute on the synthetic fixture."))
-    if mcs.get("implemented") is not True:
+    if not mcs_ok:
         findings.append(finding("FINANCE_MCS_NOT_COMPUTED", "MCS must compute on the synthetic fixture."))
     dm = paired_loss.get("diebold_mariano") if isinstance(paired_loss.get("diebold_mariano"), dict) else {}
-    if dm.get("status") != "computed_hac_normal_approximation":
+    dm_ok = not (dm.get("status") != "computed_hac_normal_approximation")
+    if not dm_ok:
         findings.append(finding("FINANCE_DM_HAC_NOT_COMPUTED", "DM/HAC must compute on the synthetic fixture."))
     hln_refused = hln.get("status") == "refused"
     hln_dependency_reason = hln.get("reason") == "scipy_unavailable_for_t_distribution"
-    if not decide("accept_hln_dependency_refusal", hln_refused, hln_dependency_reason):
+    hln_ok = decide("accept_hln_dependency_refusal", hln_refused, hln_dependency_reason)
+    if not hln_ok:
         findings.append(
             finding(
                 "FINANCE_HLN_TYPED_REFUSAL_REQUIRED",
@@ -561,7 +575,12 @@ def _evaluate_payloads(
             )
         )
     return {
-        "status": PASS if not findings else "blocked",
+        "status": (
+            PASS if decide(
+                "accept_live_forecast_witness",
+                command_ok, payload_computed, reality_ok, spa_ok, mcs_ok, dm_ok, hln_ok,
+            ) else "blocked"
+        ),
         "external_witness": {
             "subprocess_returncode": stats["returncode"],
             "stdout_sha256": stats["stdout_sha256"],
@@ -652,12 +671,13 @@ def evaluate_negative_case(
             *([code for code in exercise.get("error_codes", []) if isinstance(code, str)]),
         }
     )
-    if (
-        case_id == "finance_hln_dependency_refusal"
-        and exercise.get("hln_dependency_refusal", {}).get("status") == "refused"
-        and exercise.get("hln_dependency_refusal", {}).get("reason")
+    hln_case = case_id == "finance_hln_dependency_refusal"
+    reported_refusal = hln_case and exercise.get("hln_dependency_refusal", {}).get("status") == "refused"
+    expected_reason = (
+        reported_refusal and exercise.get("hln_dependency_refusal", {}).get("reason")
         == "scipy_unavailable_for_t_distribution"
-    ):
+    )
+    if decide("observe_forecast_hln_negative_case", hln_case, reported_refusal, expected_reason):
         codes = sorted(set(codes) | {"FINANCE_HLN_TYPED_REFUSAL_REQUIRED"})
         status = "blocked"
     else:

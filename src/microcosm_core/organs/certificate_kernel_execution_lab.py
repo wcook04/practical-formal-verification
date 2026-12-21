@@ -2258,14 +2258,13 @@ def _build_result(
         public_root=public_root,
         require_manifest=input_mode == "exported_certificate_kernel_execution_lab_bundle",
     )
-    source_module_blocked = (
-        input_mode == "exported_certificate_kernel_execution_lab_bundle"
-        and source_modules.get("status") != PASS
+    exported_bundle = input_mode == "exported_certificate_kernel_execution_lab_bundle"
+    source_module_blocked = decide(
+        "certificate_export_rejects_unchecked_source",
+        exported_bundle,
+        exported_bundle and source_modules.get("status") != PASS,
     )
-    standalone_exported_certificate = (
-        input_mode == "exported_certificate_kernel_execution_lab_bundle"
-        and not source_module_blocked
-    )
+    standalone_exported_certificate = exported_bundle and not source_module_blocked
     tool_versions = (
         _standalone_exported_tool_versions()
         if standalone_exported_certificate
@@ -2355,28 +2354,36 @@ def _build_result(
     findings.extend(source_modules.get("findings", []))
     source_open_body_imports = _source_open_body_import_summary(source_modules)
     certificate_families = _certificate_family_rows(manifest)
-    status = (
-        PASS
-        if secret_scan["blocking_hit_count"] == 0
-        and tool_versions["lean_available"]
-        and tool_versions["lake_available"]
-        and lake_project_build is not None
-        and lake_project_build["return_code"] == 0
-        and analyzer_receipt.get("declaration_count", 0) >= 8
-        and not missing
-        and len(transitions) >= 5
-        and len(accepted_transitions) >= 3
-        and len(residuals) >= 2
-        and len(cp2_effects) >= 1
-        and len(evolve_mutations) >= 1
-        and len(evolve_accepted) >= 1
-        and all(row.proof_body_exported is False for row in transitions)
-        and (
-            input_mode != "exported_certificate_kernel_execution_lab_bundle"
-            or source_modules["status"] == PASS
-        )
-        else "blocked"
+    scan_clean = secret_scan["blocking_hit_count"] == 0
+    lean_ready = scan_clean and bool(tool_versions["lean_available"])
+    lake_ready = lean_ready and bool(tool_versions["lake_available"])
+    built = lake_ready and lake_project_build is not None and lake_project_build["return_code"] == 0
+    analyzer_covered = built and analyzer_receipt.get("declaration_count", 0) >= 8
+    execution_covered = decide(
+        "certificate_execution_witness_coverage",
+        len(transitions) >= 5,
+        len(accepted_transitions) >= 3,
+        len(residuals) >= 2,
+        bool(cp2_effects),
+        bool(evolve_mutations) and bool(evolve_accepted),
     )
+    execution_ready = analyzer_covered and not missing and execution_covered
+    proof_bodies_excluded = execution_ready and all(
+        row.proof_body_exported is False for row in transitions
+    )
+    accepted = decide(
+        "certificate_lab_outcome",
+        scan_clean,
+        lean_ready,
+        lake_ready,
+        built,
+        analyzer_covered,
+        not missing,
+        execution_covered,
+        proof_bodies_excluded,
+        proof_bodies_excluded and (not exported_bundle or source_modules["status"] == PASS),
+    )
+    status = PASS if accepted else "blocked"
     return {
         "schema_version": "certificate_kernel_execution_lab_result_v1",
         "created_at": utc_now(),
@@ -2813,14 +2820,14 @@ def build_public_readout(
             "macro_private_body_import_count",
         )
     )
-    status = (
-        PASS
-        if result.get("status") == PASS
-        and validation.get("status") == PASS
-        and acceptance.get("status") == PASS
-        and dangerous_payload_absent
-        else "blocked"
+    readout_ready = decide(
+        "certificate_public_readout_outcome",
+        result.get("status") == PASS,
+        validation.get("status") == PASS,
+        acceptance.get("status") == PASS,
+        dangerous_payload_absent,
     )
+    status = PASS if readout_ready else "blocked"
     evidence_refs = [
         _display(path, public_root=root)
         for path in (

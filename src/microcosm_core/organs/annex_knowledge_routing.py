@@ -210,11 +210,14 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
     status = (
         "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
+        if decide(
+            "annex_complete_case_report_pass",
+            bool(positive_rows),
+            bool(negative_rows),
+            positive_pass,
+            negative_observed,
+            expected_negatives_present,
+        )
         else "fail"
     )
     return {

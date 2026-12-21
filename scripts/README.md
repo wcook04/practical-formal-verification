@@ -31,7 +31,9 @@ See the [maintenance guide](../docs/maintainers/architecture.md).
 
 `make verify-rattle` invokes [the checker](check/check_rattle.py) with
 the pinned toolchain. [The emitter](check/rattle_codegen.py) derives the
-portable backend from the executable branches. `make build-rattle` also
+portable backend from the executable branches. The [scope checker](check/rattle_scope.py)
+inventories the public Python runners and their remaining proof obligations.
+`make build-rattle` also
 installs the checked native library for this source checkout. See the
 [Rattle guide](../formal/rattle/README.md) for regeneration and trust limits.
 

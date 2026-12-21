@@ -228,7 +228,7 @@ def _run_original_cold_eval(input_path: Path, public_root: Path) -> dict[str, An
     rows = scorecard.get("rows", [])
     winners = summary.get("winner_by_task", [])
     return {
-        "status": "pass" if result.get("status") == "ok" and rows else "blocked",
+        "status": "pass" if decide("cold_eval_original_report_pass", result.get("status") == "ok", bool(rows)) else "blocked",
         "engine_id": "cold_eval_original_runner",
         "source_relation": "exact_copied_macro_body_invoked",
         "result_status": result.get("status"),
@@ -362,7 +362,13 @@ def _evaluate(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "cold_eval_all_engines_report_pass",
+            original.get("status") == "pass",
+            shape.get("status") == "pass",
+            ceiling.get("status") == "pass",
+            not missing,
+        ) else "blocked",
         "engine_count": len(engines),
         "engine_ids": sorted(observed),
         "copied_macro_source_module_count": source_manifest.get("module_count", 0),
@@ -585,32 +591,44 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     shape = engines.get("cold_eval_scorecard_shape_audit", {})
     ceiling = engines.get("cold_eval_claim_ceiling_gate", {})
     if case_id == "missing_tasks":
-        return (
-            exercise.get("status") == "blocked"
-            and original.get("status") == "blocked"
-            and original.get("error_code") == NEGATIVE_CASE_CODES[case_id]
+        return decide(
+            "cold_eval_missing_tasks_observed",
+            exercise.get("status") == "blocked",
+            original.get("status") == "blocked",
+            original.get("error_code") == NEGATIVE_CASE_CODES[case_id],
         )
     if case_id == "flat_route_can_win":
-        return (
-            exercise.get("status") == "blocked"
-            and shape.get("status") == "blocked"
-            and (
-                shape.get("all_winners_are_idea_first") is False
-                or shape.get("route_surface_asymmetry_visible") is False
-                or int(original.get("flat_repo_win_count") or 0) > 0
-            )
+        winner_regressed = shape.get("all_winners_are_idea_first") is False
+        asymmetry_hidden = shape.get("route_surface_asymmetry_visible") is False
+        flat_route_won = False
+        if exercise.get("status") == "blocked" and shape.get("status") == "blocked" and not winner_regressed and not asymmetry_hidden:
+            flat_route_won = int(original.get("flat_repo_win_count") or 0) > 0
+        return decide(
+            "cold_eval_flat_route_regression_observed",
+            exercise.get("status") == "blocked",
+            shape.get("status") == "blocked",
+            winner_regressed,
+            asymmetry_hidden,
+            flat_route_won,
         )
     if case_id == "expected_ref_injection":
-        return (
-            exercise.get("status") == "blocked"
-            and ceiling.get("status") == "blocked"
-            and ceiling.get("expected_ref_injection_allowed") is True
+        return decide(
+            "cold_eval_ceiling_regression_observed",
+            exercise.get("status") == "blocked",
+            ceiling.get("status") == "blocked",
+            ceiling.get("expected_ref_injection_allowed") is True,
         )
     if case_id == "private_fixture_ref":
-        return (
+        reference_observed = (
             exercise.get("status") == "blocked"
             and shape.get("status") == "blocked"
             and int(shape.get("private_fixture_ref_count") or 0) > 0
+        )
+        return decide(
+            "cold_eval_private_ref_observed",
+            exercise.get("status") == "blocked",
+            shape.get("status") == "blocked",
+            reference_observed,
         )
     return False
 

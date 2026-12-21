@@ -1739,22 +1739,26 @@ def _build_result(
     }
     encoded_positive = json.dumps(replays, sort_keys=True)
     body_free_public_rows = not any(needle in encoded_positive for needle in PRIVATE_NEEDLES)
-    policy_passed = (
-        bool(features)
-        and bool(replays)
-        and not positive_findings
-        and weight_sequence_analysis["status"] == PASS
-        and toy_runtime["status"] == PASS
-        and source_module_summary["status"] in {PASS, "not_present"}
-        and body_free_public_rows
-        and not expected_missing
-        and all(row.get("body_in_receipt") is False for row in replays)
-        and all(row.get("private_model_weights_exported") is False for row in replays)
-        and all(row.get("raw_activation_dump_exported") is False for row in replays)
-        and all(row.get("proprietary_prompt_exported") is False for row in replays)
-        and all(row.get("hidden_chain_of_thought_exported") is False for row in replays)
-        and all(row.get("machine_readable_edges_present") is True for row in replays)
-        and all(row.get("release_authorized") is False for row in replays)
+    evidence_ok = decide(
+        "attribution_public_evidence_passes",
+        bool(features),
+        bool(replays),
+        not positive_findings,
+        weight_sequence_analysis["status"] == PASS,
+        toy_runtime["status"] == PASS,
+        source_module_summary["status"] in {PASS, "not_present"},
+        body_free_public_rows,
+        not expected_missing,
+    )
+    policy_passed = evidence_ok and decide(
+        "attribution_report_metadata_passes",
+        all(row.get("body_in_receipt") is False for row in replays),
+        all(row.get("private_model_weights_exported") is False for row in replays),
+        all(row.get("raw_activation_dump_exported") is False for row in replays),
+        all(row.get("proprietary_prompt_exported") is False for row in replays),
+        all(row.get("hidden_chain_of_thought_exported") is False for row in replays),
+        all(row.get("machine_readable_edges_present") is True for row in replays),
+        all(row.get("release_authorized") is False for row in replays),
     )
 
     scan = scan_paths(
@@ -1770,7 +1774,12 @@ def _build_result(
         ),
         display_root=public_root,
     )
-    status = PASS if policy_passed and scan.get("status") == PASS else "blocked"
+    report_ok = decide(
+        "attribution_public_receipt_verdict",
+        policy_passed,
+        scan.get("status") == PASS,
+    )
+    status = PASS if report_ok else "blocked"
     return {
         "schema_version": "mechanistic_interpretability_circuit_attribution_replay_result_v1",
         "created_at": utc_now(),

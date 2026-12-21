@@ -548,11 +548,15 @@ def _rollback_validation_failure_rejected(row: dict[str, Any]) -> bool:
     The result is derived from `row` with `get`; failing evidence is returned or raised
     exactly where the body says so.
     """
-    return (
-        row.get("case_id") == "apply_validation_failure_rolls_back_observe_promotion"
-        and row.get("validation_status") == "fail"
-        and row.get("rollback_required") is True
-        and row.get("writes_allowed_after_failure") is False
+    expected_case = row.get("case_id") == "apply_validation_failure_rolls_back_observe_promotion"
+    validation_failed = bool(expected_case) and row.get("validation_status") == "fail"
+    rollback_required = bool(validation_failed) and row.get("rollback_required") is True
+    return decide(
+        "bridge_rollback_failure_refuses_writes",
+        bool(expected_case),
+        bool(validation_failed),
+        rollback_required,
+        rollback_required and row.get("writes_allowed_after_failure") is False,
     )
 
 
@@ -628,17 +632,27 @@ def _validate_synthetic_transport_contract(
     good_phase_rows = [row for row in (good_job, good_packet, *good_heartbeats) if row]
     good_phase_match = _phase_ids_compatible(good_phase_rows)
     good_continuity_match = _continuity_refs_compatible(good_phase_rows)
-    valid_job_pass = (
-        good_job.get("state") == "yielded_to_disk"
-        and good_job.get("transport") in ACCEPTED_TRANSPORT_LABELS
-        and good_packet.get("transport") in ACCEPTED_TRANSPORT_LABELS
-        and good_job.get("payload_body_included") is False
-        and good_packet.get("target_job_id") == good_job.get("job_id")
-        and good_packet.get("claim_ref") == good_job.get("claim_ref")
-        and good_packet.get("consumed") is False
-        and good_fresh_heartbeat_present
-        and good_phase_match
-        and good_continuity_match
+    yielded = good_job.get("state") == "yielded_to_disk"
+    job_transport_allowed = yielded and good_job.get("transport") in ACCEPTED_TRANSPORT_LABELS
+    packet_transport_allowed = (
+        job_transport_allowed and good_packet.get("transport") in ACCEPTED_TRANSPORT_LABELS
+    )
+    payload_omitted = packet_transport_allowed and good_job.get("payload_body_included") is False
+    job_id_matches = payload_omitted and bool(good_packet.get("target_job_id") == good_job.get("job_id"))
+    claim_ref_matches = job_id_matches and bool(good_packet.get("claim_ref") == good_job.get("claim_ref"))
+    packet_unconsumed = claim_ref_matches and good_packet.get("consumed") is False
+    valid_job_pass = decide(
+        "bridge_transport_job_continues",
+        yielded,
+        job_transport_allowed,
+        packet_transport_allowed,
+        payload_omitted,
+        job_id_matches,
+        claim_ref_matches,
+        packet_unconsumed,
+        good_fresh_heartbeat_present,
+        good_phase_match,
+        good_continuity_match,
     )
     if not valid_job_pass:
         add(
@@ -1397,7 +1411,13 @@ def _component_payloads(
     )
     receipt_paths = _receipt_paths()
     receipt_path_values = list(receipt_paths.values())
-    status = PASS if not findings and private_state_scan.get("status") == PASS and not missing_cases else "blocked"
+    bridge_accepted = decide(
+        "bridge_fixture_outcome",
+        not findings,
+        not findings and private_state_scan.get("status") == PASS,
+        not missing_cases,
+    )
+    status = PASS if bridge_accepted else "blocked"
     synthetic_input_refs = [fixture_ref]
     manifest_inputs = manifest.get("synthetic_input_files", [])
     if isinstance(manifest_inputs, list):

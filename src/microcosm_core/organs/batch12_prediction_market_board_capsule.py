@@ -17,10 +17,11 @@ import json
 import sys
 import types
 from contextlib import contextmanager
+from itertools import pairwise
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, is_u32
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -221,6 +222,51 @@ def _load_source_module(source_manifest: Mapping[str, Any]) -> Any:
         return module
 
 
+def _whole_volume(value: Any) -> int | None:
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return value if is_u32(value) else None
+
+
+def _prediction_pairs_agree_with_rattle(
+    module: Any, rows: list[Mapping[str, Any]], artifact: Mapping[str, Any]
+) -> bool:
+    single_markets = []
+    for row in rows:
+        single_board = module._prediction_market_board([row], polymarket_artifact=artifact)
+        single_markets.append(single_board[0]["markets"][0] if single_board else None)
+    for index, (existing, incoming) in enumerate(pairwise(single_markets)):
+        # Rows with no market slug can be grouped by question rather than by slug.
+        if not existing or not incoming or not existing["market_slug"] or not incoming["market_slug"]:
+            continue
+        existing_volume = _whole_volume(existing["volume"])
+        incoming_volume = _whole_volume(incoming["volume"])
+        if existing_volume is None or incoming_volume is None:
+            continue
+        same_slug = existing["market_slug"] == incoming["market_slug"]
+        same_outcome = existing["outcome"] == incoming["outcome"]
+        replace = decide(
+            "replace_duplicate_market",
+            same_slug,
+            same_outcome,
+            existing_volume,
+            incoming_volume,
+        )
+        if replace:
+            expected = [incoming]
+        elif same_slug and same_outcome:
+            expected = [existing]
+        else:
+            expected = [existing, incoming]
+        pair_board = module._prediction_market_board(
+            rows[index:index + 2], polymarket_artifact=artifact
+        )
+        observed = [market for event in pair_board for market in event["markets"]]
+        if len(observed) != len(expected) or any(market not in observed for market in expected):
+            return False
+    return True
+
+
 def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.batch12_prediction_market_board_capsule._evaluate` into
@@ -241,6 +287,16 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
     available_markets = available.get("markets") if isinstance(available.get("markets"), list) else []
     top_market = available_markets[0] if available_markets else {}
 
+    pair_agreement = _prediction_pairs_agree_with_rattle(module, rows, artifact)
+    if not pair_agreement:
+        findings.append(
+            finding(
+                "BATCH12_PREDICTION_RATTLE_DUPLICATE_MISMATCH",
+                "Prediction-market board disagreed with the Rattle duplicate-market decision.",
+                case_id="duplicate_lower_volume_retained_higher",
+            )
+        )
+
     computed_cases = [
         {
             "case_id": "duplicate_lower_volume_retained_higher",
@@ -248,13 +304,16 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
                 "witness_prediction_market_dedup",
                 bool(top_market.get("volume") == 900000.0),
                 min(len(available_markets), 0xFFFFFFFF),
-            ),
+            ) and pair_agreement,
             "observed": {"top_volume": top_market.get("volume"), "market_count": len(available_markets)},
         },
         {
             "case_id": "orphan_slug_no_identity_fabrication",
-            "computed": orphan.get("event_id") is None
-            and (orphan.get("aggregate") or {}).get("max_liquidity") == 0.0,
+            "computed": decide(
+                "prediction_orphan_remains_unidentified",
+                orphan.get("event_id") is None,
+                bool((orphan.get("aggregate") or {}).get("max_liquidity") == 0.0),
+            ),
             "observed": {
                 "event_id": orphan.get("event_id"),
                 "max_liquidity": (orphan.get("aggregate") or {}).get("max_liquidity"),
@@ -262,8 +321,11 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
         },
         {
             "case_id": "aggregate_count_and_max_volume_deduped",
-            "computed": (available.get("aggregate") or {}).get("market_count") == 1
-            and (available.get("aggregate") or {}).get("max_volume") == 900000.0,
+            "computed": decide(
+                "prediction_aggregate_dedup_witness",
+                bool((available.get("aggregate") or {}).get("market_count") == 1),
+                bool((available.get("aggregate") or {}).get("max_volume") == 900000.0),
+            ),
             "observed": available.get("aggregate"),
         },
     ]
@@ -277,20 +339,27 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
                     observed=row.get("observed"),
                 )
             )
+    board_finding_count = len(findings)
     helper_cases = _evaluate_quant_mart_helpers(
         module,
         input_dir=input_dir,
         payload=helper_payload,
         findings=findings,
     )
+    exercise_passes = decide(
+        "pass_prediction_market_exercise",
+        bool(pair_agreement),
+        all(row["computed"] for row in computed_cases),
+        len(findings) == board_finding_count,
+    )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if exercise_passes else "blocked",
         "mechanism_count": 1 + len(helper_cases["mechanisms"]),
         "mechanisms": [
             {
                 "mechanism_id": "prediction_market_event_join_dedup_aggregate_engine",
                 "source_symbols": ["_prediction_market_board", "_polymarket_identity_by_slug"],
-                "status": "pass" if not findings else "blocked",
+                "status": "pass" if exercise_passes else "blocked",
                 "event_count": len(board),
                 "negative_cases": computed_cases,
             },
@@ -368,9 +437,12 @@ def _evaluate_quant_mart_helpers(
     missingness_by_id = {row.get("feed_id"): row for row in missingness_rows}
     missingness_case_row = {
         "case_id": "missingness_zero_row_lane_flagged",
-        "computed": "healthy_feed" not in missingness_by_id
-        and (missingness_by_id.get("empty_feed") or {}).get("empty_reason") == "zero_rows"
-        and (missingness_by_id.get("degraded_feed") or {}).get("empty_reason") == "quality_degraded",
+        "computed": decide(
+            "prediction_missingness_lanes_witness",
+            "healthy_feed" not in missingness_by_id,
+            bool((missingness_by_id.get("empty_feed") or {}).get("empty_reason") == "zero_rows"),
+            bool((missingness_by_id.get("degraded_feed") or {}).get("empty_reason") == "quality_degraded"),
+        ),
         "observed": missingness_rows,
     }
 
@@ -388,8 +460,11 @@ def _evaluate_quant_mart_helpers(
     )
     delta_case_row = {
         "case_id": "delta_no_previous_green_unavailable",
-        "computed": delta.get("status") == "unavailable"
-        and delta.get("row_deltas_by_lane") == {},
+        "computed": decide(
+            "prediction_no_previous_green_witness",
+            bool(delta.get("status") == "unavailable"),
+            bool(delta.get("row_deltas_by_lane") == {}),
+        ),
         "observed": delta,
     }
 
@@ -442,7 +517,11 @@ def _evaluate_quant_mart_helpers(
             "mechanism_id": "provider_drift_multisignal_flag_engine",
             "source_symbols": ["_provider_drift_monitor"],
             "status": "pass"
-            if provider_case_row["computed"] and fred_case_row["computed"]
+            if decide(
+                "pass_prediction_provider_witnesses",
+                bool(provider_case_row["computed"]),
+                bool(fred_case_row["computed"]),
+            )
             else "blocked",
             "negative_cases": [provider_case_row, fred_case_row],
         },

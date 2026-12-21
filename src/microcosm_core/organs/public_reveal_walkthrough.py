@@ -969,10 +969,10 @@ def validate_walkthrough(payload: object, negative_payload: object | None = None
     ], normalized_budget)
     command_count = decision["command_count"]
     evidence_count = decision["evidence_count"]
-    status = PASS if decision["accepted"] else "blocked"
+    time_intervals_valid = True
+    public_refs_valid = True
     budget_valid = type(budget) in (int, float) and 0 < budget <= 10
     if not budget_valid:
-        status = "blocked"
         findings.append(_finding(
             "PUBLIC_REVEAL_TIME_BUDGET_INVALID",
             "Reveal walkthrough must declare a positive numeric budget of at most ten minutes.",
@@ -980,14 +980,14 @@ def validate_walkthrough(payload: object, negative_payload: object | None = None
         ))
     for step in normalized_steps:
         if budget_valid and step["minute_range"] is not None and not _minute_range_within_budget(step["minute_range"], budget):
-            status = "blocked"
+            time_intervals_valid = False
             findings.append(_finding(
                 "PUBLIC_REVEAL_STEP_TIME_INVALID",
                 "A declared step interval must have positive duration within the walkthrough budget.",
                 case_id="walkthrough_step", subject_id=step["step_id"], subject_kind="reveal_step",
             ))
         if any(not _public_walkthrough_ref(ref) for field in ("inspect_refs", "evidence_refs") for ref in step[field]):
-            status = "blocked"
+            public_refs_valid = False
             findings.append(_finding(
                 "PUBLIC_REVEAL_REFERENCE_BOUNDARY_INVALID",
                 "Walkthrough refs must be public-root relative paths or explicit localhost view refs.",
@@ -1031,8 +1031,15 @@ def validate_walkthrough(payload: object, negative_payload: object | None = None
                 subject_kind="walkthrough",
             )
         )
+    walkthrough_ready = decide(
+        "public_walkthrough_stage_ready",
+        bool(decision["accepted"]),
+        budget_valid,
+        time_intervals_valid,
+        public_refs_valid,
+    )
     return {
-        "status": status,
+        "status": PASS if walkthrough_ready else "blocked",
         "walkthrough_id": payload.get("walkthrough_id") if isinstance(payload, dict) else None,
         "claim": payload.get("claim") if isinstance(payload, dict) else None,
         "target_reader": payload.get("target_reader") if isinstance(payload, dict) else None,
@@ -1243,12 +1250,15 @@ def _build_result(
     )
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and walkthrough["status"] == PASS
-        and evidence["status"] == PASS
-        and claim["status"] == PASS
-        and (include_negative or source_modules["status"] == PASS)
+        if decide(
+            "public_reveal_report_ready",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            walkthrough["status"] == PASS,
+            evidence["status"] == PASS,
+            claim["status"] == PASS,
+            include_negative or source_modules["status"] == PASS,
+        )
         else "blocked"
     )
     return {

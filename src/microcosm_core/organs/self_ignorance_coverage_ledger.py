@@ -579,6 +579,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
         for kind_id, ids in graph_materialization.get("ids_by_kind", {}).items()
         if isinstance(ids, set)
     }
+    input_and_graph_clear = not findings
     expected_entity_source_validation = _source_validate_expected_entity_ids(
         _public_root,
         graph_ids_by_kind,
@@ -702,6 +703,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
     observed_debt_by_kind: dict[str, int] = {}
     expected_entity_id_mismatches: dict[str, dict[str, Any]] = {}
     unsupported_expected_entity_ids: list[str] = []
+    kind_check_start = len(findings)
     for row in rows:
         kind_id = str(row.get("kind_id") or "")
         kind_counts[kind_id] += 1
@@ -759,6 +761,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                 has_debt = bool(debt_count)
             if has_debt:
                 observed_debt_by_kind[kind_id] = debt_count
+    kind_roster_complete = len(findings) == kind_check_start
     if unsupported_expected_entity_ids:
         findings.append(
             finding(
@@ -781,7 +784,8 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
         )
     missing_ids = sorted(required_ids - materialized_ids)
     unexpected_ids = sorted(materialized_ids - required_ids)
-    if expected_debt and set(missing_ids) != expected_debt:
+    id_debt_mismatch = bool(expected_debt) and set(missing_ids) != expected_debt
+    if id_debt_mismatch:
         findings.append(
             finding(
                 "SELF_IGNORANCE_COVERAGE_DEBT_MISMATCH",
@@ -808,7 +812,8 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
             )
         )
     absence_policy = kind_atlas.get("absence_policy") if isinstance(kind_atlas.get("absence_policy"), dict) else {}
-    if absence_policy.get("claims_unknown_unknowns_exhaustive") is True:
+    forbidden_absence_claim = absence_policy.get("claims_unknown_unknowns_exhaustive") is True
+    if forbidden_absence_claim:
         findings.append(
             finding(
                 "SELF_IGNORANCE_FORBIDDEN_ABSENCE_INFERENCE",
@@ -823,24 +828,40 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
     total_required_count = sum(live_row_count_by_kind.values()) or len(required_ids)
     total_known_debt_count = len(missing_ids) + sum(observed_debt_by_kind.values())
     coverage_debt_recomputed = bool(graph_supplied and live_row_count_by_kind)
-    realness_rank = (
-        4
-        if (
-            coverage_debt_recomputed
-            and expected_ids_source_backed
-            and kind_atlas_recompute.get("used")
-            and protocol_receipt.get("status") == PASS
-            and (
-                live_graph_materialization.get("used")
-                or not _repo_root_for_live_kind_atlas(_public_root)
-            )
-        )
-        else 3
-        if graph_supplied
-        else 2
+    kind_atlas_recomputed = bool(kind_atlas_recompute.get("used"))
+    protocol_ok = protocol_receipt.get("status") == PASS
+    graph_crosscheck_satisfied = bool(live_graph_materialization.get("used"))
+    if (
+        not graph_crosscheck_satisfied
+        and coverage_debt_recomputed
+        and expected_ids_source_backed
+        and kind_atlas_recomputed
+        and protocol_ok
+    ):
+        graph_crosscheck_satisfied = not _repo_root_for_live_kind_atlas(_public_root)
+    full_recompute = decide(
+        "coverage_earns_full_recompute_rank",
+        coverage_debt_recomputed,
+        expected_ids_source_backed,
+        kind_atlas_recomputed,
+        protocol_ok,
+        graph_crosscheck_satisfied,
     )
+    realness_rank = 4 if full_recompute else 3 if graph_supplied else 2
     return {
-        "status": PASS if not findings else "blocked",
+        "status": PASS if decide(
+            "coverage_projection_exercise_ready",
+            input_and_graph_clear,
+            not unsupported_source_ids,
+            not live_graph_mismatches,
+            not count_mismatches,
+            kind_roster_complete,
+            not unsupported_expected_entity_ids,
+            not expected_entity_id_mismatches,
+            not id_debt_mismatch,
+            not understated_debt,
+            not forbidden_absence_claim,
+        ) else "blocked",
         "kind_row_count": len(rows),
         "materialized_entity_count": total_materialized_count,
         "required_entity_count": total_required_count,

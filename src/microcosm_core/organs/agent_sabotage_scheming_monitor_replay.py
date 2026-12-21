@@ -563,9 +563,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "sabotage_monitor_receipt_basis_reusable",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -2383,26 +2385,30 @@ def _build_result(
         source_module_manifest,
         negatives,
     )
-    positive_statuses = (
-        projection["status"],
-        monitor_policy["status"],
-        episodes["status"],
-        actions["status"],
-        monitor_scores["status"],
-        real_sanitized_evidence["status"],
-        counterfactual["status"],
-        cold_replay["status"],
-        public_trace_validation["status"],
-        source_module_manifest["status"],
-        negatives["status"],
+    reported_evidence_valid = decide(
+        "sabotage_monitor_reported_stages_pass",
+        episodes["status"] == PASS,
+        actions["status"] == PASS,
+        monitor_scores["status"] == PASS,
+        real_sanitized_evidence["status"] == PASS,
+        counterfactual["status"] == PASS,
+        cold_replay["status"] == PASS,
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and private_scan["blocking_hit_count"] == 0
-        and all(value == PASS for value in positive_statuses)
+        if decide(
+            "sabotage_monitor_final_report_pass",
+            not missing,
+            private_scan["blocking_hit_count"] == 0,
+            projection["status"] == PASS,
+            monitor_policy["status"] == PASS,
+            public_trace_validation["status"] == PASS,
+            source_module_manifest["status"] == PASS,
+            negatives["status"] == PASS,
+            reported_evidence_valid,
+        )
         else "blocked"
     )
     return {

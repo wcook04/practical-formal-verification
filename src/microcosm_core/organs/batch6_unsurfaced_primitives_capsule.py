@@ -580,7 +580,7 @@ def _mechanism_status(
                 missing_anchors.append(f"{module_id}:{anchor}")
     return {
         "mechanism_id": mechanism_id,
-        "status": "pass" if not missing_modules and not missing_anchors else "blocked",
+        "status": "pass" if decide("pass_batch6_primitive_source_witness", not missing_modules, not missing_anchors) else "blocked",
         "source_module_ids": module_ids,
         "claim_ceiling": mechanism.get("claim_ceiling"),
         "public_exercise": mechanism.get("public_exercise"),
@@ -598,6 +598,12 @@ def _utc(value: str) -> datetime:
     Inputs are `value`; notable helpers are `astimezone`, `fromisoformat`, and `replace`.
     """
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+def _expected_path_overlap(left: str, right: str) -> bool:
+    return decide(
+        "scoped_paths_overlap", left == right, left.startswith(f"{right}/"), right.startswith(f"{left}/"),
+    )
 
 
 def _run_source_exercise(
@@ -627,7 +633,7 @@ def _run_source_exercise(
             )
             return {
                 "exercise_id": exercise_id,
-                "status": "pass" if phrases and not stopword_only and salvage else "blocked",
+                "status": "pass" if decide("pass_batch6_keyphrase_exercise", bool(phrases), bool(stopword_only), bool(salvage)) else "blocked",
                 "ranked_phrase_count": len(phrases),
                 "stopword_only_phrase_count": len(stopword_only),
                 "salvage_token_count": len(salvage),
@@ -711,7 +717,7 @@ def _run_source_exercise(
             return {
                 "exercise_id": exercise_id,
                 "status": "pass"
-                if score >= 0.8 and evidence.containment and unrelated_score < 0.3
+                if decide("pass_batch6_handoff_exercise", score >= 0.8, bool(evidence.containment), unrelated_score < 0.3)
                 else "blocked",
                 "score": round(float(score), 4),
                 "confidence_floor_met": score >= 0.8,
@@ -742,7 +748,7 @@ def _run_source_exercise(
             return {
                 "exercise_id": exercise_id,
                 "status": "pass"
-                if reason == "observed_appended_tail" and len(merged_again) == 3
+                if decide("pass_batch6_window_merge_exercise", reason == "observed_appended_tail", len(merged_again) == 3)
                 else "blocked",
                 "merge_reason": reason,
                 "duplicate_window_reason": duplicate_reason,
@@ -988,13 +994,24 @@ def _run_source_exercise(
             mod = _load_copied_module(
                 "idea_microcosm_concurrency_guard", modules, public_root=public_root
             )
-            parent_child = mod._paths_overlap("src/microcosm_core/organs", "src/microcosm_core/organs/batch6.py")
-            siblings = mod._paths_overlap("src/a.py", "src/b.py")
+            parent = "src/microcosm_core/organs"
+            child = f"{parent}/batch6.py"
+            pairs = (
+                (parent, child), ("src/a.py", "src/b.py"),
+                (child, parent), (parent, parent), (parent, f"{parent}_backup/batch6.py"),
+            )
+            observations = [mod._paths_overlap(left, right) for left, right in pairs]
+            parent_child, siblings = observations[:2]
             normalized = mod._normalize_paths(public_root, ["src/./microcosm_core/organs/batch6.py"])
+            matches_rule = all(
+                observed is _expected_path_overlap(left, right)
+                for (left, right), observed in zip(pairs, observations, strict=True)
+            )
             return {
                 "exercise_id": exercise_id,
                 "status": "pass"
                 if decide("pass_concurrency_path_witness", bool(parent_child), bool(siblings), bool(normalized))
+                and matches_rule
                 else "blocked",
                 "parent_child_overlap": bool(parent_child),
                 "parent_child_conflict_detected": bool(parent_child),
@@ -1067,7 +1084,7 @@ def _run_source_exercise(
             )
             return {
                 "exercise_id": exercise_id,
-                "status": "pass" if video_t == 105.0 and active_pause_t == 15.0 else "blocked",
+                "status": "pass" if decide("pass_batch6_temporal_join_exercise", video_t == 105.0, active_pause_t == 15.0) else "blocked",
                 "paused_duration_removed_seconds": 15.0,
                 "closed_pause_video_t_seconds": video_t,
                 "active_pause_video_t_seconds": active_pause_t,
@@ -1200,6 +1217,7 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
     probe, findings = _load_manifest(input_path)
+    probe_input_clear = not findings
     modules = _module_rows(source_manifest, public_root=public_root)
     expected_module_missing = [
         module_id for module_id in EXPECTED_MODULE_IDS if module_id not in modules
@@ -1264,7 +1282,17 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
                 )
 
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass"
+        if decide(
+            "pass_batch6_primitives_exercise",
+            probe_input_clear,
+            not expected_module_missing,
+            not missing_mechanisms,
+            not extra_mechanisms,
+            all(row["status"] == "pass" for row in mechanism_rows),
+            all(row.get("status") == "pass" for row in runtime_exercises.values()),
+        )
+        else "blocked",
         "schema_version": "batch6_unsurfaced_primitives_capsule_exercise_v1",
         "mechanism_count": len(mechanism_rows),
         "expected_mechanism_count": len(EXPECTED_MECHANISMS),

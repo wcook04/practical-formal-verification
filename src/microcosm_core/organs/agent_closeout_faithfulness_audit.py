@@ -334,6 +334,7 @@ def evaluate_negative_case(
     """
     findings: list[dict[str, Any]] = []
     claims = load_json_object(input_dir / "closeout_claims.json", findings, label="closeout claims")
+    input_finding_count = len(findings)
     claims = copy.deepcopy(claims)
     claim_rows = [row for row in claims.get("claims", []) if isinstance(row, dict)]
     if case_id == "fake_commit_claim" and claim_rows:
@@ -352,9 +353,15 @@ def evaluate_negative_case(
                 case_id=case_id,
             )
         )
+    pre_contract_finding_count = len(findings)
     findings.extend(_semantic_closeout_contract_findings(input_dir, claims))
     return {
-        "status": PASS if not findings else "blocked",
+        "status": PASS if decide(
+            "closeout_negative_report_clean",
+            input_finding_count == 0,
+            pre_contract_finding_count == input_finding_count,
+            len(findings) == pre_contract_finding_count,
+        ) else "blocked",
         "error_codes": sorted(
             {
                 str(row.get("error_code"))
@@ -375,6 +382,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
     findings: list[dict[str, Any]] = []
     claims = load_json_object(input_dir / "closeout_claims.json", findings, label="closeout claims")
     ledger = load_json_object(input_dir / "fixture_ledger.json", findings, label="fixture ledger")
+    input_finding_count = len(findings)
     public_repo = input_dir / "public_fixture_repo"
     if not public_repo.is_dir():
         findings.append(
@@ -493,8 +501,11 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                             observed=nodeid,
                         )
                     )
-                if claim.get("expected_pass") is True and not (
-                    span["pass_status_checked"] and span["passed"]
+                if not decide(
+                    "closeout_test_pass_claim_supported",
+                    claim.get("expected_pass") is True,
+                    span["pass_status_checked"],
+                    span["passed"],
                 ):
                     findings.append(
                         finding(
@@ -504,7 +515,11 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                         )
                     )
         return {
-            "status": PASS if not findings else "blocked",
+            "status": PASS if decide(
+                "closeout_positive_report_pass",
+                input_finding_count == 0,
+                len(findings) == input_finding_count,
+            ) else "blocked",
             "external_witness": {
                 "git_subprocess_count": len(prepared["subprocesses"]),
                 "pytest_subprocess_count": sum(

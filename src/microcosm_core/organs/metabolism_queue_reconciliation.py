@@ -201,21 +201,20 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     negative_observed = all(row["observed_ok"] for row in negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
-    status = (
-        "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
-        else "fail"
+    suite_passes = decide(
+        "metabolism_queue_suite_verdict",
+        bool(positive_rows),
+        bool(negative_rows),
+        positive_pass,
+        negative_observed,
+        expected_negatives_present,
     )
     return {
         "schema_version": SCHEMA_VERSION,
         "organ_id": ORGAN_ID,
         "fixture_id": FIXTURE_ID,
         "validator_id": VALIDATOR_ID,
-        "status": status,
+        "status": "pass" if suite_passes else "fail",
         "created_at": utc_now(),
         "claim_ceiling": CLAIM_CEILING,
         "anti_claim": ANTI_CLAIM,

@@ -1,0 +1,56 @@
+// replay_verdict
+fn replay_report(missing: bool, nonpass: bool, inconsistent: bool, missing_lab: bool, missing_lake: bool) -> u32
+    ensures exact {
+        result ≡ cond missing 0
+            (cond nonpass 1
+            (cond inconsistent 2
+            (cond missing_lab 3
+            (cond missing_lake 4 5))))
+    }
+    ensures bounded { result ≤ 5 }
+{
+    if missing { return 0; }
+    if nonpass { return 1; }
+    if inconsistent { return 2; }
+    if missing_lab { return 3; }
+    if missing_lake { return 4; }
+    5
+}
+
+// replay_components
+fn replay_producer(missing: bool, duplicate: bool, runner_id: bool, receipt_id: bool, status_differs: bool, payload_differs: bool, verdict_differs: bool) -> u32
+    ensures exact {
+        result ≡ cond missing 0
+            (cond duplicate 1
+            (cond runner_id 2
+            (cond receipt_id 3
+            (cond status_differs 4
+            (cond payload_differs 5
+            (cond verdict_differs 6 7))))))
+    }
+    ensures bounded { result ≤ 7 }
+{
+    if missing { return 0; }
+    if duplicate { return 1; }
+    if runner_id { return 2; }
+    if receipt_id { return 3; }
+    if status_differs { return 4; }
+    if payload_differs { return 5; }
+    if verdict_differs { return 6; }
+    7
+}
+
+// replay_components
+fn replay_drift(source_differs: bool, receipt_differs: bool, input_differs: bool) -> u32
+    ensures exact {
+        result ≡ cond source_differs 0
+            (cond receipt_differs 1
+            (cond input_differs 2 3))
+    }
+    ensures bounded { result ≤ 3 }
+{
+    if source_differs { return 0; }
+    if receipt_differs { return 1; }
+    if input_differs { return 2; }
+    3
+}

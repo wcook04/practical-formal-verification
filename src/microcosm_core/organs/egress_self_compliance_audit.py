@@ -129,11 +129,14 @@ def _violating_diagnostic_ids(receipt: Mapping[str, Any]) -> list[str]:
     Inputs are `receipt`; notable helpers are `get`.
     """
     rows = receipt.get("rows", [])
-    return [
-        str(row.get("diagnostic_id"))
-        for row in rows
-        if isinstance(row, Mapping) and bool(row.get("violation"))
-    ]
+    diagnostics = []
+    for row in rows:
+        is_mapping = isinstance(row, Mapping)
+        if decide(
+            "egress_reports_violating_diagnostic", is_mapping, is_mapping and bool(row.get("violation"))
+        ):
+            diagnostics.append(str(row.get("diagnostic_id")))
+    return diagnostics
 
 
 def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
@@ -164,7 +167,7 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
             "egress_negative_replay_passes", expected_ok, observed_clean, ids_present
         )
     else:
-        observed_ok = observed_clean and expectation_met
+        observed_ok = decide("egress_positive_case_outcome", expected_ok, observed_clean)
 
     return {
         "case_id": case_id,

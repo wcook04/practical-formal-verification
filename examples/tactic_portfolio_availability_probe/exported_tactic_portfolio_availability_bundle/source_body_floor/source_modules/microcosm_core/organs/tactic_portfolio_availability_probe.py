@@ -356,16 +356,13 @@ def _fresh_availability_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if (
-        payload.get("schema_version")
-        != "exported_tactic_portfolio_availability_bundle_validation_result_v1"
+    if not decide(
+        "check_tactic_availability_cache_identity",
+        payload.get("schema_version") == "exported_tactic_portfolio_availability_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_tactic_portfolio_availability_bundle",
     ):
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_tactic_portfolio_availability_bundle":
         return None
     normalized_command = normalize_public_receipt_paths({"command": command}).get(
         "command"
@@ -380,9 +377,11 @@ def _fresh_availability_bundle_receipt(
         input_mode="exported_tactic_portfolio_availability_bundle",
     )
     receipt_mtime = basis["receipt_mtime_ns"]
-    if receipt_mtime is None or basis["missing_input_count"]:
-        return None
-    if basis["latest_input_mtime_ns"] > receipt_mtime:
+    if not decide(
+        "reuse_tactic_availability_by_mtime",
+        not basis["missing_input_count"],
+        receipt_mtime is not None and basis["latest_input_mtime_ns"] <= receipt_mtime,
+    ):
         return None
     return {
         **payload,
@@ -1988,18 +1987,18 @@ def _build_result(
         for tactic_id in summary["mathlib_dependent_tactic_ids"]
         if tactic_id in summary["unavailable_tactic_ids"]
     ]
-    status = (
-        PASS
-        if not source_findings
-        and not source_artifact_findings
-        and not public_projection_findings
-        and not public_body_findings
-        and not positive_findings
-        and not environment_findings
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        else "blocked"
+    passes = decide(
+        "admit_tactic_availability_report",
+        not source_findings,
+        not source_artifact_findings,
+        not public_projection_findings,
+        not public_body_findings,
+        not positive_findings,
+        not environment_findings,
+        not missing,
+        not secret_scan["blocking_hit_count"],
     )
+    status = PASS if passes else "blocked"
     return {
         "schema_version": "tactic_portfolio_availability_result_v1",
         "created_at": utc_now(),

@@ -919,7 +919,7 @@
   "metabolism_queue_reconciliation": {
     "source": "src/microcosm_core/engine_room/metabolism_runtime.py",
     "symbol": "requeue_expired_jobs",
-    "anchor": "AND claim_expires_at < ?",
+    "anchor": "AND claim_expires_at < :stamp AS sql_eligible",
     "claim": "The recovery query selects a claimed or running job with a recorded lease expiry strictly earlier than the current timestamp.",
     "outside": "The supplied ranks preserve SQLite timestamp ordering, and the database query and recovery update remain outside this check.",
     "cases": [

@@ -7,6 +7,7 @@ import ast
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+from itertools import product
 import os
 from pathlib import Path
 import re
@@ -22,8 +23,10 @@ from microcosm_core.secret_exclusion_scan import PASS, load_forbidden_classes, s
 from rattle_toolchain import PINS, verify
 from rattle_parity import PARITY
 from rattle_codegen import render
+from rattle_scope import scope
 
 GENERATED = ROOT / "src/plectis/rattle/_generated.py"
+SCOPE = GENERATED.with_name("_scope.json")
 
 IDENT = r"[a-z][a-z0-9_]*"
 DECISION = re.compile(
@@ -90,17 +93,22 @@ def check_cases(organ, args, cases):
         require(any(len(v) == 2 for v in outcomes.values()), f"{organ}: no witness for {name}")
 
 
-def hook(root, claim, decision=None, arity=0):
+def hook(root, claim, decision=None, arity=0, parsed=None):
     path = Path(claim["source"])
     require(path.parts[0] in {"src", "examples"} and ".." not in path.parts
             and path.suffix == ".py" and (root / path).resolve() == root / path,
             f"invalid source path {path}")
-    source = (root / path).read_text(encoding="utf-8")
+    if parsed is None:
+        parsed = {}
+    if path not in parsed:
+        text = (root / path).read_text(encoding="utf-8")
+        parsed[path] = (text.splitlines(), ast.parse(text))
+    source, module = parsed[path]
     symbol = claim["symbol"]
-    nodes = [n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == symbol]
+    nodes = [n for n in module.body if isinstance(n, ast.FunctionDef) and n.name == symbol]
     require(len(nodes) == 1, f"{path}: cannot resolve {symbol}")
     node = nodes[0]
-    lines = source.splitlines()[node.lineno-1:node.end_lineno]
+    lines = source[node.lineno-1:node.end_lineno]
     require(sum(claim["anchor"] in line for line in lines) == 1,
             f"{path}: missing or ambiguous anchor in {symbol}")
     if decision is not None:
@@ -113,53 +121,71 @@ def hook(root, claim, decision=None, arity=0):
         require(path.parts[0] == "src" and any(
             isinstance(n, ast.ImportFrom) and n.module == "plectis.rattle"
             and any(a.name == "decide" and not a.asname for a in n.names)
-            for n in ast.walk(ast.parse(source))), f"{path}: missing Rattle import")
+            for n in ast.walk(module)), f"{path}: missing Rattle import")
     return digest("\n".join(lines).encode())
 
 
-def component_rules(root, group):
+def component_rules(root, group, parsed=None):
     study = root / "formal/rattle"
     registry = index(read(root / "core/organ_registry.json")["implemented_organs"])
     atlas = index(read(root / "core/organ_atlas.json")["organs"])
-    claims = read(study / ("claims.json" if group == "decisions" else "behavior.json"))
-    require(registry.keys() == atlas.keys() == claims.keys(), "registry, atlas and claim IDs differ")
+    require(registry.keys() == atlas.keys(), "registry and atlas IDs differ")
+    shared = group == "shared"
+    packets = read(study / ("claims.json" if group == "decisions" else group + ".json"))
+    require(packets.keys() == ({"replay", "crown"} if shared else registry.keys()),
+            f"missing or unexpected {group} IDs")
+    many = group in {"outcomes", "shared"}
+    bindings = read(study / "bindings.json") if group == "decisions" else {}
+    if many:
+        for organ, packet in packets.items():
+            require(set(packet) == {"rules", "flow", "open"} and packet["rules"] and
+                    all(isinstance(packet[k], list) and packet[k] and
+                        all(type(x) is str and x.strip() for x in packet[k]) for k in ("flow", "open")),
+                    f"{organ}: expected rules, flow and remaining obligations")
     found = {}
-    names = set()
-    for path in sorted((study / group).glob("*.rt")):
+    paths = [study / "shared.rt"] if shared else sorted((study / group).glob("*.rt"))
+    for path in paths:
         for code in path.read_text(encoding="utf-8").strip().split("\n\n"):
             match = DECISION.fullmatch(code)
             require(match, f"invalid decision block: {path.name} {code[:70]}")
             organ, name, signature, contract, body = match.groups()
-            require(organ in registry and organ not in found and name not in names,
-                    f"unknown or duplicate decision {organ} / {name}")
-            require(atlas[organ]["family"] == path.stem, f"wrong family for {organ}")
+            key = (organ, name if many else "")
+            require(organ in packets and key not in found, f"unknown or duplicate decision {organ} / {name}")
+            require(shared or atlas[organ]["family"] == path.stem, f"wrong family for {organ}")
             require(not re.search(r'[#"/]|\b(fn|unsafe|requires|ensures|ghost)\b', body),
                     f"{organ}: expected a single pure decision body")
             pairs = [arg.split(": ") for arg in signature.split(", ")]
             args = dict(pairs)
             require(len(args) == len(pairs) and all(re.search(rf"\b{key}\b", contract) for key in args),
                     f"{organ}: missing or duplicate contract parameter")
-            claim = claims[organ]
+            claim = packets[organ]["rules"][name] if many else packets[organ]
             require(set(claim) == {"claim", "outside", "source", "symbol", "anchor", "cases"}
                     and all(type(v) is str and v.strip() for k, v in claim.items() if k != "cases"),
                     f"invalid claim: {organ}")
-            check_cases(organ, args, claim["cases"])
-            row = registry[organ]
-            runtime = claim["anchor"] == f'"{name}"'
-            require(runtime or group == "decisions", f"{organ}: no backend call")
-            source_hash = hook(root, claim, name if runtime else None, len(args))
-            bound = fingerprint([name, path.stem, code, claim, source_hash,
-                                 row["runner"], row["claim_ceiling"]])
-            details = {
-                "name": name, "role": "runtime" if runtime else "reference_only",
-                "inputs": args, "claim": claim["claim"], "outside": claim["outside"],
-                "source": claim["source"], "symbol": claim["symbol"],
-                "proof_source": path.relative_to(root).as_posix(),
-            }
-            found[organ] = Decision(organ, name, args, code, claim["cases"], bound, runtime,
-                                    claim["source"], details)
-            names.add(name)
-    require(found.keys() == registry.keys(), f"missing decisions: {sorted(registry.keys()-found.keys())}")
+            check_cases(name, args, claim["cases"])
+            target = bindings.pop(organ, claim)
+            details = {"name": name, "role": "runtime", "group": group, "inputs": args,
+                       "claim": claim["claim"], "outside": claim["outside"],
+                       "source": target["source"], "symbol": target["symbol"],
+                       "proof_source": path.relative_to(root).as_posix()}
+            if target is not claim:
+                require(set(target) == {"source", "symbol", "anchor", "connection"}
+                        and target["connection"].strip() and claim["anchor"] != target["anchor"],
+                        f"{name}: incomplete or redundant binding")
+                details.update(derivation={k: claim[k] for k in ("source", "symbol", "anchor")},
+                               connection=target["connection"],
+                               derivation_sha256=hook(root, claim, parsed=parsed))
+            require(target["anchor"] == f'"{name}"', f"{organ}: no backend call")
+            source_hash = hook(root, target, name, len(args), parsed)
+            row = registry.get(organ, {})
+            bound = fingerprint([organ, code, claim, details, source_hash,
+                                 row.get("runner"), row.get("claim_ceiling")])
+            if shared:
+                details["scope"] = organ
+            found[key] = Decision("" if shared else organ, name, args, code, claim["cases"], bound,
+                                  True, target["source"], details)
+    expected = {(k, n) for k, packet in packets.items() for n in (packet["rules"] if many else [""])}
+    require(found.keys() == expected and not bindings, f"unmatched {group}: {expected-found.keys()}, {bindings.keys()}")
     return [found[k] for k in sorted(found)]
 
 
@@ -191,9 +217,46 @@ def packing_rule(root):
                     code, cases, bound, True, claim["source"])
 
 
+def lifecycle_rules(root, parsed):
+    """Prove exact precedence and check every flag combination against first-failure order."""
+    expected = {"replay_report": 5, "replay_producer": 7, "replay_drift": 3}
+    for code in (root / "formal/rattle/lifecycle.rt").read_text().strip().split("\n\n"):
+        owner, declaration = code.splitlines()[:2]
+        match = re.fullmatch(rf"fn ({IDENT})\((.+)\) -> u32", declaration)
+        require(match and owner.startswith("// "), "missing replay declaration or binding")
+        name, signature = match.groups()
+        args = dict(field.split(": ") for field in signature.split(", "))
+        require(list(args.values()) == ["bool"] * expected.pop(name), f"bad signature for {name}")
+        cases = [[*flags, (*flags, True).index(True)] for flags in product((False, True), repeat=len(args))]
+        claim = {"source": "src/microcosm_core/component_replay.py",
+                 "symbol": owner[3:], "anchor": f'"{name}"'}
+        bound = fingerprint([code, cases, hook(root, claim, name, len(args), parsed)])
+        yield Decision("", name, args, code, cases, bound, True, claim["source"])
+    require(not expected, f"missing replay priorities: {expected.keys()}")
+
+
+def scope_bytes(decisions):
+    registry = index(read(ROOT / "core/organ_registry.json")["implemented_organs"])
+    components = scope(ROOT, registry, decisions)
+    for organ, packet in read(STUDY / "outcomes.json").items():
+        entry = components[organ]
+        require(not entry["entry_issue"], f"unresolved public runner: {organ}")
+        entry.update(flow=packet["flow"], open=packet["open"], whole_component_proved=False)
+    shared = read(STUDY / "shared.json")
+    for key, item in shared.items():
+        item["rules"] = [d.details for d in decisions if d.details and d.details.get("scope") == key]
+    inventory = {"components": components, "shared": shared,
+                 "priority": {d.name: list(d.args) for d in decisions
+                              if not d.organ and d.name.startswith("replay_") and type(d.cases[0][-1]) is int}}
+    return (json.dumps(inventory, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
+
+
 def inventory(root=ROOT):
-    decisions = (component_rules(root, "decisions") + component_rules(root, "behavior")
-                 + [packing_rule(root), replay_rule(root)])
+    parsed = {}
+    decisions = [d for group in ("decisions", "behavior", "outcomes", "shared")
+                 for d in component_rules(root, group, parsed)]
+    decisions.extend(lifecycle_rules(root, parsed))
+    decisions.extend([packing_rule(root), replay_rule(root)])
     require(len({d.name for d in decisions}) == len(decisions), "duplicate rule across groups")
     return decisions
 
@@ -226,7 +289,8 @@ def check_runtime(decisions):
 
 
 def evidence(decisions):
-    paths = ["formal/rattle/Lib.antt", "formal/rattle/packing.rt",
+    paths = ["scripts/check/rattle_scope.py", "src/microcosm_core/runtime_shell.py",
+             "formal/rattle/lifecycle.rt", "formal/rattle/Lib.antt", "formal/rattle/packing.rt",
              "formal/components/budget_packing/BudgetPacking.dfy",
              "scripts/check/check_rattle.py", "scripts/check/rattle_toolchain.py",
              "scripts/check/rattle_parity.py", "scripts/check/rattle_codegen.py",
@@ -234,19 +298,27 @@ def evidence(decisions):
              "src/plectis/components/budget_packing/__init__.py",
              "src/plectis/components/budget_packing/_adapter.py",
              "src/plectis/components/budget_packing/_generated/BudgetPacking.py"]
-    paths += sorted({d.source for d in decisions})
+    paths.extend(["formal/rattle/bindings.json", "formal/rattle/outcomes.json",
+                  "formal/rattle/shared.json", "formal/rattle/shared.rt"])
+    registry = read(ROOT / "core/organ_registry.json")["implemented_organs"]
+    paths += sorted({d.source for d in decisions} |
+                    {"src/" + r["runner"].replace(".", "/") + ".py" for r in registry} |
+                    {d.details["derivation"]["source"] for d in decisions if d.details and "derivation" in d.details})
     organs = sorted({d.organ for d in decisions if d.organ})
     return {
-        "schema": "plectis.rattle.decisions.v2",
+        "schema": "plectis.rattle.decisions.v3",
         "status": "pass",
         "authority_ceiling": "Total Rattle contracts on normalized bool and u32 inputs at MIR.",
         "anti_claim": "No proof of the Python callers, data extraction, whole components or native execution.",
         "receipt_paths": [str(RECORD.relative_to(ROOT))],
         "toolchain": PINS,
+        "scope_sha256": digest(scope_bytes(decisions)),
         "sources_sha256": {p: digest((ROOT / p).read_bytes()) for p in paths},
         "decision_bindings_sha256": {d.name: d.binding for d in decisions},
         "runtime_rules": {o: [d.name for d in decisions if d.organ == o and d.runtime] for o in organs},
         "reference_only": {d.organ: d.name for d in decisions if not d.runtime},
+        "boolean_count": sum(type(d.cases[0][-1]) is bool for d in decisions),
+        "shared_rules": [d.name for d in decisions if not d.organ],
         "decision_count": sum(bool(d.organ) for d in decisions),
         "example_count": sum(len(d.cases) for d in decisions),
     }
@@ -272,9 +344,9 @@ def check_record(record, expected):
     body = {**expected, "results": results}
     require(fingerprint(record) == fingerprint({**body, "secret_exclusion_scan": scan_record(body)}),
             "stale verification inputs")
-    require(all(expected["runtime_rules"].values()), "component with no runtime binding")
-    require(results.get("rejected_constant_returns") == {"true": expected["decision_count"],
-                                                        "false": expected["decision_count"]},
+    require(not expected["reference_only"] and all(expected["runtime_rules"].values()), "component with no runtime binding")
+    require(results.get("rejected_constant_returns") == {"true": expected["boolean_count"],
+                                                        "false": expected["boolean_count"]},
             "missing mutation controls")
     require(results.get("budget_mutant_rejected") is True, "budget mutant missing")
     require(results.get("interpreted_examples") == expected["example_count"], "example count mismatch")
@@ -317,10 +389,11 @@ def main():
         # replaced until the full proof run, controls and runtime checks pass.
         from types import ModuleType
         module = ModuleType("plectis.rattle._generated")
-        exec(compile(generated_code(decisions, None), str(GENERATED), "exec"), vars(module))
+        exec(compile(generated_code(decisions, None), str(GENERATED), "exec", dont_inherit=True), vars(module))
         sys.modules[module.__name__] = module
     else:
         record = read(RECORD)
+        require(digest(SCOPE.read_bytes()) == baseline["scope_sha256"], "stale Rattle scope")
         check_record(record, baseline)
         compiled = generated_code(decisions, record["results"]["library"]).encode()
         require(GENERATED.read_bytes() == compiled and digest(compiled) == record["results"]["portable_module"],
@@ -335,6 +408,9 @@ def main():
         fresh["secret_exclusion_scan"] = scan_record(fresh)
         check_record(fresh, baseline)
         if args.record:
+            report = scope_bytes(decisions)
+            require(digest(report) == baseline["scope_sha256"], "scope changed during execution")
+            write_atomic(SCOPE, report)
             write_atomic(GENERATED, compiled)
             write_atomic(RECORD, (json.dumps(fresh, indent=2, sort_keys=True) + "\n").encode())
             record = fresh
@@ -349,7 +425,7 @@ def main():
     runtime = baseline["runtime_rules"]
     print(f"Rattle: {baseline['decision_count']} component decisions, "
           f"{sum(map(len, runtime.values()))} live calls across {len(runtime)} components, "
-          f"shared replay classifier and packing step, {baseline['example_count']} examples ({label}).")
+          f"{len(baseline['shared_rules'])} additional rules, {baseline['example_count']} examples ({label}).")
 
 
 if __name__ == "__main__":

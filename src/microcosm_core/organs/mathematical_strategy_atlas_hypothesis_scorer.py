@@ -2124,20 +2124,20 @@ def _build_result(
     missing = sorted(case_id for case_id in expected if case_id not in observed)
     findings = _merge_findings(scoring, source_imports, source_artifacts)
     error_codes = sorted({finding["error_code"] for finding in findings})
-    status = (
-        PASS
-        if not missing
-        and not private_scan["blocking_hit_count"]
-        and scoring["all_expectations_met"]
-        and scoring["input_strategy_card_validation_pass"]
-        and scoring["declared_outcome_verification_pass"]
-        and scoring["pre_oracle_lane_pass"]
-        and scoring["known_candidate_ids_pass"]
-        and scoring["hypothesis_case_count"] > 0
-        and source_imports["source_modules_pass"]
-        and source_artifacts["source_artifact_consistency_pass"]
-        else "blocked"
+    atlas_passes = decide(
+        "strategy_atlas_validation_verdict",
+        not missing,
+        not private_scan["blocking_hit_count"],
+        bool(scoring["all_expectations_met"]),
+        bool(scoring["input_strategy_card_validation_pass"]),
+        bool(scoring["declared_outcome_verification_pass"]),
+        bool(scoring["pre_oracle_lane_pass"]),
+        bool(scoring["known_candidate_ids_pass"]),
+        scoring["hypothesis_case_count"] > 0,
+        bool(source_imports["source_modules_pass"]),
+        bool(source_artifacts["source_artifact_consistency_pass"]),
     )
+    status = PASS if atlas_passes else "blocked"
     bundle_manifest = (
         read_json_strict(input_dir / "bundle_manifest.json")
         if (input_dir / "bundle_manifest.json").is_file()

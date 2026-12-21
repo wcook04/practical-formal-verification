@@ -274,7 +274,7 @@ def _digest_refresh_matrix(
             target_sha == current_sha,
             bool(target_digest_matches),
         )
-        stale_differs_from_current = bool(stale_sha and stale_sha != current_sha)
+        stale_differs_from_current = decide("drift_stale_digest_observed", bool(stale_sha), stale_sha != current_sha)
         matrix_rows.append(
             {
                 "material_id": row.get("material_id"),
@@ -349,7 +349,15 @@ def _digest_refresh_matrix(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_drift_digest_matrix",
+            all(row["current_matches_copy"] for row in matrix_rows),
+            all(row["stale_differs_from_current"] for row in matrix_rows),
+            len(seen_source_refs) == len(matrix_rows),
+            not missing,
+            not unexpected,
+            len(matrix_rows) == len(expected_refs),
+        ) else "blocked",
         "engine_id": "live_source_drift_digest_refresh_matrix",
         "row_count": len(matrix_rows),
         "stale_digest_count": sum(
@@ -591,9 +599,14 @@ def _evaluate(
         _claim_ceiling_gate(probe_manifest),
     ]
     findings: list[dict[str, Any]] = []
+    engine_findings_clear = True
+    engine_statuses_clear = True
     for engine in engines:
-        findings.extend(engine.get("findings", []))
+        engine_findings = engine.get("findings", [])
+        findings.extend(engine_findings)
+        engine_findings_clear = engine_findings_clear and not engine_findings
         if engine.get("status") != "pass":
+            engine_statuses_clear = False
             findings.append(
                 finding(
                     "BATCH10_LIVE_SOURCE_DRIFT_ENGINE_BLOCKED",
@@ -613,7 +626,8 @@ def _evaluate(
                 observed=sorted(observed),
             )
         )
-    if source_manifest.get("module_count") != len(SOURCE_REQUIRED_ANCHORS):
+    module_count_matches = source_manifest.get("module_count") == len(SOURCE_REQUIRED_ANCHORS)
+    if not module_count_matches:
         findings.append(
             finding(
                 "BATCH10_LIVE_SOURCE_DRIFT_SOURCE_MODULE_COUNT_MISMATCH",
@@ -623,7 +637,13 @@ def _evaluate(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_live_drift_exercise",
+            engine_findings_clear,
+            engine_statuses_clear,
+            not missing,
+            bool(module_count_matches),
+        ) else "blocked",
         "engine_count": len(engines),
         "engine_ids": sorted(observed),
         "copied_macro_source_module_count": source_manifest.get("module_count", 0),

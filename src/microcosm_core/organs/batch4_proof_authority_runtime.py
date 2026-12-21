@@ -893,8 +893,11 @@ def _synthetic_runtime_exercises(modules: Mapping[str, Mapping[str, Any]], publi
     lean_lake_probe = _lean_lake_probe(erdos_row, public_root=public_root)
     proof_bundle_status = (
         "blocked"
-        if proof_source_pressure["status"] != "pass"
-        or lean_lake_probe.get("status") == "blocked"
+        if decide(
+            "block_proof_authority_bundle",
+            proof_source_pressure["status"] == "pass",
+            lean_lake_probe.get("status") == "blocked",
+        )
         else "pass"
     )
     context_yield_attribution_present = "_compute_context_yield_attribution" in context_text
@@ -956,7 +959,11 @@ def _synthetic_runtime_exercises(modules: Mapping[str, Mapping[str, Any]], publi
             "taskpolicy_unavailable_passthrough": "taskpolicy_unavailable" in taskpolicy_text,
             "context_yield_attribution_present": context_yield_attribution_present,
             "accepted_scoped_read_guard": (
-                context_yield_attribution_present and context_guard_anchors_present
+                decide(
+                    "proof_bundle_scoped_read_guard",
+                    context_yield_attribution_present,
+                    context_guard_anchors_present,
+                )
             ),
         },
     }
@@ -970,6 +977,7 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
     probe, findings = _load_manifest(input_path)
+    probe_input_clear = not findings
     modules = _module_rows(source_manifest, public_root=public_root)
     expected_module_missing = [
         module_id for module_id in EXPECTED_MODULE_IDS if module_id not in modules
@@ -1006,8 +1014,10 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
         _mechanism_status(row, modules=modules, public_root=public_root)
         for row in mechanisms
     ]
+    mechanism_anchors_clear = True
     for row in mechanism_rows:
         if row["status"] != "pass":
+            mechanism_anchors_clear = False
             findings.append(
                 _finding(
                     "BATCH4_MECHANISM_SOURCE_ANCHOR_MISSING",
@@ -1021,9 +1031,13 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
         if not expected_module_missing
         else {}
     )
+    bundle_statuses_clear = True
+    static_scan_clear = True
+    compile_probe_clear = True
     if runtime_exercises:
         for bundle_id in ("proof_bundle", "authority_bundle", "runtime_bundle"):
             if runtime_exercises.get(bundle_id, {}).get("status") != "pass":
+                bundle_statuses_clear = False
                 findings.append(
                     _finding(
                         "BATCH4_BUNDLE_EXERCISE_FAILED",
@@ -1033,6 +1047,7 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
                 )
         erdos = runtime_exercises["proof_bundle"]["erdos_static_scan"]
         if erdos.get("status") != "pass":
+            static_scan_clear = False
             findings.append(
                 _finding(
                     "BATCH4_ERDOS_STATIC_TOKEN_SCAN_FAILED",
@@ -1042,6 +1057,7 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
             )
         lean_lake_probe = runtime_exercises["proof_bundle"].get("lean_lake_probe", {})
         if isinstance(lean_lake_probe, Mapping) and lean_lake_probe.get("status") == "blocked":
+            compile_probe_clear = False
             findings.append(
                 _finding(
                     "BATCH4_LEAN_LAKE_PROBE_FAILED",
@@ -1051,7 +1067,18 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
             )
 
     exercise_status = (
-        "pass" if not findings and source_manifest.get("status") == "pass" else "blocked"
+        "pass" if decide(
+            "pass_batch4_proof_authority_exercise",
+            probe_input_clear,
+            not expected_module_missing,
+            not missing_mechanisms,
+            not extra_mechanisms,
+            mechanism_anchors_clear,
+            bundle_statuses_clear,
+            static_scan_clear,
+            compile_probe_clear,
+            source_manifest.get("status") == "pass",
+        ) else "blocked"
     )
     semantic_negative_case_proofs = _semantic_negative_case_proofs(
         {
@@ -1580,11 +1607,14 @@ def _computed_negative_case_verdict(
         public_root=public_root,
     )
     computed = (
-        exercise.get("status") == "pass"
-        and mechanism.get("status") == "pass"
-        and runtime_case.get("computed") is True
-        and overclaim_shape.get("status") == "pass"
-        and fixture_runtime_probe.get("status") == "pass"
+        decide(
+            "proof_authority_negative_witness_computed",
+            exercise.get("status") == "pass",
+            mechanism.get("status") == "pass",
+            runtime_case.get("computed") is True,
+            overclaim_shape.get("status") == "pass",
+            fixture_runtime_probe.get("status") == "pass",
+        )
     )
     evidence = {
         "mechanism": mechanism,

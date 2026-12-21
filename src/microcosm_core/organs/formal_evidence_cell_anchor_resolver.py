@@ -1492,14 +1492,17 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and cells["status"] == PASS
-        and boundary["status"] == PASS
-        and source_modules["source_modules_pass"]
-        and source_module_secret_scan["blocking_hit_count"] == 0
-        and claims["status"] == PASS
+        if decide(
+            "accept_evidence_anchor_result",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            projection["status"] == PASS,
+            cells["status"] == PASS,
+            boundary["status"] == PASS,
+            bool(source_modules["source_modules_pass"]),
+            source_module_secret_scan["blocking_hit_count"] == 0,
+            claims["status"] == PASS,
+        )
         else "blocked"
     )
     return {

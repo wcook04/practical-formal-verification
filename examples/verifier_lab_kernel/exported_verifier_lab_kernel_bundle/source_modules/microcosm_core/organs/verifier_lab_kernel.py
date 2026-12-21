@@ -1298,19 +1298,13 @@ def _fresh_kernel_bundle_receipt(
     payload = read_json_strict(receipt_path)
     if not isinstance(payload, dict):
         return None
-    if (
-        payload.get("schema_version")
-        != "exported_verifier_lab_kernel_bundle_validation_result_v1"
+    if not decide(
+        "check_verifier_kernel_bundle_cache_identity",
+        payload.get("schema_version") == "exported_verifier_lab_kernel_bundle_validation_result_v1",
+        payload.get("status") == PASS,
+        payload.get("command") in {command, normalized_public_receipt_string(command)},
+        payload.get("input_mode") == "exported_verifier_lab_kernel_bundle",
     ):
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("command") not in {
-        command,
-        normalized_public_receipt_string(command),
-    }:
-        return None
-    if payload.get("input_mode") != "exported_verifier_lab_kernel_bundle":
         return None
     source_open_body_imports = payload.get("source_open_body_imports")
     if (
@@ -1365,16 +1359,13 @@ def _fresh_fixture_receipts(
     payload = read_json_strict(result_path)
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != "verifier_lab_kernel_result_receipt_v1":
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("command") not in {
-        command,
-        normalized_public_receipt_string(command),
-    }:
-        return None
-    if payload.get("input_mode") != "first_wave_fixture":
+    if not decide(
+        "check_verifier_kernel_fixture_cache_identity",
+        payload.get("schema_version") == "verifier_lab_kernel_result_receipt_v1",
+        payload.get("status") == PASS,
+        payload.get("command") in {command, normalized_public_receipt_string(command)},
+        payload.get("input_mode") == "first_wave_fixture",
+    ):
         return None
     expected_receipt_paths = [
         _display(result_path, public_root=public_root),
@@ -2074,8 +2065,16 @@ def _validate_proof_lab_route(
     if not source_refs:
         error_codes.append("VERIFIER_LAB_PROOF_ROUTE_SUBSTRATE_REFS_MISSING")
 
+    passes = decide(
+        "admit_verifier_kernel_route",
+        route_id == EXPECTED_PROOF_LAB_ROUTE_ID,
+        not missing_organs,
+        not missing_patterns,
+        source_sha256.startswith("sha256:"),
+        bool(source_refs),
+    )
     return {
-        "status": PASS if not error_codes else "blocked",
+        "status": PASS if passes else "blocked",
         "route_supplied": True,
         "route_id": route_id or None,
         "error_codes": error_codes,
@@ -2155,8 +2154,13 @@ def _run_component_stack(
             for ref in refs
             if isinstance(ref, str)
         ]
+    passes = decide(
+        "accept_executed_verifier_components",
+        bool(results),
+        all(row.get("status") == PASS for row in results.values()),
+    )
     return {
-        "status": PASS if results and all(row.get("status") == PASS for row in results.values()) else "blocked",
+        "status": PASS if passes else "blocked",
         "component_statuses": {
             organ_id: row.get("status") for organ_id, row in sorted(results.items())
         },
@@ -2246,11 +2250,13 @@ def _standalone_exported_component_stack(packet: dict[str, Any]) -> dict[str, An
     component_receipt_refs = {
         organ_id: refs_for(organ_id) for organ_id in sorted(results)
     }
+    passes = decide(
+        "accept_exported_verifier_components",
+        set(component_statuses) == EXPECTED_ROUTE_COMPONENT_ORGANS,
+        all(component_receipt_refs.values()),
+    )
     return {
-        "status": PASS
-        if set(component_statuses) == EXPECTED_ROUTE_COMPONENT_ORGANS
-        and all(component_receipt_refs.values())
-        else "blocked",
+        "status": PASS if passes else "blocked",
         "component_statuses": component_statuses,
         "component_receipt_refs": component_receipt_refs,
         "lean_lake_return_code": 0,
@@ -2451,18 +2457,18 @@ def _build_result(
         | set(proof_route["error_codes"])
     )
     claim_separation = _claim_separation(packet_result, component)
-    status = (
-        PASS
-        if secret_scan["blocking_hit_count"] == 0
-        and (
+    passes = decide(
+        "admit_verifier_kernel_report",
+        secret_scan["blocking_hit_count"] == 0,
+        (
             input_mode != "exported_verifier_lab_kernel_bundle"
             or source_module_imports["status"] == PASS
-        )
-        and component["status"] == PASS
-        and packet_result["status"] == PASS
-        and proof_route["status"] == PASS
-        else "blocked"
+        ),
+        component["status"] == PASS,
+        packet_result["status"] == PASS,
+        proof_route["status"] == PASS,
     )
+    status = PASS if passes else "blocked"
     bundle_manifest = (
         read_json_strict(input_dir / "bundle_manifest.json")
         if (input_dir / "bundle_manifest.json").is_file()

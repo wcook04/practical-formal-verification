@@ -6747,20 +6747,19 @@ def _build_result(
         ),
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
-    status = (
-        PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and protocol["status"] == PASS
-        and cleaning_policy["status"] == PASS
-        and import_plan["status"] == PASS
-        and runtime_severance_board["status"] == PASS
-        else "blocked"
+    report_passes = decide(
+        "macro_import_bundle_verdict",
+        not missing,
+        secret_scan["blocking_hit_count"] == 0,
+        protocol["status"] == PASS,
+        cleaning_policy["status"] == PASS,
+        import_plan["status"] == PASS,
+        runtime_severance_board["status"] == PASS,
     )
     return {
         "schema_version": "macro_projection_import_protocol_result_v1",
         "created_at": utc_now(),
-        "status": status,
+        "status": PASS if report_passes else "blocked",
         "organ_id": ORGAN_ID,
         "fixture_id": FIXTURE_ID,
         "validator_id": VALIDATOR_ID,

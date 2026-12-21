@@ -925,7 +925,10 @@ def validate(
     result = base_receipt(ORGAN_ID, FIXTURE_ID, command=command)
     result.update(
         {
-            "status": PASS if not missing_cases and scan_result["status"] == PASS else "blocked",
+            "status": (
+                PASS if decide("accept_doctrine_fixture_result", not missing_cases, scan_result["status"] == PASS)
+                else "blocked"
+            ),
             "anti_claim": GRAMMAR_ANTI_CLAIM,
             "authority_ceiling": GRAMMAR_AUTHORITY_CEILING,
             "expected_negative_cases": EXPECTED_NEGATIVE_CASES,
@@ -1000,7 +1003,13 @@ def validate_standards_bundle(
     bundle_id = str(manifest.get("bundle_id") or "executable_doctrine_grammar_exported_standards_bundle")
     status = (
         PASS
-        if scan_result["status"] == PASS and not all_findings and accepted_rows and paper_result["valid_module_slugs"]
+        if decide(
+            "accept_public_standards_bundle",
+            scan_result["status"] == PASS,
+            not all_findings,
+            bool(accepted_rows),
+            bool(paper_result["valid_module_slugs"]),
+        )
         else "blocked"
     )
 
@@ -1480,13 +1489,13 @@ def _fresh_metabolism_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("card_schema_version") != CARD_SCHEMA_VERSION:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_executable_grammar_metabolism_bundle":
-        return None
-    if payload.get("freshness_digest") != freshness_digest:
+    if not decide(
+        "reuse_doctrine_metabolism_receipt",
+        payload.get("card_schema_version") == CARD_SCHEMA_VERSION,
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_executable_grammar_metabolism_bundle",
+        payload.get("freshness_digest") == freshness_digest,
+    ):
         return None
     result = dict(payload)
     result["receipt_reused"] = True
@@ -1662,15 +1671,13 @@ def validate_executable_grammar_metabolism_bundle(
     scan_result = _receipt_safe_scan_result(
         _scan_metabolism_bundle_inputs(input_path, public_root)
     )
-    findings = [
-        *_metabolism_bundle_findings(
-            manifest=manifest,
-            board=board,
-            receipt=receipt,
-            readme_text=readme_text,
-        ),
-        *source_imports["findings"],
-    ]
+    specimen_findings = _metabolism_bundle_findings(
+        manifest=manifest,
+        board=board,
+        receipt=receipt,
+        readme_text=readme_text,
+    )
+    findings = [*specimen_findings, *source_imports["findings"]]
     source_open_body_imports = _source_open_body_import_summary(source_imports)
     source_capsules = board.get("source_capsule_provenance")
     source_capsule_count = len(source_capsules) if isinstance(source_capsules, dict) else 0
@@ -1688,9 +1695,12 @@ def validate_executable_grammar_metabolism_bundle(
         {
             "status": (
                 PASS
-                if not findings
-                and scan_result["status"] == PASS
-                and source_imports["status"] == PASS
+                if decide(
+                    "accept_doctrine_metabolism_bundle",
+                    not specimen_findings,
+                    scan_result["status"] == PASS,
+                    source_imports["status"] == PASS and not source_imports["findings"],
+                )
                 else "blocked"
             ),
             "input_mode": "exported_executable_grammar_metabolism_bundle",

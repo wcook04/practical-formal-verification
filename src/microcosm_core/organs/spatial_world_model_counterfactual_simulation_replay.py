@@ -511,13 +511,12 @@ def _fresh_spatial_simulation_bundle_receipt(
         return None
     if not isinstance(receipt, dict):
         return None
-    if (
-        receipt.get("schema_version")
-        != "exported_spatial_world_model_simulation_bundle_validation_result_v1"
-        or receipt.get("organ_id") != ORGAN_ID
-        or receipt.get("input_mode")
-        != "exported_spatial_world_model_simulation_bundle"
-        or receipt.get("command") != command
+    if not decide(
+        "check_spatial_cache_identity",
+        receipt.get("schema_version") == "exported_spatial_world_model_simulation_bundle_validation_result_v1",
+        receipt.get("organ_id") == ORGAN_ID,
+        receipt.get("input_mode") == "exported_spatial_world_model_simulation_bundle",
+        receipt.get("command") == command,
     ):
         return None
     receipt_basis = receipt.get("freshness_basis")
@@ -1616,32 +1615,23 @@ def _build_result(
     unsafe_payload_bodies_absent = not any(
         needle in encoded_positive for needle in PRIVATE_NEEDLES
     )
-    policy_passed = (
-        bool(scene_states)
-        and bool(replays)
-        and state_transition_analysis["status"] == PASS
-        and not positive_findings
-        and unsafe_payload_bodies_absent
-        and not expected_missing
-        and all(
-            row.get("payload_boundary_ref") == ROW_PAYLOAD_BOUNDARY_REF
-            for row in replays
-        )
-        and all(
-            row.get("source_open_body_policy") == SOURCE_OPEN_BODY_POLICY
-            for row in replays
-        )
-        and all(row.get("unsafe_payload_bodies_exported") is False for row in replays)
-        and all(row.get("private_video_exported") is False for row in replays)
-        and all(row.get("raw_sensor_data_exported") is False for row in replays)
-        and all(row.get("live_robot_operation_authorized") is False for row in replays)
-        and all(row.get("live_av_operation_authorized") is False for row in replays)
-        and all(row.get("real_world_location_claim") is False for row in replays)
-        and all(row.get("simulator_product_claim") is False for row in replays)
-        and all(row.get("generated_video_only_authority") is False for row in replays)
-        and all(row.get("geographic_accuracy_claim") is False for row in replays)
-        and all(row.get("release_authorized") is False for row in replays)
-        and source_module_summary["status"] != "blocked"
+    metadata_allowed = decide(
+        "permit_spatial_replay_metadata",
+        all(row.get("payload_boundary_ref") == ROW_PAYLOAD_BOUNDARY_REF for row in replays),
+        all(row.get("source_open_body_policy") == SOURCE_OPEN_BODY_POLICY for row in replays),
+        all(row.get("unsafe_payload_bodies_exported") is False for row in replays),
+        all(row.get("private_video_exported") is False for row in replays),
+        all(row.get("raw_sensor_data_exported") is False for row in replays),
+        all(row.get("live_robot_operation_authorized") is False for row in replays),
+        all(row.get("live_av_operation_authorized") is False for row in replays),
+    )
+    claims_allowed = decide(
+        "permit_spatial_replay_claims",
+        all(row.get("real_world_location_claim") is False for row in replays),
+        all(row.get("simulator_product_claim") is False for row in replays),
+        all(row.get("generated_video_only_authority") is False for row in replays),
+        all(row.get("geographic_accuracy_claim") is False for row in replays),
+        all(row.get("release_authorized") is False for row in replays),
     )
 
     scan = scan_paths(
@@ -1657,7 +1647,20 @@ def _build_result(
         ),
         display_root=public_root,
     )
-    status = PASS if policy_passed and scan.get("status") == PASS else "blocked"
+    passes = decide(
+        "admit_spatial_simulation_report",
+        bool(scene_states),
+        bool(replays),
+        state_transition_analysis["status"] == PASS,
+        not positive_findings,
+        unsafe_payload_bodies_absent,
+        not expected_missing,
+        metadata_allowed,
+        claims_allowed,
+        source_module_summary["status"] != "blocked",
+        scan.get("status") == PASS,
+    )
+    status = PASS if passes else "blocked"
     return {
         "schema_version": "spatial_world_model_counterfactual_simulation_replay_result_v1",
         "created_at": utc_now(),

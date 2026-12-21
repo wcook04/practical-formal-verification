@@ -795,17 +795,22 @@ def _failure_matrix_gate(original: Mapping[str, Any], manifest: Mapping[str, Any
     block_count = int(original.get("block_count") or 0)
     repair_row_count = int(original.get("repair_row_count") or 0)
     source_capsule_count = int(original.get("source_capsule_count") or 0)
-    status = (
-        "pass"
-        if original.get("status") == "pass"
-        and case_count == int(expected.get("case_count") or 0)
-        and int(original.get("accept_count") or 0) == int(expected.get("accept_count") or 0)
-        and block_count >= int(expected.get("minimum_block_count") or 0)
-        and repair_row_count >= int(expected.get("minimum_repair_row_count") or 0)
-        and source_capsule_count >= int(expected.get("minimum_source_capsule_count") or 0)
-        and not missing_classes
-        else "blocked"
+    original_passes = original.get("status") == "pass"
+    case_count_matches = original_passes and case_count == int(expected.get("case_count") or 0)
+    accept_count_matches = case_count_matches and (
+        int(original.get("accept_count") or 0) == int(expected.get("accept_count") or 0)
     )
+    block_floor_met = accept_count_matches and block_count >= int(expected.get("minimum_block_count") or 0)
+    repair_floor_met = block_floor_met and repair_row_count >= int(expected.get("minimum_repair_row_count") or 0)
+    capsule_floor_met = repair_floor_met and (
+        source_capsule_count >= int(expected.get("minimum_source_capsule_count") or 0)
+    )
+    matrix_passes = decide(
+        "concurrency_failure_matrix_outcome",
+        original_passes, case_count_matches, accept_count_matches, block_floor_met,
+        repair_floor_met, capsule_floor_met, not missing_classes,
+    )
+    status = "pass" if matrix_passes else "blocked"
     return {
         "status": status,
         "engine_id": "failure_matrix_gate",
@@ -1325,8 +1330,18 @@ def _evaluate(
                 observed=missing,
             )
         )
+    exercise_passes = decide(
+        "concurrency_engine_composition_outcome",
+        original.get("status") == "pass",
+        failure_matrix.get("status") == "pass",
+        bridge_membrane.get("status") == "pass",
+        work_ledger_seed_speed.get("status") == "pass",
+        generated_surface_claim_lens.get("status") == "pass",
+        closure_state_lens.get("status") == "pass",
+        not missing,
+    )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if exercise_passes else "blocked",
         "engine_count": len(engines),
         "engine_ids": sorted(observed),
         "copied_macro_source_module_count": source_manifest.get("module_count", 0),

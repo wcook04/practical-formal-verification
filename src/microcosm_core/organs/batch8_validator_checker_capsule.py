@@ -45,6 +45,22 @@ EXERCISE_MANIFEST_NAME = "batch8_validator_checker_exercise_manifest.json"
 
 VALIDATORS_SOURCE_REF = "self-indexing-cognitive-substrate/src/idea_microcosm/validators.py"
 
+_AUTHORITY_INCREASING_TARGETS = {
+    "fit_for_public_release",
+    "doctrine_authority",
+    "truth_authority",
+    "source_authority",
+    "forward_claim_rewritten",
+    "private_source_corpus_equivalence_claim",
+    "claim_tier_upgrade",
+}
+_PUBLIC_CLAIM_TARGETS = {
+    "fit_for_public_claim",
+    "fit_for_public_release",
+    "private_source_corpus_equivalence_claim",
+    "claim_tier_upgrade",
+}
+
 EXPECTED_ENGINES: tuple[str, ...] = (
     "validator_source_anchor_matrix",
     "status_policy_judge_matrix",
@@ -270,16 +286,8 @@ def _validator_source_anchor_matrix(public_root: Path) -> dict[str, Any]:
     }
 
 
-def _status_policy_judge_matrix(public_root: Path) -> dict[str, Any]:
-    """
-    Serialize
-    `microcosm_core.organs.batch8_validator_checker_capsule._status_policy_judge_matrix`
-    into the payload shape expected by organs batch8 validator checker capsule.
-
-    The mapping keys match the receipts, cards, or tests that consume this value downstream.
-    """
-    mod = _import_validators(public_root)
-    policy = {
+def _status_policy_fixture() -> dict[str, Any]:
+    return {
         "policy_wellformedness": {
             "policy_poisoning_default": "malformed_policy_blocks_judgment"
         },
@@ -317,6 +325,55 @@ def _status_policy_judge_matrix(public_root: Path) -> dict[str, Any]:
             "reason": "transition_not_in_policy",
         },
     }
+
+
+def _status_transition_requirements_met(policy: Mapping[str, Any]) -> bool:
+    """Check requirement presence for the allowed transitions in a policy fixture."""
+    gate_keys = {(row["from"], row["to"]) for row in policy["required_gates"]}
+    evidence_keys = {(row["from"], row["to"]) for row in policy["required_evidence"]}
+    for transition in policy["allowed_transitions"]:
+        target = transition["to"]
+        transition_key = (transition["from"], target)
+        if not decide(
+            "satisfy_transition_requirements",
+            target in _AUTHORITY_INCREASING_TARGETS,
+            transition_key in gate_keys,
+            target in _PUBLIC_CLAIM_TARGETS,
+            transition_key in evidence_keys,
+        ):
+            return False
+    return True
+
+
+def _status_transition_requirement_matrix(policy: dict[str, Any]) -> bool:
+    release = {"from": "fixture_constructed", "to": "fit_for_public_release"}
+    release_policy = {
+        **policy,
+        "allowed_transitions": [*policy["allowed_transitions"], release],
+        "required_gates": [*policy["required_gates"], {**release, "refs": ["gate:validator"]}],
+        "required_evidence": [
+            *policy["required_evidence"],
+            {**release, "refs": ["receipt:validator"]},
+        ],
+    }
+    return all((
+        _status_transition_requirements_met(policy),
+        _status_transition_requirements_met(release_policy),
+        not _status_transition_requirements_met({
+            **release_policy,
+            "required_gates": policy["required_gates"],
+        }),
+        not _status_transition_requirements_met({
+            **release_policy,
+            "required_evidence": policy["required_evidence"],
+        }),
+    ))
+
+
+def _status_policy_judge_matrix(public_root: Path) -> dict[str, Any]:
+    """Exercise the original status judge and the transition requirement check."""
+    mod = _import_validators(public_root)
+    policy = _status_policy_fixture()
     allowed = mod.judge_status_request(
         policy,
         {
@@ -352,6 +409,7 @@ def _status_policy_judge_matrix(public_root: Path) -> dict[str, Any]:
         and forbidden.get("decision") == "block"
         and poisoned.get("decision") == "block"
         and transition_failures
+        and _status_transition_requirement_matrix(policy)
         else "blocked",
         "engine_id": "status_policy_judge_matrix",
         "allowed_decision": allowed.get("decision"),
@@ -381,7 +439,11 @@ def _private_boundary_scanner_matrix(public_root: Path) -> dict[str, Any]:
         hits = mod.private_boundary_hits(root)
     patterns = {str(row.get("pattern")) for row in hits if isinstance(row, dict)}
     return {
-        "status": "pass" if {"private_home_path", "private_email"}.issubset(patterns) else "blocked",
+        "status": "pass" if decide(
+            "pass_validator_boundary_report_witness",
+            "private_home_path" in patterns,
+            "private_email" in patterns,
+        ) else "blocked",
         "engine_id": "private_boundary_scanner_matrix",
         "observed_patterns": sorted(patterns),
         "hit_count": len(hits),
@@ -480,7 +542,11 @@ def _validate_entrypoint_witness(public_root: Path) -> dict[str, Any]:
     result = mod.validate(macro_root, write_receipt=False)
     checks = result.get("checks") if isinstance(result.get("checks"), list) else []
     return {
-        "status": "pass" if result.get("status") == "ok" and len(checks) >= 20 else "blocked",
+        "status": "pass" if decide(
+            "pass_full_validator_entrypoint_witness",
+            result.get("status") == "ok",
+            len(checks) >= 20,
+        ) else "blocked",
         "engine_id": "validate_entrypoint_witness",
         "validator_status": result.get("status"),
         "check_count": len(checks),
@@ -498,15 +564,24 @@ def _public_runtime_source_only_engine(engine_id: str) -> dict[str, Any]:
 
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
+    status = "pass"
+    claim_ceiling = (
+        "Copied source anchor and digest evidence only in public runtime "
+        "bundle; full checker execution requires macro state."
+    )
+    if engine_id == "status_policy_judge_matrix":
+        if not _status_transition_requirement_matrix(_status_policy_fixture()):
+            status = "blocked"
+        claim_ceiling = (
+            "Copied source anchor and digest evidence and fixture transition requirement "
+            "checks; full checker execution requires macro state."
+        )
     return {
-        "status": "pass",
+        "status": status,
         "engine_id": engine_id,
         "public_runtime_source_only": True,
         "macro_state_available": False,
-        "claim_ceiling": (
-            "Copied source anchor and digest evidence only in public runtime "
-            "bundle; full checker execution requires macro state."
-        ),
+        "claim_ceiling": claim_ceiling,
     }
 
 
@@ -525,7 +600,11 @@ def _evaluate(
         (input_path / "source_module_manifest.json").is_file()
         and (input_path / "source_modules").is_dir()
     )
-    if _macro_state_available(public_root) and not exported_bundle_input:
+    if decide(
+        "use_full_validator_checker_matrix",
+        _macro_state_available(public_root),
+        not exported_bundle_input,
+    ):
         engines = [
             _validator_source_anchor_matrix(public_root),
             _status_policy_judge_matrix(public_root),
@@ -544,17 +623,18 @@ def _evaluate(
             ],
         ]
     findings: list[dict[str, Any]] = []
-    for engine in engines:
-        if engine.get("status") != "pass":
-            findings.append(
-                finding(
-                    "BATCH8_VALIDATOR_CHECKER_ENGINE_BLOCKED",
-                    "Validator checker engine exercise did not pass.",
-                    subject_id=str(engine.get("engine_id")),
-                    observed=engine.get("status"),
-                )
+    blocked_engines = [engine for engine in engines if engine.get("status") != "pass"]
+    for engine in blocked_engines:
+        findings.append(
+            finding(
+                "BATCH8_VALIDATOR_CHECKER_ENGINE_BLOCKED",
+                "Validator checker engine exercise did not pass.",
+                subject_id=str(engine.get("engine_id")),
+                observed=engine.get("status"),
             )
-    if source_manifest.get("module_count", 0) != 1:
+        )
+    source_count_invalid = source_manifest.get("module_count", 0) != 1
+    if source_count_invalid:
         findings.append(
             finding(
                 "BATCH8_VALIDATOR_CHECKER_SOURCE_MODULE_COUNT_INVALID",
@@ -564,7 +644,11 @@ def _evaluate(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_validator_checker_capsule",
+            not blocked_engines,
+            not source_count_invalid,
+        ) else "blocked",
         "input_manifest_schema": input_path.joinpath(EXERCISE_MANIFEST_NAME).name,
         "engine_count": len(engines),
         "engine_ids": [str(engine.get("engine_id")) for engine in engines],

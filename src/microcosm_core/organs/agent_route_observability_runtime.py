@@ -1223,9 +1223,11 @@ def _fresh_observability_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "observability_bundle_basis_reusable",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     cached = dict(payload)
     cached["freshness_basis"] = basis
@@ -8125,16 +8127,19 @@ def run_observability_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and route_result["route_event_ids"]
-        and path_result["agent_path_observation_count"]
-        and session_result["session_diagnostic_count"]
-        and hook_result["covered_hook_ids"]
-        and actor_axis_result["actor_axis_check_count"]
-        and process_result["process_audit_row_count"]
-        and policy_result["status"] == PASS
-        and source_manifest_result["status"] == PASS
+        if decide(
+            "observability_bundle_public_report_pass",
+            scan_result['status'] == PASS,
+            not all_findings,
+            bool(route_result['route_event_ids']),
+            bool(path_result['agent_path_observation_count']),
+            bool(session_result['session_diagnostic_count']),
+            bool(hook_result['covered_hook_ids']),
+            bool(actor_axis_result['actor_axis_check_count']),
+            bool(process_result['process_audit_row_count']),
+            policy_result['status'] == PASS,
+            source_manifest_result['status'] == PASS,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -8346,14 +8351,17 @@ def run_route_compliance_audit_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not structural_findings
-        and route_rows
-        and not missing_cases
-        and trace_analytics_result["status"] == PASS
-        and expected_result["status"] == PASS
-        and source_manifest_result["status"] == PASS
-        and policy_result["status"] == PASS
+        if decide(
+            "observability_route_compliance_report_pass",
+            scan_result['status'] == PASS,
+            not structural_findings,
+            bool(route_rows),
+            not missing_cases,
+            trace_analytics_result['status'] == PASS,
+            expected_result['status'] == PASS,
+            source_manifest_result['status'] == PASS,
+            policy_result['status'] == PASS,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -8662,13 +8670,16 @@ def run_session_attribution_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and source_manifest_result["status"] == PASS
-        and input_result["active_session_count"]
-        and input_result["workledger_session_count"]
-        and session_rows
-        and matched_count
+        if decide(
+            "observability_session_attribution_pass",
+            scan_result['status'] == PASS,
+            not all_findings,
+            source_manifest_result['status'] == PASS,
+            bool(input_result['active_session_count']),
+            bool(input_result['workledger_session_count']),
+            bool(session_rows),
+            bool(matched_count),
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -8806,13 +8817,16 @@ def run_harness_configuration_audit_bundle(
     snapshot_rows = _rows(input_result, "public_snapshot_rows")
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and source_manifest_result["status"] == PASS
-        and policy_result["status"] == PASS
-        and input_result["snapshot_count"] >= 3
-        and snapshot_rows
-        and input_result["summary"]["finding_count"] >= 2
+        if decide(
+            "observability_harness_audit_pass",
+            scan_result['status'] == PASS,
+            not all_findings,
+            source_manifest_result['status'] == PASS,
+            policy_result['status'] == PASS,
+            input_result['snapshot_count'] >= 3,
+            bool(snapshot_rows),
+            input_result['summary']['finding_count'] >= 2,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -9067,12 +9081,15 @@ def run_multi_agent_fanin_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and source_manifest_result["status"] == PASS
-        and len(packets) >= 2
-        and len(workers) >= 2
-        and fanin_join_count >= 1
+        if decide(
+            "observability_fanin_report_pass",
+            scan_result['status'] == PASS,
+            not all_findings,
+            source_manifest_result['status'] == PASS,
+            len(packets) >= 2,
+            len(workers) >= 2,
+            fanin_join_count >= 1,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -9241,13 +9258,16 @@ def run_bridge_dispatch_yield_resume_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and view.get("status") == PASS
-        and source_manifest_result["status"] == PASS
-        and not all_findings
-        and summary.get("resume_job_count", 0) >= 2
-        and summary.get("trigger_written_count", 0) >= 2
-        and summary.get("no_send_trigger_count") == summary.get("trigger_written_count")
+        if decide(
+            "observability_resume_report_pass",
+            scan_result['status'] == PASS,
+            view.get('status') == PASS,
+            source_manifest_result['status'] == PASS,
+            not all_findings,
+            summary.get('resume_job_count', 0) >= 2,
+            summary.get('trigger_written_count', 0) >= 2,
+            summary.get('no_send_trigger_count') == summary.get('trigger_written_count'),
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -9435,14 +9455,17 @@ def run_controller_heartbeat_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and view.get("status") == PASS
-        and source_manifest_result["status"] == PASS
-        and not all_findings
-        and summary.get("heartbeat_count", 0) >= 2
-        and summary.get("valid_heartbeat_count") == summary.get("heartbeat_count")
-        and summary.get("exact_5x5_count") == summary.get("heartbeat_count")
-        and summary.get("dedupe_duplicate_count", 0) >= 1
+        if decide(
+            "observability_heartbeat_report_pass",
+            scan_result['status'] == PASS,
+            view.get('status') == PASS,
+            source_manifest_result['status'] == PASS,
+            not all_findings,
+            summary.get('heartbeat_count', 0) >= 2,
+            summary.get('valid_heartbeat_count') == summary.get('heartbeat_count'),
+            summary.get('exact_5x5_count') == summary.get('heartbeat_count'),
+            summary.get('dedupe_duplicate_count', 0) >= 1,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -9641,13 +9664,16 @@ def run_agent_trace_route_repair_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and view.get("status") == PASS
-        and source_manifest_result["status"] == PASS
-        and not all_findings
-        and summary.get("top_pattern_count", 0) >= 4
-        and summary.get("covered_top_pattern_count") == summary.get("top_pattern_count")
-        and summary.get("suggested_route_count") == summary.get("top_pattern_count")
+        if decide(
+            "observability_route_repair_report_pass",
+            scan_result['status'] == PASS,
+            view.get('status') == PASS,
+            source_manifest_result['status'] == PASS,
+            not all_findings,
+            summary.get('top_pattern_count', 0) >= 4,
+            summary.get('covered_top_pattern_count') == summary.get('top_pattern_count'),
+            summary.get('suggested_route_count') == summary.get('top_pattern_count'),
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -9846,14 +9872,17 @@ def run_agent_observability_store_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and view.get("status") == PASS
-        and source_manifest_result["status"] == PASS
-        and not all_findings
-        and summary.get("event_count", 0) >= 5
-        and summary.get("active_session_count", 0) >= 2
-        and summary.get("metadata_digest_count", 0) >= 3
-        and summary.get("route_decision_event_count", 0) >= 3
+        if decide(
+            "observability_store_report_pass",
+            scan_result['status'] == PASS,
+            view.get('status') == PASS,
+            source_manifest_result['status'] == PASS,
+            not all_findings,
+            summary.get('event_count', 0) >= 5,
+            summary.get('active_session_count', 0) >= 2,
+            summary.get('metadata_digest_count', 0) >= 3,
+            summary.get('route_decision_event_count', 0) >= 3,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -11155,10 +11184,13 @@ def run_computer_use_action_trace_bundle(
     error_codes = sorted({str(finding["error_code"]) for finding in all_findings})
     status = (
         PASS
-        if not positive_findings
-        and not missing_negative_cases
-        and scan_result["status"] == PASS
-        and source_manifest_result["status"] == PASS
+        if decide(
+            "observability_action_trace_report_pass",
+            not positive_findings,
+            not missing_negative_cases,
+            scan_result['status'] == PASS,
+            source_manifest_result['status'] == PASS,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -11402,17 +11434,17 @@ def run(input_dir: str | Path, out_dir: str | Path, command: str | None = None) 
         {
             "status": (
                 PASS
-                if not missing_cases
-                and scan_result["status"] == PASS
-                and route_compliance["status"] == PASS
-                and hook_shadow["status"] == PASS
-                and route_trace_analytics["status"] == PASS
-                and (
-                    source_manifest_result is None
-                    or source_manifest_result["status"] == PASS
+                if decide(
+                    "observability_fixture_report_pass",
+                    not missing_cases,
+                    scan_result['status'] == PASS,
+                    route_compliance['status'] == PASS,
+                    hook_shadow['status'] == PASS,
+                    route_trace_analytics['status'] == PASS,
+                    source_manifest_result is None or source_manifest_result['status'] == PASS,
+                    agent_principle_lens['status'] == PASS,
+                    egress_mirror['status'] == PASS,
                 )
-                and agent_principle_lens["status"] == PASS
-                and egress_mirror["status"] == PASS
                 else "blocked"
             ),
             "validator_id": VALIDATOR_ID,

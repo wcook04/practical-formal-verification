@@ -869,19 +869,13 @@ def _fresh_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if (
-        payload.get("schema_version")
-        != "exported_verifier_lab_execution_spine_bundle_validation_result_v1"
+    if not decide(
+        "check_execution_spine_cache_identity",
+        payload.get("schema_version") == "exported_verifier_lab_execution_spine_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_verifier_lab_execution_spine_bundle",
+        payload.get("command") in {command, normalized_public_receipt_string(command)},
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_verifier_lab_execution_spine_bundle":
-        return None
-    if payload.get("command") not in {
-        command,
-        normalized_public_receipt_string(command),
-    }:
         return None
     receipt_paths = payload.get("receipt_paths")
     if not isinstance(receipt_paths, list) or not receipt_paths:
@@ -2037,27 +2031,30 @@ def _build_result(
         *[row for row in evolve_mutations if row.get("contract_rejected")],
     ]
     bundle_manifest = _load_json_if_exists(input_dir / "bundle_manifest.json")
-    status = (
-        PASS
-        if secret_scan["blocking_hit_count"] == 0
-        and (
+    environment_qualified = decide(
+        "qualify_execution_spine_environment",
+        secret_scan["blocking_hit_count"] == 0,
+        (
             input_mode != "exported_verifier_lab_execution_spine_bundle"
             or source_module_imports["status"] == PASS
-        )
-        and tool_versions["lean_available"]
-        and tool_versions["lake_available"]
-        and lake_project_build is not None
-        and lake_project_build["return_code"] == 0
-        and not missing
-        and len(transitions) >= 4
-        and len(accepted_transitions) >= 2
-        and len(residuals) >= 1
-        and len(cp2_effects) >= 1
-        and len(evolve_mutations) >= 1
-        and len(evolve_accepted) >= 1
-        and all(row.proof_body_exported is False for row in transitions)
-        else "blocked"
+        ),
+        bool(tool_versions["lean_available"]),
+        bool(tool_versions["lake_available"]),
+        lake_project_build is not None and lake_project_build["return_code"] == 0,
     )
+    passes = decide(
+        "admit_execution_spine_report",
+        environment_qualified,
+        not missing,
+        len(transitions) >= 4,
+        len(accepted_transitions) >= 2,
+        bool(residuals),
+        bool(cp2_effects),
+        bool(evolve_mutations),
+        bool(evolve_accepted),
+        all(row.proof_body_exported is False for row in transitions),
+    )
+    status = PASS if passes else "blocked"
     return {
         "schema_version": "verifier_lab_execution_spine_result_v1",
         "created_at": utc_now(),

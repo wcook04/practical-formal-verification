@@ -22,6 +22,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.receipts import (
     normalize_public_receipt_paths,
     utc_now,
@@ -480,6 +482,7 @@ def validate_source_manifest(
             )
         )
 
+    manifest_finding_count = len(findings)
     for row in module_rows:
         source_ref = str(row.get("source_ref") or "")
         rel_path = str(row.get("path") or "")
@@ -532,12 +535,13 @@ def validate_source_manifest(
             or row.get("public_safe_mode")
             or row.get("public_safety_transformations")
         )
-        public_safe_normalized_digest_match = (
-            public_safe_normalized_copy
-            and target_expected_digest_match
-            and source_manifest_digest_match
-            and original_source_digest_match
-            and public_safe_transform_present
+        public_safe_normalized_digest_match = decide(
+            "crown_live_normalized_digest_matches",
+            public_safe_normalized_copy,
+            target_expected_digest_match,
+            source_manifest_digest_match,
+            original_source_digest_match,
+            public_safe_transform_present,
         )
         anchors = tuple(spec.source_required_anchors.get(source_ref, ()))
         target_text = target_path.read_text(encoding="utf-8") if target_exists else ""
@@ -556,10 +560,9 @@ def validate_source_manifest(
             digest_match = public_safe_normalized_digest_match
         elif source_exists and target_exists:
             live_source_drift = source_sha != target_sha
-            transient_live_source_drift = (
-                live_source_drift
-                and exact_copy_manifest_digest_match
-                and (source_claimed or source_dirty)
+            transient_live_source_drift = decide(
+                "crown_tolerates_live_copy_drift",
+                live_source_drift, exact_copy_manifest_digest_match, source_claimed, source_dirty,
             )
             if transient_live_source_drift and source_claimed:
                 source_verified = "manifest_target_digest_pass_live_source_claimed_drift"
@@ -571,15 +574,19 @@ def validate_source_manifest(
             digest_match = exact_copy_manifest_digest_match
         elif public_safe_normalized_copy and target_exists and not source_required and not source_exists:
             source_verified = "public_safe_normalized_copy_target_digest_only"
-            exact_copy = (
-                target_expected_digest_match
-                and bool(row.get("original_source_sha256") or row.get("source_sha256"))
-                and public_safe_transform_present
+            exact_copy = decide(
+                "crown_offline_normalized_digest_matches",
+                target_expected_digest_match,
+                bool(row.get("original_source_sha256") or row.get("source_sha256")),
+                public_safe_transform_present,
             )
             digest_match = exact_copy
         else:
             source_verified = "public_copy_target_digest_only"
-            exact_copy = not source_required and not source_exists and exact_copy_manifest_digest_match
+            exact_copy = decide(
+                "crown_offline_exact_digest_matches",
+                source_required, source_exists, exact_copy_manifest_digest_match,
+            )
             digest_match = exact_copy
         line_count_match = target_line_count == expected_line_count
         live_source_digest_status = (
@@ -721,6 +728,7 @@ def validate_source_manifest(
                 )
             )
 
+    modules_clear = len(findings) == manifest_finding_count
     forbidden_classes = load_forbidden_classes(
         public_root / "core/private_state_forbidden_classes.json"
     )
@@ -729,7 +737,8 @@ def validate_source_manifest(
         forbidden_classes=forbidden_classes,
         display_root=public_root,
     )
-    if secret_scan.get("blocking_hit_count", 0) != 0:
+    source_scan_blocked = bool(secret_scan.get("blocking_hit_count", 0) != 0)
+    if source_scan_blocked:
         findings.append(
             finding(
                 "CROWN_JEWEL_SOURCE_SECRET_SCAN_BLOCKED",
@@ -738,8 +747,11 @@ def validate_source_manifest(
             )
         )
 
+    source_passed = decide(
+        "crown_source_manifest_passes", manifest_finding_count == 0, modules_clear, not source_scan_blocked,
+    )
     return {
-        "status": PASS if not findings else "blocked",
+        "status": PASS if source_passed else "blocked",
         "manifest_ref": manifest_ref,
         "source_import_class": manifest.get("source_import_class"),
         "module_count": len(module_receipts),
@@ -801,9 +813,13 @@ def validate_negative_cases(
     observed_negative_cases: list[str] = []
     observed_codes: list[str] = []
     case_results: list[dict[str, Any]] = []
+    fixtures_clear = True
+    semantic_status_clear = True
+    codes_clear = True
     for case_id, expected_codes in sorted(expected_negative_cases.items()):
         case_path = input_path / f"{case_id}.json"
         if not case_path.is_file():
+            fixtures_clear = False
             findings.append(
                 finding(
                     "CROWN_JEWEL_NEGATIVE_CASE_MISSING",
@@ -813,8 +829,11 @@ def validate_negative_cases(
                 )
             )
             continue
+        prior_findings = len(findings)
         payload = load_json_object(case_path, findings, label=f"negative case {case_id}")
+        fixtures_clear = fixtures_clear and len(findings) == prior_findings
         if negative_case_evaluator is None:
+            semantic_status_clear = False
             case_status = "missing_semantic_evaluator"
             case_codes: list[str] = []
             findings.append(
@@ -837,6 +856,7 @@ def validate_negative_cases(
             case_status = str(semantic_result.get("status") or "")
             case_codes = strings(semantic_result.get("error_codes"))
             if case_status == PASS:
+                semantic_status_clear = False
                 findings.append(
                     finding(
                         "CROWN_JEWEL_NEGATIVE_CASE_NOT_REJECTED",
@@ -847,6 +867,7 @@ def validate_negative_cases(
                     )
                 )
             elif case_status != "blocked":
+                semantic_status_clear = False
                 findings.append(
                     finding(
                         "CROWN_JEWEL_NEGATIVE_CASE_STATUS_UNSUPPORTED",
@@ -867,6 +888,7 @@ def validate_negative_cases(
         )
         missing = [code for code in expected_codes if code not in case_codes]
         if missing:
+            codes_clear = False
             findings.append(
                 finding(
                     "CROWN_JEWEL_NEGATIVE_CASE_CODE_MISSING",
@@ -879,8 +901,9 @@ def validate_negative_cases(
             continue
         observed_negative_cases.append(case_id)
         observed_codes.extend(case_codes)
+    passed = decide("crown_negative_suite_passes", fixtures_clear, semantic_status_clear, codes_clear)
     return {
-        "status": PASS if not findings else "blocked",
+        "status": PASS if passed else "blocked",
         "observed_negative_cases": observed_negative_cases,
         "missing_negative_cases": [
             case_id
@@ -923,8 +946,9 @@ def scan_receipt_payload_for_bodies(payload: object) -> dict[str, Any]:
     forbidden_keys = sorted(FORBIDDEN_BODY_KEYS.intersection(keys))
     text = json.dumps(payload, sort_keys=True)
     private_markers = [marker for marker in PRIVATE_PATH_MARKERS if marker in text]
+    passed = decide("crown_receipt_body_scan_passes", bool(forbidden_keys), bool(private_markers))
     return {
-        "status": PASS if not forbidden_keys and not private_markers else "blocked",
+        "status": PASS if passed else "blocked",
         "body_in_receipt": False,
         "forbidden_body_keys": forbidden_keys,
         "private_path_markers": private_markers,
@@ -974,11 +998,16 @@ def run_crown_jewel_organ(
             label=name,
         )
 
+    inputs_clear = not findings
     source_manifest = validate_source_manifest(input_path, spec, public_root=public_root)
+    before_source = len(findings)
     findings.extend(source_manifest.get("findings", []))
-    if source_manifest.get("status") == PASS and (
-        not source_manifest.get("execution_dependency_omissions")
-        or spec.public_refactor_when_source_omitted
+    source_clear = len(findings) == before_source
+    source_passed = bool(source_manifest.get("status") == PASS)
+    has_omissions = source_passed and bool(source_manifest.get("execution_dependency_omissions"))
+    refactor_allowed = has_omissions and bool(spec.public_refactor_when_source_omitted)
+    if decide(
+        "crown_may_run_evaluators", source_passed, has_omissions, refactor_allowed,
     ):
         try:
             exercise = evaluator(input_path, public_root, source_manifest)
@@ -1018,8 +1047,11 @@ def run_crown_jewel_organ(
             "negative_case_semantics": {}, "semantic_evaluator_used": False,
             "error_codes": ["CROWN_JEWEL_EXECUTION_DEPENDENCY_UNAVAILABLE"],
         }
+    before_exercise = len(findings)
     findings.extend(exercise.get("findings", []))
+    before_negatives = len(findings)
     findings.extend(negative_cases.get("findings", []))
+    before_reconciliation = len(findings)
 
     # The overall verdict below is derived from findings alone, so a section
     # that reports a non-pass status while contributing zero findings would
@@ -1032,7 +1064,9 @@ def run_crown_jewel_organ(
         ("negative_cases", negative_cases),
     ):
         section_status = str(section.get("status") or "missing_verdict")
-        if section_status != PASS and not section.get("findings"):
+        nonpass = section_status != PASS
+        has_findings = nonpass and bool(section.get("findings"))
+        if decide("crown_section_needs_finding", nonpass, has_findings):
             findings.append(
                 finding(
                     "CROWN_JEWEL_SECTION_STATUS_WITHOUT_FINDINGS",
@@ -1045,6 +1079,7 @@ def run_crown_jewel_organ(
                 )
             )
 
+    reconciliation_clear = len(findings) == before_reconciliation
     forbidden_classes = load_forbidden_classes(
         public_root / "core/private_state_forbidden_classes.json"
     )
@@ -1055,7 +1090,8 @@ def run_crown_jewel_organ(
         forbidden_classes=forbidden_classes,
         display_root=public_root,
     )
-    if secret_scan.get("blocking_hit_count", 0) != 0:
+    fixture_scan_blocked = bool(secret_scan.get("blocking_hit_count", 0) != 0)
+    if fixture_scan_blocked:
         findings.append(
             finding(
                 "CROWN_JEWEL_FIXTURE_SECRET_SCAN_BLOCKED",
@@ -1064,7 +1100,12 @@ def run_crown_jewel_organ(
             )
         )
 
-    status = PASS if not findings else "blocked"
+    pre_scan_passed = decide(
+        "crown_pre_body_scan_passes", inputs_clear, source_clear,
+        before_exercise == before_negatives, before_negatives == before_reconciliation,
+        reconciliation_clear, not fixture_scan_blocked,
+    )
+    status = PASS if pre_scan_passed else "blocked"
     out_path.mkdir(parents=True, exist_ok=True)
     result_path = out_path / (
         spec.bundle_result_name if input_mode == spec.bundle_input_mode else spec.result_name
@@ -1125,8 +1166,10 @@ def run_crown_jewel_organ(
         "body_in_receipt": False,
     }
     payload["receipt_body_scan"] = scan_receipt_payload_for_bodies(payload)
-    if payload["receipt_body_scan"]["status"] != PASS:
-        payload["status"] = "blocked"
+    body_scan_clear = payload["receipt_body_scan"]["status"] == PASS
+    final_passed = decide("crown_final_receipt_passes", pre_scan_passed, body_scan_clear)
+    payload["status"] = PASS if final_passed else "blocked"
+    if not body_scan_clear:
         payload["error_codes"] = sorted(
             set(payload["error_codes"]) | {"CROWN_JEWEL_RECEIPT_BODY_SCAN_BLOCKED"}
         )

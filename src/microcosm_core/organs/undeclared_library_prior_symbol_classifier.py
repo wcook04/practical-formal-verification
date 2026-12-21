@@ -479,15 +479,13 @@ def _fresh_symbol_classifier_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_symbol_classifier_bundle_validation_result_v1"
+    if not decide(
+        "check_symbol_classifier_cache_identity",
+        payload.get("schema_version") == "exported_symbol_classifier_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_symbol_classifier_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_symbol_classifier_bundle":
         return None
     if payload.get("command") != command:
         return None
@@ -495,9 +493,11 @@ def _fresh_symbol_classifier_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_symbol_classifier_digest",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1615,17 +1615,17 @@ def _build_result(
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
-    status = (
-        PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and premise_index["status"] == PASS
-        and classifier_policy["status"] == PASS
-        and observations["status"] == PASS
-        and source_modules["source_modules_pass"]
-        else "blocked"
+    passes = decide(
+        "admit_symbol_classifier_report",
+        not missing,
+        secret_scan["blocking_hit_count"] == 0,
+        projection["status"] == PASS,
+        premise_index["status"] == PASS,
+        classifier_policy["status"] == PASS,
+        observations["status"] == PASS,
+        bool(source_modules["source_modules_pass"]),
     )
+    status = PASS if passes else "blocked"
     return {
         "schema_version": "undeclared_library_prior_symbol_classifier_result_v1",
         "created_at": utc_now(),

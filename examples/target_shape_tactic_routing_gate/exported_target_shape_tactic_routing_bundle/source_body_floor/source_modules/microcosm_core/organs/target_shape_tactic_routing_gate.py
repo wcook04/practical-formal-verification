@@ -708,9 +708,17 @@ def _score_case(
         integrity_codes.append("TARGET_SHAPE_UNAVAILABLE_TACTIC_ADMITTED")
     if unprobed_allowed:
         integrity_codes.append("TARGET_SHAPE_UNPROBED_TACTIC_ALLOWED")
-    if route_stage.startswith("post") or row.get("post_execution") is True:
+    if decide(
+        "flag_post_execution_route_claim",
+        route_stage.startswith("post"),
+        row.get("post_execution") is True,
+    ):
         integrity_codes.append("TARGET_SHAPE_POST_EXECUTION_ROUTE_FORBIDDEN")
-    if declared_selected and declared_selected != computed_selected:
+    if decide(
+        "flag_declared_tactic_selection_mismatch",
+        bool(declared_selected),
+        declared_selected != computed_selected,
+    ):
         integrity_codes.append("TARGET_SHAPE_DECLARED_SELECTION_NOT_SHAPE_PREFERRED")
         if selection["unknown_shape_default_used"]:
             integrity_codes.append("TARGET_SHAPE_UNKNOWN_SHAPE_FALLBACK_REQUIRED")
@@ -1389,15 +1397,15 @@ def _build_result(
     findings = [*route_findings, *negative["findings"], *source_artifact_findings]
     error_codes = sorted({finding["error_code"] for finding in findings})
     all_expectations_met = all(row["expectation_met"] for row in scored_cases)
-    status = (
-        PASS
-        if not missing
-        and not route_findings
-        and not source_artifact_findings
-        and all_expectations_met
-        and not secret_scan["blocking_hit_count"]
-        else "blocked"
+    passes = decide(
+        "admit_tactic_routing_report",
+        not missing,
+        not route_findings,
+        not source_artifact_findings,
+        all_expectations_met,
+        not secret_scan["blocking_hit_count"],
     )
+    status = PASS if passes else "blocked"
     bundle_manifest = (
         read_json_strict(input_dir / "bundle_manifest.json")
         if (input_dir / "bundle_manifest.json").is_file()

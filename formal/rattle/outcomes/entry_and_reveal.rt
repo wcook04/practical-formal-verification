@@ -1,0 +1,55 @@
+// cold_reader_route_map
+fn cold_route_source_replay_outcome(command_supported: bool, docs_supported: bool, receipts_supported: bool, signals_supported: bool) -> bool
+    ensures { result ≡ (command_supported && (docs_supported && (receipts_supported && signals_supported))) }
+{
+    if !command_supported { return false; }
+    if !docs_supported { return false; }
+    if !receipts_supported { return false; }
+    signals_supported
+}
+
+// cold_reader_route_map
+fn cold_route_map_outcome(route_shape_clean: bool, negatives_complete: bool, scan_clean: bool, source_admissible: bool, route_replay_passes: bool) -> bool
+    ensures { result ≡ (route_shape_clean && (negatives_complete && (scan_clean && (source_admissible && route_replay_passes)))) }
+{
+    if !route_shape_clean { return false; }
+    if !negatives_complete { return false; }
+    if !scan_clean { return false; }
+    if !source_admissible { return false; }
+    route_replay_passes
+}
+
+// cold_reader_route_map
+fn cold_route_cache_identity_matches(schema_matches: bool, organ_matches: bool, receipt_passes: bool, mode_matches: bool, command_matches: bool) -> bool
+    ensures { result ≡ (schema_matches && (organ_matches && (receipt_passes && (mode_matches && command_matches)))) }
+{
+    if !schema_matches { return false; }
+    if !organ_matches { return false; }
+    if !receipt_passes { return false; }
+    if !mode_matches { return false; }
+    command_matches
+}
+
+// cold_reader_route_map
+fn cold_route_cache_inputs_current(inputs_present: bool, receipt_not_older: bool) -> bool
+    ensures { result ≡ (inputs_present && receipt_not_older) }
+{
+    if !inputs_present { return false; }
+    receipt_not_older
+}
+
+// public_reveal_walkthrough
+fn public_reveal_report_ready(negatives_covered: bool, scan_clear: bool, walkthrough_ok: bool, evidence_ok: bool, claim_ok: bool, source_imports_satisfied: bool) -> bool
+    ensures { result ≡ (negatives_covered && scan_clear && walkthrough_ok && evidence_ok && claim_ok && source_imports_satisfied) }
+{
+    if !negatives_covered { return false; }
+    scan_clear && walkthrough_ok && evidence_ok && claim_ok && source_imports_satisfied
+}
+
+// public_reveal_walkthrough
+fn public_walkthrough_stage_ready(core_accepted: bool, budget_valid: bool, intervals_valid: bool, public_refs_valid: bool) -> bool
+    ensures { result ≡ (core_accepted && budget_valid && intervals_valid && public_refs_valid) }
+{
+    if !core_accepted { return false; }
+    budget_valid && intervals_valid && public_refs_valid
+}

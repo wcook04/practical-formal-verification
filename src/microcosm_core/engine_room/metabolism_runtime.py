@@ -22,6 +22,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide, is_u32
+
 SCHEMA_VERSION = "engine_room_metabolism_runtime_v1"
 ORGAN_ID = "engine_room_metabolism_runtime"
 SOURCE_REFS = (
@@ -434,26 +436,86 @@ def requeue_expired_jobs(
     `execute`.
     """
     stamp = now or utc_now()
-    rows = conn.execute(
-        """
-        SELECT id FROM jobs
-        WHERE state IN ('claimed','running')
-          AND claim_expires_at IS NOT NULL
-          AND claim_expires_at < ?
-        """,
-        (stamp,),
-    ).fetchall()
-    for row in rows:
-        conn.execute(
+    conn.execute("SAVEPOINT plectis_requeue_leases")
+    try:
+        # Rank the stored values and the bound clock together using SQLite's
+        # ordering. The text column applies text affinity to numeric bindings.
+        rows = conn.execute(
             """
-            UPDATE jobs
-            SET state = ?, claim_owner = NULL, claim_expires_at = NULL,
-                last_error = ?, updated_at = ?
-            WHERE id = ?
+            WITH expiry_times AS (
+                SELECT id, state IN ('claimed','running') AS active,
+                       claim_expires_at IS NOT NULL AS has_expiry,
+                       state IN ('claimed','running')
+                           AND claim_expires_at IS NOT NULL
+                           AND claim_expires_at < :stamp AS sql_eligible,
+                       claim_expires_at AS expiry, 0 AS is_clock
+                FROM jobs
+                WHERE state IN ('claimed','running') OR claim_expires_at IS NOT NULL
+                UNION ALL
+                SELECT NULL, NULL, NULL, NULL,
+                       CASE WHEN typeof(:stamp) IN ('integer','real') THEN CAST(:stamp AS TEXT)
+                            ELSE :stamp END,
+                       1
+            )
+            SELECT id, active, has_expiry, sql_eligible, is_clock,
+                   dense_rank() OVER (ORDER BY expiry) AS expiry_rank
+            FROM expiry_times
             """,
-            (JOB_RECOVERABLE, message, stamp, row["id"]),
-        )
-    return len(rows)
+            {"stamp": stamp},
+        ).fetchall()
+        clock_rank = next(row["expiry_rank"] for row in rows if row["is_clock"])
+        eligible_ids: set[str] = set()
+        for row in rows:
+            if row["is_clock"]:
+                continue
+            expiry_rank = row["expiry_rank"]
+            sql_eligible = bool(row["sql_eligible"])
+            eligible = sql_eligible
+            if is_u32(expiry_rank) and is_u32(clock_rank):
+                eligible = decide(
+                    "queue_lease_expired", bool(row["active"]), bool(row["has_expiry"]),
+                    expiry_rank, clock_rank,
+                )
+                if eligible != sql_eligible:
+                    raise RuntimeError("Rattle lease decision disagrees with SQLite eligibility")
+            if eligible:
+                eligible_ids.add(row["id"])
+
+        # Keep SQLite's original selection order, and recheck live eligibility
+        # at mutation time even if a trigger changes a later lease.
+        selected = conn.execute(
+            """
+            SELECT id FROM jobs
+            WHERE state IN ('claimed','running')
+              AND claim_expires_at IS NOT NULL
+              AND claim_expires_at < ?
+            """,
+            (stamp,),
+        ).fetchall()
+        requeued = 0
+        for row in selected:
+            if row["id"] in eligible_ids:
+                updated = conn.execute(
+                    """
+                    UPDATE jobs
+                    SET state = ?, claim_owner = NULL, claim_expires_at = NULL,
+                        last_error = ?, updated_at = ?
+                    WHERE id = ?
+                      AND state IN ('claimed','running')
+                      AND claim_expires_at IS NOT NULL
+                      AND claim_expires_at < ?
+                    """,
+                    (JOB_RECOVERABLE, message, stamp, row["id"], stamp),
+                )
+                updated.fetchall()
+                requeued += updated.rowcount
+        conn.execute("RELEASE plectis_requeue_leases")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK TO plectis_requeue_leases")
+            conn.execute("RELEASE plectis_requeue_leases")
+        raise
+    return requeued
 
 
 def start_run(

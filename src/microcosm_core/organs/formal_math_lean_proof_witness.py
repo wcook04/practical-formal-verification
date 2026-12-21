@@ -284,24 +284,22 @@ def _fresh_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if (
-        payload.get("schema_version")
-        != "exported_lean_proof_witness_bundle_validation_result_v1"
-    ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_lean_proof_witness_bundle":
-        return None
-    expected_command = normalize_public_receipt_paths({"command": command}).get("command")
-    if payload.get("command") != expected_command:
-        return None
-    if payload.get("validator_cache_version") != VALIDATOR_CACHE_VERSION:
-        return None
+    schema_matches = payload.get("schema_version") == "exported_lean_proof_witness_bundle_validation_result_v1"
+    organ_matches = payload.get("organ_id") == ORGAN_ID
+    mode_matches = payload.get("input_mode") == "exported_lean_proof_witness_bundle"
+    identity_matches = schema_matches and organ_matches and mode_matches
+    command_matches = identity_matches and (
+        payload.get("command") == normalize_public_receipt_paths({"command": command}).get("command")
+    )
     source_open_body_imports = payload.get("source_open_body_imports")
-    if (
-        not isinstance(source_open_body_imports, dict)
-        or source_open_body_imports.get("status") != PASS
+    if not decide(
+        "reuse_lean_witness_receipt",
+        schema_matches,
+        organ_matches,
+        mode_matches,
+        command_matches,
+        payload.get("validator_cache_version") == VALIDATOR_CACHE_VERSION,
+        isinstance(source_open_body_imports, dict) and source_open_body_imports.get("status") == PASS,
     ):
         return None
     receipt_paths = payload.get("receipt_paths")
@@ -1514,17 +1512,17 @@ def _build_result(
     )
     status = (
         PASS
-        if tool_versions["lean_available"]
-        and tool_versions["lake_available"]
-        and lake_build["return_code"] == 0
-        and manifest_result["status"] == PASS
-        and (
-            input_mode != "exported_lean_proof_witness_bundle"
-            or source_module_imports["status"] == PASS
+        if decide(
+            "accept_lean_witness_result",
+            bool(tool_versions["lean_available"]),
+            bool(tool_versions["lake_available"]),
+            lake_build["return_code"] == 0,
+            manifest_result["status"] == PASS,
+            not source_module_blocked,
+            not forbidden_positive_imports,
+            not missing,
+            private_scan["blocking_hit_count"] == 0,
         )
-        and not forbidden_positive_imports
-        and not missing
-        and private_scan["blocking_hit_count"] == 0
         else "blocked"
     )
     return {

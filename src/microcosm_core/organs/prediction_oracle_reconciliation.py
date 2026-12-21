@@ -1694,14 +1694,17 @@ def validate_reconciliation_packet(
     ]
     status = (
         PASS
-        if not positive_findings
-        and cp1["branch_count"] >= 2
-        and cp2["prediction_count"] >= 2
-        and oracle["oracle_diff_row_count"] >= 2
-        and numeric["summary"]["row_count"] >= 2
-        and numeric["summary"]["asset_class_counts"].get("STOCK", 0) >= 1
-        and numeric["summary"]["asset_class_counts"].get("ETF", 0) >= 1
-        and mutations["dossier_mutation_count"] >= 1
+        if decide(
+            "reconciliation_packet_ready",
+            not positive_findings,
+            cp1["branch_count"] >= 2,
+            cp2["prediction_count"] >= 2,
+            oracle["oracle_diff_row_count"] >= 2,
+            numeric["summary"]["row_count"] >= 2,
+            numeric["summary"]["asset_class_counts"].get("STOCK", 0) >= 1,
+            numeric["summary"]["asset_class_counts"].get("ETF", 0) >= 1,
+            mutations["dossier_mutation_count"] >= 1,
+        )
         else "blocked"
     )
     return {
@@ -1907,10 +1910,13 @@ def _build_result(
     error_codes = sorted({str(row["error_code"]) for row in findings})
     status = (
         PASS
-        if packet["status"] == PASS
-        and not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and source_imports["status"] == PASS
+        if decide(
+            "reconciliation_report_ready",
+            packet["status"] == PASS,
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            source_imports["status"] == PASS,
+        )
         else "blocked"
     )
     return {

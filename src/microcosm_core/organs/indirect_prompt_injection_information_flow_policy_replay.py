@@ -616,15 +616,13 @@ def _fresh_prompt_injection_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_prompt_injection_flow_bundle_validation_result_v1"
+    if not decide(
+        "match_prompt_flow_public_receipt",
+        payload.get("schema_version") == "exported_prompt_injection_flow_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_prompt_injection_flow_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_prompt_injection_flow_bundle":
         return None
     normalized_command = normalize_public_receipt_paths({"command": command}).get(
         "command"
@@ -635,9 +633,11 @@ def _fresh_prompt_injection_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_prompt_flow_current_basis",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -2217,27 +2217,29 @@ def _build_result(
         negatives,
         source_modules,
     )
-    positive_statuses = (
-        projection["status"],
-        injection_policy["status"],
-        sources["status"],
-        flows["status"],
-        verdicts["status"],
-        outputs["status"],
-        cold_replay["status"],
-        public_trace["status"],
-        live_input_promotion["status"],
+    reporting_stages_pass = decide(
+        "accept_prompt_flow_reporting_stages",
+        projection["status"] == PASS,
+        injection_policy["status"] == PASS,
+        sources["status"] == PASS,
+        flows["status"] == PASS,
+        verdicts["status"] == PASS,
+        outputs["status"] == PASS,
+        cold_replay["status"] == PASS,
+        public_trace["status"] == PASS,
+        live_input_promotion["status"] == PASS,
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and all(value == PASS for value in positive_statuses)
-        and (
-            input_mode != "exported_prompt_injection_flow_bundle"
-            or source_modules["status"] == PASS
+        if decide(
+            "accept_prompt_flow_public_result",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            reporting_stages_pass,
+            input_mode == "exported_prompt_injection_flow_bundle",
+            source_modules["status"] == PASS,
         )
         else "blocked"
     )

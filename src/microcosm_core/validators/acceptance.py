@@ -1900,20 +1900,20 @@ def run_assimilation_bundle(
     bundle_id = str(
         manifest.get("bundle_id") or "pattern_assimilation_step_exported_assimilation_bundle"
     )
-    status = (
-        PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and landing_result["landed_organ_ids"]
-        and refinement_result["refinement_receipt_ids"]
-        and nothing_result["nothing_to_refine_receipt_ids"]
-        and stewardship_result["stewardship_check_count"]
-        and reentry_result["reentry_condition_count"]
-        and next_best_result["next_best_lane_check_count"]
-        and policy_result["status"] == PASS
-        and source_body_result["status"] == PASS
-        else "blocked"
+    bundle_passes = decide(
+        "pattern_assimilation_bundle_verdict",
+        scan_result["status"] == PASS,
+        not all_findings,
+        bool(landing_result["landed_organ_ids"]),
+        bool(refinement_result["refinement_receipt_ids"]),
+        bool(nothing_result["nothing_to_refine_receipt_ids"]),
+        bool(stewardship_result["stewardship_check_count"]),
+        bool(reentry_result["reentry_condition_count"]),
+        bool(next_best_result["next_best_lane_check_count"]),
+        policy_result["status"] == PASS,
+        source_body_result["status"] == PASS,
     )
+    status = PASS if bundle_passes else "blocked"
     bundle_fingerprint = _stable_hash(
         {
             "organ_landing_summaries": payloads["organ_landing_summaries"],
@@ -2107,9 +2107,12 @@ def validate_pattern_assimilation(input_dir: str | Path, out: str | Path, comman
         {
             "status": (
                 PASS
-                if not missing_cases
-                and scan_result["status"] == PASS
-                and not closeout["blocking_findings"]
+                if decide(
+                    "pattern_assimilation_fixture_verdict",
+                    not missing_cases,
+                    scan_result["status"] == PASS,
+                    not closeout["blocking_findings"],
+                )
                 else "blocked"
             ),
             "validator_id": VALIDATOR_ID,
