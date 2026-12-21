@@ -686,7 +686,7 @@
     "src/microcosm_core/organs/tool_server_pressure_inventory.py": "b585ef7e6d7c2819479532f59150355a056887974275fb18f77738249ea97fa2",
     "src/microcosm_core/organs/undeclared_library_prior_symbol_classifier.py": "74b87f6a7b4368c9cdbfaa3e37aca83fe9111898195e20ff7ff27f003253c63e",
     "src/microcosm_core/organs/verifier_lab_execution_spine.py": "f22a82242b8e79c016e505cd0e3a8a468a94aeffff66d828367d6e1efc9db7c0",
-    "src/microcosm_core/organs/verifier_lab_kernel.py": "4c7313017fed99ba9333565eacf8e5a7365917ce5bc077c1671ca8b735f4ad78",
+    "src/microcosm_core/organs/verifier_lab_kernel.py": "e41da8b164d8801703f3fa8b56f1eaa64218800b707fbf9a07cf4794d159278d",
     "src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py": "f4c1b33f539271b4939fa80bb69148a142a9dd820c4d1e8d1d599e1809e69b0d",
     "src/microcosm_core/organs/world_model_projection_drift_control_room.py": "0a0b0fdbe1f6a8a607b64f157d3151fa43e379acbb11ebc0e16a5bbcf1d1d434",
     "src/microcosm_core/validators/acceptance.py": "055242eaa30370cf7efb43864de6b419f66b17ea8ebf33f59c0719d67af46667",

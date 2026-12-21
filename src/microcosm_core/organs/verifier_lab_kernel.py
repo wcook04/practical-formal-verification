@@ -1274,6 +1274,12 @@ def _kernel_bundle_freshness_basis(
     }
 
 
+def _public_receipt_paths(paths: list[str]) -> list[str]:
+    # Match the writer on both a fresh result and a later cache lookup. Keep
+    # original paths at the write boundary for the sanitization record.
+    return [normalized_public_receipt_string(path) for path in paths]
+
+
 def _fresh_kernel_bundle_receipt(
     input_dir: Path,
     out_dir: Path,
@@ -1376,7 +1382,7 @@ def _fresh_fixture_receipts(
         _display(validation_path, public_root=public_root),
         _display(acceptance_path, public_root=public_root),
     ]
-    if payload.get("receipt_paths") != expected_receipt_paths:
+    if payload.get("receipt_paths") != _public_receipt_paths(expected_receipt_paths):
         return None
     dependency_paths = _fixture_dependency_paths(input_dir)
     basis = _kernel_bundle_freshness_basis(
@@ -2637,7 +2643,7 @@ def _write_receipts(
             "receipt_paths": [_display(path, public_root=public_root)],
         }
         write_json_atomic(path, receipt)
-        return {**result, "receipt_paths": receipt["receipt_paths"]}
+        return {**result, "receipt_paths": _public_receipt_paths(receipt["receipt_paths"])}
 
     result_path = out_dir / RESULT_NAME
     board_path = out_dir / BOARD_NAME
@@ -2724,7 +2730,12 @@ def _write_receipts(
     write_json_atomic(board_path, board)
     write_json_atomic(validation_path, validation)
     write_json_atomic(acceptance_path, acceptance)
-    return {**result, "verifier_lab_kernel_board": board, "receipt_paths": receipt_paths}
+    public_paths = _public_receipt_paths(receipt_paths)
+    return {
+        **result,
+        "verifier_lab_kernel_board": {**board, "receipt_paths": public_paths},
+        "receipt_paths": public_paths,
+    }
 
 
 def run(
