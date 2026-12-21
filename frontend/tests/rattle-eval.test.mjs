@@ -9,13 +9,12 @@ import test from 'node:test';
 import { U32_MAX, checkClauses, domainOf, edgeValues, parseContract, runContract, truthTable } from '../src/rattle-eval.js';
 
 const root = new URL('../../', import.meta.url);
-const helpers = readFileSync(new URL('formal/rattle/arithmetic.rt', root), 'utf8');
 const section = JSON.parse(readFileSync(new URL('receipts/code_lens/code_lens_join_index_v0.json', root), 'utf8')).rattle;
 const rows = [...Object.values(section.components), ...section.shared].flatMap((owner) => owner.rules);
 const rules = rows.map((row) => ({ ...row, ...section.rule_details[row.name] }));
-// packed_total calls another contract's function.
-const called = section.rule_details.fits_recipe_section.contract_text.text;
-const parsed = new Map(rules.map((rule) => [rule.name, parseContract(rule.contract_text.text, `${helpers}\n${called}`)]));
+// The text of each function a contract calls, as the API serves it in `helpers`.
+const helpersOf = (rule) => (rule.helper_refs ?? []).map((name) => section.helpers[name].text).join('\n');
+const parsed = new Map(rules.map((rule) => [rule.name, parseContract(rule.contract_text.text, helpersOf(rule))]));
 
 const inputsOf = (rule, values) => Object.fromEntries(rule.input_order.map((name, i) => [name, values[i]]));
 
@@ -29,6 +28,15 @@ test('every contract parses, with its recorded name, inputs and result type', ()
     assert.equal(c.result, rule.result);
     assert.deepEqual(c.missing, [], `${rule.name} calls a function whose text is not served`);
   }
+});
+
+test('the 73 contracts that call another function name its retained text', () => {
+  const calling = rules.filter((rule) => rule.helper_refs);
+  assert.equal(calling.length, 73);
+  assert.equal(calling.filter((rule) => rule.kind === 'values').length, 72);
+  assert.deepEqual(rules.find((rule) => rule.name === 'packed_total').helper_refs, ['fits_recipe_section']);
+  assert.equal(Object.keys(section.helpers).length, 14);
+  assert.deepEqual(parseContract(calling[0].contract_text.text).missing, calling[0].helper_refs);
 });
 
 test('every recorded example gives its recorded answer and meets every clause', () => {

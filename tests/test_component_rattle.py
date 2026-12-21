@@ -165,6 +165,57 @@ def test_rule_detail_binds_contract_text_and_cases(snapshot, schemas, name, owne
         assert rule["postconditions"][0] == "exact" and rule["in_ordinary_replay"] is True
 
 
+def test_helpers_carry_the_exact_text_of_every_called_function(raw, snapshot, schemas):
+    details = raw["rattle"]["rule_details"]
+    calling = {name: detail["helper_refs"] for name, detail in details.items() if "helper_refs" in detail}
+    assert len(calling) == 73 and calling["packed_total"] == ["fits_recipe_section"]
+    shared = {name for refs in calling.values() for name in refs} - {"fits_recipe_section"}
+    assert len(shared) == 13 and set(raw["rattle"]["helpers"]) == shared | {"fits_recipe_section"}
+    for name, refs in calling.items():
+        rule = data(snapshot, "/api/v1/rattle/rules/" + name)
+        assert "helper_refs" not in rule and [helper["name"] for helper in rule["helpers"]] == refs
+        for helper in rule["helpers"]:
+            source = (ROOT / helper["source"]).read_text(encoding="utf-8")
+            assert hashlib.sha256(source.encode()).hexdigest() == helper["source_sha256"]
+            lines = source.splitlines(keepends=True)[helper["line_start"] - 1:helper["line_end"]]
+            assert "".join(lines) == helper["text"] and helper["text"].endswith("}\n")
+            assert hashlib.sha256(helper["text"].encode()).hexdigest() == helper["sha256"]
+            assert f"fn {helper['name']}(" in helper["text"] and helper["name"] + "(" in rule["contract_text"]["text"]
+    budget = data(snapshot, "/api/v1/rattle/rules/packed_total")["helpers"][0]
+    assert {"name": "fits_recipe_section",
+            **data(snapshot, "/api/v1/rattle/rules/fits_recipe_section")["contract_text"]} == budget
+    assert data(snapshot, "/api/v1/rattle/rules/benchmark_citations_ok")["helpers"] == []
+
+
+def test_component_functions_match_the_scope_inventory(snapshot, schemas):
+    scope = json.loads((ROOT / "src/plectis/rattle/_scope.json").read_text())["components"]
+    rules = {row["name"] for row in data(snapshot, "/api/v1/rattle")["rule_index"]}
+    total = 0
+    for organ, packet in scope.items():
+        status, _, body = call(snapshot, "/api/v1/components/" + organ)
+        rattle = json.loads(body)["data"]["rattle"]
+        functions = rattle["functions"]
+        total += len(functions)
+        assert [row["line"] for row in functions] == sorted(row["line"] for row in functions)
+        assert [row["name"] for row in functions if row["entry"]] == [packet["entry"]]
+        assert len(functions) == rattle["function_bodies"]
+        assert sum(bool(row["contracts"]) for row in functions) == rattle["bodies_with_contract"]
+        for row in functions:
+            item = packet["functions"][row["name"]]
+            assert row == {
+                "name": row["name"], "line": item["line"], "contracts": item["rattle_calls"],
+                "verified_helper": item["verified_helper"], "entry": row["name"] == packet["entry"],
+                "loops": item["loop_sites"], "conditionals": item["conditional_sites"],
+                "reads": {key: value["count"] for key, value in item["input_sites"].items()},
+                "effects": {key: len(value) for key, value in item["effect_sites"].items()}}
+            assert set(row["contracts"]) <= rules
+        assert "scripts/check/rattle_scope.py" in rattle["functions_scope"]
+    assert total == 2978
+    validate(schemas, "ComponentResponse", json.loads(body))
+    for text in (snapshot.overview, snapshot.map_overview):
+        assert b"functions_scope" not in text and b'"functions":' not in text
+
+
 def test_rule_detail_cases_are_bounded(snapshot):
     rule = data(snapshot, "/api/v1/rattle/rules/replay_producer")
     assert rule["case_count"] == 128 and len(rule["cases"]) == 64
@@ -194,7 +245,8 @@ def test_coverage_gains_three_rattle_facets(snapshot, schemas):
     assert json.loads(snapshot.overview)["data"]["coverage"] == json.loads(body)["data"]
 
 
-@pytest.mark.parametrize("attack", ["count", "kind_count", "text", "owner", "replay", "end_to_end", "extra"])
+@pytest.mark.parametrize("attack", ["count", "kind_count", "text", "owner", "replay", "end_to_end", "extra",
+                                    "helper_text", "helper_missing", "function_count", "function_rule"])
 def test_altered_rattle_section_fails_closed(raw, attack):
     index = copy.deepcopy(raw)
     section = index["rattle"]
@@ -212,6 +264,15 @@ def test_altered_rattle_section_fails_closed(raw, attack):
         section["replay_limited"] = section["replay_limited"][:3]
     elif attack == "end_to_end":
         component["proved_end_to_end"] = True
+    elif attack == "helper_text":
+        helper = section["helpers"]["saturating_add"]
+        helper["text"] = helper["text"].replace("base + added\n", "base\n")
+    elif attack == "helper_missing":
+        section["rule_details"]["packed_total"].pop("helper_refs")
+    elif attack == "function_count":
+        component["functions"].pop()
+    elif attack == "function_rule":
+        next(row for row in component["functions"] if "contracts" in row)["contracts"] = ["no_such_rule"]
     else:
         section["score"] = 1
     with pytest.raises(ValueError):

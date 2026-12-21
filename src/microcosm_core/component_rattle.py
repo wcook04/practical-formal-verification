@@ -27,10 +27,12 @@ CASES_ORIGINS = ("authored_examples", "projected_python_examples", "exhaustive",
 EXPECTED = {"components": 88, "component_contracts": 824, "shared_contracts": 53, "values": 111,
             "kinds": {"decisions": 176, "predicates": 250, "outcomes": 299, "values": 99}}
 _NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
+_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+_CALL = re.compile(r"\b([a-z][a-z0-9_]*)\(")
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _TOP = {"schema", "status", "section_schema", "totals", "kinds", "shared_kinds", "proof_domain", "authority_ceiling",
         "anti_claim", "open", "replay_limited", "shared", "hashes", "source_refs", "evidence", "components",
-        "rule_details", "case_notes", "source_sha256"}
+        "rule_details", "case_notes", "helpers", "functions_scope", "source_sha256"}
 # Authority fields that a public surface must never carry with the JSON value
 # true (tests/test_secret_exclusion_scan.py scans for the same names). Python
 # examples taken from negative fixtures are served as Python text instead.
@@ -46,7 +48,11 @@ _TOTALS = {"components", "contracts", "component_contracts", "shared_contracts",
 _RULE = {"name", "kind", "symbol", "source", "line", "inputs", "input_order", "result", "claim", "outside", "proof_source",
          "examples", "in_ordinary_replay"}
 _COMPONENT = {"contracts", "by_kind", "postconditions", "function_bodies", "bodies_with_contract", "verified_helpers",
-              "replay", "proved_end_to_end", "entry", "runner", "flow", "open", "rules"}
+              "replay", "proved_end_to_end", "entry", "runner", "flow", "open", "rules", "functions"}
+# A stored function row leaves out a zero count, an empty list and a false flag;
+# the read view puts these values back.
+_FUNCTION_DEFAULTS = {"contracts": [], "verified_helper": False, "entry": False, "loops": 0, "conditionals": 0,
+                      "reads": {}, "effects": {}}
 _HOST = {"host_id", "label", "contracts", "values", "by_kind", "sources", "flow", "open", "rule_names", "rules"}
 SUMMARY_FIELDS = ("contracts", "by_kind", "postconditions", "function_bodies", "bodies_with_contract",
                   "verified_helpers", "replay", "proved_end_to_end")
@@ -152,26 +158,85 @@ def _note(notes, ref):
     return type(ref) is int and 0 <= ref < len(notes)
 
 
-def _detail(name, detail, row, owner, notes):
-    _require(type(detail) is dict and {"contract_text", "cases", "case_count", "cases_origin", "cases_note_ref",
-                                       "owner"} <= set(detail)
-             and set(detail) <= {"contract_text", "cases", "case_count", "cases_origin", "cases_note_ref", "owner",
-                                 "python_cases", "python_case_count", "python_cases_note_ref"},
-             "rule detail fields: " + name)
-    _require(detail["cases_origin"] in CASES_ORIGINS and _note(notes, detail["cases_note_ref"]), "cases origin: " + name)
-    _require((detail["cases_origin"] == "projected_python_examples") == (row["kind"] == "predicates"),
-             "predicate cases origin: " + name)
-    _require(detail["owner"] == owner, "rule owner: " + name)
-    text = detail["contract_text"]
+def _source_text(text, name):
+    """Check one retained block of Rattle source: its fields, its line range and its hash."""
     _require(type(text) is dict and set(text) == {"source", "line_start", "line_end", "text", "source_sha256", "sha256"},
              "contract text fields: " + name)
-    _require(text["source"] == row["proof_source"] and type(text["line_start"]) is int and type(text["line_end"]) is int
+    _require(type(text["source"]) is str and text["source"].startswith("formal/rattle/")
+             and text["source"].endswith(".rt") and ".." not in text["source"], "contract text source: " + name)
+    _require(type(text["line_start"]) is int and type(text["line_end"]) is int
              and 0 < text["line_start"] <= text["line_end"], "contract text lines: " + name)
     _require(type(text["text"]) is str and len(text["text"].encode("utf-8")) <= MAX_CONTRACT_TEXT_BYTES
              and text["text"].count("\n") == text["line_end"] - text["line_start"] + 1
              and f"fn {name}(" in text["text"], "contract text body: " + name)
     _require(_SHA.fullmatch(text["source_sha256"] or "") and
              hashlib.sha256(text["text"].encode("utf-8")).hexdigest() == text["sha256"], "contract text hash: " + name)
+
+
+def _calls(text):
+    """Names of the Rattle functions called in the body of one function's text."""
+    return set(_CALL.findall(text[text.index("\n{") + 2:])) - {"if"}
+
+
+def _helpers(helpers, details):
+    """Every called function has its text, every retained text is called, and no call is left out."""
+    _require(type(helpers) is dict and 0 < len(helpers) <= 64, "helpers")
+    for name, helper in helpers.items():
+        _require(type(helper) is dict and helper.get("name") == name and _NAME.fullmatch(name), "helper name")
+        _source_text({key: value for key, value in helper.items() if key != "name"}, name)
+        if name in details:
+            _require({"name": name, **details[name]["contract_text"]} == helper, "helper differs from its contract: " + name)
+    used = set()
+    for name, detail in details.items():
+        refs = detail.get("helper_refs", [])
+        _require(type(refs) is list and refs == sorted(set(refs)) and set(refs) <= set(helpers)
+                 and ("helper_refs" not in detail or refs), "helper refs: " + name)
+        needed = _calls(detail["contract_text"]["text"]).union(*(_calls(helpers[ref]["text"]) for ref in refs))
+        _require(needed == set(refs), "called Rattle functions: " + name)
+        used.update(refs)
+    _require(used == set(helpers), "unused helper")
+
+
+def _functions(rows, item, rule_names, organ):
+    """Check one component's function inventory against its counts."""
+    _require(type(rows) is list and 0 < len(rows) <= 256, "functions: " + organ)
+    for row in rows:
+        _require(type(row) is dict and {"name", "line"} <= set(row) <= {"name", "line", *_FUNCTION_DEFAULTS}
+                 and type(row["name"]) is str and len(row["name"]) <= 200
+                 and all(_IDENTIFIER.fullmatch(part) for part in row["name"].split("."))
+                 and type(row["line"]) is int and row["line"] > 0, "function fields: " + organ)
+        _require(all(value != _FUNCTION_DEFAULTS[key] for key, value in row.items() if key in _FUNCTION_DEFAULTS)
+                 and row.get("verified_helper", True) is True and row.get("entry", True) is True
+                 and all(_count(row.get(key, 0)) for key in ("loops", "conditionals")), "function values: " + organ)
+        calls = row.get("contracts", [])
+        _require(type(calls) is list and calls == sorted(set(calls)) and set(calls) <= rule_names,
+                 "function contracts: " + organ)
+        for key in ("reads", "effects"):
+            _require(type(row.get(key, {})) is dict and all(
+                _NAME.fullmatch(kind) and _count(value) and value for kind, value in row.get(key, {}).items()),
+                "function " + key + ": " + organ)
+    order = [(row["line"], row["name"]) for row in rows]
+    _require(order == sorted(order) and len({row["name"] for row in rows}) == len(rows), "function order: " + organ)
+    _require([row["name"] for row in rows if "entry" in row] == [item["entry"]], "entry function: " + organ)
+    _require(item["function_bodies"] == len(rows)
+             and item["bodies_with_contract"] == sum("contracts" in row for row in rows)
+             and item["verified_helpers"] == sum("verified_helper" in row for row in rows),
+             "function counts: " + organ)
+
+
+def _detail(name, detail, row, owner, notes):
+    _require(type(detail) is dict and {"contract_text", "cases", "case_count", "cases_origin", "cases_note_ref",
+                                       "owner"} <= set(detail)
+             and set(detail) <= {"contract_text", "cases", "case_count", "cases_origin", "cases_note_ref", "owner",
+                                 "helper_refs",
+                                 "python_cases", "python_case_count", "python_cases_note_ref"},
+             "rule detail fields: " + name)
+    _require(detail["cases_origin"] in CASES_ORIGINS and _note(notes, detail["cases_note_ref"]), "cases origin: " + name)
+    _require((detail["cases_origin"] == "projected_python_examples") == (row["kind"] == "predicates"),
+             "predicate cases origin: " + name)
+    _require(detail["owner"] == owner, "rule owner: " + name)
+    _source_text(detail["contract_text"], name)
+    _require(detail["contract_text"]["source"] == row["proof_source"], "contract text proof source: " + name)
     _require(detail["case_count"] == row["examples"], "case count: " + name)
     _cases(detail["cases"], [row["inputs"][key] for key in row["input_order"]], row["result"], MAX_CASES,
            len(row["input_order"]))
@@ -236,6 +301,10 @@ def validate_rattle_section(section, component_ids):
         _require(_texts(host["flow"]) and _texts(host["open"]), "host flow")
     _require(len({host["host_id"] for host in hosts}) == len(hosts), "duplicate host")
     _require(len(names) == len(set(names)) and set(details) == set(names), "rule identity")
+    _helpers(section["helpers"], details)
+    _require(_text(section["functions_scope"], 800), "functions scope")
+    for organ, item in components.items():
+        _functions(item["functions"], item, set(names), organ)
     used = {detail[key] for detail in details.values() for key in ("cases_note_ref", "python_cases_note_ref")
             if key in detail}
     _require(used == set(range(len(notes))), "unused case note")
@@ -286,8 +355,7 @@ def validate_rattle_section(section, component_ids):
     sources = section["source_sha256"]
     _require(type(sources) is dict and set(section["source_refs"]) <= set(sources)
              and all(_SHA.fullmatch(value or "") for value in sources.values()), "source hashes")
-    for row in details.values():
-        text = row["contract_text"]
+    for text in [row["contract_text"] for row in details.values()] + list(section["helpers"].values()):
         _require(sources.get(text["source"]) == text["source_sha256"], "contract source binding")
     evidence = section["evidence"]
     _require(type(evidence) is dict and set(evidence) == {"basis", "origin", "files"} and _text(evidence["basis"], 800)
@@ -327,6 +395,8 @@ def component_detail(section, organ):
     item = section["components"][organ]
     result = component_summary(section, organ)
     result.update({key: copy.deepcopy(item[key]) for key in ("entry", "runner", "flow", "open", "rules")})
+    result["functions"] = [copy.deepcopy({**_FUNCTION_DEFAULTS, **row}) for row in item["functions"]]
+    result["functions_scope"] = section["functions_scope"]
     return result
 
 
@@ -363,6 +433,7 @@ def rule_index(section):
     result = {}
     for name, detail in section["rule_details"].items():
         view = {**copy.deepcopy(rows[name]), **copy.deepcopy(detail)}
+        view["helpers"] = [copy.deepcopy(section["helpers"][ref]) for ref in view.pop("helper_refs", [])]
         view["cases"] = [{"arguments": case[:-1], "result": case[-1]} for case in view["cases"]]
         view["cases_note"] = notes[view.pop("cases_note_ref")]
         if "python_cases_note_ref" in view:

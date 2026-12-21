@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import copy
 
-CONTRACT_VERSION = "1.8.0"
+CONTRACT_VERSION = "1.9.0"
 API_SCHEMA = "plectis_component_http_v1"
 API_PREFIX = "/api/v1"
 MAX_PAGE_SIZE = 100
@@ -259,6 +259,24 @@ def openapi_document():
     schemas["RattleComponentDetail"] = _object(**rattle_summary, entry=text, flow=texts, open=texts,
                                                rules=_array(_ref("RattleRule")))
     schemas["RattleComponentDetail"]["properties"]["runner"] = text
+    site_counts = {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}}
+    schemas["RattleFunction"] = _object(
+        name={**text, "description": "Function name; a nested function is written outer.inner."},
+        line={"type": "integer", "minimum": 1, "description": "Line of the def statement in the component's file."},
+        contracts={**texts, "description": "Names of the Rattle contracts the function calls, in name order."},
+        verified_helper={"type": "boolean", "description": "The function has the plectis.rattle.verified decorator."},
+        loops={**count, "description": "Number of for, while and comprehension clauses."},
+        conditionals={**count, "description": "Number of if statements, conditional expressions, assertions, "
+                      "match cases, additional and/or operands and comprehension conditions."},
+        reads={**site_counts, "description": "Number of places that read input, by category: field_read, "
+               "index_read, attribute_read and decode."},
+        effects={**site_counts, "description": "Number of places that look like an effect, by category, identified "
+                 "from API names and literal operations; the inventory does not confirm that an effect happens."},
+        entry={"type": "boolean", "description": "The function is the component's entry function."})
+    schemas["RattleComponentDetail"]["properties"].update(
+        functions={**_array(_ref("RattleFunction")), "description": "The inventoried Python functions in line order."},
+        functions_scope={**text, "description": "What the function inventory covers."})
+    schemas["RattleComponentDetail"]["required"].extend(["functions", "functions_scope"])
     host = dict(host_id=text, label=text, contracts=count, values=count, flow=texts, open=texts, rule_names=texts)
     schemas["RattleSharedHost"] = _object(**host)
     schemas["RattleSharedHost"]["properties"].update(by_kind={"type": "object", "additionalProperties": count},
@@ -280,10 +298,13 @@ def openapi_document():
         symbol={"type": ["string", "null"]}, claim=text, in_ordinary_replay={"type": ["boolean", "null"]}))
     for name in ("RattleOverview", "Rattle"):
         schemas[name]["properties"].update(shared_kinds=_array(kind_row), proof_domain=text, evidence=record)
+    source_text = dict(source=text, line_start={"type": "integer", "minimum": 1},
+                       line_end={"type": "integer", "minimum": 1}, text=text, source_sha256=sha, sha256=sha)
     schemas["RattleRuleDetail"] = {"allOf": [_ref("RattleRule"), _object(
         owner=_object(type={"enum": ["component", "shared"]}, id=text),
-        contract_text=_object(source=text, line_start={"type": "integer", "minimum": 1},
-                              line_end={"type": "integer", "minimum": 1}, text=text, source_sha256=sha, sha256=sha),
+        contract_text=_object(**source_text),
+        helpers={**_array(_object(name=text, **source_text)), "description": "The exact source text of every other "
+                 "Rattle function the contract's body calls, in name order; empty when it calls none."},
         cases=_array(case), case_count=count,
         cases_origin={"enum": ["authored_examples", "projected_python_examples", "exhaustive", "checker_examples"]},
         cases_note=text)]}

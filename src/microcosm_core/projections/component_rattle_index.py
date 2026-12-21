@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import runpy
 
 from microcosm_core.component_rattle import (
@@ -73,6 +74,14 @@ OPEN = [
     "Python and the native machine code are checked by tests.",
     "Four public replays were limited to metadata or existing build-witness tests.",
 ]
+ARITHMETIC = "formal/rattle/arithmetic.rt"
+# What scripts/check/rattle_scope.py follows from the entry function
+# (_reachable_functions): loads of a name that resolves to a def in the file.
+FUNCTIONS_SCOPE = (
+    "The entry function and every function, nested functions included, that scripts/check/rattle_scope.py reaches "
+    "from it by following function names inside the same Python file, whether the name is called or passed as a "
+    "callback; method calls, functions in other modules, class bodies, lambdas, decorators and default arguments "
+    "are not followed, and functions outside this inventory can also call contracts.")
 SOURCE_REFS = ["formal/rattle/verification.json", "formal/rattle/claims.json", "formal/rattle/behavior.json",
                "formal/rattle/outcomes.json", "formal/rattle/bodies.json", "formal/rattle/values.json",
                "formal/rattle/shared.json", "formal/rattle/effects.json", "formal/rattle/replay_cases.json",
@@ -156,6 +165,59 @@ def _contract_text(files, ref, code, name):
         raise ValueError("unbounded Rattle rule text: " + name)
     return {"source": ref, "line_start": line_start, "line_end": line_end, "text": text,
             "source_sha256": _sha(source.encode("utf-8")), "sha256": _sha(text.encode("utf-8"))}
+
+
+_RT_FUNCTION = re.compile(r"^fn ([a-z][a-z0-9_]*)\(.*?^\}$", re.S | re.M)
+_RT_CALL = re.compile(r"\b([a-z][a-z0-9_]*)\(")
+
+
+def _called(code):
+    """Names of the Rattle functions called in the body of one function's text."""
+    body = code[code.index("\n{") + 2:]
+    return sorted(set(_RT_CALL.findall(body)) - {"if"})
+
+
+def _helper_texts(files, inventory):
+    """Every Rattle function a contract calls, with its exact text, and the names each contract needs.
+
+    A called function is one of the shared functions of arithmetic.rt or another
+    contract; the calls of a called function are followed too.
+    """
+    shared = {match[1]: match[0] for match in _RT_FUNCTION.finditer(files[ARITHMETIC])}
+    contracts = {decision.name: decision for decision in inventory}
+    if set(shared) & set(contracts):
+        raise ValueError("a shared Rattle function has the name of a contract")
+    used, needs = {}, {}
+    for decision in inventory:
+        names, pending = set(), _called(decision.code)
+        while pending:
+            name = pending.pop()
+            if name in names:
+                continue
+            if name in shared:
+                ref, code = ARITHMETIC, shared[name]
+            elif name in contracts:
+                ref, code = _proof_ref(contracts[name]), contracts[name].code
+            else:
+                raise ValueError(f"{decision.name} calls a Rattle function with no source text: {name}")
+            names.add(name)
+            used[name] = {"name": name, **_contract_text(files, ref, code, name)}
+            pending.extend(_called(code))
+        needs[decision.name] = sorted(names)
+    return dict(sorted(used.items())), needs
+
+
+def _functions(packet, entry):
+    """Inventory rows in line order. A count of zero, an empty list and a false flag are left out."""
+    rows = []
+    for name, item in sorted(packet.items(), key=lambda pair: (pair[1]["line"], pair[0])):
+        row = {"name": name, "line": item["line"], "contracts": list(item["rattle_calls"]),
+               "verified_helper": item["verified_helper"], "entry": name == entry,
+               "loops": item["loop_sites"], "conditionals": item["conditional_sites"],
+               "reads": {key: site["count"] for key, site in item["input_sites"].items()},
+               "effects": {key: len(sites) for key, sites in item["effect_sites"].items()}}
+        rows.append({key: value for key, value in row.items() if value})
+    return rows
 
 
 def _line(parsed, root, decision):
@@ -290,12 +352,13 @@ def build_rattle_section(root, inventory=None):
     by_name = {decision.name: decision for decision in inventory}
     if len(by_name) != len(inventory):
         raise ValueError("duplicate Rattle rule name")
-    proof_refs = sorted({_proof_ref(decision) for decision in inventory})
+    proof_refs = sorted({ARITHMETIC, *(_proof_ref(decision) for decision in inventory)})
     files = {ref: _read(root, ref).decode("utf-8") for ref in proof_refs}
     for ref, text in files.items():
         expected = verification["sources_sha256"].get(ref)
         if expected is not None and expected != _sha(text.encode("utf-8")):
             raise ValueError("Rattle source differs from the verification record: " + ref)
+    helpers, helper_needs = _helper_texts(files, inventory)
     claims = _claims_without_details(root)
     bodies = _json(root, "formal/rattle/bodies.json")
     parsed = {}
@@ -339,6 +402,8 @@ def build_rattle_section(root, inventory=None):
         detail = {"contract_text": _contract_text(files, row["proof_source"], decision.code, decision.name),
                   "cases": _cases(decision, result_type), "case_count": len(decision.cases),
                   "cases_origin": origin, "cases_note_ref": note_ref(note)}
+        if helper_needs[decision.name]:
+            detail["helper_refs"] = helper_needs[decision.name]
         if decision.raw is not None:
             record_cases = bodies[decision.organ][details["symbol"]]["cases"]
             if len(record_cases) != len(decision.raw):
@@ -372,7 +437,8 @@ def build_rattle_section(root, inventory=None):
             "verified_helpers": sum(bool(row["verified_helper"]) for row in functions.values()),
             "replay": replay_mode[organ], "proved_end_to_end": packet["whole_component_proved"],
             "entry": packet["entry"], "runner": packet["runner"], "flow": list(packet["flow"]),
-            "open": list(packet["open"]), "rules": component_rules}
+            "open": list(packet["open"]), "rules": component_rules,
+            "functions": _functions(functions, packet["entry"])}
 
     shared_owner = {}
     for decision in inventory:
@@ -456,6 +522,8 @@ def build_rattle_section(root, inventory=None):
         "components": components,
         "rule_details": dict(sorted(details.items())),
         "case_notes": case_notes,
+        "helpers": helpers,
+        "functions_scope": FUNCTIONS_SCOPE,
         "source_sha256": {ref: _sha(_read(root, ref)) for ref in sorted({*SOURCE_REFS, *proof_refs})},
     }
     validate_rattle_section(section, registry)

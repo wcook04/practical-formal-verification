@@ -556,6 +556,8 @@ def public_text_view(index: dict) -> dict:
         validate_index_rattle(index)
         for detail in result['rattle']['rule_details'].values():
             detail['contract_text']['text'] = 'VALIDATED_PUBLIC_RATTLE_RULE'
+        for helper in result['rattle']['helpers'].values():
+            helper['text'] = 'VALIDATED_PUBLIC_RATTLE_RULE'
     for detail in result.get('explorer', {}).get('proof_details', {}).values():
         for row in detail['excerpts']:
             row['text'] = 'VALIDATED_PUBLIC_DAFNY_EXCERPT'
