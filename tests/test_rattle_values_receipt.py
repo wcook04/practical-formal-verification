@@ -207,10 +207,13 @@ def test_unidentified_temporary_path_is_not_unlinked(tmp_path, monkeypatch):
             raise failure
         return stat(fd)
 
-    monkeypatch.setattr(receipts.tempfile, "mkstemp", remember)
-    monkeypatch.setattr(receipts.os, "fstat", cannot_identify)
-    with pytest.raises(OSError) as caught:
-        receipts.write_json_atomic(target, {"new": True})
+    # Undo the patch before the test ends: pytest's own cleanup of tmp_path
+    # calls fstat, and may be given the same descriptor number again.
+    with monkeypatch.context() as patch:
+        patch.setattr(receipts.tempfile, "mkstemp", remember)
+        patch.setattr(receipts.os, "fstat", cannot_identify)
+        with pytest.raises(OSError) as caught:
+            receipts.write_json_atomic(target, {"new": True})
 
     (fd, staged), = allocated
     with pytest.raises(OSError):
