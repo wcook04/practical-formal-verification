@@ -107,7 +107,7 @@ def main(argv=None):
         held_labels[0].fulfill(status=200, content_type="application/json", body=json.dumps(metadata))
         labels.wait_for_function("document.querySelector('.row__sub')?.textContent.includes('Readable family from the API')")
         check("late metadata refreshes visible catalogue labels without refetching",
-              "Readable family from the API" in labels.locator('.graph-layout > div > p[aria-live]').inner_text()
+              "Readable family from the API" in labels.locator('p.cat-sentence[aria-live]').inner_text()
               and sum("/api/v1/components?" in url for url in label_requests) == 1)
         labels.unroute(f"{base}/api/v1")
         compact = ctx.request.get(f"{base}/api/v1/overview?view=map").json()
@@ -572,9 +572,9 @@ def main(argv=None):
         check("a closed contract row leads with what it checks, then its Python function and name in code",
               first_row.locator(".ct-row__claim").inner_text().strip()[:1].isupper()
               and first_row.locator(".ct-row__meta code").count() >= 1, first_row.inner_text()[:120])
-        check("the component page introduces Rattle and states what is not proved in one block",
+        check("the component page introduces Rattle and states what is not proved in one framed block of at most three lines",
               "Rattle is a program prover" in page.locator("#s-rattle").inner_text()
-              and page.locator("#s-open .ct-limit--body li").count() >= 5)
+              and page.locator("main .limit").count() == 1 and 1 <= page.locator("main .limit li").count() <= 3)
         check("the component page names both provers",
               page.locator("#h-rattle").inner_text() == "Proved in Rattle" and page.locator("dl.pc-facts").count() == 1)
         row = "#c-benchmark_held_out_guard_total"
@@ -686,7 +686,7 @@ def main(argv=None):
         for path in ("/components/agent_benchmark_integrity_anti_gaming_replay", "/contracts/benchmark_held_out_guard_total", "/contracts",
                      "/contracts/replay_producer", "/proofs/proof%3A%3Adafny%3A%3Asandbox_policy"):
             rp.goto(f"{base}{path}", wait_until="load")
-            rp.wait_for_selector(".ct-figures, .chain")
+            rp.wait_for_selector("main dl.facts, .chain")
             name = path.strip("/").replace("/", "-")
             rp.screenshot(path=str(args.out / f"phone-{name}.png"))
             check(f"{path} reflows at phone width", not rp.evaluate("document.documentElement.scrollWidth > window.innerWidth"))
