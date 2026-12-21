@@ -88,10 +88,15 @@ export async function mountCoverage(root, { signal } = {}) {
 
   page.replaceChildren(...[
     h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' }, h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', {}, 'Coverage')),
-    h('h1', { class: 'page-title' }, 'What is checked, component by component'),
-    h('p', { class: 'page-lede' }, `Each row below is one kind of check, and each square is one of the ${total} components, grouped by family. These are the same ${TRACKS.length} rings as on the map, laid out flat. The rows overlap, so they do not add up, and none of them is a score.`),
-    filmsBlock('films--page'),
-    h('p', { class: 'note figures' }, `Read from snapshot ${model.revision.slice(0, 12)}. Click a square to open that component.`),
+    // The intro and the films share one band, films to the right on a wide
+    // screen and under the intro on a phone, so the first ring group starts
+    // on the first screen.
+    h('div', { class: 'coverage-intro' },
+      h('div', { class: 'coverage-intro__text' },
+        h('h1', { class: 'page-title' }, 'What is checked, component by component'),
+        h('p', { class: 'page-lede' }, `Each row below is one kind of check, and each square is one of the ${total} components, grouped by family. These are the same ${TRACKS.length} rings as on the map, laid out flat. The rows overlap, so their counts do not add up.`),
+        h('p', { class: 'note figures' }, `Read from snapshot ${model.revision.slice(0, 12)}. Click a square to open that component.`)),
+      filmsBlock('films--compact')),
     rt ? null : h('p', { class: 'note' }, 'This index has no Rattle records, so the three Rattle rows are unknown.'),
     h('div', { class: 'measures' }, rows),
     kinds ? h('h2', {}, 'Proved contracts by family') : null,

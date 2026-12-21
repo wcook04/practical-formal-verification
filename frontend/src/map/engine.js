@@ -258,7 +258,20 @@ export function createMap(canvas, model, hooks = {}) {
     const [w, h] = size();
     const reach = L.radius;
     let limit = Math.min(w, h) / 2 - 12;
-    const cx = w / 2, cy = h / 2;
+    let cx = w / 2, cy = h / 2;
+    // A narrow portrait stage (a phone) sizes its canvas to the disc: the
+    // disc takes the full width and stands directly under the controls, so
+    // there is no blank band above it and the key follows right below.
+    if (w < 600 && h >= w) {
+      const top = Math.max(0, ...chromeBoxes().filter((b) => b.role !== 'legend' && b.y1 < h / 2).map((b) => b.y1));
+      limit = w / 2 - 6;
+      cy = Math.min(h - limit, top + 4 + limit);
+      if (halo) return { k: Math.max(0.05, (limit - HALO_WORDS) / R.haloOuter), tx: cx, ty: cy };
+      const full = 16 + TYPE.rowGap * 2 + 12;
+      let k = Math.max(0.05, Math.min(limit / reach, (limit - full) / R.scale));
+      if (R.scale * k < COMPACT_SCALE) k = Math.max(0.05, (limit - 16 - TYPE.rowGap - 10) / R.scale);
+      return { k, tx: cx, ty: cy };
+    }
     for (const b of chromeBoxes()) {
       const dx = Math.max(b.x0 - cx, 0, cx - b.x1), dy = Math.max(b.y0 - cy, 0, cy - b.y1);
       limit = Math.min(limit, Math.max(Math.min(w, h) * 0.36, Math.sqrt(dx * dx + dy * dy) - 6));
@@ -1941,7 +1954,7 @@ viewIsFitted = false;
     const font = face(700, px, false, SANS);
     const text = `SHARED CONTRACTS ${model.rattle?.totals?.shared_contracts ?? ''}`.trim();
     ctx.font = font;
-    if (ctx.measureText(text).width <= (ch.x1 - ch.x0) * k + 60) textWithHalo(text, sx((ch.x0 + ch.x1) / 2), sy(ch.y1) + px * 0.95, font, legible(palette.ink), a * (fo && fo.type !== 'host' ? 0.5 : 0.92), 'center', 'middle');
+    if (ctx.measureText(text).width <= (ch.x1 - ch.x0) * k + 24) textWithHalo(text, sx((ch.x0 + ch.x1) / 2), sy(ch.y1) + px * 0.95, font, legible(palette.ink), a * (fo && fo.type !== 'host' ? 0.5 : 0.92), 'center', 'middle');
     ctx.globalAlpha = 1;
   }
 

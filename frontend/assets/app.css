@@ -1123,3 +1123,32 @@ a.ref:hover { text-decoration: underline; }
 .contract__kind { font-family: var(--font-sans); font-size: 0.8rem; }
 .guide__mark .hosts-glyph { width: 30px; height: auto; }
 .kinds-table td:first-child { min-width: 15em; }
+
+/* A phone's map: the canvas is as tall as the disc plus the controls above
+   it, and the kind key follows directly under the disc. */
+@media (max-width: 599px) and (orientation: portrait) {
+  .explorer[data-explorer-shown="map"] { height: auto; }
+  .explorer[data-explorer-shown="map"] .explorer__stage { display: flex; flex-direction: column; overflow: visible; }
+  .explorer[data-explorer-shown="map"] .explorer__stage > canvas { flex: none; height: calc(100vw + 92px); }
+  .explorer[data-explorer-shown="map"] .explorer__legend { position: static; padding: 2px 12px 18px; }
+}
+
+/* Coverage: the intro with the two films beside it as one compact row each
+   (thumbnail and title), so the first ring group follows on the first screen. */
+.coverage-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1.2rem 2.5rem; align-items: start; }
+.coverage-intro .page-lede { max-width: 62ch; }
+.coverage-intro .note.figures { margin-top: 0.7rem; }
+.films--compact { margin: 0.5rem 0 0; padding: 0.7rem 0; gap: 0.6rem; }
+.films--compact .vid, .films--compact .vid--mid, .films--compact .vid--small { grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; align-items: center; }
+.films--compact .vid__frame { --play: 24px; border-radius: 5px; }
+.films--compact .vid__time { font-size: 0.68rem; right: 0.3rem; bottom: 0.3rem; padding: 0.05rem 0.3rem; }
+.films--compact .vid__text { display: none; }
+.films--compact .vid a.vid__title { font-size: 0.98rem; line-height: 1.3; }
+@media (max-width: 760px) {
+  .coverage-intro { grid-template-columns: minmax(0, 1fr); }
+  .films--compact .vid, .films--compact .vid--mid, .films--compact .vid--small { grid-template-columns: 4.6rem minmax(0, 1fr); }
+  .films--compact .vid a.vid__title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; justify-self: stretch; min-width: 0; overflow-wrap: normal; }
+}
+.coverage-intro + .measures, .coverage-intro ~ .measures { margin-top: 0.4rem; }
+.measures > .measures__group { margin: 1.2rem 0 -0.6rem; }
+.measures > .measures__group:first-child { margin-top: 0.6rem; }
