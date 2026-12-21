@@ -1,9 +1,10 @@
-"""The script files each page of the explorer needs, named in the page itself.
+"""The scripts and first records each page of the explorer needs, named in the page itself.
 
 A browser finds the explorer's modules by following imports: main.js, then the
-page's own module, then what that imports, up to four files deep. Each step
-waits for the one before. An exported page lists all of them in its head as
-``modulepreload`` links, so they are fetched together.
+page's own module, then what that imports, up to four files deep; the page's
+records are asked for after that. Each step waits for the one before. A page
+that names all of them in its head has them fetched together. Both the local
+server (``serve.py``) and the export write pages this way.
 """
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ IMPORT = re.compile(r"""^\s*(?:import|export)\b[^;'"]*?\bfrom\s*['"](\.[^'"]+)['
 VIEW = re.compile(r"""^\s*(\w+): \(\) => import\('(\./views/[^']+)'\)""", re.M)
 # The first part of an address, and the name main.js gives the page it opens.
 ROUTES = {"": "map", "components": "component", "proofs": "proof"}
+# The records a page asks for before it can draw: the API path, and the file an export keeps it in.
+RECORDS = {"map": (("overview?view=map", "overview-map.json"), ("programs", "programs.json"))}
 
 
 class Scripts:
@@ -44,14 +47,17 @@ class Scripts:
         return "contract" if first == "contracts" and rest else ROUTES.get(first, first)
 
     def of(self, route: str) -> list[str]:
-        """Paths under the export's folder, for one route."""
-        paths = dict.fromkeys([*self.closure(self.main), *self.closure(self.views[self.view(route)])])
+        """Paths under the explorer's folder, for one route; an address with no page has main.js's own imports."""
+        view = self.views.get(self.view(route))
+        paths = dict.fromkeys([*self.closure(self.main), *(self.closure(view) if view else ())])
         return ["src/" + path.relative_to(self.src).as_posix() for path in paths if path != self.main]
 
-    def write(self, text: str, route: str) -> str:
-        """The page's HTML with its scripts named before main.js."""
-        up = "../" * route.count("/")
-        links = "\n".join(f'  <link rel="modulepreload" href="{up}{path}">' for path in self.of(route))
+    def write(self, text: str, route: str, exported: bool = True) -> str:
+        """The page's HTML with its scripts and first records named before main.js."""
+        up = "../" * route.count("/") if exported else "/"
+        records = [file if exported else path for path, file in RECORDS.get(self.view(route), ())]
+        links = "\n".join([*(f'  <link rel="preload" as="fetch" crossorigin href="{up}api/v1/{record}">' for record in records),
+                           *(f'  <link rel="modulepreload" href="{up}{path}">' for path in self.of(route))])
         text, old = re.subn(r'  <link rel="modulepreload"[^>]*>\n', "", text)
         text, placed = re.subn(r'(?=  <script type="module" )', lambda _: links + "\n", text, count=1)
         if placed != 1:

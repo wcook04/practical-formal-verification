@@ -29,6 +29,10 @@ import urllib.parse
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import page_scripts  # noqa: E402  (the scripts and first records each page needs, fetched together)
+
 API_PREFIX = "/api/v1"
 # Request headers worth forwarding, and response headers the client reads.
 FORWARD_REQUEST = ("Accept", "If-None-Match", "Accept-Encoding")
@@ -44,8 +48,8 @@ STATIC_DIRS = ("assets", "src")
 GUIDE_PREFIX = "/guides/"
 GUIDE_ROOTS = ("paper_modules/", "formal/")
 GUIDE_LIMIT = 256 * 1024
-STATIC_CACHE_BYTES = 8 * 1024 * 1024
-STATIC_CACHE_ENTRIES = 64
+STATIC_CACHE_BYTES = 16 * 1024 * 1024
+STATIC_CACHE_ENTRIES = 256
 COMPRESSIBLE = {".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt"}
 
 
@@ -197,7 +201,7 @@ class ExplorerHandler(BaseHTTPRequestHandler):
             self._send(406, b"no acceptable asset encoding", {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}, send_body)
             return
         try:
-            body, etag = self.server.static_asset(target, encoding)
+            body, etag = self.server.page(relative, encoding) if target.name == "index.html" else self.server.static_asset(target, encoding)
         except OSError:
             self._send(404, b"not found", {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}, send_body)
             return
@@ -235,7 +239,28 @@ class ExplorerServer(ThreadingHTTPServer):
         self._assets, self._asset_bytes = OrderedDict(), 0
         self._asset_pending = {}
         self._asset_lock = threading.Lock()
+        self._pages = None
         super().__init__(address, ExplorerHandler)
+
+    def page(self, route, encoding):
+        """index.html with the scripts and first records of one page named in its head."""
+        shell, src = HERE / "index.html", HERE / "src"
+        signature = tuple((str(path), path.stat().st_mtime_ns) for path in [shell, *sorted(src.rglob("*.js"))])
+        with self._asset_lock:
+            if self._pages is None or self._pages[0] != signature:
+                self._pages = (signature, page_scripts.Scripts(src), shell.read_text(encoding="utf-8"), {})
+            _, scripts, text, written = self._pages
+            view = scripts.view(route)
+            key = view if view in scripts.views else None
+            if key not in written:
+                try:
+                    body = scripts.write(text, route, exported=False).encode("utf-8")
+                except SystemExit:  # a module is being edited and imports a file that is not there yet
+                    body = text.encode("utf-8")
+                compressed = gzip.compress(body, compresslevel=6, mtime=0)
+                written[key] = {name: (data, '"' + hashlib.sha256(data).hexdigest() + '"')
+                                for name, data in (("identity", body), ("gzip", compressed))}
+            return written[key][encoding]
 
     def static_asset(self, path, encoding):
         """Cache exact bytes; concurrent misses share work only for the same file."""
