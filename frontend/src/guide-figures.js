@@ -94,9 +94,8 @@ export function changeFigure() {
   const missed = pct(c.passedExamples, c.changes), broken = pct(c.passedButBroken, c.passedExamples);
   return h('figure', { class: 'gd-change', style: `--missed:${missed}%;--broken:${broken}%` },
     h('figcaption', { class: 'gd-figtitle' }, `${n(c.changes)} copies of the functions, each with one symbol changed`),
-    h('div', { class: 'gd-change__bar', 'aria-hidden': 'true' }, h('i', { class: 'is-seen' }), h('i', { class: 'is-missed' })),
     h('div', { class: 'gd-change__top' }, h('p', {}, h('b', {}, n(c.noticedByExamples)), ' give a wrong answer on a worked example.'), h('p', { class: 'is-end' }, h('b', {}, n(c.passedExamples)), ' pass every worked example.')),
-    h('svg', { hidden: true }),
+    h('div', { class: 'gd-change__bar', 'aria-hidden': 'true' }, h('i', { class: 'is-seen' }), h('i', { class: 'is-missed' })),
     h('div', { class: 'gd-change__zoom', 'aria-hidden': 'true' }),
     h('div', { class: 'gd-change__bar gd-change__bar--near', 'aria-hidden': 'true' }, h('i', { class: 'is-broken' }), h('i', { class: 'is-same' })),
     h('div', { class: 'gd-change__low' }, h('p', {}, h('b', {}, n(c.passedButBroken)), ' of those still break a rule. The rule shows the mistake; the examples do not.'), h('p', {}, h('b', {}, n(c.noInputFound)), ' broke no rule on any input tried.')));

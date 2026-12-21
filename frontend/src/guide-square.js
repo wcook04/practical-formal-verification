@@ -103,7 +103,7 @@ export function makeSquare({ examples, onSet = () => {}, wants = { answers: true
     if (!side) return;
     const { a, b, result, wrong } = state;
     const [x, y] = pairToXY(a, b, side);
-    guides.setAttribute('d', `M${X(x)} ${Y(y)}V${Y(side)}M${X(x)} ${Y(y)}H${X(0)}`);
+    guides.setAttribute('d', `M${X(x)} ${Math.min(Y(side), Y(y) + 9)}V${Y(side)}M${Math.max(X(0), X(x) - 9)} ${Y(y)}H${X(0)}`);
     point.style.transform = `translate(${X(x)}px, ${Y(y)}px)`;
     point.setAttribute('aria-valuenow', a);
     point.setAttribute('aria-valuetext', `first time ${hhmm(a)}, second time ${hhmm(b)}, ${result === null ? 'no answer' : `${result} minutes`}`);
