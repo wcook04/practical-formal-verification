@@ -26,7 +26,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -482,6 +482,11 @@ def _normalize_sha256(value: object) -> str:
     return digest if digest.startswith("sha256:") else f"sha256:{digest}"
 
 
+@verified
+def _source_row_excludes_receipt_bodies(row: dict[str, Any]) -> bool:
+    return row.get("body_in_receipt") is False and row.get("body_text_in_receipt") is False
+
+
 def _source_module_manifest_result(
     input_dir: Path,
     *,
@@ -624,7 +629,7 @@ def _source_module_manifest_result(
                     subject_kind="source_module",
                 )
             )
-        if row.get("body_in_receipt") is not False or row.get("body_text_in_receipt") is not False:
+        if not _source_row_excludes_receipt_bodies(row):
             findings.append(
                 _finding(
                     "CERTIFICATE_KERNEL_SOURCE_MODULE_BODY_TEXT_RECEIPT_FORBIDDEN",
@@ -2028,6 +2033,11 @@ def _translate_cp2(
     return translations
 
 
+@verified
+def _evolve_reports_source_mutation(row: dict[str, Any]) -> bool:
+    return row.get("arbitrary_code_mutation") is True or row.get("source_mutation_authorized") is True
+
+
 def _run_evolve(
     packet: dict[str, Any],
     *,
@@ -2048,8 +2058,7 @@ def _run_evolve(
         artifact = str(row.get("mutated_artifact") or "")
         forbidden = (
             artifact not in ALLOWED_EVOLVE_ARTIFACTS
-            or row.get("arbitrary_code_mutation") is True
-            or row.get("source_mutation_authorized") is True
+            or _evolve_reports_source_mutation(row)
         )
         codes: list[str] = []
         if forbidden:
@@ -2763,6 +2772,23 @@ def _certificate_family_rows(manifest: dict[str, Any]) -> list[dict[str, Any]]:
     return [row for row in families if row["row_count"] > 0]
 
 
+@verified
+def _readout_has_no_forbidden_authority_counts(
+    oracle: object,
+    provider: object,
+    proof_body: object,
+    source_mutation: object,
+    private_body: object,
+) -> bool:
+    return (
+        oracle == 0
+        and provider == 0
+        and proof_body == 0
+        and source_mutation == 0
+        and private_body == 0
+    )
+
+
 def build_public_readout(
     public_root: str | Path,
     *,
@@ -2810,15 +2836,12 @@ def build_public_readout(
     transparency = result.get("receipt_transparency_contract", {})
     if not isinstance(transparency, dict):
         transparency = RECEIPT_TRANSPARENCY_CONTRACT
-    dangerous_payload_absent = all(
-        counters.get(key, 0) == 0
-        for key in (
-            "oracle_forward_success_increment_count",
-            "provider_results_counted",
-            "proof_body_export_count",
-            "source_mutation_count",
-            "macro_private_body_import_count",
-        )
+    dangerous_payload_absent = _readout_has_no_forbidden_authority_counts(
+        counters.get("oracle_forward_success_increment_count", 0),
+        counters.get("provider_results_counted", 0),
+        counters.get("proof_body_export_count", 0),
+        counters.get("source_mutation_count", 0),
+        counters.get("macro_private_body_import_count", 0),
     )
     readout_ready = decide(
         "certificate_public_readout_outcome",

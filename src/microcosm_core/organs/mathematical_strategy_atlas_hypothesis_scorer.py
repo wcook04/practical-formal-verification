@@ -18,7 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -1379,6 +1379,11 @@ def _normalized_candidate_scores(payload: object) -> list[dict[str, Any]]:
     return rows
 
 
+@verified
+def _declared_value_is_integer(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _verify_declared_case_outcomes(
     case: dict[str, Any],
     derived_case: dict[str, Any],
@@ -1402,7 +1407,7 @@ def _verify_declared_case_outcomes(
             )
         elif field in {"score", "retrieval_bonus"}:
             declared_raw = case.get(field)
-            if isinstance(declared_raw, int) and not isinstance(declared_raw, bool):
+            if _declared_value_is_integer(declared_raw):
                 declared_value = declared_raw
             else:
                 # Lossy coercion (int(14.9) == 14, True == 1) must not
@@ -1469,6 +1474,11 @@ def _record_declared_selection_label_only(
     )
 
 
+@verified
+def _strategy_enters_positive_ranking(score) -> bool:
+    return score > 0
+
+
 def _score_case(
     case: dict[str, Any],
     *,
@@ -1515,7 +1525,7 @@ def _score_case(
     negative_trigger_hits: list[str] = []
     retrieval_term_hits: list[str] = []
     retrieval_bonus = 0
-    positive_scored = [row for row in scored if row["score"] > 0]
+    positive_scored = [row for row in scored if _strategy_enters_positive_ranking(row["score"])]
     if positive_scored:
         candidates = iter(positive_scored)
         selected_score_row = next(candidates)

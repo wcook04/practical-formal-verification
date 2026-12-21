@@ -22,7 +22,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.macro_tools.work_landing import (
     ORDERED_CONTROLLER_ACTION_IDS as WORK_LANDING_ORDERED_CONTROLLER_ACTION_IDS,
@@ -2724,6 +2724,11 @@ def _bundle_finding(code: str, message: str, *, subject_id: str, subject_kind: s
     }
 
 
+@verified
+def _workitem_claims_live_authority(row) -> bool:
+    return bool(row.get("live_ledger_authority")) or bool(row.get("source_authority_allowed"))
+
+
 def validate_exported_workitems(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -2756,7 +2761,7 @@ def validate_exported_workitems(payload: object) -> dict[str, Any]:
         deps = [str(dep) for dep in row.get("depends_on", [])]
         workitem_ids.append(work_item_id)
         dependency_refs.extend(deps)
-        if row.get("live_ledger_authority") or row.get("source_authority_allowed"):
+        if _workitem_claims_live_authority(row):
             findings.append(
                 _bundle_finding(
                     "MISSION_BUNDLE_WORKITEM_AUTHORITY_OVERCLAIM",
@@ -2814,6 +2819,11 @@ def validate_exported_workitems(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _claim_claims_live_authority(row) -> bool:
+    return bool(row.get("live_claim_authority")) or bool(row.get("source_authority_allowed"))
+
+
 def validate_exported_claims(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -2850,7 +2860,7 @@ def validate_exported_claims(payload: object) -> dict[str, Any]:
                     subject_kind="claim_row",
                 )
             )
-        if claim.get("live_claim_authority") or claim.get("source_authority_allowed"):
+        if _claim_claims_live_authority(claim):
             findings.append(
                 _bundle_finding(
                     "MISSION_BUNDLE_CLAIM_AUTHORITY_OVERCLAIM",
@@ -3713,6 +3723,11 @@ def validate_private_marker(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _preflight_overclaims_landing(row) -> bool:
+    return bool(row.get("claims_work_landed")) and not row.get("has_closeout_landing_attempt")
+
+
 def validate_preflight_overclaim(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -3724,7 +3739,7 @@ def validate_preflight_overclaim(payload: object) -> dict[str, Any]:
     findings: list[dict[str, Any]] = []
     observed: dict[str, set[str]] = defaultdict(set)
     if isinstance(payload, dict) and payload.get("preflight_status") == PASS:
-        if payload.get("claims_work_landed") and not payload.get("has_closeout_landing_attempt"):
+        if _preflight_overclaims_landing(payload):
             _record(
                 findings,
                 observed,

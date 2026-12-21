@@ -21,7 +21,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -483,6 +483,22 @@ def _negative_exercise(runtime: Mapping[str, Any], case_id: str) -> Mapping[str,
     return case if isinstance(case, Mapping) else {}
 
 
+@verified
+def _demo_negative_mutation_witness_unavailable(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") != "blocked"
+        or exercise.get("mutation_applied") is False
+    )
+
+
+@verified
+def _demo_required_build_witness_absence(case_id: str, exercise: Mapping[str, Any]) -> bool:
+    return (
+        case_id == "missing_swift_build_witness"
+        and exercise.get("swift_build_witness_required") is True
+    )
+
+
 def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     Return whether observed negative case holds for the organs batch7 demo take console
@@ -492,10 +508,8 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     failing evidence is returned or raised exactly where the body says so.
     """
     exercise = _negative_exercise(runtime, case_id)
-    if exercise.get("status") != "blocked" or exercise.get("mutation_applied") is False:
-        return case_id == "missing_swift_build_witness" and exercise.get(
-            "swift_build_witness_required"
-        ) is True
+    if _demo_negative_mutation_witness_unavailable(exercise):
+        return _demo_required_build_witness_absence(case_id, exercise)
     if case_id == "missing_helper_bridge":
         return exercise.get("helper_script_bound_to_repo") is False
     if case_id == "start_without_screen":

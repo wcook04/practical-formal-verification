@@ -21,7 +21,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -582,6 +582,11 @@ def _first_owner_row(case: Mapping[str, Any]) -> Mapping[str, Any]:
         {**case, "drift_paths": list(paths)}, generated_surfaces=paths)
 
 
+@verified
+def _residual_outdated_after_generator_check(generator_status: str, residual_state: str) -> bool:
+    return generator_status == "pass" and residual_state in ("open", "captured", "stale")
+
+
 def classify_concurrency_closure_state_lens(case: Mapping[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -643,10 +648,7 @@ def classify_concurrency_closure_state_lens(case: Mapping[str, Any]) -> dict[str
         allowed_action = "claim_builder_lane_then_regenerate_and_validate"
         drift_authority = "unowned_defect"
         reentry_condition = str(generated.get("reentry_condition") or "")
-    elif (
-        generator_check_status == "pass"
-        and residual_state in {"open", "captured", "stale"}
-    ):
+    elif _residual_outdated_after_generator_check(generator_check_status, residual_state):
         classification = "false_residual_stale"
         allowed_action = "close_or_retype_residual"
         drift_authority = "current_generator_evidence"
@@ -880,6 +882,16 @@ def _bridge_authority_membrane(original: Mapping[str, Any], manifest: Mapping[st
     }
 
 
+@verified
+def _public_session_card_scope_without_body(row: Mapping[str, Any]) -> bool:
+    return isinstance(row.get("scope_refs"), list) and row.get("body_in_receipt") is False
+
+
+@verified
+def _ledger_receipt_excludes_session_body(row: Mapping[str, Any]) -> bool:
+    return row.get("private_session_body_exported") is False and row.get("body_in_receipt") is False
+
+
 def _work_ledger_seed_speed_gate(manifest: Mapping[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -972,8 +984,7 @@ def _work_ledger_seed_speed_gate(manifest: Mapping[str, Any]) -> dict[str, Any]:
         row.get("session_id")
         and row.get("current_pass_line")
         and row.get("pass_state") in {"inspecting", "editing", "validating", "closing"}
-        and isinstance(row.get("scope_refs"), list)
-        and row.get("body_in_receipt") is False
+        and _public_session_card_scope_without_body(row)
         for row in session_cards
     )
     source_refs_bound = required_source_refs.issubset(source_refs)
@@ -990,8 +1001,7 @@ def _work_ledger_seed_speed_gate(manifest: Mapping[str, Any]) -> dict[str, Any]:
     }
     public_boundary_pass = (
         required_forbidden_inputs.issubset(forbidden_public_inputs)
-        and surface.get("private_session_body_exported") is False
-        and surface.get("body_in_receipt") is False
+        and _ledger_receipt_excludes_session_body(surface)
     )
     heartbeat_participation_status = str(heartbeat.get("status") or "")
     heartbeat_pass = (

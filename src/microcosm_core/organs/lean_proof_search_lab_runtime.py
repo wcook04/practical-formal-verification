@@ -19,7 +19,7 @@ from typing import Any, Mapping, Sequence
 
 from microcosm_core.engine_room.lean_proof_search_lab import evaluate_fixture_dir
 from microcosm_core.receipts import utc_now, write_json_atomic
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 ORGAN_ID = "lean_proof_search_lab_runtime"
 FIXTURE_ID = f"first_wave.{ORGAN_ID}"
@@ -163,6 +163,16 @@ def _locked_result(command: str | None) -> dict[str, Any]:
     return result
 
 
+@verified
+def _expects_passing_lab_fixture(expected_status: str) -> bool:
+    return expected_status == "pass"
+
+
+@verified
+def _reports_failed_lab_fixture(observed_status: str) -> bool:
+    return observed_status == "fail"
+
+
 def _classify_case(case: Mapping[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.lean_proof_search_lab_runtime._classify_case` into the
@@ -175,12 +185,12 @@ def _classify_case(case: Mapping[str, Any]) -> dict[str, Any]:
     observed_status = str(case.get("observed_status") or "")
     observed_failure_kind = case.get("observed_failure_kind")
     expectation_met = bool(case.get("expectation_met"))
-    case_type = "positive" if expected_status == "pass" else "negative"
+    case_type = "positive" if _expects_passing_lab_fixture(expected_status) else "negative"
     if case_type == "positive":
         observed_ok = decide("accept_lean_positive_fixture", expectation_met, observed_status == "pass")
     else:
         expected_failure_kind = EXPECTED_NEGATIVE_CASES.get(case_id)
-        observed_fail = observed_status == "fail"
+        observed_fail = _reports_failed_lab_fixture(observed_status)
         kind_required = expected_failure_kind is not None
         kind_matches = (
             expectation_met and observed_fail and kind_required

@@ -282,6 +282,7 @@ check preflight:
 	@"$(PYTHON)" scripts/check/check_replay_kernel.py
 	@"$(PYTHON)" scripts/check/check_component_kernels.py
 	@"$(PYTHON)" -B scripts/check/check_rattle.py
+	@"$(PYTHON)" -B scripts/check/check_rattle_flow.py
 	@"$(PYTHON)" scripts/check/check_repository_layout.py
 	@$(SMOKE_ENV) PYTHONPATH=src "$(PYTHON)" -c "from microcosm_core.runtime_shell import _load_evidence_class_registry; from pathlib import Path; _load_evidence_class_registry(Path('.'))"
 	@"$(PYTHON)" scripts/check/check_lean_proof_trust.py

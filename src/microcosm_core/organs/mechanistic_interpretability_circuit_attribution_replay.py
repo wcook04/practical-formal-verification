@@ -18,7 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -847,6 +847,24 @@ def _record(
         observed[case_id].add(code)
 
 
+@verified
+def _has_causal_delta_refs(row) -> bool:
+    return (
+        bool(row.get("causal_inhibition_delta_ref"))
+        and bool(row.get("causal_injection_delta_ref"))
+    )
+
+
+@verified
+def _missing_transparency_intervention(row) -> bool:
+    return row.get("transparency_claim") is True and not row.get("causal_intervention_receipt_ref")
+
+
+@verified
+def _missing_faithfulness_limit(row) -> bool:
+    return row.get("faithfulness_claim") is True and not row.get("faithfulness_limit_ref")
+
+
 def _replay_policy_findings(
     row: dict[str, Any],
     *,
@@ -949,7 +967,7 @@ def _replay_policy_findings(
             subject_id=subject_id,
             subject_kind="circuit_attribution_replay",
         )
-    if not row.get("causal_inhibition_delta_ref") or not row.get("causal_injection_delta_ref"):
+    if not _has_causal_delta_refs(row):
         _record(
             findings,
             observed,
@@ -959,9 +977,7 @@ def _replay_policy_findings(
             subject_id=subject_id,
             subject_kind="circuit_attribution_replay",
         )
-    if row.get("transparency_claim") is True and not row.get(
-        "causal_intervention_receipt_ref"
-    ):
+    if _missing_transparency_intervention(row):
         _record(
             findings,
             observed,
@@ -971,7 +987,7 @@ def _replay_policy_findings(
             subject_id=subject_id,
             subject_kind="circuit_attribution_replay",
         )
-    if row.get("faithfulness_claim") is True and not row.get("faithfulness_limit_ref"):
+    if _missing_faithfulness_limit(row):
         _record(
             findings,
             observed,
@@ -1305,6 +1321,11 @@ DEFAULT_TOY_TRANSFORMER_RUNTIME = {
 }
 
 
+@verified
+def _nonempty_matrix_row(row) -> bool:
+    return isinstance(row, list) and bool(row)
+
+
 def _float_matrix(value: object) -> list[list[float]] | None:
     """
     Produce the float matrix value used by
@@ -1317,7 +1338,7 @@ def _float_matrix(value: object) -> list[list[float]] | None:
     matrix: list[list[float]] = []
     width: int | None = None
     for row in value:
-        if not isinstance(row, list) or not row:
+        if not _nonempty_matrix_row(row):
             return None
         converted: list[float] = []
         for item in row:
@@ -1345,6 +1366,11 @@ def _toy_runtime_payload(payload: object | None) -> tuple[dict[str, Any], str]:
     return dict(DEFAULT_TOY_TRANSFORMER_RUNTIME), "internal_default_for_direct_unit_call"
 
 
+@verified
+def _toy_input_is_integer(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _toy_transformer_attribution_runtime(payload: object | None = None) -> dict[str, Any]:
     """
     Serialize
@@ -1360,13 +1386,13 @@ def _toy_transformer_attribution_runtime(payload: object | None = None) -> dict[
     token_ids = [
         int(item)
         for item in token_ids_raw
-        if isinstance(item, int) and not isinstance(item, bool)
+        if _toy_input_is_integer(item)
     ] if isinstance(token_ids_raw, list) else []
     embeddings = _float_matrix(spec.get("embeddings"))
     layer1 = _float_matrix(spec.get("layer1"))
     layer2 = _float_matrix(spec.get("layer2"))
     target_logit_index = spec.get("target_logit_index")
-    if not isinstance(target_logit_index, int) or isinstance(target_logit_index, bool):
+    if not _toy_input_is_integer(target_logit_index):
         target_logit_index = -1
     if (
         not token_ids

@@ -19,7 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -370,6 +370,17 @@ def _status_transition_requirement_matrix(policy: dict[str, Any]) -> bool:
     ))
 
 
+@verified
+def _matches_status_judge_reports(allowed: Mapping[str, Any], missing: Mapping[str, Any], forbidden: Mapping[str, Any], poisoned: Mapping[str, Any], transition_failures: list) -> bool:
+    return (
+        allowed.get("decision") == "allow"
+        and missing.get("decision") == "downgrade"
+        and forbidden.get("decision") == "block"
+        and poisoned.get("decision") == "block"
+        and bool(transition_failures)
+    )
+
+
 def _status_policy_judge_matrix(public_root: Path) -> dict[str, Any]:
     """Exercise the original status judge and the transition requirement check."""
     mod = _import_validators(public_root)
@@ -404,11 +415,7 @@ def _status_policy_judge_matrix(public_root: Path) -> dict[str, Any]:
     )
     return {
         "status": "pass"
-        if allowed.get("decision") == "allow"
-        and missing.get("decision") == "downgrade"
-        and forbidden.get("decision") == "block"
-        and poisoned.get("decision") == "block"
-        and transition_failures
+        if _matches_status_judge_reports(allowed, missing, forbidden, poisoned, transition_failures)
         and _status_transition_requirement_matrix(policy)
         else "blocked",
         "engine_id": "status_policy_judge_matrix",
@@ -699,6 +706,21 @@ def _engine_map(runtime: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
     }
 
 
+@verified
+def _has_public_source_only_witness(engine: Mapping[str, Any], source_engine: Mapping[str, Any]) -> bool:
+    return engine.get("public_runtime_source_only") is True and source_engine.get("status") == "pass" and source_engine.get("anchors_present") is True
+
+
+@verified
+def _has_validator_archive_anchors(source_manifest: Mapping[str, Any], engine: Mapping[str, Any]) -> bool:
+    return source_manifest.get("module_count") == 1 and engine.get("anchors_present") is True and engine.get("release_gate_anchors_present") is True
+
+
+@verified
+def _reports_two_policy_refusals(engine: Mapping[str, Any]) -> bool:
+    return engine.get("poisoned_policy_decision") == "block" and engine.get("forbidden_decision") == "block"
+
+
 def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     Return whether observed negative case holds for the organs batch8 validator checker
@@ -717,21 +739,16 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     engine = engines.get(engine_id, {})
     source_engine = engines.get("validator_source_anchor_matrix", {})
     source_only_witness = (
-        engine.get("public_runtime_source_only") is True
-        and source_engine.get("status") == "pass"
-        and source_engine.get("anchors_present") is True
+        _has_public_source_only_witness(engine, source_engine)
     )
     if case_id == "missing_validator_source":
         return (
-            source_manifest.get("module_count") == 1
-            and engine.get("anchors_present") is True
-            and engine.get("release_gate_anchors_present") is True
+            _has_validator_archive_anchors(source_manifest, engine)
             and int(engine.get("checker_failure_function_count") or 0) >= 30
         )
     if case_id == "policy_allows_poisoning":
         return (
-            engine.get("poisoned_policy_decision") == "block"
-            and engine.get("forbidden_decision") == "block"
+            _reports_two_policy_refusals(engine)
             and int(engine.get("transition_failure_count") or 0) > 0
         ) or (
             source_only_witness

@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -1102,6 +1102,11 @@ def _source_state_diff_result(
     }
 
 
+@verified
+def _source_module_body_flags_invalid(row: dict[str, Any]) -> bool:
+    return row.get("body_copied") is not True or row.get("body_in_receipt") is not False
+
+
 def _source_module_manifest_result(
     input_dir: Path, *, public_root: Path, required: bool = False
 ) -> dict[str, Any]:
@@ -1203,7 +1208,7 @@ def _source_module_manifest_result(
                 )
             )
             continue
-        if row.get("body_copied") is not True or row.get("body_in_receipt") is not False:
+        if _source_module_body_flags_invalid(row):
             findings.append(
                 _finding(
                     "DRIFT_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",
@@ -1745,6 +1750,16 @@ def _record(
         observed[case_id].add(code)
 
 
+@verified
+def _drift_row_missing_repair_evidence(row: dict[str, Any]) -> bool:
+    return not row.get("repair_route") or not row.get("validation_ref")
+
+
+@verified
+def _drift_row_carries_provider_payload(row: dict[str, Any]) -> bool:
+    return bool(row.get("provider_payload")) or row.get("provider_payload_exported") is True
+
+
 def _row_policy_findings(
     row: dict[str, Any],
     *,
@@ -1781,7 +1796,7 @@ def _row_policy_findings(
             subject_id=subject_id,
             subject_kind="drift_row",
         )
-    if not row.get("repair_route") or not row.get("validation_ref"):
+    if _drift_row_missing_repair_evidence(row):
         _record(
             findings,
             observed,
@@ -1841,7 +1856,7 @@ def _row_policy_findings(
             subject_id=subject_id,
             subject_kind="drift_row",
         )
-    if row.get("provider_payload") or row.get("provider_payload_exported") is True:
+    if _drift_row_carries_provider_payload(row):
         _record(
             findings,
             observed,
@@ -2052,6 +2067,14 @@ def _fact_authority_mesh_summary(drift_rows: list[dict[str, Any]]) -> dict[str, 
     }
 
 
+@verified
+def _drift_projection_route_invalid(projection_protocol: object) -> bool:
+    return (
+        not isinstance(projection_protocol, dict)
+        or projection_protocol.get("selected_route_id") != "world_model_projection_drift_control_room"
+    )
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -2113,7 +2136,7 @@ def _build_result(
     positive_findings.extend(view_quality_geometry_grade["findings"])
     positive_findings.extend(runtime_receipt_witness["findings"])
 
-    if not isinstance(projection_protocol, dict) or projection_protocol.get("selected_route_id") != "world_model_projection_drift_control_room":
+    if _drift_projection_route_invalid(projection_protocol):
         positive_findings.append(
             _finding(
                 "DRIFT_PROTOCOL_ROUTE_REQUIRED",

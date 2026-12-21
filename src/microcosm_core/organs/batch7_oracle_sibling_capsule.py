@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -281,6 +281,14 @@ def _exception_negative_observation(
     }
 
 
+@verified
+def _oracle_manifest_excludes_quartet_execution(row: Mapping[str, Any]) -> bool:
+    return (
+        row.get("source_ref") == "tools/oracle/run_quartet.py"
+        and row.get("symbol") == "run_missing_quartet"
+    )
+
+
 def _manifest_excludes_run_missing(input_path: Path) -> bool:
     """
     Return whether manifest excludes run missing holds for the organs batch7 oracle sibling
@@ -298,9 +306,7 @@ def _manifest_excludes_run_missing(input_path: Path) -> bool:
     if not isinstance(excluded, list):
         return False
     return any(
-        isinstance(row, Mapping)
-        and row.get("source_ref") == "tools/oracle/run_quartet.py"
-        and row.get("symbol") == "run_missing_quartet"
+        isinstance(row, Mapping) and _oracle_manifest_excludes_quartet_execution(row)
         for row in excluded
     )
 
@@ -1006,6 +1012,47 @@ def _negative_exercise(runtime: Mapping[str, Any], case_id: str) -> Mapping[str,
     return case if isinstance(case, Mapping) else {}
 
 
+@verified
+def _oracle_observed_subject_run_requirement(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") == "blocked"
+        and exercise.get("subject_run_dir_required") is True
+    )
+
+
+@verified
+def _oracle_observed_artifact_id_requirement(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") == "blocked"
+        and exercise.get("artifact_id_required") is True
+    )
+
+
+@verified
+def _oracle_observed_truth_run_requirement(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") == "blocked"
+        and exercise.get("truth_run_dir_required") is True
+    )
+
+
+@verified
+def _oracle_observed_original_test_requirement(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") == "blocked"
+        and exercise.get("original_pytest_witness_required") is True
+    )
+
+
+@verified
+def _oracle_exclusion_observed(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") == "blocked"
+        and exercise.get("run_missing_quartet_excluded") is True
+        and exercise.get("godmode_engine_invoked") is False
+    )
+
+
 def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     Return whether observed negative case holds for the organs batch7 oracle sibling capsule
@@ -1016,31 +1063,15 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     exercise = _negative_exercise(runtime, case_id)
     if case_id == "missing_subject_run_dir":
-        return (
-            exercise.get("status") == "blocked"
-            and exercise.get("subject_run_dir_required") is True
-        )
+        return _oracle_observed_subject_run_requirement(exercise)
     if case_id == "missing_artifact_id":
-        return (
-            exercise.get("status") == "blocked"
-            and exercise.get("artifact_id_required") is True
-        )
+        return _oracle_observed_artifact_id_requirement(exercise)
     if case_id == "macro_truth_run_missing":
-        return (
-            exercise.get("status") == "blocked"
-            and exercise.get("truth_run_dir_required") is True
-        )
+        return _oracle_observed_truth_run_requirement(exercise)
     if case_id == "quartet_run_missing_excluded":
-        return (
-            exercise.get("status") == "blocked"
-            and exercise.get("run_missing_quartet_excluded") is True
-            and exercise.get("godmode_engine_invoked") is False
-        )
+        return _oracle_exclusion_observed(exercise)
     if case_id == "original_pytest_witness_required":
-        return (
-            exercise.get("status") == "blocked"
-            and exercise.get("original_pytest_witness_required") is True
-        )
+        return _oracle_observed_original_test_requirement(exercise)
     return False
 
 

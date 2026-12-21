@@ -16,7 +16,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -352,6 +352,11 @@ def _source_artifact_findings(
     return findings
 
 
+@verified
+def _has_source_import_summary(manifest_summary: object) -> bool:
+    return isinstance(manifest_summary, dict) and bool(manifest_summary)
+
+
 def _source_open_body_import_summary(
     source_artifact_imports: list[dict[str, Any]],
     *,
@@ -365,7 +370,7 @@ def _source_open_body_import_summary(
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
     manifest_summary = bundle_manifest.get("source_open_body_imports")
-    if isinstance(manifest_summary, dict) and manifest_summary:
+    if _has_source_import_summary(manifest_summary):
         return manifest_summary
     return {
         "status": PASS,
@@ -416,6 +421,11 @@ def _strings(value: Any) -> list[str]:
     return [str(item) for item in value if isinstance(item, str)]
 
 
+@verified
+def _is_tactic_status_label(value: object) -> bool:
+    return isinstance(value, str) and bool(value)
+
+
 def _availability_status(row: dict[str, Any]) -> str:
     """
     Return availability status for the organs target shape tactic routing gate flow.
@@ -424,7 +434,7 @@ def _availability_status(row: dict[str, Any]) -> str:
     """
     for key in ("availability_status", "compile_status", "status"):
         value = row.get(key)
-        if isinstance(value, str) and value:
+        if _is_tactic_status_label(value):
             return value
     return "unknown"
 
@@ -656,6 +666,11 @@ def _shape_preferred_selection(
     }
 
 
+@verified
+def _needs_default_tactic_candidates(candidates: object) -> bool:
+    return not candidates
+
+
 def _score_case(
     row: dict[str, Any],
     *,
@@ -673,7 +688,7 @@ def _score_case(
     target_shape = str(row.get("target_shape") or "")
     allowed = set(_strings(row.get("allowed_tactic_ids")))
     candidates = _strings(row.get("candidate_tactic_ids"))
-    if not candidates:
+    if _needs_default_tactic_candidates(candidates):
         candidates = sorted(
             allowed
             | set(_strings(row.get("rejected_tactic_ids")))

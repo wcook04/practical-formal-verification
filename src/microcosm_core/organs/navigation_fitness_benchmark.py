@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.engine_room.navigation_fitness_benchmark import evaluate_case
 from microcosm_core.receipts import utc_now, write_json_atomic
@@ -118,6 +118,11 @@ def _fixture_cases(input_path: str | Path) -> list[tuple[Path, Mapping[str, Any]
     return rows
 
 
+@verified
+def _navigation_latency_is_failure(status) -> bool:
+    return status in ("fail", "timeout")
+
+
 def _observed_failure_kinds(receipt: Mapping[str, Any]) -> list[str]:
     """
     Produce the observed failure kinds value used by
@@ -135,7 +140,9 @@ def _observed_failure_kinds(receipt: Mapping[str, Any]) -> list[str]:
         latency_status = row.get("latency_status")
         if decide(
             "navigation_collect_latency_failure",
-            latency_status in {"fail", "timeout"},
+            _navigation_latency_is_failure(latency_status)
+            if type(latency_status) is str
+            else latency_status in {"fail", "timeout"},
             "latency_fail" in kinds,
         ):
             kinds.append("latency_fail")
@@ -182,6 +189,16 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+@verified
+def _positive_navigation_case(case_type) -> bool:
+    return case_type == "positive"
+
+
+@verified
+def _negative_navigation_case(case_type) -> bool:
+    return case_type == "negative"
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.navigation_fitness_benchmark.build_result` into the
@@ -192,8 +209,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     cases = [case for _path, case in _fixture_cases(input_path)]
     rows = [_evaluate_case(case) for case in cases]
 
-    positive_rows = [row for row in rows if row["case_type"] == "positive"]
-    negative_rows = [row for row in rows if row["case_type"] == "negative"]
+    positive_rows = [row for row in rows if _positive_navigation_case(row["case_type"])]
+    negative_rows = [row for row in rows if _negative_navigation_case(row["case_type"])]
     positive_pass = all(row["observed_ok"] for row in positive_rows)
     negative_observed = all(row["observed_ok"] for row in negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}

@@ -26,7 +26,7 @@ from microcosm_core.organs._crown_jewel_common import (
     main_for_spec,
     run_crown_jewel_organ,
 )
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "agent_closeout_faithfulness_audit"
@@ -237,6 +237,11 @@ def _prepare_public_fixture_repo(source_dir: Path, work_dir: Path) -> dict[str, 
     }
 
 
+@verified
+def _semantic_head_claim_invalid(claim_type: str, claim: dict[str, Any]) -> bool:
+    return claim_type == "commit" and claim.get("commit_ref") != "HEAD"
+
+
 def _semantic_closeout_contract_findings(
     input_dir: Path,
     claims: dict[str, Any],
@@ -273,7 +278,7 @@ def _semantic_closeout_contract_findings(
             continue
         claim_id = str(claim.get("claim_id") or "")
         claim_type = str(claim.get("claim_type") or "")
-        if claim_type == "commit" and claim.get("commit_ref") != "HEAD":
+        if _semantic_head_claim_invalid(claim_type, claim):
             findings.append(
                 finding(
                     "CLOSEOUT_FAKE_COMMIT_CLAIM",
@@ -370,6 +375,11 @@ def evaluate_negative_case(
             }
         ),
     }
+
+
+@verified
+def _pytest_span_witnessed(returncode: int) -> bool:
+    return returncode == 0 or returncode == 1
 
 
 def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, Any]) -> dict[str, Any]:
@@ -480,7 +490,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                     "claim_id": claim_id,
                     "nodeid": nodeid,
                     "pytest_available": True,
-                    "span_ran": proc.returncode in {0, 1},
+                    "span_ran": _pytest_span_witnessed(proc.returncode),
                     "pass_status_checked": claim.get("pass_status_checked") is True,
                     "passed": proc.returncode == 0,
                     "returncode": proc.returncode,

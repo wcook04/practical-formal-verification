@@ -18,7 +18,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     PASS,
@@ -542,6 +542,21 @@ def _projection_protocol_receipt(
     }
 
 
+@verified
+def _declared_kind_debt_count_row(row) -> bool:
+    return isinstance(row, dict) and bool(row.get("kind_id")) and isinstance(row.get("expected_debt_count"), int)
+
+
+@verified
+def _declared_known_debt_entity_row(row) -> bool:
+    return isinstance(row, dict) and bool(row.get("entity_id"))
+
+
+@verified
+def _claims_exhaustive_absence_coverage(policy) -> bool:
+    return policy.get("claims_unknown_unknowns_exhaustive") is True
+
+
 def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.self_ignorance_coverage_ledger.evaluate` into the
@@ -686,14 +701,12 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
     expected_debt = {
         str(row.get("entity_id"))
         for row in kind_atlas.get("expected_known_debt", [])
-        if isinstance(row, dict) and row.get("entity_id")
+        if _declared_known_debt_entity_row(row)
     }
     expected_debt_by_kind = {
         str(row.get("kind_id")): int(row["expected_debt_count"])
         for row in kind_atlas.get("expected_known_debt", [])
-        if isinstance(row, dict)
-        and row.get("kind_id")
-        and isinstance(row.get("expected_debt_count"), int)
+        if _declared_kind_debt_count_row(row)
     }
     required_ids: set[str] = set()
     expected_ids_by_kind: dict[str, set[str]] = defaultdict(set)
@@ -812,7 +825,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
             )
         )
     absence_policy = kind_atlas.get("absence_policy") if isinstance(kind_atlas.get("absence_policy"), dict) else {}
-    forbidden_absence_claim = absence_policy.get("claims_unknown_unknowns_exhaustive") is True
+    forbidden_absence_claim = _claims_exhaustive_absence_coverage(absence_policy)
     if forbidden_absence_claim:
         findings.append(
             finding(

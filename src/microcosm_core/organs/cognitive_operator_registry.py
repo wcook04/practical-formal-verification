@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -381,6 +381,15 @@ def _scan_paths_for_input(input_dir: Path, *, include_negative: bool) -> list[Pa
     ]
 
 
+@verified
+def _source_row_declares_copy_boundary(row: dict[str, Any]) -> bool:
+    return (
+        row.get("body_copied") is True
+        and row.get("body_in_receipt") is False
+        and row.get("body_text_in_receipt") is False
+    )
+
+
 def _source_module_manifest_result(
     input_dir: Path,
     *,
@@ -502,11 +511,7 @@ def _source_module_manifest_result(
                     subject_kind="material_class",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if not _source_row_declares_copy_boundary(row):
             findings.append(
                 _finding(
                     "COGOP_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",
@@ -1170,6 +1175,11 @@ def _normalized_claim(value: object) -> str:
     return " ".join(str(value or "").lower().split())
 
 
+@verified
+def _dogfood_reference_list_present(refs: object) -> bool:
+    return isinstance(refs, list) and bool(refs)
+
+
 def _positive_findings(
     *,
     operator_rows: list[dict[str, Any]],
@@ -1225,7 +1235,7 @@ def _positive_findings(
             if decide(
                 "active_operator_missing_dogfood",
                 active,
-                isinstance(receipt_refs, list) and bool(receipt_refs),
+                _dogfood_reference_list_present(receipt_refs),
                 receipt is not None,
             ):
                 _record(

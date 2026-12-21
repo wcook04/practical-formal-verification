@@ -26,7 +26,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import base_receipt, write_json_atomic
 from microcosm_core.schemas import read_json_strict
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "executable_doctrine_grammar"
@@ -1155,6 +1155,11 @@ def _source_artifact_paths(input_dir: str | Path, *, public_root: Path) -> list[
     return paths
 
 
+@verified
+def _source_copy_body_boundary(row: dict[str, Any]) -> bool:
+    return row.get("body_copied") is True and row.get("body_in_receipt") is False
+
+
 def validate_source_module_imports(input_dir: str | Path, *, public_root: Path) -> dict[str, Any]:
     """
     Serialize
@@ -1245,7 +1250,7 @@ def validate_source_module_imports(input_dir: str | Path, *, public_root: Path) 
                     subject_kind="source_module",
                 )
             )
-        if row.get("body_copied") is not True or row.get("body_in_receipt") is not False:
+        if not _source_copy_body_boundary(row):
             findings.append(
                 _finding(
                     "EXECUTABLE_GRAMMAR_SOURCE_MODULE_BODY_BOUNDARY_INVALID",
@@ -1503,6 +1508,11 @@ def _fresh_metabolism_bundle_receipt(
     return result
 
 
+@verified
+def _has_source_capsule_provenance(board: dict[str, Any]) -> bool:
+    return isinstance(board.get("source_capsule_provenance"), dict) and bool(board.get("source_capsule_provenance"))
+
+
 def _metabolism_bundle_findings(
     *,
     manifest: dict[str, Any],
@@ -1546,8 +1556,7 @@ def _metabolism_bundle_findings(
         findings.append(_finding("METABOLISM_BOARD_CASES_MISSING", "Grammar board has no public fixture cases."))
     if not _string_list(board.get("provider_replay_bridge")):
         findings.append(_finding("METABOLISM_PROVIDER_REPLAY_BRIDGE_MISSING", "Provider replay bridge rows are absent."))
-    source_capsules = board.get("source_capsule_provenance")
-    if not isinstance(source_capsules, dict) or not source_capsules:
+    if not _has_source_capsule_provenance(board):
         findings.append(_finding("METABOLISM_SOURCE_CAPSULES_MISSING", "Source capsule provenance is absent."))
     if "not a public release" not in str(board.get("claim_boundary") or "").lower():
         findings.append(_finding("METABOLISM_CLAIM_BOUNDARY_WEAK", "Claim boundary must reject public-release authority."))

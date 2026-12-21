@@ -26,7 +26,7 @@ from microcosm_core.secret_exclusion_scan import (
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import read_json_strict
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "formal_evidence_cell_anchor_resolver"
@@ -914,6 +914,11 @@ def validate_claim_boundary_policy(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _exports_body_in_anchor_receipt(manifest: dict[str, Any]) -> bool:
+    return manifest.get("body_in_receipt") is not False
+
+
 def validate_source_module_manifest(
     input_dir: Path,
     *,
@@ -964,7 +969,7 @@ def validate_source_module_manifest(
                 subject_kind="source_module_manifest",
             )
         )
-    if manifest.get("body_in_receipt") is not False:
+    if _exports_body_in_anchor_receipt(manifest):
         findings.append(
             _finding(
                 "EVIDENCE_CELL_SOURCE_MODULE_BODY_IN_RECEIPT_FORBIDDEN",
@@ -1229,6 +1234,15 @@ def validate_source_module_manifest(
     }
 
 
+@verified
+def _unresolved_cell_overclaims(proof_language: object, cell_id: str, cell: dict[str, Any] | None, claim_strength: str) -> bool:
+    return (
+        bool(cell_id)
+        and cell is None
+        and (proof_language is True or claim_strength == "formal_evidence_cell_present")
+    )
+
+
 def _inspect_claim_row(
     row: dict[str, Any],
     *,
@@ -1249,7 +1263,8 @@ def _inspect_claim_row(
     subject_kind = "negative_case" if negative else "paper_claim"
     cell_id = str(row.get("evidence_cell_id") or "")
     claim_strength = str(row.get("claim_strength") or "")
-    uses_proof_language = row.get("uses_proof_language") is True
+    proof_language = row.get("uses_proof_language")
+    uses_proof_language = proof_language is True
     cell = cell_by_id.get(cell_id)
 
     if _has_forbidden_key(row, FORBIDDEN_PROOF_KEYS):
@@ -1315,9 +1330,7 @@ def _inspect_claim_row(
             subject_id=claim_id,
             subject_kind=subject_kind,
         )
-    if cell_id and cell is None and (
-        uses_proof_language or claim_strength == "formal_evidence_cell_present"
-    ):
+    if _unresolved_cell_overclaims(proof_language, cell_id, cell, claim_strength):
         _record(
             findings,
             observed,

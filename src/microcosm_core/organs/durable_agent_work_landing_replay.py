@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -813,6 +813,13 @@ def _walk_strings(payload: object) -> list[str]:
     return []
 
 
+@verified
+def _projection_references_meet_floor(
+    source_refs: list[str], projection_receipts: list[str], runtime_refs: list[str],
+) -> bool:
+    return len(source_refs) >= 3 and len(projection_receipts) >= 2 and len(runtime_refs) >= 3
+
+
 def validate_projection_protocol(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -829,9 +836,9 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
     findings: list[dict[str, Any]] = []
     if (
         "durable_agent_work_landing_replay_compound" not in source_pattern_ids
-        or len(source_refs) < 3
-        or len(projection_receipts) < 2
-        or len(public_runtime_refs) < 3
+        or not _projection_references_meet_floor(
+            source_refs, projection_receipts, public_runtime_refs
+        )
     ):
         findings.append(
             _finding(
@@ -852,6 +859,11 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
         "findings": findings,
         "observed_negative_cases": {},
     }
+
+
+@verified
+def _broad_checkpoint_lacks_authority_guard(lane_id: str, row: dict[str, Any]) -> bool:
+    return lane_id == "broad_checkpoint" and row.get("allowed_without_operator_authorization") is not False
 
 
 def validate_landing_policy(payload: object) -> dict[str, Any]:
@@ -878,7 +890,7 @@ def validate_landing_policy(payload: object) -> dict[str, Any]:
         )
     for row in lanes:
         lane_id = str(row.get("lane_id") or "")
-        if lane_id == "broad_checkpoint" and row.get("allowed_without_operator_authorization") is not False:
+        if _broad_checkpoint_lacks_authority_guard(lane_id, row):
             findings.append(
                 _finding(
                     "WORK_LANDING_BROAD_CHECKPOINT_AUTHORITY_MISSING",
@@ -910,6 +922,11 @@ def validate_landing_policy(payload: object) -> dict[str, Any]:
         if any(row.get("release_authorized") is not False for row in lanes)
         else {},
     }
+
+
+@verified
+def _metadata_blocker_reference_missing(landing_status: str, blocker_ref: str) -> bool:
+    return landing_status == "metadata_blocked_patch_bundle" and not blocker_ref
 
 
 def _validate_run_row(
@@ -1013,7 +1030,7 @@ def _validate_run_row(
             subject_id=run_id,
             subject_kind="work_landing_run",
         )
-    if landing_status == "metadata_blocked_patch_bundle" and not blocker_ref:
+    if _metadata_blocker_reference_missing(landing_status, blocker_ref):
         _record(
             findings,
             observed,

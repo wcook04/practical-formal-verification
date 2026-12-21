@@ -93,7 +93,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import StrictJsonError, read_json_strict, read_jsonl_strict
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "agent_route_observability_runtime"
@@ -1174,6 +1174,14 @@ def _observability_freshness_basis(input_dir: str | Path) -> dict[str, Any]:
     }
 
 
+@verified
+def _cached_bundle_schema_matches(payload: object) -> bool:
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema_version") == "agent_route_observability_runtime_exported_observability_bundle_validation_v1"
+    )
+
+
 def _fresh_observability_bundle_receipt(
     input_dir: str | Path,
     out_dir: str | Path,
@@ -1199,12 +1207,7 @@ def _fresh_observability_bundle_receipt(
         payload = read_json_strict(path)
     except (OSError, TypeError, ValueError):
         return None
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("schema_version") != (
-        "agent_route_observability_runtime_exported_observability_bundle_"
-        "validation_v1"
-    ):
+    if not _cached_bundle_schema_matches(payload):
         return None
     if payload.get("organ_id") != ORGAN_ID:
         return None
@@ -5413,6 +5416,11 @@ def validate_exported_multi_agent_fanin_expected_summary(
     }
 
 
+@verified
+def _missing_required_route_lease(row: dict[str, Any]) -> bool:
+    return bool(row.get("requires_route_lease")) and not row.get("route_lease_id")
+
+
 def validate_route_compliance(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """
     Serialize
@@ -5452,7 +5460,7 @@ def validate_route_compliance(rows: list[dict[str, Any]]) -> dict[str, Any]:
         observed_route = str(row.get("observed_route") or "")
         replacement_route = str(row.get("replacement_route") or "")
 
-        if row.get("requires_route_lease") and not row.get("route_lease_id"):
+        if _missing_required_route_lease(row):
             event_codes.append("MISSING_ROUTE_LEASE")
             _record(
                 findings,

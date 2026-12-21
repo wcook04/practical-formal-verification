@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -1098,6 +1098,16 @@ def _positive_findings(
     return findings
 
 
+@verified
+def _negative_route_omits_command(case_id: str, row: dict[str, Any]) -> bool:
+    return case_id == "missing_command_ref" and not row.get("command")
+
+
+@verified
+def _negative_route_omits_receipt_refs(case_id: str, row: dict[str, Any]) -> bool:
+    return case_id == "missing_receipt_ref" and not row.get("receipt_refs")
+
+
 def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.cold_reader_route_map._negative_findings` into the
@@ -1117,7 +1127,7 @@ def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
                 or row.get("id")
                 or case_id
             )
-            if case_id == "missing_command_ref" and not row.get("command"):
+            if _negative_route_omits_command(case_id, row):
                 _record(
                     findings,
                     observed,
@@ -1127,7 +1137,7 @@ def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
                     subject_id=subject_id,
                     subject_kind="command",
                 )
-            if case_id == "missing_receipt_ref" and not row.get("receipt_refs"):
+            if _negative_route_omits_receipt_refs(case_id, row):
                 _record(
                     findings,
                     observed,
@@ -1177,6 +1187,11 @@ def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
         "findings": findings,
         "observed_negative_cases": {key: sorted(value) for key, value in observed.items()},
     }
+
+
+@verified
+def _source_copy_exists_with_matching_digest(row: dict[str, Any]) -> bool:
+    return bool(row.get("exists")) and bool(row.get("digest_match"))
 
 
 def _source_module_import_result(
@@ -1370,7 +1385,7 @@ def _source_module_import_result(
     copied_count = sum(
         1
         for row in imports
-        if row["exists"] and row["digest_match"] and row["anchor_status"] == PASS
+        if _source_copy_exists_with_matching_digest(row) and row["anchor_status"] == PASS
     )
     return {
         "status": status,

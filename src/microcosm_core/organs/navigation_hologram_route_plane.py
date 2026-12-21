@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -515,6 +515,11 @@ def build_toy_option_surface(rows_payload: object, standard_payload: object) -> 
     }
 
 
+@verified
+def _route_row_overclaims_control_entry(row) -> bool:
+    return bool(row.get("claims_control_entry")) and row.get("surface_role") != "CONTROL_ENTRY"
+
+
 def validate_exported_route_rows(
     rows_payload: object,
     contract_payload: object,
@@ -619,7 +624,7 @@ def validate_exported_route_rows(
                     "body_redacted": True,
                 }
             )
-        if row.get("claims_control_entry") and row.get("surface_role") != "CONTROL_ENTRY":
+        if _route_row_overclaims_control_entry(row):
             findings.append(
                 {
                     "error_code": "ROUTE_PLANE_BUNDLE_CONTROL_ENTRY_ROLE_MISMATCH",
@@ -1077,7 +1082,7 @@ def validate_atlas_projection_authority(payload: object) -> dict[str, Any]:
     subject_id = "atlas_projection_as_control_entry"
     if isinstance(payload, dict):
         subject_id = str(payload.get("route_id") or subject_id)
-        if payload.get("claims_control_entry") and payload.get("surface_role") != "CONTROL_ENTRY":
+        if _route_row_overclaims_control_entry(payload):
             _record(
                 findings,
                 observed,
@@ -1093,6 +1098,14 @@ def validate_atlas_projection_authority(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _route_card_reports_private_content(row) -> bool:
+    return (
+        bool(row.get("forbidden_content_value_present"))
+        or bool(row.get("forbidden_content_class"))
+    )
+
+
 def validate_route_card_boundary(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1106,7 +1119,7 @@ def validate_route_card_boundary(payload: object) -> dict[str, Any]:
     subject_id = "route_card_with_private_boundary_marker"
     if isinstance(payload, dict):
         subject_id = str(payload.get("route_id") or subject_id)
-        if payload.get("forbidden_content_value_present") or payload.get("forbidden_content_class"):
+        if _route_card_reports_private_content(payload):
             _record(
                 findings,
                 observed,
@@ -1295,6 +1308,16 @@ def _has_dotted(payload: dict[str, Any], dotted: str) -> bool:
     return True
 
 
+@verified
+def _has_selectable_fixture_passport(passport) -> bool:
+    return passport.get("compatibility") == "compatible" and bool(passport.get("safe_drilldown"))
+
+
+@verified
+def _fixture_passport_demotes_route(passport) -> bool:
+    return isinstance(passport, dict) and bool(passport.get("anti_trigger_hit"))
+
+
 def validate_affordance_passport_selection(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1316,7 +1339,7 @@ def validate_affordance_passport_selection(payload: object) -> dict[str, Any]:
         row_id = str(row.get("row_id") or "row")
         passport = row.get("affordance_passport")
         passport_coverage[row_id] = isinstance(passport, dict)
-        if isinstance(passport, dict) and passport.get("anti_trigger_hit"):
+        if _fixture_passport_demotes_route(passport):
             anti_trigger_hits.append({"row_id": row_id, "body_redacted": True})
             demoted_rows.append(
                 {
@@ -1344,7 +1367,7 @@ def validate_affordance_passport_selection(payload: object) -> dict[str, Any]:
                 }
             )
             continue
-        if passport.get("compatibility") == "compatible" and passport.get("safe_drilldown"):
+        if _has_selectable_fixture_passport(passport):
             if not selected_row_id:
                 selected_row_id = row_id
                 safe_drilldown = str(passport["safe_drilldown"])

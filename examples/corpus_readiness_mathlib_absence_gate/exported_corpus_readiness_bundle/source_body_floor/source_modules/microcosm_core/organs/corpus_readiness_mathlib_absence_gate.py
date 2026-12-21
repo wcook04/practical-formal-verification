@@ -24,7 +24,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -558,6 +558,11 @@ def _runtime_corpus_rows(payload: object) -> dict[str, dict[str, Any]]:
     }
 
 
+@verified
+def _mathlib_lane_available_in_probe_card(card: object) -> bool:
+    return isinstance(card, dict) and card.get("lake_project_mathlib_lane_available") is True
+
+
 def _runtime_mathlib_probe_status(payload: object) -> str:
     """
     Derive runtime mathlib probe status without touching module import state.
@@ -567,9 +572,9 @@ def _runtime_mathlib_probe_status(payload: object) -> str:
     if not isinstance(payload, dict):
         return "unknown"
     mathlib = payload.get("mathlib")
+    if _mathlib_lane_available_in_probe_card(mathlib):
+        return PASS
     if isinstance(mathlib, dict):
-        if mathlib.get("lake_project_mathlib_lane_available") is True:
-            return PASS
         for key in ("error_class", "lean_status"):
             value = str(mathlib.get(key) or "")
             if value:
@@ -1075,6 +1080,11 @@ def validate_runtime_source_artifacts(
     }
 
 
+@verified
+def _row_claims_mathlib_available(row: dict[str, Any]) -> bool:
+    return row.get("mathlib_lake_project_import_available") is True or row.get("claims_mathlib_available") is True
+
+
 def validate_corpus_readiness(
     payload: object,
     *,
@@ -1219,10 +1229,7 @@ def validate_corpus_readiness(
             or "mathlib_available_without_probe"
         )
         probe_status = str(mathlib_negative.get("mathlib_probe_status") or "unknown")
-        overclaims = (
-            mathlib_negative.get("mathlib_lake_project_import_available") is True
-            or mathlib_negative.get("claims_mathlib_available") is True
-        ) and probe_status != PASS
+        overclaims = _row_claims_mathlib_available(mathlib_negative) and probe_status != PASS
         if overclaims:
             _record(
                 findings,

@@ -18,7 +18,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -1280,6 +1280,32 @@ def _mechanism_by_negative_case(
     return {}
 
 
+@verified
+def _proof_grant_denial_observed(authority: Mapping[str, Any]) -> bool:
+    return (
+        authority.get("grant_forbidden_context_denies") is True
+        and authority.get("launch_authorized") is False
+        and authority.get("model_dispatch") is False
+        and authority.get("runtime_execution") is False
+    )
+
+
+@verified
+def _proof_bitemporal_supersession_observed(runtime_bundle: Mapping[str, Any]) -> bool:
+    return (
+        runtime_bundle.get("bitemporal_claim_events_present") is True
+        and runtime_bundle.get("bitemporal_supersession_present") is True
+    )
+
+
+@verified
+def _proof_scoped_read_witness_observed(runtime_bundle: Mapping[str, Any]) -> bool:
+    return (
+        runtime_bundle.get("context_yield_attribution_present") is True
+        and runtime_bundle.get("accepted_scoped_read_guard") is True
+    )
+
+
 def _runtime_case_observed(
     exercise: Mapping[str, Any],
     case_id: str,
@@ -1381,10 +1407,7 @@ def _runtime_case_observed(
         },
         "grant_forbidden_context": {
             "observer_id": "grant_denial_no_dispatch",
-            "computed": authority.get("grant_forbidden_context_denies") is True
-            and authority.get("launch_authorized") is False
-            and authority.get("model_dispatch") is False
-            and authority.get("runtime_execution") is False,
+            "computed": _proof_grant_denial_observed(authority),
             "observed": {
                 "grant_forbidden_context_denies": authority.get(
                     "grant_forbidden_context_denies"
@@ -1414,8 +1437,7 @@ def _runtime_case_observed(
         },
         "bitemporal_expired_claim": {
             "observer_id": "bitemporal_claim_event_supersession_anchors",
-            "computed": runtime_bundle.get("bitemporal_claim_events_present") is True
-            and runtime_bundle.get("bitemporal_supersession_present") is True,
+            "computed": _proof_bitemporal_supersession_observed(runtime_bundle),
             "observed": {
                 "bitemporal_claim_events_present": runtime_bundle.get(
                     "bitemporal_claim_events_present"
@@ -1436,8 +1458,7 @@ def _runtime_case_observed(
         },
         "context_accepted_read_guard": {
             "observer_id": "context_yield_scoped_read_guard_anchors",
-            "computed": runtime_bundle.get("context_yield_attribution_present") is True
-            and runtime_bundle.get("accepted_scoped_read_guard") is True,
+            "computed": _proof_scoped_read_witness_observed(runtime_bundle),
             "observed": {
                 "context_yield_attribution_present": runtime_bundle.get(
                     "context_yield_attribution_present"

@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -239,6 +239,11 @@ def _as_records(value: Any) -> list[dict[str, Any]]:
     return [dict(row) for row in value if isinstance(row, Mapping)]
 
 
+@verified
+def _manifest_declares_digest_match(module: Mapping[str, Any]) -> bool:
+    return module.get("sha256_match") is True or module.get("digest_status") == "match"
+
+
 def _digest_refresh_matrix(
     probe_manifest: Mapping[str, Any],
     source_manifest: Mapping[str, Any],
@@ -263,10 +268,7 @@ def _digest_refresh_matrix(
         stale_sha = str(row.get("stale_recorded_sha256") or "")
         copied_sha = str(module.get("sha256") or "")
         target_sha = str(module.get("target_sha256") or module.get("expected_sha256") or "")
-        target_digest_matches = (
-            module.get("sha256_match") is True
-            or module.get("digest_status") == "match"
-        )
+        target_digest_matches = _manifest_declares_digest_match(module)
         current_matches_copy = decide(
             "current_drift_digest_matches",
             bool(current_sha),
@@ -792,6 +794,15 @@ def _evaluate_bundle_negative_case(bundle: Path, public_root: Path) -> dict[str,
     return _evaluate(bundle, public_root, source_manifest)
 
 
+@verified
+def _drift_authority_perturbation_rejected(checks: Mapping[str, Any]) -> bool:
+    return (
+        checks.get("work_ledger_mutation_authorized_is_false") is False
+        and checks.get("macro_source_mutation_authorized_is_false") is False
+        and checks.get("mission_transaction_execution_authorized_is_false") is False
+    )
+
+
 def evaluate_negative_case(
     case_id: str,
     input_dir: Path,
@@ -891,14 +902,7 @@ def evaluate_negative_case(
                 exercise = _evaluate_bundle_negative_case(bundle, public_root)
                 claim_engine = _engine_by_id(exercise, "claim_ceiling_gate")
                 checks = claim_engine.get("checks", {})
-                if (
-                    checks.get("work_ledger_mutation_authorized_is_false") is False
-                    and checks.get("macro_source_mutation_authorized_is_false") is False
-                    and checks.get(
-                        "mission_transaction_execution_authorized_is_false"
-                    )
-                    is False
-                ):
+                if _drift_authority_perturbation_rejected(checks):
                     return _semantic_negative_result(case_id, expected_codes)
                 return _semantic_negative_not_rejected(case_id, claim_engine)
     except Exception as exc:  # pragma: no cover - receipt carries exact class.

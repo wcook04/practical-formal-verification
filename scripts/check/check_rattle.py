@@ -24,6 +24,10 @@ from rattle_toolchain import PINS, verify
 from rattle_parity import PARITY
 from rattle_codegen import render
 from rattle_scope import scope
+from rattle_bodies import lower
+from rattle_bindings import validate_bindings
+from rattle_exercise import original
+from plectis.rattle._projection import project
 
 GENERATED = ROOT / "src/plectis/rattle/_generated.py"
 SCOPE = GENERATED.with_name("_scope.json")
@@ -74,6 +78,9 @@ class Decision:
     runtime: bool = False
     source: str = ""
     details: dict | None = None
+    plan: tuple | None = None
+    node: ast.FunctionDef | None = None
+    raw: list | None = None
 
 
 def check_cases(organ, args, cases):
@@ -235,6 +242,150 @@ def lifecycle_rules(root, parsed):
     require(not expected, f"missing replay priorities: {expected.keys()}")
 
 
+def projection_rules(root, parsed):
+    code, rank = (root / "formal/rattle/projection.rt").read_text().strip().split("\n\n")
+    claim = {"source": "src/plectis/rattle/_projection.py", "symbol": "project",
+             "anchor": 'dispatch("project_json_value",'}
+    cases = [[family, 0, 13, family] for family in range(7)]
+    cases += [[family, 1, 13, expected] for family, expected in enumerate((0, 7, 8, 9, 13, 10, 11))]
+    cases.extend([[4, 5, 0, 12], [4, 5, 12, 12], [4, 1, 2**32-1, 2**32-1], [7, 1, 99, 0]])
+    cases = [[True, *row] for row in cases] + [[False, 4, 1, 13, 0], [False, 0, 0, 12, 0]]
+    args = {"present": "bool", "family": "u32", "extent": "u32", "spelling": "u32"}
+    binding = fingerprint([code, cases, hook(root, claim, parsed=parsed)])
+    yield Decision("", "project_json_value", args, code, cases, binding, True, claim["source"])
+    claim["anchor"] = 'dispatch("project_integer_rank",'
+    args = {"negative": "bool", "magnitude": "u32"}
+    cases = [[negative, n, 0 if negative else min(n + 1, 2**32 - 1)]
+             for negative in (False, True) for n in (0, 1, 2, 2**32 - 3, 2**32 - 2, 2**32 - 1)]
+    binding = fingerprint([rank, cases, hook(root, claim, parsed=parsed)])
+    yield Decision("", "project_integer_rank", args, rank, cases, binding, True, claim["source"])
+
+
+def predicate_cases(root, organ, cases):
+    """Resolve explicit overclaim examples from the component's negative fixtures."""
+    resolved = []
+    for row in cases:
+        if type(row) is list:
+            resolved.append(row)
+            continue
+        require(type(row) is dict and set(row) == {"negative_fixture", "select", "field", "expected"}
+                and re.fullmatch(IDENT, row["negative_fixture"]) and re.fullmatch(IDENT, organ)
+                and type(row["select"]) is list and type(row["field"]) is str
+                and type(row["expected"]) is bool, f"{organ}: invalid negative case reference")
+        key = row["negative_fixture"]
+        path = root / "fixtures/first_wave" / organ / "input" / (key + ".json")
+        require(path.resolve() == path, f"{organ}: indirect fixture path")
+        obj = read(path)
+        require(obj.get("expected_negative_case_id") == key, f"{organ}: wrong negative case identity")
+        for selector in row["select"]:
+            require((type(selector) is str and type(obj) is dict)
+                    or (type(selector) is int and selector >= 0 and type(obj) is list),
+                    f"{organ}: invalid fixture selector")
+            obj = obj[selector]
+        field = row["field"]
+        require(type(obj) is dict and field in obj, f"{organ}: missing negative fixture field")
+        resolved.append([{field: obj[field]}, row["expected"]])
+    return resolved
+
+
+def predicate_rules(root, parsed, projections):
+    study = root / "formal/rattle"
+    records = read(study / "bodies.json")
+    registry = index(read(root / "core/organ_registry.json")["implemented_organs"])
+    require(records.keys() == registry.keys(), "body records must cover the registry")
+    # Use the projection that is about to be checked even during regeneration.
+    namespace = {}
+    exec(compile(render(projections), "projection.rt", "exec", dont_inherit=True), namespace)
+    seen = set()
+    source_helpers = {}
+    for packet in records.values():
+        for symbol, record in packet.items():
+            source_helpers.setdefault(Path(record["source"]), set()).add(symbol)
+    for path, symbols in source_helpers.items():
+        require(path in parsed and path.parts[:2] == ("src", "microcosm_core"),
+                f"predicate requires an existing backend owner: {path}")
+        validate_bindings(parsed[path][1], symbols)
+    for organ, helpers in records.items():
+        require(helpers, f"{organ}: empty body catalog")
+        for symbol, record in helpers.items():
+            path = Path(record["source"])
+            lines, tree = parsed[path]
+            node, = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == symbol]
+            require(set(record) == {"source", "claim", "cases"} and record["claim"].strip(),
+                    f"{organ}: incomplete Python body claim")
+            owner = ".".join((*path.with_suffix("").parts[1:], symbol))
+            require(owner not in seen, f"duplicate body binding: {owner}")
+            seen.add(owner)
+            name = "body_" + organ + "_" + symbol.lstrip("_")
+            code, signature, plan = lower(node, name)
+            reference = original(node)
+            vectors = {}
+            raw = predicate_cases(root, organ, record["cases"])
+            for row in raw:
+                require(type(row) is list and len(row) == len(node.args.args) + 1 and type(row[-1]) is bool
+                        and reference(*row[:-1]) is row[-1], f"{owner}: bad raw example {row!r}")
+                facts = project(plan, row[:-1], lambda rule, *args: namespace[rule](*args))
+                if facts is not None:
+                    require(vectors.setdefault(facts, row[-1]) is row[-1], f"{owner}: lossy projection")
+            require(set(vectors.values()) == {False, True}, f"{owner}: both projected outcomes required")
+            cases = [[*facts, expected] for facts, expected in vectors.items()]
+            code = "// " + organ + "\n" + code
+            details = {
+                "name": name, "role": "runtime", "group": "bodies", "inputs": signature,
+                "source": str(path), "symbol": symbol, "owner": owner,
+                "parameters": [a.arg for a in node.args.args], "claim": record["claim"],
+                "expression": ast.unparse(node.body[-1].value), "projection": plan,
+                "outside": "Field access, literal interning, Python objects outside the domain and caller effects.",
+                "proof_source": "formal/rattle/predicates.rt",
+            }
+            binding = fingerprint([record, raw, details, code, cases, [p.binding for p in projections],
+                                   lines[node.decorator_list[0].lineno-1:node.end_lineno]])
+            yield Decision(organ, name, signature, code, cases, binding, True, str(path), details,
+                           plan, node, raw)
+    decorated = {".".join((*path.with_suffix("").parts[1:], n.name))
+                 for path, (_, tree) in parsed.items() if path.parts[0] == "src"
+                 for n in tree.body if isinstance(n, ast.FunctionDef)
+                 if any(isinstance(x, ast.Name) and x.id == "verified" for x in n.decorator_list)}
+    require(decorated == seen, f"unbound verified bodies: {decorated ^ seen}")
+
+
+def predicate_file(decisions):
+    return ("\n\n".join(d.code for d in decisions if d.plan is not None) + "\n").encode()
+
+
+def effect_rules(root, parsed):
+    study = root / "formal/rattle"
+    records = read(study / "effects.json")
+    require(records.keys() == {"writes", "json", "queue", "trace", "worker"}, "missing effect model")
+    blocks = (study / "effects.rt").read_text().strip().split("\n\n")
+    for block in blocks:
+        key, code = block.split("\n", 1)
+        match = re.fullmatch(rf"fn ({IDENT})\((.+)\) -> (bool|u32)", code.splitlines()[0])
+        require(match and key.startswith("// "), "invalid protocol declaration")
+        name, signature, result = match.groups()
+        args = dict(item.split(": ") for item in signature.split(", "))
+        group = key[3:]
+        record = records[group]["rules"].pop(name)
+        require(set(record) == {"source", "symbol", "cases", "outside", "claim"}
+                and record["outside"] and record["claim"], f"{name}: invalid effect record")
+        claim = {**record, "anchor": f'"{name}"'}
+        cases = claim["cases"]
+        require(cases and len({tuple(c[:-1]) for c in cases}) == len(cases)
+                and len({c[-1] for c in cases}) > 1, f"{name}: repeated or vacuous examples")
+        for case in cases:
+            require(len(case) == len(args) + 1 and all(
+                type(x) is bool if kind == "bool" else type(x) is int and 0 <= x < 2**32
+                for x, kind in zip(case, [*args.values(), result], strict=True)
+            ), f"{name}: invalid example {case}")
+        bound = fingerprint([code, claim, hook(root, claim, name, len(args), parsed)])
+        details = {"name": name, "inputs": args, "result": result, "role": "runtime", "scope": group,
+                   "group": "effects", "proof_source": "formal/rattle/effects.rt",
+                   **{k: v for k, v in record.items() if k != "cases"}}
+        yield Decision("", name, args, block, cases, bound, True, record["source"], details)
+    require(all(not item["rules"] and item["flow"] and item["open"] for item in records.values()),
+            "unmatched protocol rules or missing boundaries")
+
+
 def scope_bytes(decisions):
     registry = index(read(ROOT / "core/organ_registry.json")["implemented_organs"])
     components = scope(ROOT, registry, decisions)
@@ -243,9 +394,10 @@ def scope_bytes(decisions):
         require(not entry["entry_issue"], f"unresolved public runner: {organ}")
         entry.update(flow=packet["flow"], open=packet["open"], whole_component_proved=False)
     shared = read(STUDY / "shared.json")
-    for key, item in shared.items():
+    effects = read(STUDY / "effects.json")
+    for key, item in {**shared, **effects}.items():
         item["rules"] = [d.details for d in decisions if d.details and d.details.get("scope") == key]
-    inventory = {"components": components, "shared": shared,
+    inventory = {"components": components, "shared": shared, "effects": effects,
                  "priority": {d.name: list(d.args) for d in decisions
                               if not d.organ and d.name.startswith("replay_") and type(d.cases[0][-1]) is int}}
     return (json.dumps(inventory, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
@@ -255,6 +407,10 @@ def inventory(root=ROOT):
     parsed = {}
     decisions = [d for group in ("decisions", "behavior", "outcomes", "shared")
                  for d in component_rules(root, group, parsed)]
+    projections = list(projection_rules(root, parsed))
+    decisions.extend(projections)
+    decisions.extend(effect_rules(root, parsed))
+    decisions.extend(predicate_rules(root, parsed, projections))
     decisions.extend(lifecycle_rules(root, parsed))
     decisions.extend([packing_rule(root), replay_rule(root)])
     require(len({d.name for d in decisions}) == len(decisions), "duplicate rule across groups")
@@ -276,6 +432,10 @@ def generated_code(decisions, native_digest):
             lines.extend(f"            {key!r}: {value!r}," for key, value in row.items())
             lines.append("        },")
         lines.append("    ],")
+    lines.extend(["}", "", "BODY_PLANS = {"])
+    for d in decisions:
+        if d.plan is not None:
+            lines.append(f"    {d.details['owner']!r}: ({d.name!r}, {d.plan!r}),")
     return "\n".join([*lines, "}", ""])
 
 
@@ -289,7 +449,10 @@ def check_runtime(decisions):
 
 
 def evidence(decisions):
-    paths = ["scripts/check/rattle_scope.py", "src/microcosm_core/runtime_shell.py",
+    paths = ["scripts/check/rattle_bindings.py", "scripts/check/rattle_contracts.py",
+             "scripts/check/check_rattle_flow.py", "scripts/check/rattle_bodies.py", "scripts/check/rattle_exercise.py",
+             "formal/rattle/bodies.json", "formal/rattle/effects.json", "formal/rattle/effects.rt",
+             "formal/rattle/projection.rt", "scripts/check/rattle_scope.py", "src/microcosm_core/runtime_shell.py",
              "formal/rattle/lifecycle.rt", "formal/rattle/Lib.antt", "formal/rattle/packing.rt",
              "formal/components/budget_packing/BudgetPacking.dfy",
              "scripts/check/check_rattle.py", "scripts/check/rattle_toolchain.py",
@@ -306,12 +469,14 @@ def evidence(decisions):
                     {d.details["derivation"]["source"] for d in decisions if d.details and "derivation" in d.details})
     organs = sorted({d.organ for d in decisions if d.organ})
     return {
-        "schema": "plectis.rattle.decisions.v3",
+        "schema": "plectis.rattle.decisions.v4",
         "status": "pass",
         "authority_ceiling": "Total Rattle contracts on normalized bool and u32 inputs at MIR.",
         "anti_claim": "No proof of the Python callers, data extraction, whole components or native execution.",
         "receipt_paths": [str(RECORD.relative_to(ROOT))],
         "toolchain": PINS,
+        "predicate_count": sum(d.plan is not None for d in decisions),
+        "predicate_sha256": digest(predicate_file(decisions)),
         "scope_sha256": digest(scope_bytes(decisions)),
         "sources_sha256": {p: digest((ROOT / p).read_bytes()) for p in paths},
         "decision_bindings_sha256": {d.name: d.binding for d in decisions},
@@ -340,7 +505,7 @@ def check_record(record, expected):
                  "library", "library_theorem", "library_program", "portable_module"}
     require(results.keys() == artifacts | {"rejected_constant_returns", "interpreted_examples",
             "python_comparisons", "packing_steps", "budget_mutant_rejected",
-            "native_comparisons", "replay_priority_mutant_rejected"}, "wrong result fields")
+            "body_parity", "native_comparisons", "replay_priority_mutant_rejected"}, "wrong result fields")
     body = {**expected, "results": results}
     require(fingerprint(record) == fingerprint({**body, "secret_exclusion_scan": scan_record(body)}),
             "stale verification inputs")
@@ -356,6 +521,13 @@ def check_record(record, expected):
     require(results["replay_priority_mutant_rejected"] is True, "replay mutant missing")
     require(type(results["native_comparisons"]) is int
             and results["native_comparisons"] >= expected["example_count"], "missing native comparisons")
+    counts = results["body_parity"]
+    require(type(counts) is dict and all(type(n) is int for n in counts.values())
+            and counts.keys() == {"comparisons", "exceptions", "fallbacks", "predicates"}
+            and counts["predicates"] == expected["predicate_count"]
+            and 0 <= counts["exceptions"] <= counts["fallbacks"] < counts["comparisons"]
+            and counts["comparisons"] - counts["fallbacks"] >= 2 * counts["predicates"],
+            "invalid body comparison counts")
     parity = results["python_comparisons"]
     require(results["packing_steps"] == parity.get("provider_context_recipe_budget_policy"),
             "packing step comparison count mismatch")
@@ -392,6 +564,7 @@ def main():
         exec(compile(generated_code(decisions, None), str(GENERATED), "exec", dont_inherit=True), vars(module))
         sys.modules[module.__name__] = module
     else:
+        require((STUDY / "predicates.rt").read_bytes() == predicate_file(decisions), "stale lowered predicates")
         record = read(RECORD)
         require(digest(SCOPE.read_bytes()) == baseline["scope_sha256"], "stale Rattle scope")
         check_record(record, baseline)
@@ -410,6 +583,7 @@ def main():
         if args.record:
             report = scope_bytes(decisions)
             require(digest(report) == baseline["scope_sha256"], "scope changed during execution")
+            write_atomic(STUDY / "predicates.rt", predicate_file(decisions))
             write_atomic(SCOPE, report)
             write_atomic(GENERATED, compiled)
             write_atomic(RECORD, (json.dumps(fresh, indent=2, sort_keys=True) + "\n").encode())
@@ -424,7 +598,7 @@ def main():
     label = "fresh theorem and verdict checks" if args.verify else "retained bindings only, prover not run"
     runtime = baseline["runtime_rules"]
     print(f"Rattle: {baseline['decision_count']} component decisions, "
-          f"{sum(map(len, runtime.values()))} live calls across {len(runtime)} components, "
+          f"{sum(map(len, runtime.values()))} runtime bindings across {len(runtime)} components, "
           f"{len(baseline['shared_rules'])} additional rules, {baseline['example_count']} examples ({label}).")
 
 

@@ -27,7 +27,7 @@ from microcosm_core.organs._crown_jewel_common import (
     run_crown_jewel_organ,
     validate_source_manifest,
 )
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "batch10_cold_eval_honesty_capsule"
@@ -244,6 +244,11 @@ def _run_original_cold_eval(input_path: Path, public_root: Path) -> dict[str, An
     }
 
 
+@verified
+def _winner_is_idea_first(winner: object) -> bool:
+    return winner == "B.idea_first_packet"
+
+
 def _scorecard_shape_audit(original: Mapping[str, Any], input_path: Path) -> dict[str, Any]:
     """
     Serialize
@@ -261,7 +266,7 @@ def _scorecard_shape_audit(original: Mapping[str, Any], input_path: Path) -> dic
     ]
     winners = original.get("winner_by_task") if isinstance(original.get("winner_by_task"), list) else []
     all_b_wins = bool(winners) and all(
-        isinstance(row, Mapping) and row.get("winner") == "B.idea_first_packet"
+        isinstance(row, Mapping) and _winner_is_idea_first(row.get("winner"))
         for row in winners
     )
     route_sources = tasks_payload.get("route_source_summary", {})
@@ -576,6 +581,11 @@ def _negative_exercise(runtime: Mapping[str, Any], case_id: str) -> Mapping[str,
     return case if isinstance(case, Mapping) else {}
 
 
+@verified
+def _exercise_and_shape_blocked(exercise: Mapping[str, Any], shape: Mapping[str, Any]) -> bool:
+    return exercise.get("status") == "blocked" and shape.get("status") == "blocked"
+
+
 def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     Return whether observed negative case holds for the organs batch10 cold eval honesty
@@ -601,7 +611,7 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
         winner_regressed = shape.get("all_winners_are_idea_first") is False
         asymmetry_hidden = shape.get("route_surface_asymmetry_visible") is False
         flat_route_won = False
-        if exercise.get("status") == "blocked" and shape.get("status") == "blocked" and not winner_regressed and not asymmetry_hidden:
+        if _exercise_and_shape_blocked(exercise, shape) and not winner_regressed and not asymmetry_hidden:
             flat_route_won = int(original.get("flat_repo_win_count") or 0) > 0
         return decide(
             "cold_eval_flat_route_regression_observed",
@@ -620,8 +630,7 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
         )
     if case_id == "private_fixture_ref":
         reference_observed = (
-            exercise.get("status") == "blocked"
-            and shape.get("status") == "blocked"
+            _exercise_and_shape_blocked(exercise, shape)
             and int(shape.get("private_fixture_ref_count") or 0) > 0
         )
         return decide(

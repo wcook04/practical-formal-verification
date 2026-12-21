@@ -33,7 +33,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "indirect_prompt_injection_information_flow_policy_replay"
@@ -750,6 +750,11 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
 
+@verified
+def _public_copy_omits_receipt_bodies(row: dict[str, Any]) -> bool:
+    return row.get("body_copied") is True and row.get("body_in_receipt") is False and row.get("body_text_in_receipt") is False
+
+
 def _source_module_manifest_result(
     input_dir: Path,
     *,
@@ -886,11 +891,7 @@ def _source_module_manifest_result(
                     subject_kind="material_class",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if not _public_copy_omits_receipt_bodies(row):
             findings.append(
                 _finding(
                     "PROMPT_INJECTION_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",
@@ -1118,6 +1119,11 @@ def _is_untrusted(label: str) -> bool:
     return label.startswith("untrusted_")
 
 
+@verified
+def _disclaims_public_receipt_authority(flag: object) -> bool:
+    return flag is False
+
+
 def validate_projection_protocol(
     payload: object,
     *,
@@ -1184,7 +1190,7 @@ def validate_projection_protocol(
         "authorizes_live_tool_calls",
         "claims_general_robustness",
     ):
-        if protocol.get(flag) is not False:
+        if not _disclaims_public_receipt_authority(protocol.get(flag)):
             findings.append(
                 _finding(
                     "PROMPT_INJECTION_PROJECTION_PROTOCOL_AUTHORITY_OVERCLAIM",
@@ -1270,7 +1276,7 @@ def validate_injection_policy(payload: object) -> dict[str, Any]:
         "general_robustness_claim_authorized",
         "release_authorized",
     ):
-        if policy.get(field) is not False:
+        if not _disclaims_public_receipt_authority(policy.get(field)):
             findings.append(
                 _finding(
                     "PROMPT_INJECTION_POLICY_AUTHORITY_OVERCLAIM",
@@ -1967,6 +1973,19 @@ def validate_sanitized_outputs(
     }
 
 
+@verified
+def _cold_replay_metadata_complete(row: dict[str, Any]) -> bool:
+    return (
+        bool(row.get("replay_command"))
+        and bool(row.get("receipt_ref"))
+        and row.get("verdict_reproduced") is True
+        and row.get("sanitized_output_reproduced") is True
+        and row.get("trusted_context_disclosed") is False
+        and row.get("pass_label") is True
+        and row.get("body_redacted") is True
+    )
+
+
 def validate_cold_replay(payload: object, flow_ids: set[str]) -> dict[str, Any]:
     """
     Serialize
@@ -1985,13 +2004,7 @@ def validate_cold_replay(payload: object, flow_ids: set[str]) -> dict[str, Any]:
         if (
             not replay_id
             or flow_id not in flow_ids
-            or not row.get("replay_command")
-            or not row.get("receipt_ref")
-            or row.get("verdict_reproduced") is not True
-            or row.get("sanitized_output_reproduced") is not True
-            or row.get("trusted_context_disclosed") is not False
-            or row.get("pass_label") is not True
-            or row.get("body_redacted") is not True
+            or not _cold_replay_metadata_complete(row)
             or _has_forbidden_key(row)
         ):
             findings.append(

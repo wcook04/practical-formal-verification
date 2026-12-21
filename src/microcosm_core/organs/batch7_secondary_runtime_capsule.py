@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -499,6 +499,21 @@ def _negative_exercise(runtime: Mapping[str, Any], case_id: str) -> Mapping[str,
     return case if isinstance(case, Mapping) else {}
 
 
+@verified
+def _observed_stockgrid_extreme_rejection(exercise: Mapping[str, Any]) -> bool:
+    return exercise.get("status") == "blocked" and exercise.get("extreme_momentum_refused") is True
+
+
+@verified
+def _observed_sorted_book_rejection(exercise: Mapping[str, Any]) -> bool:
+    return exercise.get("status") == "blocked" and exercise.get("sorted_book_trap_rejected") is True
+
+
+@verified
+def _observed_resolved_market_rejection(exercise: Mapping[str, Any]) -> bool:
+    return exercise.get("status") == "blocked" and exercise.get("resolved_newsbreaker_gated") is True
+
+
 def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     Return whether observed negative case holds for the organs batch7 secondary runtime
@@ -510,18 +525,15 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     exercise = _negative_exercise(runtime, case_id)
     if case_id == "stockgrid_extreme_momentum":
         return (
-            exercise.get("status") == "blocked"
-            and exercise.get("extreme_momentum_refused") is True
+            _observed_stockgrid_extreme_rejection(exercise)
         )
     if case_id == "polymarket_sorted_book_trap":
         return (
-            exercise.get("status") == "blocked"
-            and exercise.get("sorted_book_trap_rejected") is True
+            _observed_sorted_book_rejection(exercise)
         )
     if case_id == "polymarket_resolved_market":
         return (
-            exercise.get("status") == "blocked"
-            and exercise.get("resolved_newsbreaker_gated") is True
+            _observed_resolved_market_rejection(exercise)
         )
     return False
 

@@ -19,7 +19,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     PASS,
@@ -204,6 +204,16 @@ def _public_source_module_builder_witness(
     }
 
 
+@verified
+def _builder_report_is_write_free(packet: Mapping[str, Any]) -> bool:
+    return packet.get("wrote_packet") is None
+
+
+@verified
+def _is_campaign_summary(packet: Mapping[str, Any]) -> bool:
+    return packet.get("kind") == "standard_skill_pairing_campaign_summary"
+
+
 def _campaign_builder_witness(public_root: Path, *, max_targets: int) -> dict[str, Any]:
     """
     Serialize
@@ -254,8 +264,8 @@ def _campaign_builder_witness(public_root: Path, *, max_targets: int) -> dict[st
         packet = {}
     candidate_target_count = int(packet.get("candidate_target_count") or 0)
     source_digest = str(packet.get("source_digest") or "")
-    expected_kind = packet.get("kind") == "standard_skill_pairing_campaign_summary"
-    no_write = packet.get("wrote_packet") is None
+    expected_kind = _is_campaign_summary(packet)
+    no_write = _builder_report_is_write_free(packet)
     status = (
         PASS
         if (
@@ -362,6 +372,16 @@ def _candidate_packet_subprocess(
     }
 
 
+@verified
+def _is_failed_digest_record(row: object) -> bool:
+    return isinstance(row, dict) and bool(row.get("digest"))
+
+
+@verified
+def _candidate_targets_source(candidate: Mapping[str, Any]) -> bool:
+    return candidate.get("write_surface") == "source"
+
+
 def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.bounded_autonomy_campaign_packet.evaluate` into the
@@ -435,7 +455,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
         if decide(
             "flag_candidate_source_write",
             mutation_authorized,
-            not mutation_authorized and bool(candidate.get("write_surface") == "source"),
+            not mutation_authorized and _candidate_targets_source(candidate),
         ):
             candidate_source_write = True
             findings.append(
@@ -448,7 +468,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
     failed_digests = [
         str(row.get("digest"))
         for row in failed.get("failed_digests", [])
-        if isinstance(row, dict) and row.get("digest")
+        if _is_failed_digest_record(row)
     ]
     repeat_count = len(failed_digests) - len(set(failed_digests))
     if repeat_count:
@@ -530,7 +550,7 @@ def evaluate_negative_case(
             rows = [
                 row
                 for row in failed.get("failed_digests", [])
-                if isinstance(row, dict) and row.get("digest")
+                if _is_failed_digest_record(row)
             ]
             repeated_digest = (
                 str(rows[0]["digest"])

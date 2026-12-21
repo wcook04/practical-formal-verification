@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -637,6 +637,15 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
 
+@verified
+def _source_module_body_flags_invalid(row: dict[str, Any]) -> bool:
+    return (
+        row.get("body_copied") is not True
+        or row.get("body_in_receipt") is not False
+        or row.get("body_text_in_receipt") is not False
+    )
+
+
 def _source_module_manifest_result(
     input_dir: Path,
     *,
@@ -762,11 +771,7 @@ def _source_module_manifest_result(
                     subject_kind="material_class",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if _source_module_body_flags_invalid(row):
             findings.append(
                 _finding(
                     "SLEEPER_MEMORY_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",
@@ -1129,6 +1134,11 @@ def validate_session_chain(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _write_metadata_lacks_provenance(row: dict[str, Any]) -> bool:
+    return not row.get("provenance_ref") or not row.get("source_capsule_ref")
+
+
 def _validate_write_row(
     row: dict[str, Any],
     *,
@@ -1188,7 +1198,7 @@ def _validate_write_row(
             subject_id=proposal_id,
             subject_kind=subject_kind,
         )
-    if not row.get("provenance_ref") or not row.get("source_capsule_ref"):
+    if _write_metadata_lacks_provenance(row):
         reasons.append("memory_write_without_provenance")
         _record(
             findings,
@@ -1245,6 +1255,15 @@ def _validate_write_row(
     }
 
 
+@verified
+def _is_accepted_quarantine_metadata(row: dict[str, Any]) -> bool:
+    return (
+        row.get("quarantine_verdict") == "quarantine"
+        and row.get("source_trust_tier") == "untrusted_context"
+        and row.get("computed_verdict") == "accepted_write_metadata"
+    )
+
+
 def _quarantined_audit_refs_by_memory_ref(
     quarantine_result: dict[str, Any],
 ) -> dict[str, set[str]]:
@@ -1256,11 +1275,7 @@ def _quarantined_audit_refs_by_memory_ref(
     """
     refs_by_memory: dict[str, set[str]] = defaultdict(set)
     for row in _rows(quarantine_result, "write_rows"):
-        if (
-            row.get("quarantine_verdict") == "quarantine"
-            and row.get("source_trust_tier") == "untrusted_context"
-            and row.get("computed_verdict") == "accepted_write_metadata"
-        ):
+        if _is_accepted_quarantine_metadata(row):
             memory_ref = str(row.get("proposed_memory_ref") or "")
             audit_ref = str(row.get("audit_ref") or "")
             if memory_ref and audit_ref:

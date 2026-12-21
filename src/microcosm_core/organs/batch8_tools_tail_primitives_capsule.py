@@ -19,7 +19,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, Iterator, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -251,6 +251,11 @@ def _load_copied_module(module_id: str, rows: Mapping[str, Mapping[str, Any]], p
     return module
 
 
+@verified
+def _is_declared_source_key(item: object) -> bool:
+    return isinstance(item, str) and bool(item)
+
+
 def _mechanism_status(
     mechanism: Mapping[str, Any],
     *,
@@ -266,7 +271,7 @@ def _mechanism_status(
     module_ids = [
         str(item)
         for item in mechanism.get("source_module_ids", [])
-        if isinstance(item, str) and item
+        if _is_declared_source_key(item)
     ]
     missing_modules = [module_id for module_id in module_ids if module_id not in rows]
     missing_anchors: list[str] = []
@@ -277,7 +282,7 @@ def _mechanism_status(
         target = _target_path(row, public_root=public_root)
         text = target.read_text(encoding="utf-8") if target.is_file() else ""
         for anchor in row.get("required_anchors", []):
-            if isinstance(anchor, str) and anchor and anchor not in text:
+            if _is_declared_source_key(anchor) and anchor not in text:
                 missing_anchors.append(f"{module_id}:{anchor}")
     return {
         "mechanism_id": str(mechanism.get("mechanism_id") or ""),
@@ -469,6 +474,11 @@ def _write_artifact(path: Path, node_id: str, data: Any) -> None:
     )
 
 
+@verified
+def _observes_malformed_tuple(count: int) -> bool:
+    return count >= 1
+
+
 def _exercise_shadow(rows: Mapping[str, Mapping[str, Any]], public_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.batch8_tools_tail_primitives_capsule._exercise_shadow`
@@ -504,7 +514,7 @@ def _exercise_shadow(rows: Mapping[str, Mapping[str, Any]], public_root: Path) -
             stats["miners"]["parsed_ok"] >= len(mod.MINER_NODE_TO_LANE),
             stats["spine"]["parsed_ok"] >= 1,
             stats["predictions"]["parsed_ok"] >= 1,
-            malformed_tuple_count >= 1,
+            _observes_malformed_tuple(malformed_tuple_count),
         )
     )
     return {
@@ -624,7 +634,7 @@ def evaluate_negative_case(
 
         if case_id == "shadow_dsl_malformed_tuple_coverage_gap":
             result = _exercise_shadow(rows, public_root)
-            if result.get("malformed_tuple_coverage_gap_count", 0) >= 1:
+            if _observes_malformed_tuple(result.get("malformed_tuple_coverage_gap_count", 0)):
                 return _semantic_negative_result(case_id, expected_codes)
             return _semantic_negative_not_rejected(case_id, result)
     except Exception as exc:  # pragma: no cover - receipt carries exact class.
@@ -638,6 +648,11 @@ def evaluate_negative_case(
     }
 
 
+@verified
+def _declares_mechanism_list(mechanisms: object) -> bool:
+    return isinstance(mechanisms, list)
+
+
 def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.batch8_tools_tail_primitives_capsule.evaluate` into the
@@ -648,7 +663,7 @@ def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any
     findings: list[dict[str, Any]] = []
     manifest = _load_json(input_dir / PROBE_MANIFEST_NAME)
     mechanisms = manifest.get("mechanisms")
-    valid_manifest = isinstance(mechanisms, list)
+    valid_manifest = _declares_mechanism_list(mechanisms)
     if not valid_manifest:
         mechanisms = []
         findings.append(

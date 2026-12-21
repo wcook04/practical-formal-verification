@@ -10,9 +10,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 15576,
+      "byte_count": 15855,
       "classification": "public_package_body",
-      "line_count": 386,
+      "line_count": 395,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "derived_fact_provider_runtime_organ_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/organs/derived_fact_provider_runtime.py",
@@ -21,17 +21,17 @@
         "def run"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:2ed0f5fb2d2a643fda59fe8b24747d0abab499cb5ea40901feea8a2da5dc4abf",
+      "sha256": "sha256:34ac22624ade404ad7529972463333bc7129990b85356e06552a02d47a539aa7",
       "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/organs/derived_fact_provider_runtime.py",
       "source_role": "The organ wrapper `microcosm_core.organs.derived_fact_provider_runtime` adds the standard organ contract over that capsule without re-implementing it: it loads bounded JSON fixture cases, calls the capsule's real evaluate_case on each, and classifies positives (must resolve to expected values with an ok receipt) versus negatives (must be rejected by recomputation with the exact expected error_class firing on the planted-defect fact, mapped in EXPECTED_NEGATIVE_CASES). It projects a body-free result_card and writes body-free result/board/validation/acceptance receipts via microcosm_core.receipts, and exposes run / bundle / CLI dispatch mirroring the bridge_campaign_dag_validation template exactly.",
-      "source_sha256": "2ed0f5fb2d2a643fda59fe8b24747d0abab499cb5ea40901feea8a2da5dc4abf",
+      "source_sha256": "34ac22624ade404ad7529972463333bc7129990b85356e06552a02d47a539aa7",
       "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
       "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/organs/derived_fact_provider_runtime.py",
-      "target_sha256": "2ed0f5fb2d2a643fda59fe8b24747d0abab499cb5ea40901feea8a2da5dc4abf",
+      "target_sha256": "34ac22624ade404ad7529972463333bc7129990b85356e06552a02d47a539aa7",
       "validation_refs": [
         "microcosm_core.organs.derived_fact_provider_runtime.run",
         "tests/test_derived_fact_provider_runtime.py"

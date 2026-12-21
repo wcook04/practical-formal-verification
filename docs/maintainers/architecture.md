@@ -58,8 +58,15 @@ normalized inputs. Component callers own parsing, observations and diagnostics.
 of the Dafny subclaim index. The Rattle library is optional and carries its own
 digest pin in the generated Python module. The [scope checker](../../scripts/check/rattle_scope.py)
 builds the installed `plectis.rattle.behavior()` inventory from registered
-runners and reviewed outcome descriptions. This static traversal leaves
-Python behavior open. The replay host requires both independent admission
+runners and reviewed outcome descriptions. The build translates annotated
+Boolean helpers from a restricted Python syntax to Rattle and separately
+derives their AnTT contracts. The installed [adapter](../../src/plectis/rattle/_projection.py)
+reads built-in values and calls the selected backend. Unsupported objects
+run the original helper. Receipt writing, queue updates and worker control
+stay with their Python owners, which follow the [protocols](../../formal/rattle/effects.rt).
+The optional [trace audit](../../src/plectis/rattle/trace.py) consumes only
+the calling thread's observed transfers. Static and observed transfers
+leave Python value semantics and external effects open. The replay host requires both independent admission
 and the Rattle checks for the ordered observations. Rattle then classifies
 the resulting verdict and host observations.
 

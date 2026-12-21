@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -646,6 +646,22 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
 
+@verified
+def _projection_evidence_density_missing(
+    source_refs: list[str],
+    source_pattern_ids: list[str],
+    source_targets: list[str],
+    source_digests: object,
+) -> bool:
+    return (
+        len(source_refs) < 3
+        or len(source_pattern_ids) < 3
+        or len(source_targets) < 3
+        or not isinstance(source_digests, dict)
+        or not source_digests
+    )
+
+
 def validate_projection_protocol(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -663,13 +679,7 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
     source_digests = protocol.get("source_digests", {})
     omitted = _rows(protocol, "omitted_material")
     findings: list[dict[str, Any]] = []
-    if (
-        len(source_refs) < 3
-        or len(source_pattern_ids) < 3
-        or len(source_targets) < 3
-        or not isinstance(source_digests, dict)
-        or not source_digests
-    ):
+    if _projection_evidence_density_missing(source_refs, source_pattern_ids, source_targets, source_digests):
         findings.append(
             _finding(
                 "SYMBOL_CLASSIFIER_PROJECTION_PROTOCOL_DENSITY_MISSING",
@@ -792,6 +802,11 @@ def validate_premise_index(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _classifier_policy_allows_proof_bodies(policy: dict[str, Any]) -> bool:
+    return policy.get("proof_bodies_allowed") is True
+
+
 def validate_classifier_policy(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -802,7 +817,7 @@ def validate_classifier_policy(payload: object) -> dict[str, Any]:
     """
     policy = payload if isinstance(payload, dict) else {}
     findings: list[dict[str, Any]] = []
-    if policy.get("proof_bodies_allowed") is True:
+    if _classifier_policy_allows_proof_bodies(policy):
         findings.append(
             _finding(
                 "SYMBOL_CLASSIFIER_POLICY_PROOF_BODY_ALLOWED",
@@ -1174,6 +1189,11 @@ def _symbols_for_premise_ids(
     )
 
 
+@verified
+def _source_observation_payload_invalid(source_payload: object) -> bool:
+    return not isinstance(source_payload, dict)
+
+
 def _source_observation_check(
     row: dict[str, Any],
     *,
@@ -1205,7 +1225,7 @@ def _source_observation_check(
     source_payload = source_payloads.get(module_id)
     mismatches: list[dict[str, Any]] = []
     source_status = "pass"
-    if input_dir is None or not isinstance(source_payload, dict):
+    if input_dir is None or _source_observation_payload_invalid(source_payload):
         source_status = "blocked"
         mismatches.append(
             {

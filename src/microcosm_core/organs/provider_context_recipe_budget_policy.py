@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from plectis.components.budget_packing import pack as _pack_budget
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -1022,6 +1022,16 @@ def _recipe_projection(
     }
 
 
+@verified
+def _recipe_claims_provider_calls(recipe) -> bool:
+    return recipe.get("provider_calls_authorized") is True
+
+
+@verified
+def _recipe_allows_proof_body(recipe) -> bool:
+    return recipe.get("proof_bodies_allowed") is True
+
+
 def _recipe_findings(
     recipes: list[dict[str, Any]],
     *,
@@ -1068,7 +1078,7 @@ def _recipe_findings(
                 subject_id=",".join(forbidden_sections),
                 subject_kind="section_id",
             )
-        if recipe.get("proof_bodies_allowed") is True or _forbidden_body_keys(recipe):
+        if _recipe_allows_proof_body(recipe) or _forbidden_body_keys(recipe):
             _record(
                 findings,
                 local_observed,
@@ -1078,7 +1088,7 @@ def _recipe_findings(
                 subject_id=recipe_id,
                 subject_kind="provider_context_recipe",
             )
-        if recipe.get("provider_calls_authorized") is True:
+        if _recipe_claims_provider_calls(recipe):
             _record(
                 findings,
                 local_observed,

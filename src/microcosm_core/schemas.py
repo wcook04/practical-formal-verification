@@ -12,6 +12,14 @@ import json
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32
+
+
+_JSON_ENCODINGS = (
+    "utf-8", "utf-8-sig", "utf-16-le", "utf-16-be", "utf-16",
+    "utf-32-le", "utf-32-be", "utf-32",
+)
+
 
 class StrictJsonError(ValueError):
         """
@@ -64,6 +72,19 @@ def _reject_duplicate_keys(source: str):
     return hook
 
 
+def _decode_json_bytes(text: bytes | bytearray) -> str:
+    prefix = text[:4]
+    length = len(prefix)
+    first, second, third, fourth = prefix.ljust(4, b"\0")
+    if all(is_u32(value) for value in (length, first, second, third, fourth)):
+        encoding = _JSON_ENCODINGS[
+            decide("json_prefix_encoding", length, first, second, third, fourth)
+        ]
+    else:
+        encoding = json.detect_encoding(text)
+    return text.decode(encoding, "surrogatepass")
+
+
 def loads_json_strict(text: str, source: str = "<memory>") -> Any:
     """
     Compute loads JSON strict from `text` and `source`.
@@ -72,7 +93,11 @@ def loads_json_strict(text: str, source: str = "<memory>") -> Any:
     `_reject_duplicate_keys`; invalid cases raise from the explicit checks in the body.
     """
     try:
-        return json.loads(text, object_pairs_hook=_reject_duplicate_keys(source))
+        parse_object = _reject_duplicate_keys(source)
+        if type(text) is bytes or type(text) is bytearray:
+            decoded = _decode_json_bytes(text)
+            return json.JSONDecoder(object_pairs_hook=parse_object).decode(decoded)
+        return json.loads(text, object_pairs_hook=parse_object)
     except DuplicateJsonKeyError:
         raise
     except json.JSONDecodeError as exc:
@@ -90,6 +115,13 @@ def read_json_strict(path: str | Path) -> Any:
     return loads_json_strict(source.read_text(encoding="utf-8"), str(source))
 
 
+def _is_jsonl_space(character: str) -> bool:
+    codepoint = ord(character)
+    if is_u32(codepoint):
+        return decide("jsonl_blank_codepoint", codepoint)
+    return character.isspace()
+
+
 def read_jsonl_strict(path: str | Path) -> list[object]:
     """
     Read read JSONl strict for `microcosm_core.schemas`.
@@ -101,7 +133,7 @@ def read_jsonl_strict(path: str | Path) -> list[object]:
     rows: list[object] = []
     with source.open("r", encoding="utf-8") as fh:
         for line_number, line in enumerate(fh, start=1):
-            if not line.strip():
+            if all(_is_jsonl_space(character) for character in line):
                 continue
             row = loads_json_strict(line, f"{source}:{line_number}")
             if not isinstance(row, dict):

@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.engine_room.metabolism_runtime import evaluate_case
 from microcosm_core.receipts import utc_now, write_json_atomic
@@ -134,6 +134,11 @@ def _fired_reconciliation_rules(receipt: Mapping[str, Any]) -> list[str]:
     return [str(rule) for rule, count in rule_counts.items() if int(count or 0) > 0]
 
 
+@verified
+def _queue_case_computed_cleanly(status, receipt) -> bool:
+    return status == "pass" and bool(receipt.get("expectation_met"))
+
+
 def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.metabolism_queue_reconciliation._evaluate_case` into
@@ -151,7 +156,7 @@ def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
     capsule_case = {**case, "expected_status": "pass"}
     observed = evaluate_case(capsule_case, scratch=scratch, path=case_id)
     capsule_status = str(observed.get("observed_status") or "")
-    capsule_clean = capsule_status == "pass" and bool(observed.get("expectation_met"))
+    capsule_clean = _queue_case_computed_cleanly(capsule_status, observed)
     fired_rules = _fired_reconciliation_rules(observed)
 
     negative = case_type == "negative"
@@ -183,6 +188,16 @@ def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
     }
 
 
+@verified
+def _positive_queue_case(case_type) -> bool:
+    return case_type == "positive"
+
+
+@verified
+def _negative_queue_case(case_type) -> bool:
+    return case_type == "negative"
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.metabolism_queue_reconciliation.build_result` into the
@@ -195,8 +210,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         scratch = Path(tmp)
         rows = [_evaluate_case(case, scratch=scratch) for case in cases]
 
-    positive_rows = [row for row in rows if row["case_type"] == "positive"]
-    negative_rows = [row for row in rows if row["case_type"] == "negative"]
+    positive_rows = [row for row in rows if _positive_queue_case(row["case_type"])]
+    negative_rows = [row for row in rows if _negative_queue_case(row["case_type"])]
     positive_pass = all(row["observed_ok"] for row in positive_rows)
     negative_observed = all(row["observed_ok"] for row in negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}

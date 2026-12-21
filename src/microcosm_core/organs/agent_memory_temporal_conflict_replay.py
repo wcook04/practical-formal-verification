@@ -33,7 +33,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_memory_temporal_conflict_replay"
@@ -549,6 +549,14 @@ def _freshness_basis(input_dir: Path, *, include_negative: bool) -> dict[str, An
     }
 
 
+@verified
+def _cached_bundle_schema_matches(payload: object) -> bool:
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema_version") == "exported_memory_temporal_conflict_bundle_validation_result_v1"
+    )
+
+
 def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | None:
     """
     Produce the fresh bundle receipt value used by
@@ -564,11 +572,7 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         payload = read_json_strict(path)
     except (OSError, ValueError, TypeError):
         return None
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("schema_version") != (
-        "exported_memory_temporal_conflict_bundle_validation_result_v1"
-    ):
+    if not _cached_bundle_schema_matches(payload):
         return None
     if payload.get("organ_id") != ORGAN_ID:
         return None
@@ -1284,6 +1288,16 @@ def validate_memory_policy(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _memory_authority_overclaimed(row: dict[str, Any]) -> bool:
+    return row.get("source_authority_claim") is True or row.get("memory_as_source_authority") is True
+
+
+@verified
+def _vector_recall_missing_handle(row: dict[str, Any]) -> bool:
+    return row.get("vector_recall_used") is True and not row.get("evidence_handle_ref")
+
+
 def _validate_event_row(
     row: dict[str, Any],
     *,
@@ -1352,7 +1366,7 @@ def _validate_event_row(
                 subject_id=event_id,
                 subject_kind=subject_kind,
             )
-    if row.get("source_authority_claim") is True or row.get("memory_as_source_authority") is True:
+    if _memory_authority_overclaimed(row):
         reasons.append("memory_as_source_authority")
         _record(
             findings,
@@ -1363,7 +1377,7 @@ def _validate_event_row(
             subject_id=event_id,
             subject_kind=subject_kind,
         )
-    if row.get("vector_recall_used") is True and not row.get("evidence_handle_ref"):
+    if _vector_recall_missing_handle(row):
         reasons.append("vector_recall_without_evidence")
         _record(
             findings,

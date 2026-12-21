@@ -29,7 +29,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import StrictJsonError, read_json_strict
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "formal_math_premise_retrieval"
@@ -1132,6 +1132,11 @@ def validate_premise_index(
     }
 
 
+@verified
+def _blocks_retrieval_context_recipe(byte_budget: int, row: dict[str, Any]) -> bool:
+    return byte_budget > 32768 or row.get("proof_bodies_allowed") is True
+
+
 def validate_context_recipes(
     payload: object,
     negative_payload: object | None = None,
@@ -1148,7 +1153,7 @@ def validate_context_recipes(
     for row in _rows(payload, "recipes"):
         recipe_id = str(row.get("recipe_id") or "")
         byte_budget = int(row.get("byte_budget") or 0)
-        if byte_budget > 32768 or row.get("proof_bodies_allowed") is True:
+        if _blocks_retrieval_context_recipe(byte_budget, row):
             findings.append(
                 _finding(
                     "FORMAL_RETRIEVAL_CONTEXT_RECIPE_BLOCKED",
@@ -1315,6 +1320,11 @@ def _score_query(
     return result
 
 
+@verified
+def _uses_held_out_oracle(row: dict[str, Any]) -> bool:
+    return row.get("uses_test_oracle_for_tuning") is True
+
+
 def validate_retrieval_queries(
     payload: object,
     *,
@@ -1357,7 +1367,7 @@ def validate_retrieval_queries(
                 subject_id=query_id,
                 subject_kind="negative_case" if negative else "retrieval_query",
             )
-        if row.get("uses_test_oracle_for_tuning") is True:
+        if _uses_held_out_oracle(row):
             _record(
                 findings,
                 observed,

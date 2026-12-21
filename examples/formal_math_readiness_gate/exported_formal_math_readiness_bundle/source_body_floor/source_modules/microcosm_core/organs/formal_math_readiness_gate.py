@@ -26,7 +26,7 @@ from microcosm_core.secret_exclusion_scan import (
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import read_json_strict
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "formal_math_readiness_gate"
@@ -356,6 +356,27 @@ def _fixture_manifest_source_binding(public_root: Path) -> dict[str, Any]:
     }
 
 
+@verified
+def _probed_available_tactic_id(row: dict[str, Any]) -> bool:
+    return row.get("available") is True and bool(row.get("tactic_id"))
+
+
+@verified
+def _probed_unavailable_tactic_id(row: dict[str, Any]) -> bool:
+    return row.get("available") is False and bool(row.get("tactic_id"))
+
+
+@verified
+def _reports_missing_mathlib_with_local_tools(corpus: object, lean_cli: object) -> bool:
+    return (
+        isinstance(corpus, dict)
+        and corpus.get("mathlib_available") is False
+        and isinstance(lean_cli, dict)
+        and lean_cli.get("lean_available") is True
+        and lean_cli.get("lake_available") is True
+    )
+
+
 def _local_lean_lake_mathlib_evidence(
     *,
     public_root: Path,
@@ -436,23 +457,17 @@ def _local_lean_lake_mathlib_evidence(
     available_tactic_ids = sorted(
         str(row.get("tactic_id"))
         for row in tactic_rows
-        if row.get("available") is True and row.get("tactic_id")
+        if _probed_available_tactic_id(row)
     )
     unavailable_tactic_ids = sorted(
         str(row.get("tactic_id"))
         for row in tactic_rows
-        if row.get("available") is False and row.get("tactic_id")
+        if _probed_unavailable_tactic_id(row)
     )
     manifest_refs_exist = bool(manifest_paths) and all(
         path.is_file() for path in manifest_paths
     )
-    corpus_bound = (
-        isinstance(corpus_payload, dict)
-        and corpus_payload.get("mathlib_available") is False
-        and isinstance(lean_cli, dict)
-        and lean_cli.get("lean_available") is True
-        and lean_cli.get("lake_available") is True
-    )
+    corpus_bound = _reports_missing_mathlib_with_local_tools(corpus_payload, lean_cli)
     tactic_bound = bool(available_tactic_ids) and "aesop" in unavailable_tactic_ids
     bound = (
         manifest_refs_exist

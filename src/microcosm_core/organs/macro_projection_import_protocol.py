@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Iterator
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -5654,6 +5654,15 @@ def _public_safe_body_target_findings(
     return findings
 
 
+@verified
+def _requests_body_material(row) -> bool:
+    return (
+        row.get("body_copied") is True
+        or row.get("body_included") is True
+        or row.get("forbidden_body_requested") is True
+    )
+
+
 def _forbidden_body_request(payload: object, *, import_policy: dict[str, Any] | None = None) -> list[str]:
     """
     Derive forbidden body request without touching module import state.
@@ -5669,23 +5678,13 @@ def _forbidden_body_request(payload: object, *, import_policy: dict[str, Any] | 
                 continue
             material_id = str(row.get("material_id") or row.get("source_ref") or key)
             material_class = str(row.get("material_class") or "")
-            if (
-                row.get("body_copied") is True
-                or row.get("body_included") is True
-                or row.get("forbidden_body_requested") is True
-                or material_class in FORBIDDEN_MATERIAL_CLASSES
-            ):
+            if _requests_body_material(row) or material_class in FORBIDDEN_MATERIAL_CLASSES:
                 subjects.append(material_id)
     if isinstance(payload, dict):
         material_class = str(payload.get("material_class") or "")
         if _public_safe_import_status(payload, import_policy=policy) is not None:
             return sorted(set(subjects))
-        if (
-            payload.get("body_copied") is True
-            or payload.get("body_included") is True
-            or payload.get("forbidden_body_requested") is True
-            or material_class in FORBIDDEN_MATERIAL_CLASSES
-        ):
+        if _requests_body_material(payload) or material_class in FORBIDDEN_MATERIAL_CLASSES:
             subjects.append(str(payload.get("material_id") or payload.get("case_id") or "material"))
     return sorted(set(subjects))
 
@@ -7244,6 +7243,11 @@ def _source_ref_digest_manifest(
     }
 
 
+@verified
+def _has_cached_source_digest(manifest) -> bool:
+    return isinstance(manifest, dict) and bool(manifest.get("aggregate_sha256"))
+
+
 def projection_bundle_cached_card(
     input_dir: str | Path,
     out_dir: str | Path,
@@ -7302,9 +7306,7 @@ def projection_bundle_cached_card(
     source_digest_checked = False
     current_source_digest: dict[str, Any] | None = None
     source_digest_stale = False
-    if isinstance(receipt_source_digest, dict) and receipt_source_digest.get(
-        "aggregate_sha256"
-    ):
+    if _has_cached_source_digest(receipt_source_digest):
         current_source_digest = _source_ref_digest_manifest(
             payload.get("source_refs"),
             public_root=public_root,

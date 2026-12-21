@@ -12,7 +12,9 @@ import os
 from pathlib import Path
 import sys
 
-__all__ = ["backend", "behavior", "coverage", "decide", "is_u32"]
+from ._projection import verified
+
+__all__ = ["backend", "behavior", "coverage", "decide", "is_u32", "verified"]
 
 
 def is_u32(value: object) -> bool:

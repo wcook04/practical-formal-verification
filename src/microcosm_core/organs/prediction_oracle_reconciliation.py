@@ -20,7 +20,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -792,6 +792,12 @@ def _load_truth_diff_equity_module(source_path: Path) -> Any:
     return module
 
 
+@verified
+def _source_numeric_values_incomplete(snapshot_price, predicted_price, realized_price, absolute_delta, percent_delta, direction_hit) -> bool:
+    return (snapshot_price is None or predicted_price is None or realized_price is None
+            or absolute_delta is None or percent_delta is None or not isinstance(direction_hit, bool))
+
+
 def _source_faithful_numeric_rows(
     grading: dict[str, Any],
     feed_price_maps: dict[str, dict[str, Any]],
@@ -822,14 +828,7 @@ def _source_faithful_numeric_rows(
         absolute_delta = _to_float(result.get("abs_error"))
         percent_delta = _to_float(result.get("pred_error_pct"))
         direction_hit = result.get("direction_hit")
-        if (
-            snapshot_price is None
-            or predicted_price is None
-            or realized_price is None
-            or absolute_delta is None
-            or percent_delta is None
-            or not isinstance(direction_hit, bool)
-        ):
+        if _source_numeric_values_incomplete(snapshot_price, predicted_price, realized_price, absolute_delta, percent_delta, direction_hit):
             continue
         rows.append(
             {
@@ -1326,6 +1325,11 @@ def _evidence_is_pre_t(ref: str) -> bool:
     return ref.startswith("T-") or ref.startswith("t-")
 
 
+@verified
+def _branch_evidence_incomplete(branch) -> bool:
+    return not branch.get("selected_side") or not branch.get("rationale_refs") or not branch.get("opposite_side_invalidation_ref")
+
+
 def _validate_cp1(
     packet: dict[str, Any],
     *,
@@ -1350,9 +1354,7 @@ def _validate_cp1(
             selected_branch_ids.append(branch_id)
             if target_id:
                 branch_by_target[target_id] = branch
-        if not branch.get("selected_side") or not branch.get("rationale_refs") or not branch.get(
-            "opposite_side_invalidation_ref"
-        ):
+        if _branch_evidence_incomplete(branch):
             _record(
                 findings,
                 observed,

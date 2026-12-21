@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urljoin, urlsplit
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -877,6 +877,11 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
 
+@verified
+def _walkthrough_budget_minutes_valid(budget) -> bool:
+    return (type(budget) is int or type(budget) is float) and budget > 0 and budget <= 10
+
+
 def validate_walkthrough(payload: object, negative_payload: object | None = None) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.public_reveal_walkthrough.validate_walkthrough` into
@@ -971,7 +976,7 @@ def validate_walkthrough(payload: object, negative_payload: object | None = None
     evidence_count = decision["evidence_count"]
     time_intervals_valid = True
     public_refs_valid = True
-    budget_valid = type(budget) in (int, float) and 0 < budget <= 10
+    budget_valid = _walkthrough_budget_minutes_valid(budget)
     if not budget_valid:
         findings.append(_finding(
             "PUBLIC_REVEAL_TIME_BUDGET_INVALID",
@@ -1110,6 +1115,11 @@ def validate_evidence_map(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _marketing_fixture_lacks_runtime(case_id, negative) -> bool:
+    return case_id == "marketing_without_runtime" and negative.get("runtime_commands_present") is False
+
+
 def validate_claim_floor(
     payload: object,
     release_negative: object | None = None,
@@ -1173,10 +1183,7 @@ def validate_claim_floor(
             "whole_system_correctness_claim",
             "runtime_commands_present",
         ]
-        overclaim = any(negative.get(flag) is True for flag in flags[:-1]) or (
-            case_id == "marketing_without_runtime"
-            and negative.get("runtime_commands_present") is False
-        )
+        overclaim = any(negative.get(flag) is True for flag in flags[:-1]) or _marketing_fixture_lacks_runtime(case_id, negative)
         if overclaim:
             _record(
                 findings,

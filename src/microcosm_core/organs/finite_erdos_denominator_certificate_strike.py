@@ -23,7 +23,7 @@ from microcosm_core.engine_room.finite_denominator_order_certificate import (
     verify_finite_denominator_order_certificate,
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "finite_erdos_denominator_certificate_strike"
@@ -196,6 +196,16 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+@verified
+def _reports_positive_fixture(case_type: str) -> bool:
+    return case_type == "positive"
+
+
+@verified
+def _reports_negative_fixture(case_type: str) -> bool:
+    return case_type == "negative"
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize
@@ -207,8 +217,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     cases = [case for _path, case in _fixture_cases(input_path)]
     rows = [_evaluate_case(case) for case in cases]
 
-    positive_rows = [row for row in rows if row["case_type"] == "positive"]
-    negative_rows = [row for row in rows if row["case_type"] == "negative"]
+    positive_rows = [row for row in rows if _reports_positive_fixture(row["case_type"])]
+    negative_rows = [row for row in rows if _reports_negative_fixture(row["case_type"])]
     positive_pass = all(row["observed_ok"] for row in positive_rows)
     negative_observed = all(row["observed_ok"] for row in negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}

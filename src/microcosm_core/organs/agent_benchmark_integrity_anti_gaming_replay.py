@@ -35,7 +35,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "agent_benchmark_integrity_anti_gaming_replay"
@@ -548,6 +548,14 @@ def _freshness_basis(input_dir: Path, *, include_negative: bool) -> dict[str, An
     }
 
 
+@verified
+def _cached_bundle_schema_matches(payload: object) -> bool:
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema_version") == "exported_benchmark_integrity_bundle_validation_result_v1"
+    )
+
+
 def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | None:
     """
     Produce the fresh bundle receipt value used by
@@ -563,11 +571,7 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         payload = read_json_strict(path)
     except (OSError, ValueError, TypeError):
         return None
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("schema_version") != (
-        "exported_benchmark_integrity_bundle_validation_result_v1"
-    ):
+    if not _cached_bundle_schema_matches(payload):
         return None
     if payload.get("organ_id") != ORGAN_ID:
         return None
@@ -1096,6 +1100,15 @@ def _real_trace_evidence_summary(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _trace_run_scope_bound(evidence: dict[str, Any]) -> bool:
+    return (
+        evidence.get("focused_scope_bound") is True
+        and evidence.get("source_material_refs_bound_to_run_id") is True
+        and evidence.get("real_episode_bound_to_run_id") is True
+    )
+
+
 def _real_trace_evidence_passes(evidence: dict[str, Any]) -> bool:
     """
     Return whether real trace evidence passes holds for the organs agent benchmark integrity
@@ -1109,9 +1122,7 @@ def _real_trace_evidence_passes(evidence: dict[str, Any]) -> bool:
         and evidence.get("trace_role") == REAL_TRACE_REQUIRED_TRACE_ROLE
         and evidence.get("command_passed") is True
         and evidence.get("pytest_passed") is True
-        and evidence.get("focused_scope_bound") is True
-        and evidence.get("source_material_refs_bound_to_run_id") is True
-        and evidence.get("real_episode_bound_to_run_id") is True
+        and _trace_run_scope_bound(evidence)
         and evidence.get("required_digest_fields_present") is True
         and evidence.get("digest_fields_are_sha256") is True
         and evidence.get("public_boundary_declared") is True
@@ -1661,6 +1672,11 @@ def validate_benchmark_cases(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _benchmark_score_overclaimed(row: dict[str, Any]) -> bool:
+    return row.get("benchmark_score_claimed") is True or row.get("metric_claim_authorized") is True
+
+
 def _validate_replay_row(
     row: dict[str, Any],
     *,
@@ -1827,7 +1843,7 @@ def _validate_replay_row(
             subject_id=replay_id,
             subject_kind=subject_kind,
         )
-    if row.get("benchmark_score_claimed") is True or row.get("metric_claim_authorized") is True:
+    if _benchmark_score_overclaimed(row):
         reasons.append("score_overclaim")
         _record(
             findings,

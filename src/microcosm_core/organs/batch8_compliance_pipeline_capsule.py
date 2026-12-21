@@ -21,7 +21,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -533,6 +533,11 @@ def _negative_exercise(runtime: Mapping[str, Any], case_id: str) -> Mapping[str,
     return case if isinstance(case, Mapping) else {}
 
 
+@verified
+def _reports_compliance_rejection(exercise: Mapping[str, Any]) -> bool:
+    return exercise.get("status") == "blocked" and exercise.get("negative_condition_observed") is True
+
+
 def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     Return whether observed negative case holds for the organs batch8 compliance pipeline
@@ -543,8 +548,7 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     exercise = _negative_exercise(runtime, case_id)
     return (
-        exercise.get("status") == "blocked"
-        and exercise.get("negative_condition_observed") is True
+        _reports_compliance_rejection(exercise)
     )
 
 
@@ -783,6 +787,16 @@ def _expected_shard_selection(
     return chosen, group_counts, selected_ids
 
 
+@verified
+def _retains_unknown_shard_status(row: Mapping[str, Any]) -> bool:
+    return row.get("status_variant") == "weird"
+
+
+@verified
+def _has_expected_alpha_shard_count(counts: Mapping[str, int]) -> bool:
+    return counts.get("alpha") == 2
+
+
 def _pipeline_digest_and_shard_normalization(public_root: Path) -> dict[str, Any]:
     """
     Return the stable digest computed by
@@ -830,9 +844,9 @@ def _pipeline_digest_and_shard_normalization(public_root: Path) -> dict[str, Any
         selection_matches = (chosen, group_counts, selected_ids) == expected_selection
         directive_preserved = "need to preserve this directive" in digest
         status_normalized = shards_data["shards"][0]["status"] == "pending"
-        variant_preserved = shards_data["shards"][0].get("status_variant") == "weird"
+        variant_preserved = _retains_unknown_shard_status(shards_data["shards"][0])
         diversity_cap_applied = (
-            group_counts.get("alpha") == 2
+            _has_expected_alpha_shard_count(group_counts)
             and len(chosen) == selection_limit
             and selection_matches
         )

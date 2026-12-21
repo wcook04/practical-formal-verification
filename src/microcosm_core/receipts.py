@@ -23,6 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
+from plectis.rattle import decide
+
 from microcosm_core.schemas import StrictJsonError, read_json_strict
 
 
@@ -441,6 +443,37 @@ def _payload_with_stable_created_at(
     return stable_payload
 
 
+(
+    _PREPARE_WRITE,
+    _CREATE_TEMPORARY,
+    _SERIALIZE_TEMPORARY,
+    _REPLACE_TARGET,
+    _NOTIFY_OBSERVERS,
+    _CLEANUP_BEFORE_REPLACE,
+    _CLEANUP_AFTER_REPLACE,
+    _WRITE_DONE,
+    _WRITE_FAILED_BEFORE_REPLACE,
+    _WRITE_FAILED_AFTER_REPLACE,
+    _INVALID_WRITE_PHASE,
+) = range(11)
+
+
+def _next_receipt_write_phase(phase: int, succeeded: bool, has_observers: bool) -> int:
+    return decide("write_transition", phase, succeeded, has_observers)
+
+
+def _discard_temporary_receipt(path: str, fd: int | None) -> None:
+    if fd is not None:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
 def _write_json_atomic_unchecked(path: str | Path, payload: dict[str, Any]) -> None:
     """
     Write write JSON atomic unchecked for the receipts flow.
@@ -449,27 +482,71 @@ def _write_json_atomic_unchecked(path: str | Path, payload: dict[str, Any]) -> N
     performed in this function.
     """
     target = Path(path)
-    payload_to_write = _payload_with_stable_created_at(
-        target, normalize_public_receipt_paths(payload)
-    )
-    observers = _RECEIPT_WRITE_OBSERVERS.get()
-    # Compute before IO, but publish only after the intended replace succeeds.
-    observation = ReceiptWriteObservation(target.resolve(), receipt_payload_digest(payload_to_write)) if observers else None
-    target.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f"{target.name}.", dir=str(target.parent))
+    phase = _PREPARE_WRITE
+    fd: int | None = None
+    tmp_name: str | None = None
+    observation: ReceiptWriteObservation | None = None
+    replaced = False
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(payload_to_write, fh, ensure_ascii=True, indent=2, sort_keys=True)
-            fh.write("\n")
-        os.replace(tmp_name, target)
-        if observation is not None:
-            for observer in observers:
-                observer(observation)
-    except Exception:
-        try:
-            os.unlink(tmp_name)
-        except OSError:
-            pass
+        while phase <= _NOTIFY_OBSERVERS:
+            try:
+                if phase == _PREPARE_WRITE:
+                    payload_to_write = _payload_with_stable_created_at(
+                        target, normalize_public_receipt_paths(payload)
+                    )
+                    observers = _RECEIPT_WRITE_OBSERVERS.get()
+                    if observers:
+                        observation = ReceiptWriteObservation(
+                            target.resolve(), receipt_payload_digest(payload_to_write)
+                        )
+                elif phase == _CREATE_TEMPORARY:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    fd, tmp_name = tempfile.mkstemp(prefix=f"{target.name}.", dir=str(target.parent))
+                elif phase == _SERIALIZE_TEMPORARY:
+                    # Keep ownership of the raw descriptor through fdopen and
+                    # stream failures. Advance only after the stream and fd close.
+                    if fd is None:
+                        raise RuntimeError("receipt serialization has no temporary descriptor")
+                    serializing_fd, fd = fd, None
+                    try:
+                        with os.fdopen(serializing_fd, "w", encoding="utf-8", closefd=False) as fh:
+                            json.dump(payload_to_write, fh, ensure_ascii=True, indent=2, sort_keys=True)
+                            fh.write("\n")
+                    finally:
+                        os.close(serializing_fd)
+                elif phase == _REPLACE_TARGET:
+                    if tmp_name is None or fd is not None:
+                        raise RuntimeError("receipt replacement has no closed temporary file")
+                    os.replace(tmp_name, target)
+                    replaced = True
+                elif phase == _NOTIFY_OBSERVERS:
+                    if observation is None or not replaced:
+                        raise RuntimeError("receipt notification requires a replaced target and captured observation")
+                    for observer in observers:
+                        observer(observation)
+            except Exception:
+                phase = _next_receipt_write_phase(phase, False, observation is not None)
+                if phase in (_CLEANUP_BEFORE_REPLACE, _CLEANUP_AFTER_REPLACE):
+                    if tmp_name is None:
+                        raise RuntimeError("receipt cleanup has no temporary file")
+                    cleanup_path, tmp_name = tmp_name, None
+                    cleanup_fd, fd = fd, None
+                    # A successful replace gives up ownership of the old
+                    # pathname. An observer might already have reused it.
+                    if not replaced:
+                        _discard_temporary_receipt(cleanup_path, cleanup_fd)
+                    phase = _next_receipt_write_phase(phase, True, observation is not None)
+                if phase not in (_WRITE_FAILED_BEFORE_REPLACE, _WRITE_FAILED_AFTER_REPLACE):
+                    raise RuntimeError("receipt failure did not reach a failure state")
+                raise
+            phase = _next_receipt_write_phase(phase, True, observation is not None)
+        if phase != _WRITE_DONE:
+            raise RuntimeError("receipt write did not reach a completion state")
+    except BaseException:
+        # The ordinary failure path consumes its cleanup step above. Keep a
+        # best-effort fallback if the decision dispatcher itself raises.
+        if tmp_name is not None and not replaced:
+            _discard_temporary_receipt(tmp_name, fd)
         raise
 
 

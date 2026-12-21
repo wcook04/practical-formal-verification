@@ -19,7 +19,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -387,6 +387,11 @@ def _exercise_lab_contract_audit(
     }
 
 
+@verified
+def _reports_market_refusal(row: Mapping[str, Any]) -> bool:
+    return row.get("decision") == "refuse"
+
+
 def _exercise_market_fusion(
     rows: Mapping[str, Mapping[str, Any]],
     public_root: Path,
@@ -421,12 +426,12 @@ def _exercise_market_fusion(
         "status": "pass"
         if decide(
             "pass_market_fusion_refusal_witness",
-            known.get("decision") == "refuse",
+            _reports_market_refusal(known),
             bool(known_reasons),
             "candidate_situation_gate_missing" not in known_reasons,
-            unknown.get("decision") == "refuse",
+            _reports_market_refusal(unknown),
             "candidate_situation_gate_missing" in unknown_reasons,
-            malformed.get("decision") == "refuse",
+            _reports_market_refusal(malformed),
             "candidate_situation_gate_missing" in malformed_reasons,
         )
         else "blocked",
@@ -488,6 +493,16 @@ def _exercise_campaign_transition(
     }
 
 
+@verified
+def _reports_terminal_transition_refusal(row: Mapping[str, Any]) -> bool:
+    return row.get("completed_to_running_refused") is True
+
+
+@verified
+def _reports_missing_market_gate(row: Mapping[str, Any]) -> bool:
+    return row.get("missing_gate_decision") == "refuse"
+
+
 def evaluate_negative_case(
     case_id: str,
     input_dir: Path,
@@ -529,7 +544,7 @@ def evaluate_negative_case(
         rejected = (
             decide(
                 "observe_candidate_gate_refusal",
-                exercise.get("missing_gate_decision") == "refuse",
+                _reports_missing_market_gate(exercise),
                 "candidate_situation_gate_missing" in missing_reasons,
             )
         )
@@ -548,7 +563,7 @@ def evaluate_negative_case(
         }
     if case_id == "campaign_completed_to_running_refused":
         exercise = _exercise_campaign_transition(rows, public_root)
-        rejected = exercise.get("completed_to_running_refused") is True
+        rejected = _reports_terminal_transition_refusal(exercise)
         return {
             "status": "blocked" if rejected else "pass",
             "case_id": case_id,

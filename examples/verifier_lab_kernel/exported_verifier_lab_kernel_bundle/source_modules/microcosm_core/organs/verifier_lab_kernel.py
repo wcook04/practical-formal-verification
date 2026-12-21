@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs import corpus_readiness_mathlib_absence_gate
 from microcosm_core.organs import formal_math_lean_proof_witness
@@ -781,6 +781,15 @@ def _source_artifact_paths(input_dir: str | Path, *, public_root: Path) -> list[
     return paths
 
 
+@verified
+def _source_module_body_flags_invalid(row: dict[str, Any]) -> bool:
+    return (
+        row.get("body_copied") is not True
+        or row.get("body_in_receipt") is not False
+        or row.get("body_text_in_receipt") is not False
+    )
+
+
 def validate_source_module_imports(
     input_dir: str | Path,
     *,
@@ -905,11 +914,7 @@ def validate_source_module_imports(
                     subject_kind="source_module",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if _source_module_body_flags_invalid(row):
             findings.append(
                 _finding(
                     "VERIFIER_LAB_SOURCE_MODULE_BODY_BOUNDARY_INVALID",
@@ -1673,6 +1678,11 @@ def _validate_provider_hypotheses(
     return parsed
 
 
+@verified
+def _candidate_lacks_disconfirmation_test(row: dict[str, Any], negative: object) -> bool:
+    return not row.get("disconfirmation_test") and (not negative)
+
+
 def _validate_cp2_candidates(
     rows: list[dict[str, Any]],
     *,
@@ -1717,7 +1727,7 @@ def _validate_cp2_candidates(
                 subject_kind="cp2_action_class",
                 count_observed=negative,
             )
-        if not row.get("disconfirmation_test") and not negative:
+        if _candidate_lacks_disconfirmation_test(row, negative):
             _record(
                 findings,
                 observed,
@@ -1738,6 +1748,11 @@ def _validate_cp2_candidates(
                 )
             )
     return parsed
+
+
+@verified
+def _candidate_lacks_baseline_receipt(row: dict[str, Any], negative: object) -> bool:
+    return not row.get("baseline_receipt_ref") and (not negative)
 
 
 def _validate_evolve_candidates(
@@ -1778,7 +1793,7 @@ def _validate_evolve_candidates(
                 subject_kind="evolve_candidate",
                 count_observed=negative,
             )
-        if not row.get("baseline_receipt_ref") and not negative:
+        if _candidate_lacks_baseline_receipt(row, negative):
             _record(
                 findings,
                 observed,

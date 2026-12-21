@@ -33,6 +33,12 @@ See the [maintenance guide](../docs/maintainers/architecture.md).
 the pinned toolchain. [The emitter](check/rattle_codegen.py) derives the
 portable backend from the executable branches. The [scope checker](check/rattle_scope.py)
 inventories the public Python runners and their remaining proof obligations.
+[Binding checks](check/rattle_bindings.py) protect the names used by the
+[compiler](check/rattle_bodies.py) and [independent specification
+translator](check/rattle_contracts.py). The [exerciser](check/rattle_exercise.py)
+compares projected inputs against the original expressions. The [flow
+checker](check/check_rattle_flow.py) disassembles named functions without
+starting the runners. Pass `--json` to see individual functions.
 `make build-rattle` also
 installs the checked native library for this source checkout. See the
 [Rattle guide](../formal/rattle/README.md) for regeneration and trust limits.

@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 SCHEMA_VERSION = "engine_room_bridge_campaign_dag_v1"
 ORGAN_ID = "engine_room_bridge_campaign_dag"
@@ -235,6 +235,16 @@ def _cycle_labels(nodes: Sequence[Mapping[str, Any]]) -> list[str]:
     return sorted(cycles)
 
 
+@verified
+def _requires_upstream_dependency(role: str) -> bool:
+    return role in ("reducer", "synthesis")
+
+
+@verified
+def _has_one_synthesis_node(nodes: list) -> bool:
+    return len(nodes) == 1
+
+
 def validate_campaign(
     campaign: Mapping[str, Any],
     *,
@@ -338,7 +348,7 @@ def validate_campaign(
         label = _node_label(node)
         deps = _node_dependencies(node)
         missing_deps.extend(f"{label}->{dep}" for dep in deps if dep not in nodes_by_label)
-        if _node_role(node) in {"reducer", "synthesis"}:
+        if _requires_upstream_dependency(_node_role(node)):
             result.add(
                 "CR011",
                 "ok" if deps else "reject",
@@ -363,7 +373,7 @@ def validate_campaign(
     synthesis_nodes = [node for node in nodes if _node_role(node) == "synthesis"]
     result.add(
         "CR013",
-        "ok" if len(synthesis_nodes) == 1 else "reject",
+        "ok" if _has_one_synthesis_node(synthesis_nodes) else "reject",
         "nodes",
         "exactly one synthesis node is required",
     )
@@ -402,7 +412,7 @@ def validate_campaign(
 
     if decide(
         "check_bridge_probe_reachability",
-        len(synthesis_nodes) == 1,
+        _has_one_synthesis_node(synthesis_nodes),
         not cycles,
     ):
         synth_label = _node_label(synthesis_nodes[0])

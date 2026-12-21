@@ -23,7 +23,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -480,6 +480,16 @@ def _semantic_negative_error(case_id: str, exc: Exception) -> dict[str, Any]:
     }
 
 
+@verified
+def _dashboard_stale_fixture_row(row: Any) -> bool:
+    return isinstance(row, dict) and row.get("case_id") == "stale_green_feed"
+
+
+@verified
+def _dashboard_uses_legacy_stale_fixture(case: Any, case_id: str) -> bool:
+    return not case and case_id == "freshness_stale_not_fresh"
+
+
 def _freshness_result_by_case(
     module: Any, input_dir: Path, case_id: str
 ) -> tuple[dict[str, Any], bool]:
@@ -495,9 +505,9 @@ def _freshness_result_by_case(
         (row for row in cases if isinstance(row, dict) and row.get("case_id") == case_id),
         {},
     )
-    if not case and case_id == "freshness_stale_not_fresh":
+    if _dashboard_uses_legacy_stale_fixture(case, case_id):
         case = next(
-            (row for row in cases if isinstance(row, dict) and row.get("case_id") == "stale_green_feed"),
+            (row for row in cases if _dashboard_stale_fixture_row(row)),
             {},
         )
     with tempfile.TemporaryDirectory(prefix="batch12-mdrm-negative-feed-") as tmp:
@@ -522,6 +532,11 @@ def _related_result_by_case(module: Any, input_dir: Path, case_id: str) -> list[
     by_id = {str(row.get("situation_id")): row for row in situations if isinstance(row, dict)}
     focus = by_id.get(str(case.get("focus_id") or ""), {})
     return module._related_situations(focus, situations)
+
+
+@verified
+def _dashboard_missing_readiness_rejected(result: Mapping[str, Any], evidence: Mapping[str, Any]) -> bool:
+    return result.get("state") == "blocked_missing_artifact" and evidence.get("present") is False
 
 
 def evaluate_negative_case(
@@ -583,8 +598,7 @@ def evaluate_negative_case(
                 return _semantic_negative_not_rejected(case_id, result)
             evidence = result.get("runtime_evidence") if isinstance(result.get("runtime_evidence"), Mapping) else {}
             if case_id == "freshness_missing_readiness_artifact" and (
-                result.get("state") == "blocked_missing_artifact"
-                and evidence.get("present") is False
+                _dashboard_missing_readiness_rejected(result, evidence)
             ):
                 return _semantic_negative_result(case_id, expected_codes)
             if case_id == "freshness_success_shortfall" and (

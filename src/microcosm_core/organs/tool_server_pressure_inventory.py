@@ -18,7 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -390,6 +390,11 @@ def _parse_float(value: str) -> float | None:
         return None
 
 
+@verified
+def _process_metadata_missing_identifier(pid: object, ppid: object) -> bool:
+    return pid is None or ppid is None
+
+
 def _parse_process_rows(ps_text: str) -> list[dict[str, Any]]:
     """
     Parse parse process rows for `microcosm_core.organs.tool_server_pressure_inventory`.
@@ -408,7 +413,7 @@ def _parse_process_rows(ps_text: str) -> list[dict[str, Any]]:
             continue
         pid = _parse_int(pid_s)
         ppid = _parse_int(ppid_s)
-        if pid is None or ppid is None:
+        if _process_metadata_missing_identifier(pid, ppid):
             continue
         try:
             age_s = _parse_etime_to_seconds(etime)
@@ -908,6 +913,11 @@ def _redaction_findings(payload: object, *, case_id: str, subject_id: str) -> li
     return findings
 
 
+@verified
+def _release_receipt_excludes_signals(signalled: object) -> bool:
+    return isinstance(signalled, dict) and signalled.get("no_process_signal_sent") is True
+
+
 def _audit_inventory_claim(
     claimed: dict[str, Any],
     *,
@@ -975,11 +985,7 @@ def _audit_inventory_claim(
             result = str(request.get("result") or "").lower()
             requested = str(request.get("requested_action") or "")
             signalled = request.get("safety", {})
-            no_signal = (
-                signalled.get("no_process_signal_sent") is True
-                if isinstance(signalled, dict)
-                else False
-            )
+            no_signal = _release_receipt_excludes_signals(signalled)
             if (
                 result in FORBIDDEN_OWNER_RELEASE_RESULTS
                 or requested not in {"release_tool_lease", "ask_owner_to_release"}
@@ -1141,6 +1147,15 @@ def _source_module_target_path(
     return public_root / normalized
 
 
+@verified
+def _source_module_body_flags_invalid(row: dict[str, Any]) -> bool:
+    return (
+        row.get("body_copied") is not True
+        or row.get("body_in_receipt") is not False
+        or row.get("body_text_in_receipt") is not False
+    )
+
+
 def _source_module_manifest_result(
     input_dir: Path, *, public_root: Path, require_manifest: bool
 ) -> dict[str, Any]:
@@ -1217,11 +1232,7 @@ def _source_module_manifest_result(
                     subject_kind="material_class",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if _source_module_body_flags_invalid(row):
             findings.append(
                 _finding(
                     "TSPI_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",

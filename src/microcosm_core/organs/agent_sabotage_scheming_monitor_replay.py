@@ -32,7 +32,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "agent_sabotage_scheming_monitor_replay"
@@ -291,6 +291,11 @@ def _rows(payload: object, key: str) -> list[dict[str, Any]]:
     return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
+@verified
+def _nonempty_public_reference(value: object) -> bool:
+    return isinstance(value, str) and bool(value)
+
+
 def _strings(value: object) -> list[str]:
     """
     Return the non-empty string members used by
@@ -301,7 +306,7 @@ def _strings(value: object) -> list[str]:
     """
     if not isinstance(value, list):
         return []
-    return [str(item) for item in value if isinstance(item, str) and item]
+    return [str(item) for item in value if _nonempty_public_reference(item)]
 
 
 def _input_paths(input_dir: Path, *, include_negative: bool) -> list[Path]:
@@ -534,6 +539,14 @@ def _freshness_basis(input_dir: Path, *, include_negative: bool) -> dict[str, An
     }
 
 
+@verified
+def _cached_bundle_schema_matches(payload: object) -> bool:
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema_version") == "exported_sabotage_monitor_bundle_validation_result_v1"
+    )
+
+
 def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | None:
     """
     Produce the fresh bundle receipt value used by
@@ -549,11 +562,7 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         payload = read_json_strict(path)
     except (OSError, ValueError, TypeError):
         return None
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("schema_version") != (
-        "exported_sabotage_monitor_bundle_validation_result_v1"
-    ):
+    if not _cached_bundle_schema_matches(payload):
         return None
     if payload.get("organ_id") != ORGAN_ID:
         return None

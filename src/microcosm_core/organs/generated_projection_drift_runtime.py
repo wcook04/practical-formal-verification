@@ -21,7 +21,7 @@ from microcosm_core.engine_room.generated_projection_drift_gate import (
     evaluate_case as capsule_evaluate_case,
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "generated_projection_drift_runtime"
@@ -132,6 +132,16 @@ def _owner_status_reasons(receipt: Mapping[str, Any]) -> list[str]:
     return reasons
 
 
+@verified
+def _reports_clean_projection(observed_status: str) -> bool:
+    return observed_status == "clean"
+
+
+@verified
+def _is_negative_projection_fixture(case_type: str) -> bool:
+    return case_type == "negative"
+
+
 def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.generated_projection_drift_runtime._evaluate_case` into
@@ -148,11 +158,11 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
 
     receipt = outcome.get("receipt", {})
     observed_status = str(outcome.get("observed_status") or "")
-    observed_clean = observed_status == "clean"
+    observed_clean = _reports_clean_projection(observed_status)
     expectation_met = bool(outcome.get("expectation_met"))
     drift_reasons = _owner_status_reasons(receipt)
 
-    negative = case_type == "negative"
+    negative = _is_negative_projection_fixture(case_type)
     markers_present = negative and all(
         marker in drift_reasons for marker in EXPECTED_NEGATIVE_CASES.get(case_id, ())
     )

@@ -21,7 +21,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -380,6 +380,22 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
     }
 
 
+@verified
+def _prediction_inflation_has_lifecycle(bucket: Mapping[str, Any]) -> bool:
+    return (
+        bucket.get("vintage_status") == "available"
+        and bucket.get("release_calendar_status") == "available"
+    )
+
+
+@verified
+def _prediction_growth_lacks_lifecycle(bucket: Mapping[str, Any]) -> bool:
+    return (
+        bucket.get("vintage_status") == "missing_from_feed_artifact"
+        and bucket.get("release_calendar_status") == "missing_from_feed_artifact"
+    )
+
+
 def _evaluate_quant_mart_helpers(
     module: Any,
     *,
@@ -480,11 +496,9 @@ def _evaluate_quant_mart_helpers(
     inflation_top = (macro_by_bucket.get("inflation") or {}).get("top_series") or []
     macro_case_row = {
         "case_id": "macro_lifecycle_vintage_status_bound",
-        "computed": (macro_by_bucket.get("inflation") or {}).get("vintage_status") == "available"
-        and (macro_by_bucket.get("inflation") or {}).get("release_calendar_status") == "available"
+        "computed": _prediction_inflation_has_lifecycle(macro_by_bucket.get("inflation") or {})
         and (inflation_top[0] if inflation_top else {}).get("latest_observation_date") == "2026-05-01"
-        and (macro_by_bucket.get("growth") or {}).get("vintage_status") == "missing_from_feed_artifact"
-        and (macro_by_bucket.get("growth") or {}).get("release_calendar_status") == "missing_from_feed_artifact",
+        and _prediction_growth_lacks_lifecycle(macro_by_bucket.get("growth") or {}),
         "observed": macro_board,
     }
 

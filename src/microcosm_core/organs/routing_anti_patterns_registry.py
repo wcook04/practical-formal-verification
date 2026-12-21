@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import read_json_strict
@@ -453,6 +453,16 @@ def _anti_pattern_rows(payload: object) -> list[dict[str, Any]]:
     return _rows(payload, "anti_patterns")
 
 
+@verified
+def _registry_has_routing_anti_pattern_kind(payload) -> bool:
+    return payload.get("kind") == "routing_anti_patterns"
+
+
+@verified
+def _registry_positive_version(version) -> bool:
+    return isinstance(version, int) and version >= 1
+
+
 def _payload_findings(
     payload: object,
     *,
@@ -484,7 +494,7 @@ def _payload_findings(
             },
         }
 
-    if payload.get("kind") != "routing_anti_patterns":
+    if not _registry_has_routing_anti_pattern_kind(payload):
         _record(
             findings,
             observed,
@@ -494,7 +504,12 @@ def _payload_findings(
             subject_id="kind",
             subject_kind="kind",
         )
-    if not isinstance(payload.get("version"), int) or int(payload.get("version")) < 1:
+    version = payload.get("version")
+    if type(payload) is dict and type(version) in (int, bool):
+        version_valid = _registry_positive_version(version)
+    else:
+        version_valid = isinstance(version, int) and int(payload.get("version")) >= 1
+    if not version_valid:
         _record(
             findings,
             observed,

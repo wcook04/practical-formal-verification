@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -606,6 +606,16 @@ def _expected_path_overlap(left: str, right: str) -> bool:
     )
 
 
+@verified
+def _primitives_recovery_reports_narrow_scopes(
+    timeout: Mapping[str, Any], dedupe: Mapping[str, Any]
+) -> bool:
+    return (
+        timeout.get("scope") == "provider_model"
+        and dedupe.get("scope") == "row_fingerprint"
+    )
+
+
 def _run_source_exercise(
     exercise_id: str,
     modules: Mapping[str, Mapping[str, Any]],
@@ -1059,8 +1069,7 @@ def _run_source_exercise(
             return {
                 "exercise_id": exercise_id,
                 "status": "pass"
-                if timeout.get("scope") == "provider_model"
-                and dedupe.get("scope") == "row_fingerprint"
+                if _primitives_recovery_reports_narrow_scopes(timeout, dedupe)
                 else "blocked",
                 "timeout_scope": timeout.get("scope"),
                 "timeout_key": timeout.get("key"),
@@ -1126,6 +1135,22 @@ def _semantic_runtime_exercises(input_ref: str) -> dict[str, dict[str, Any]]:
     }
 
 
+@verified
+def _primitives_linkage_negative_observed(result: Mapping[str, Any]) -> bool:
+    return (
+        result.get("confidence_floor_met") is True
+        and result.get("unrelated_below_floor") is True
+    )
+
+
+@verified
+def _primitives_duplicate_observation_retained(result: Mapping[str, Any]) -> bool:
+    return (
+        result.get("duplicate_window_reason") == "observed_window_within_memory"
+        and result.get("merged_count") == 3
+    )
+
+
 def _observed_negative_case(
     case_id: str,
     runtime_exercises: Mapping[str, Mapping[str, Any]],
@@ -1152,14 +1177,9 @@ def _observed_negative_case(
             and result.get("body_persisted") is False
         )
     if case_id == "handoff_unrelated_below_floor":
-        return result.get("confidence_floor_met") is True and result.get(
-            "unrelated_below_floor"
-        ) is True
+        return _primitives_linkage_negative_observed(result)
     if case_id == "observed_turn_duplicate_rerender":
-        return (
-            result.get("duplicate_window_reason") == "observed_window_within_memory"
-            and result.get("merged_count") == 3
-        )
+        return _primitives_duplicate_observation_retained(result)
     if case_id == "market_situation_missing_counterevidence":
         return result.get("missing_counterevidence_rejected") is True
     if case_id == "finance_unit_scale_mismatch":

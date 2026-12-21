@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -451,6 +451,15 @@ def _heartbeat_claims_resume_authority(row: dict[str, Any]) -> bool:
     return _heartbeat_is_fresh(row) and row.get("claims_resume_authority") is True
 
 
+@verified
+def _heartbeat_reports_live_authority(row: dict[str, Any]) -> bool:
+    return (
+        row.get("claims_live_bridge_health") is True
+        or row.get("claims_provider_or_ui_uptime") is True
+        or row.get("claims_resume_authority") is True
+    )
+
+
 def _heartbeat_overclaims_liveness(row: dict[str, Any]) -> bool:
     """
     Return whether heartbeat overclaims liveness holds for the organs bridge phase
@@ -459,11 +468,7 @@ def _heartbeat_overclaims_liveness(row: dict[str, Any]) -> bool:
     The result is derived from `row` with `_heartbeat_is_stale` and `get`; failing evidence
     is returned or raised exactly where the body says so.
     """
-    return _heartbeat_is_stale(row) and (
-        row.get("claims_live_bridge_health") is True
-        or row.get("claims_provider_or_ui_uptime") is True
-        or row.get("claims_resume_authority") is True
-    )
+    return _heartbeat_is_stale(row) and _heartbeat_reports_live_authority(row)
 
 
 def _matching_heartbeat_rows(
@@ -557,6 +562,26 @@ def _rollback_validation_failure_rejected(row: dict[str, Any]) -> bool:
         bool(validation_failed),
         rollback_required,
         rollback_required and row.get("writes_allowed_after_failure") is False,
+    )
+
+
+@verified
+def _continuation_packet_records_missing_fields(row: dict[str, Any]) -> bool:
+    return row.get("required_fields_present") is False and bool(row.get("missing_fields"))
+
+
+@verified
+def _pressure_dispatch_block_recorded(row: dict[str, Any]) -> bool:
+    return row.get("dispatch_allowed") is False and bool(row.get("blocked_reason"))
+
+
+@verified
+def _worker_skip_preserves_claim(row: dict[str, Any]) -> bool:
+    return (
+        bool(row.get("worker_fingerprint"))
+        and bool(row.get("veto_reason"))
+        and row.get("dedup_status") == "deduped"
+        and row.get("claim_closeout_authorized") is False
     )
 
 
@@ -699,9 +724,8 @@ def _validate_synthetic_transport_contract(
         add("MISSING_CONTINUATION_PACKET")
 
     missing_fields_packet = packets_by_id.get("synthetic_packet_missing_fields", {})
-    missing_required_fields_rejected = (
-        missing_fields_packet.get("required_fields_present") is False
-        and bool(missing_fields_packet.get("missing_fields"))
+    missing_required_fields_rejected = _continuation_packet_records_missing_fields(
+        missing_fields_packet
     )
     if missing_required_fields_rejected:
         observed_error_codes.add("MISSING_CONTINUATION_PACKET_FIELDS")
@@ -738,22 +762,14 @@ def _validate_synthetic_transport_contract(
     ]
 
     pressure_blocked = pressures_by_id.get("pressure_blocked", {})
-    resource_pressure_blocked = (
-        pressure_blocked.get("dispatch_allowed") is False
-        and bool(pressure_blocked.get("blocked_reason"))
-    )
+    resource_pressure_blocked = _pressure_dispatch_block_recorded(pressure_blocked)
     if resource_pressure_blocked:
         observed_error_codes.add("RESOURCE_PRESSURE_DISPATCH_BLOCKED")
     else:
         add("RESOURCE_PRESSURE_DISPATCH_BLOCKED")
 
     skip_receipt = skip_rows[0] if skip_rows else {}
-    worker_skip_deduped_no_closeout = (
-        bool(skip_receipt.get("worker_fingerprint"))
-        and bool(skip_receipt.get("veto_reason"))
-        and skip_receipt.get("dedup_status") == "deduped"
-        and skip_receipt.get("claim_closeout_authorized") is False
-    )
+    worker_skip_deduped_no_closeout = _worker_skip_preserves_claim(skip_receipt)
     if not worker_skip_deduped_no_closeout:
         add("BRIDGE_CONTINUITY_WORKER_SKIP_RECEIPT_INVALID")
 

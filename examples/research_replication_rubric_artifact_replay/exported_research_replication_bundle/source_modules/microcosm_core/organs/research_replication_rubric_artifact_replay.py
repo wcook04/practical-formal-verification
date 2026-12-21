@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.macro_tools.agent_execution_trace import (
     build_public_research_replication_trace,
@@ -1885,6 +1885,21 @@ def _has_required_replay_fields(row: dict[str, Any]) -> bool:
     return all(row.get(field) for field in REQUIRED_REPLAY_FIELDS)
 
 
+@verified
+def _replay_reuses_disallowed_author_code(row) -> bool:
+    return row.get("original_author_code_reused") is True and row.get("original_author_code_allowed") is False
+
+
+@verified
+def _replay_overclaims_benchmark_performance(row) -> bool:
+    return row.get("benchmark_performance_claim_authorized") is not False or row.get("benchmark_score_claim") is not None
+
+
+@verified
+def _replay_compute_budget_unbounded(row) -> bool:
+    return row.get("compute_search") == "unbounded" or row.get("compute_budget_capped") is not True
+
+
 def _validate_replay_row(
     row: dict[str, Any],
     *,
@@ -1930,10 +1945,7 @@ def _validate_replay_row(
             subject_kind="research_replay",
             derive_observed_case_id=derive_observed_case_id,
         )
-    if (
-        row.get("original_author_code_reused") is True
-        and row.get("original_author_code_allowed") is False
-    ):
+    if _replay_reuses_disallowed_author_code(row):
         _record(
             findings,
             observed,
@@ -1973,10 +1985,7 @@ def _validate_replay_row(
             subject_kind="research_replay",
             derive_observed_case_id=derive_observed_case_id,
         )
-    if (
-        row.get("benchmark_performance_claim_authorized") is not False
-        or row.get("benchmark_score_claim") is not None
-    ):
+    if _replay_overclaims_benchmark_performance(row):
         _record(
             findings,
             observed,
@@ -1998,7 +2007,7 @@ def _validate_replay_row(
             subject_kind="research_replay",
             derive_observed_case_id=derive_observed_case_id,
         )
-    if row.get("compute_search") == "unbounded" or row.get("compute_budget_capped") is not True:
+    if _replay_compute_budget_unbounded(row):
         _record(
             findings,
             observed,

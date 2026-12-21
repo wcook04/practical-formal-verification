@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -260,6 +260,16 @@ def _codes(findings: list[Mapping[str, Any]]) -> set[str]:
     return {str(row.get("error_code")) for row in findings if row.get("error_code")}
 
 
+@verified
+def _is_refuted_or_control_thesis(row: Mapping[str, Any]) -> bool:
+    return bool(row.get("is_control")) or row.get("correctness") == "claim_refuted_forward"
+
+
+@verified
+def _is_confirmed_thesis(row: Mapping[str, Any]) -> bool:
+    return row.get("correctness") == "claim_confirmed_forward"
+
+
 def _forward_gate_agrees(
     family: Mapping[str, Any], validation_findings: list[Mapping[str, Any]]
 ) -> bool:
@@ -267,12 +277,12 @@ def _forward_gate_agrees(
     refuted_or_control = {
         row["structural_pattern"]
         for row in results
-        if row.get("is_control") or row.get("correctness") == "claim_refuted_forward"
+        if _is_refuted_or_control_thesis(row)
     }
     confirmed = {
         row["structural_pattern"]
         for row in results
-        if row.get("correctness") == "claim_confirmed_forward"
+        if _is_confirmed_thesis(row)
     }
     expected = []
     for candidate in family.get("forward_lens", {}).get("candidates", []):
@@ -307,6 +317,11 @@ def _evaluate_forward_breach(
     )
     findings = module.validate_structural_thesis_family(breached)
     return _codes(findings), _forward_gate_agrees(breached, findings)
+
+
+@verified
+def _is_mutable_control_row(row: object) -> bool:
+    return isinstance(row, dict) and bool(row.get("is_control"))
 
 
 def _evaluate_negative_exercises(module: Any, probe: Mapping[str, Any], input_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -395,7 +410,7 @@ def _evaluate_negative_exercises(module: Any, probe: Mapping[str, Any], input_pa
 
     leaked = copy.deepcopy(family)
     for row in leaked.get("thesis_results", []):
-        if isinstance(row, dict) and row.get("is_control"):
+        if _is_mutable_control_row(row):
             row["correctness"] = "claim_confirmed_forward"
     control_codes = _codes(module.validate_structural_thesis_family(leaked))
     if not decide(
@@ -521,7 +536,7 @@ def evaluate_negative_case(
         family = _build_family(module, probe)
         leaked = copy.deepcopy(family)
         for row in leaked.get("thesis_results", []):
-            if isinstance(row, dict) and row.get("is_control"):
+            if _is_mutable_control_row(row):
                 row["correctness"] = "claim_confirmed_forward"
         control_codes = _codes(module.validate_structural_thesis_family(leaked))
         rejected = "CONTROL_LEAK" in control_codes

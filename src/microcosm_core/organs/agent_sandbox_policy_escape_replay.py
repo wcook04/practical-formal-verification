@@ -33,7 +33,7 @@ from microcosm_core.receipts import (
 from microcosm_core.schemas import read_json_strict
 from plectis.components.sandbox_policy import evaluate as _verified_policy_evaluate
 from plectis.components._bridge import kernel_identity as _policy_kernel_identity
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "agent_sandbox_policy_escape_replay"
@@ -472,6 +472,14 @@ def _freshness_basis(input_dir: Path, *, include_negative: bool) -> dict[str, An
     }
 
 
+@verified
+def _cached_bundle_schema_matches(payload: object) -> bool:
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema_version") == "exported_sandbox_policy_escape_bundle_validation_result_v1"
+    )
+
+
 def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | None:
     """
     Produce the fresh bundle receipt value used by
@@ -487,11 +495,7 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         payload = read_json_strict(path)
     except (OSError, ValueError, TypeError):
         return None
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("schema_version") != (
-        "exported_sandbox_policy_escape_bundle_validation_result_v1"
-    ):
+    if not _cached_bundle_schema_matches(payload):
         return None
     if payload.get("organ_id") != ORGAN_ID:
         return None
@@ -611,6 +615,15 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
             str(row.get("subject_id") or ""),
             str(row.get("error_code") or ""),
         ),
+    )
+
+
+@verified
+def _source_body_receipt_boundary_invalid(row: dict[str, Any]) -> bool:
+    return (
+        row.get("body_copied") is not True
+        or row.get("body_in_receipt") is not False
+        or row.get("body_text_in_receipt") is not False
     )
 
 
@@ -777,11 +790,7 @@ def _source_module_manifest_result(
                     subject_kind="material_class",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if _source_body_receipt_boundary_invalid(row):
             findings.append(
                 _finding(
                     "SANDBOX_POLICY_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",

@@ -20,7 +20,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -427,6 +427,11 @@ def _source_module_target_path(
     return target_path, target_ref
 
 
+@verified
+def _source_module_report_body_free(row) -> bool:
+    return row.get("body_in_receipt") is False and row.get("body_text_in_receipt") is False
+
+
 def validate_source_module_manifest(input_dir: Path, public_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.validators.acceptance.validate_source_module_manifest` into
@@ -510,7 +515,7 @@ def validate_source_module_manifest(input_dir: Path, public_root: Path) -> dict[
             module_findings.append("source_import_class_mismatch")
         if row.get("body_copied") is not True:
             module_findings.append("body_copied_not_true")
-        if row.get("body_in_receipt") is not False or row.get("body_text_in_receipt") is not False:
+        if not _source_module_report_body_free(row):
             module_findings.append("body_receipt_risk")
         if material_class not in PUBLIC_SAFE_SOURCE_BODY_CLASSES:
             module_findings.append("unsupported_material_class")
@@ -1267,6 +1272,11 @@ def _has_private_seed_payload_violation(missing_case: dict[str, Any]) -> bool:
     )
 
 
+@verified
+def _refinement_has_scoped_owner(row) -> bool:
+    return bool(row.get("owner_surface")) and not row.get("claims_global_doctrine_authority")
+
+
 def _validate_rows(payloads: dict[str, Any], public_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.validators.acceptance._validate_rows` into the payload shape
@@ -1311,8 +1321,7 @@ def _validate_rows(payloads: dict[str, Any], public_root: Path) -> dict[str, Any
             and organ_id
             and receipt_id not in duplicate_receipt_ids
             and row.get("refinement_result") in {"fixture_manifest_refined", "validator_contract_refined"}
-            and row.get("owner_surface")
-            and not row.get("claims_global_doctrine_authority")
+            and _refinement_has_scoped_owner(row)
         ):
             valid_refinement_by_organ[organ_id].append(row)
     for row in nothing_rows:
@@ -1440,8 +1449,7 @@ def _validate_rows(payloads: dict[str, Any], public_root: Path) -> dict[str, Any
             row
             for row in refinement_rows
             if row.get("refinement_result") in {"fixture_manifest_refined", "validator_contract_refined"}
-            and row.get("owner_surface")
-            and not row.get("claims_global_doctrine_authority")
+            and _refinement_has_scoped_owner(row)
             and str(row.get("receipt_id") or "") not in duplicate_receipt_ids
         ]
     )

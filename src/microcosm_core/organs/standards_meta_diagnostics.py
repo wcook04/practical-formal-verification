@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.validators.source_module_boundary import (
     copied_source_identity,
@@ -407,6 +407,15 @@ def _scan_paths_for_input(
     ]
 
 
+@verified
+def _source_module_body_flags_invalid(row: dict[str, Any]) -> bool:
+    return (
+        row.get("body_copied") is not True
+        or row.get("body_in_receipt") is not False
+        or row.get("body_text_in_receipt") is not False
+    )
+
+
 def _source_module_manifest_result(
     input_dir: Path,
     *,
@@ -532,11 +541,7 @@ def _source_module_manifest_result(
                     subject_kind="material_class",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if _source_module_body_flags_invalid(row):
             findings.append(
                 _finding(
                     "STANDARDS_META_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",
@@ -1198,6 +1203,11 @@ def write_diagnostics_input_payloads(
     }
 
 
+@verified
+def _has_no_runtime_receipt_refs(receipts: object) -> bool:
+    return not isinstance(receipts, list) or not receipts
+
+
 def _positive_findings(
     *,
     inventory_rows: list[dict[str, Any]],
@@ -1309,7 +1319,7 @@ def _positive_findings(
                 subject_kind="standard_payload",
             )
         receipts = row.get("receipt_refs", [])
-        if not isinstance(receipts, list) or not receipts:
+        if _has_no_runtime_receipt_refs(receipts):
             _record(
                 findings,
                 observed,
@@ -1347,6 +1357,11 @@ def _positive_findings(
     return findings
 
 
+@verified
+def _missing_standard_reference_identity(row: dict[str, Any]) -> bool:
+    return not row.get("standard_ref") or not row.get("standard_id")
+
+
 def _negative_findings(payloads: dict[str, Any], *, known_organs: set[str]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.standards_meta_diagnostics._negative_findings` into the
@@ -1364,7 +1379,7 @@ def _negative_findings(payloads: dict[str, Any], *, known_organs: set[str]) -> d
         if stem == "missing_standard_ref":
             for row in _inventory_rows(payload) or _walk_dicts(payload):
                 organ_id = str(row.get("organ_id") or "organ")
-                if not row.get("standard_ref") or not row.get("standard_id"):
+                if _missing_standard_reference_identity(row):
                     _record(
                         findings,
                         observed,
@@ -1399,7 +1414,7 @@ def _negative_findings(payloads: dict[str, Any], *, known_organs: set[str]) -> d
             for row in _inventory_rows(payload) or _walk_dicts(payload):
                 organ_id = str(row.get("organ_id") or "organ")
                 receipt_refs = row.get("receipt_refs", [])
-                if not isinstance(receipt_refs, list) or not receipt_refs:
+                if _has_no_runtime_receipt_refs(receipt_refs):
                     _record(
                         findings,
                         observed,

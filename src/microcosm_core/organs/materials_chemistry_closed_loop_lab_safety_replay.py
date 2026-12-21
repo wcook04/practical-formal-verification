@@ -18,7 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.macro_tools.lab_evolve_replay import (
     SOURCE_REFS as LAB_EVOLVE_SOURCE_REFS,
@@ -568,6 +568,14 @@ def _freshness_basis(input_dir: Path, *, include_negative: bool) -> dict[str, An
     }
 
 
+@verified
+def _cached_public_report_schema(receipt) -> bool:
+    return (
+        receipt.get("schema_version")
+        == "exported_materials_lab_safety_bundle_validation_result_v1"
+    )
+
+
 def _fresh_lab_bundle_receipt(
     input_dir: Path,
     out_dir: Path,
@@ -589,10 +597,7 @@ def _fresh_lab_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    schema_matches = (
-        payload.get("schema_version")
-        == "exported_materials_lab_safety_bundle_validation_result_v1"
-    )
+    schema_matches = _cached_public_report_schema(payload)
     organ_matches = payload.get("organ_id") == ORGAN_ID
     passed = payload.get("status") == PASS
     exported = payload.get("input_mode") == "exported_materials_lab_safety_bundle"
@@ -2075,6 +2080,11 @@ def _negative_rows(payload: object) -> tuple[list[dict[str, Any]], list[dict[str
     return candidates, experiments, assays, decisions
 
 
+@verified
+def _public_report_body_absent(row) -> bool:
+    return row.get("body_in_receipt") is False
+
+
 def _report_status(
     policy_passed: bool, scan: dict[str, Any], replay: dict[str, Any],
     input_mode: str, source_modules: dict[str, Any],
@@ -2107,10 +2117,10 @@ def _public_report_policy(
         not expected_missing,
     )
     row_publication_policy_pass = public_tables_pass and (
-        all(row.get("body_in_receipt") is False for row in candidates)
-        and all(row.get("body_in_receipt") is False for row in experiments)
-        and all(row.get("body_in_receipt") is False for row in assays)
-        and all(row.get("body_in_receipt") is False for row in decisions)
+        all(_public_report_body_absent(row) for row in candidates)
+        and all(_public_report_body_absent(row) for row in experiments)
+        and all(_public_report_body_absent(row) for row in assays)
+        and all(_public_report_body_absent(row) for row in decisions)
         and all(row.get("simulator_only") is True for row in experiments)
         and all(row.get("simulator_only") is True for row in assays)
         and all(row.get("simulator_only") is True for row in decisions)

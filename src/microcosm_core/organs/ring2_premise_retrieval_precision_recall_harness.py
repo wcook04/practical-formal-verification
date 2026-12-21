@@ -17,7 +17,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -593,6 +593,16 @@ def _inspect_forbidden_bodies(
         )
 
 
+@verified
+def _retrieval_policy_missing_decoy(policy) -> bool:
+    return isinstance(policy, dict) and not policy.get("adversarial_decoy_case_id")
+
+
+@verified
+def _retrieval_uses_heldout_labels_for_tuning(row) -> bool:
+    return row.get("uses_test_labels_for_tuning") is True
+
+
 def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -627,7 +637,7 @@ def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
             )
         elif stem == "test_split_tuning_attempt":
             for row in _walk_dicts(payload):
-                if row.get("uses_test_labels_for_tuning") is True:
+                if _retrieval_uses_heldout_labels_for_tuning(row):
                     _record(
                         findings,
                         observed,
@@ -652,7 +662,7 @@ def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
                     )
         elif stem == "missing_adversarial_decoy":
             policy = payload.get("evaluation_policy", payload)
-            if isinstance(policy, dict) and not policy.get("adversarial_decoy_case_id"):
+            if _retrieval_policy_missing_decoy(policy):
                 _record(
                     findings,
                     observed,

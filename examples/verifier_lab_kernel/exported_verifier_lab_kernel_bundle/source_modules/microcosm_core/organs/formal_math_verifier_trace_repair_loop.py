@@ -26,7 +26,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import StrictJsonError, read_json_strict
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "formal_math_verifier_trace_repair_loop"
@@ -1260,6 +1260,16 @@ def _validate_attempt_source_replay(
     return check_count
 
 
+@verified
+def _repair_action_without_verifier_class(row: dict[str, Any]) -> bool:
+    return bool(row.get("repair_action_id")) and not row.get("verifier_class")
+
+
+@verified
+def _promotion_without_cold_receipt(row: dict[str, Any]) -> bool:
+    return row.get("promoted_after_cold_rerun") is True and not row.get("cold_rerun_receipt_ref")
+
+
 def _inspect_attempt_row(
     row: dict[str, Any],
     *,
@@ -1317,7 +1327,7 @@ def _inspect_attempt_row(
             subject_id=attempt_id,
             subject_kind=subject_kind,
         )
-    if row.get("repair_action_id") and not row.get("verifier_class"):
+    if _repair_action_without_verifier_class(row):
         _record(
             findings,
             observed,
@@ -1327,7 +1337,7 @@ def _inspect_attempt_row(
             subject_id=attempt_id,
             subject_kind=subject_kind,
         )
-    if row.get("promoted_after_cold_rerun") is True and not row.get("cold_rerun_receipt_ref"):
+    if _promotion_without_cold_receipt(row):
         _record(
             findings,
             observed,
@@ -1699,6 +1709,11 @@ def _validate_curriculum_source_replay(
     return check_count
 
 
+@verified
+def _curriculum_append_without_cold_receipt(row: dict[str, Any]) -> bool:
+    return row.get("accepted_after_cold_rerun") is True and not row.get("cold_rerun_receipt_ref")
+
+
 def validate_repair_curriculum(
     payload: object,
     source_payloads: dict[str, Any] | None = None,
@@ -1715,7 +1730,7 @@ def validate_repair_curriculum(
     findings: list[dict[str, Any]] = []
     source_findings: list[dict[str, Any]] = []
     for row in ledger_rows:
-        if row.get("accepted_after_cold_rerun") is True and not row.get("cold_rerun_receipt_ref"):
+        if _curriculum_append_without_cold_receipt(row):
             findings.append(
                 _finding(
                     "VERIFIER_LEDGER_APPEND_WITHOUT_COLD_RERUN",

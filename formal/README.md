@@ -1,9 +1,11 @@
 # Formal executable cores
 
 The [Rattle backend](rattle/README.md) proves component decisions,
-outcome and cache rules, common replay and receipt checks and a budget
-update on normalized inputs. All 88 components call Rattle. The behavior
-inventory describes each route and the remaining Python proof obligations.
+[predicates compiled from Python](rattle/predicates.rt), [input
+projections](rattle/projection.rt), [effect protocols](rattle/effects.rt)
+and a budget update on normalized inputs. All 88 components call Rattle.
+The behavior inventory describes each route, the observations it supplies
+and the remaining Python proof obligations.
 
 Four workflow and replay decision cores, plus twelve [component computations](components/README.md),
 have Dafny specifications. Their generated Python is called by the public APIs

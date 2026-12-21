@@ -20,7 +20,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.fixture_registry import load_pattern_binding_fixture, load_pattern_binding_substrate_bundle
 from microcosm_core.macro_tools import pattern_route_readiness
@@ -1181,6 +1181,11 @@ def _pattern_source_refs(row: dict[str, Any]) -> list[str]:
     return []
 
 
+@verified
+def _binding_lacks_governing_standard(row) -> bool:
+    return not row.get("governing_standard") and not row.get("governing_standard_refs")
+
+
 def validate_pattern_bindings(
     patterns: list[dict[str, Any]],
     source_capsules: dict[str, Any],
@@ -1234,7 +1239,7 @@ def validate_pattern_bindings(
                 case_id=case_id,
                 pattern_id=pattern_id,
             )
-        if not row.get("governing_standard") and not row.get("governing_standard_refs"):
+        if _binding_lacks_governing_standard(row):
             _record(
                 findings,
                 observed,
@@ -1387,6 +1392,11 @@ def validate_source_capsules(source_capsules: dict[str, Any], forbidden_terms: d
     return {"findings": findings, "observed_negative_cases": {k: sorted(v) for k, v in observed.items()}}
 
 
+@verified
+def _reference_capsule_unresolved(row) -> bool:
+    return bool(row.get("supported_kind")) and not row.get("resolved")
+
+
 def validate_reference_capsules(reference_capsules: object, forbidden_terms: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.pattern_binding_contract.validate_reference_capsules`
@@ -1402,7 +1412,7 @@ def validate_reference_capsules(reference_capsules: object, forbidden_terms: dic
             continue
         case_id = row.get("expected_negative_case_id")
         ref_id = str(row.get("reference_id") or row.get("source_ref") or "reference_capsule")
-        if row.get("supported_kind") and not row.get("resolved"):
+        if _reference_capsule_unresolved(row):
             _record(
                 findings,
                 observed,
@@ -1437,6 +1447,11 @@ def _authority_handle_rows(payload: object) -> list[dict[str, Any]]:
     return []
 
 
+@verified
+def _unsupported_handle_implies_authority(row) -> bool:
+    return row.get("supported") is False and row.get("implies_authority") is True
+
+
 def validate_authority_chain_handle_resolver(authority_chain_handles: object) -> dict[str, Any]:
     """
     Serialize
@@ -1450,7 +1465,7 @@ def validate_authority_chain_handle_resolver(authority_chain_handles: object) ->
     for row in _authority_handle_rows(authority_chain_handles):
         case_id = row.get("expected_negative_case_id")
         handle_id = str(row.get("handle_id") or "authority_handle")
-        if row.get("supported") is False and row.get("implies_authority") is True:
+        if _unsupported_handle_implies_authority(row):
             _record(
                 findings,
                 observed,

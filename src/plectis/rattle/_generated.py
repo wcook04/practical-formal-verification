@@ -1212,6 +1212,1933 @@ def block_saturation_receipt(prior_pass: bool, body_scan_clear: bool) -> bool:
     return (not body_scan_clear)
 
 
+def body_agent_benchmark_integrity_anti_gaming_replay_benchmark_score_overclaimed(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 == 7):
+        return True
+    return (v1 == 7)
+
+
+def body_agent_benchmark_integrity_anti_gaming_replay_cached_bundle_schema_matches(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 == 13)
+
+
+def body_agent_benchmark_integrity_anti_gaming_replay_trace_run_scope_bound(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    if (v1 != 7):
+        return False
+    return (v2 == 7)
+
+
+def body_agent_closeout_faithfulness_audit_pytest_span_witnessed(v0: int) -> bool:
+    if (v0 == 1):
+        return True
+    return (v0 == 2)
+
+
+def body_agent_closeout_faithfulness_audit_semantic_head_claim_invalid(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 != 14)
+
+
+def body_agent_memory_temporal_conflict_replay_cached_bundle_schema_matches(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 == 13)
+
+
+def body_agent_memory_temporal_conflict_replay_memory_authority_overclaimed(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 == 7):
+        return True
+    return (v1 == 7)
+
+
+def body_agent_memory_temporal_conflict_replay_vector_recall_missing_handle(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 < 7)
+
+
+def body_agent_monitor_redteam_falsification_replay_cached_bundle_schema_matches(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 == 13)
+
+
+def body_agent_monitor_redteam_falsification_replay_nonempty_public_reference(v0: int) -> bool:
+    if ((v0 != 4) and (v0 < 12)):
+        return False
+    return (v0 >= 7)
+
+
+def body_agent_route_observability_runtime_cached_bundle_schema_matches(v0: int, v1: int) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 == 13)
+
+
+def body_agent_route_observability_runtime_missing_required_route_lease(v0: int, v1: int) -> bool:
+    if (v0 < 7):
+        return False
+    return (v1 < 7)
+
+
+def body_agent_sabotage_scheming_monitor_replay_cached_bundle_schema_matches(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 == 13)
+
+
+def body_agent_sabotage_scheming_monitor_replay_nonempty_public_reference(v0: int) -> bool:
+    if ((v0 != 4) and (v0 < 12)):
+        return False
+    return (v0 >= 7)
+
+
+def body_agent_sandbox_policy_escape_replay_cached_bundle_schema_matches(v0: int, v1: int) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 == 13)
+
+
+def body_agent_sandbox_policy_escape_replay_source_body_receipt_boundary_invalid(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return True
+    if (v1 != 1):
+        return True
+    return (v2 != 1)
+
+
+def body_agentic_vulnerability_discovery_patch_proof_replay_cached_bundle_schema_matches(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 == 13)
+
+
+def body_agentic_vulnerability_discovery_patch_proof_replay_source_body_receipt_boundary_invalid(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return True
+    if (v1 != 1):
+        return True
+    return (v2 != 1)
+
+
+def body_annex_knowledge_routing_case_counts_as_observed_negative(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_annex_knowledge_routing_case_counts_as_observed_positive(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_annex_knowledge_routing_reports_routed(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_batch10_cold_eval_honesty_capsule_exercise_and_shape_blocked(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 13)
+
+
+def body_batch10_cold_eval_honesty_capsule_winner_is_idea_first(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_batch10_governance_compilers_capsule_enforces_hard_exclusion(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_batch10_governance_compilers_capsule_intent_permits_repository_patch(v0: int) -> bool:
+    if (v0 == 13):
+        return True
+    if (v0 == 14):
+        return True
+    return (v0 == 15)
+
+
+def body_batch10_governance_compilers_capsule_is_terminal_group_state(v0: int) -> bool:
+    if (v0 == 13):
+        return True
+    if (v0 == 14):
+        return True
+    if (v0 == 15):
+        return True
+    if (v0 == 16):
+        return True
+    if (v0 == 17):
+        return True
+    if (v0 == 18):
+        return True
+    return (v0 == 19)
+
+
+def body_batch10_governance_compilers_capsule_requires_all_blocking_dependencies(v0: int) -> bool:
+    if (v0 == 13):
+        return True
+    return (v0 == 14)
+
+
+def body_batch10_live_source_drift_capsule_drift_authority_perturbation_rejected(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 1):
+        return False
+    if (v1 != 1):
+        return False
+    return (v2 == 1)
+
+
+def body_batch10_live_source_drift_capsule_manifest_declares_digest_match(v0: int, v1: int) -> bool:
+    if (v0 == 7):
+        return True
+    return (v1 == 13)
+
+
+def body_batch11_saturation_engines_capsule_saturation_macro_fallback_observed(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    if (v1 != 14):
+        return False
+    return (v2 == 14)
+
+
+def body_batch11_saturation_engines_capsule_saturation_refactor_metadata_available(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 < 7):
+        return False
+    if (v1 == 4):
+        return True
+    return (v1 >= 12)
+
+
+def body_batch11_saturation_engines_capsule_saturation_source_copy_present(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 < 7):
+        return False
+    return (v1 >= 7)
+
+
+def body_batch12_market_dashboard_read_model_capsule_dashboard_missing_readiness_rejected(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 1)
+
+
+def body_batch12_market_dashboard_read_model_capsule_dashboard_stale_fixture_row(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 == 13)
+
+
+def body_batch12_market_dashboard_read_model_capsule_dashboard_uses_legacy_stale_fixture(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 >= 7):
+        return False
+    return (v1 == 13)
+
+
+def body_batch12_prediction_market_board_capsule_prediction_growth_lacks_lifecycle(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 13)
+
+
+def body_batch12_prediction_market_board_capsule_prediction_inflation_has_lifecycle(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 13)
+
+
+def body_batch12_release_claim_language_gate_release_control_plane_hit_blocks(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 14)
+
+
+def body_batch12_release_claim_language_gate_release_has_reportable_active_phrase(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_batch4_proof_authority_runtime_proof_bitemporal_supersession_observed(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 == 7)
+
+
+def body_batch4_proof_authority_runtime_proof_grant_denial_observed(
+    v0: int,
+    v1: int,
+    v2: int,
+    v3: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    if (v1 != 1):
+        return False
+    if (v2 != 1):
+        return False
+    return (v3 == 1)
+
+
+def body_batch4_proof_authority_runtime_proof_scoped_read_witness_observed(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 == 7)
+
+
+def body_batch5_authority_systems_capsule_authority_doctrine_deleted_code_path(v0: int) -> bool:
+    return (v0 == 1)
+
+
+def body_batch5_authority_systems_capsule_authority_doctrine_marks_tombstone(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_batch5_authority_systems_capsule_authority_receipt_reports_ungranted_execution(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 < 7):
+        return False
+    return (v1 < 7)
+
+
+def body_batch6_unsurfaced_primitives_capsule_primitives_duplicate_observation_retained(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 4)
+
+
+def body_batch6_unsurfaced_primitives_capsule_primitives_linkage_negative_observed(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 == 7)
+
+
+def body_batch6_unsurfaced_primitives_capsule_primitives_recovery_reports_narrow_scopes(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 14)
+
+
+def body_batch7_demo_take_console_capsule_demo_negative_mutation_witness_unavailable(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return True
+    return (v1 == 1)
+
+
+def body_batch7_demo_take_console_capsule_demo_required_build_witness_absence(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 7)
+
+
+def body_batch7_macro_engines_capsule_macro_report_has_fallback_tests(v0: int, v1: int) -> bool:
+    if (((((v0 != 1) and (v0 != 2)) and (v0 != 7)) and (v0 != 8)) and ((v0 != 3) and (v0 != 9))):
+        return False
+    return (v1 > 1)
+
+
+def body_batch7_macro_engines_capsule_macro_trace_claim_restriction_observed(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_batch7_oracle_sibling_capsule_oracle_exclusion_observed(v0: int, v1: int, v2: int) -> bool:
+    if (v0 != 13):
+        return False
+    if (v1 != 7):
+        return False
+    return (v2 == 1)
+
+
+def body_batch7_oracle_sibling_capsule_oracle_manifest_excludes_quartet_execution(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 14)
+
+
+def body_batch7_oracle_sibling_capsule_oracle_observed_artifact_id_requirement(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 7)
+
+
+def body_batch7_oracle_sibling_capsule_oracle_observed_original_test_requirement(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 7)
+
+
+def body_batch7_oracle_sibling_capsule_oracle_observed_subject_run_requirement(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 7)
+
+
+def body_batch7_oracle_sibling_capsule_oracle_observed_truth_run_requirement(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 7)
+
+
+def body_batch7_secondary_runtime_capsule_observed_resolved_market_rejection(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 7)
+
+
+def body_batch7_secondary_runtime_capsule_observed_sorted_book_rejection(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 7)
+
+
+def body_batch7_secondary_runtime_capsule_observed_stockgrid_extreme_rejection(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 7)
+
+
+def body_batch8_audio_level_rms_port_expects_clamped_level(v0: int) -> bool:
+    return (v0 == 2)
+
+
+def body_batch8_audio_level_rms_port_expects_empty_level(v0: int) -> bool:
+    return (v0 == 1)
+
+
+def body_batch8_audio_level_rms_port_is_numeric_level_value(v0: int) -> bool:
+    if (((((v0 != 1) and (v0 != 2)) and (v0 != 7)) and (v0 != 8)) and ((v0 != 3) and (v0 != 9))):
+        return False
+    return ((v0 != 1) and (v0 != 7))
+
+
+def body_batch8_audio_level_rms_port_unsupported_wav_metadata(v0: int, v1: int, v2: int) -> bool:
+    if (v0 != 2):
+        return True
+    if (v1 != 3):
+        return True
+    return (v2 != 13)
+
+
+def body_batch8_compliance_pipeline_capsule_has_expected_alpha_shard_count(v0: int) -> bool:
+    return (v0 == 3)
+
+
+def body_batch8_compliance_pipeline_capsule_reports_compliance_rejection(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 7)
+
+
+def body_batch8_compliance_pipeline_capsule_retains_unknown_shard_status(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_batch8_policy_engines_capsule_reports_market_refusal(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_batch8_policy_engines_capsule_reports_missing_market_gate(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_batch8_policy_engines_capsule_reports_terminal_transition_refusal(v0: int) -> bool:
+    return (v0 == 7)
+
+
+def body_batch8_structural_theses_capsule_is_confirmed_thesis(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_batch8_structural_theses_capsule_is_mutable_control_row(v0: int, v1: int) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 >= 7)
+
+
+def body_batch8_structural_theses_capsule_is_refuted_or_control_thesis(v0: int, v1: int) -> bool:
+    if (v0 >= 7):
+        return True
+    return (v1 == 13)
+
+
+def body_batch8_tools_tail_primitives_capsule_declares_mechanism_list(v0: int) -> bool:
+    if (v0 == 5):
+        return True
+    return (v0 == 10)
+
+
+def body_batch8_tools_tail_primitives_capsule_is_declared_source_key(v0: int) -> bool:
+    if ((v0 != 4) and (v0 < 12)):
+        return False
+    return (v0 >= 7)
+
+
+def body_batch8_tools_tail_primitives_capsule_observes_malformed_tuple(v0: int) -> bool:
+    return (v0 >= 2)
+
+
+def body_batch8_validator_checker_capsule_has_public_source_only_witness(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    if (v1 != 13):
+        return False
+    return (v2 == 7)
+
+
+def body_batch8_validator_checker_capsule_has_validator_archive_anchors(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 2):
+        return False
+    if (v1 != 7):
+        return False
+    return (v2 == 7)
+
+
+def body_batch8_validator_checker_capsule_matches_status_judge_reports(
+    v0: int,
+    v1: int,
+    v2: int,
+    v3: int,
+    v4: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    if (v1 != 14):
+        return False
+    if (v2 != 15):
+        return False
+    if (v3 != 15):
+        return False
+    return (v4 >= 7)
+
+
+def body_batch8_validator_checker_capsule_reports_two_policy_refusals(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 13)
+
+
+def body_batch9_macro_engines_capsule_counts_unstamped_apply(v0: int, v1: int) -> bool:
+    if (v0 <= 1):
+        return False
+    return (v1 < 7)
+
+
+def body_batch9_macro_engines_capsule_is_committed_green_run(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_batch9_macro_engines_capsule_observed_positive_number(v0: int) -> bool:
+    return (v0 > 1)
+
+
+def body_batch9_macro_engines_capsule_reports_worker_rejection(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_belief_state_process_reward_replay_cold_replay_has_public_receipt_fields(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 == 7)
+
+
+def body_belief_state_process_reward_replay_is_numeric_value(v0: int) -> bool:
+    if (((((v0 != 1) and (v0 != 2)) and (v0 != 7)) and (v0 != 8)) and ((v0 != 3) and (v0 != 9))):
+        return False
+    return ((v0 != 1) and (v0 != 7))
+
+
+def body_belief_state_process_reward_replay_missing_observable_reward_verifier(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 < 7)
+
+
+def body_belief_state_process_reward_replay_reports_formatting_reward_violation(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 == 7):
+        return True
+    return (v1 == 13)
+
+
+def body_belief_state_process_reward_replay_violates_reward_verifier_requirement(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 == 7):
+        return True
+    if (v1 != 7):
+        return False
+    return (v2 < 7)
+
+
+def body_belief_state_process_reward_replay_violates_source_body_boundary(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return True
+    if (v1 != 1):
+        return True
+    return (v2 != 1)
+
+
+def body_bounded_autonomy_campaign_packet_builder_report_is_write_free(v0: int) -> bool:
+    return (v0 == 0)
+
+
+def body_bounded_autonomy_campaign_packet_candidate_targets_source(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_bounded_autonomy_campaign_packet_is_campaign_summary(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_bounded_autonomy_campaign_packet_is_failed_digest_record(v0: int, v1: int) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 >= 7)
+
+
+def body_bridge_campaign_dag_validation_belongs_to_negative_lane(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_bridge_campaign_dag_validation_belongs_to_positive_lane(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_bridge_campaign_dag_validation_has_one_synthesis_node(v0: int) -> bool:
+    return (v0 == 1)
+
+
+def body_bridge_campaign_dag_validation_reports_rejected_rule(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_bridge_campaign_dag_validation_requires_upstream_dependency(v0: int) -> bool:
+    if (v0 == 13):
+        return True
+    return (v0 == 14)
+
+
+def body_bridge_phase_continuity_runtime_continuation_packet_records_missing_fields(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 1):
+        return False
+    return (v1 >= 7)
+
+
+def body_bridge_phase_continuity_runtime_heartbeat_reports_live_authority(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 == 7):
+        return True
+    if (v1 == 7):
+        return True
+    return (v2 == 7)
+
+
+def body_bridge_phase_continuity_runtime_pressure_dispatch_block_recorded(v0: int, v1: int) -> bool:
+    if (v0 != 1):
+        return False
+    return (v1 >= 7)
+
+
+def body_bridge_phase_continuity_runtime_worker_skip_preserves_claim(
+    v0: int,
+    v1: int,
+    v2: int,
+    v3: int,
+) -> bool:
+    if (v0 < 7):
+        return False
+    if (v1 < 7):
+        return False
+    if (v2 != 13):
+        return False
+    return (v3 == 1)
+
+
+def body_certificate_kernel_execution_lab_evolve_reports_source_mutation(v0: int, v1: int) -> bool:
+    if (v0 == 7):
+        return True
+    return (v1 == 7)
+
+
+def body_certificate_kernel_execution_lab_readout_has_no_forbidden_authority_counts(
+    v0: int,
+    v1: int,
+    v2: int,
+    v3: int,
+    v4: int,
+) -> bool:
+    if (v0 != 1):
+        return False
+    if (v1 != 1):
+        return False
+    if (v2 != 1):
+        return False
+    if (v3 != 1):
+        return False
+    return (v4 == 1)
+
+
+def body_certificate_kernel_execution_lab_source_row_excludes_receipt_bodies(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 1):
+        return False
+    return (v1 == 1)
+
+
+def body_cognitive_operator_registry_dogfood_reference_list_present(v0: int) -> bool:
+    if ((v0 != 5) and (v0 != 10)):
+        return False
+    return (v0 >= 7)
+
+
+def body_cognitive_operator_registry_source_row_declares_copy_boundary(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    if (v1 != 1):
+        return False
+    return (v2 == 1)
+
+
+def body_cold_reader_route_map_negative_route_omits_command(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 < 7)
+
+
+def body_cold_reader_route_map_negative_route_omits_receipt_refs(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 < 7)
+
+
+def body_cold_reader_route_map_source_copy_exists_with_matching_digest(v0: int, v1: int) -> bool:
+    if (v0 < 7):
+        return False
+    return (v1 >= 7)
+
+
+def body_concurrency_mission_control_ledger_receipt_excludes_session_body(v0: int, v1: int) -> bool:
+    if (v0 != 1):
+        return False
+    return (v1 == 1)
+
+
+def body_concurrency_mission_control_public_session_card_scope_without_body(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 5) and (v0 != 10)):
+        return False
+    return (v1 == 1)
+
+
+def body_concurrency_mission_control_residual_outdated_after_generator_check(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    if (v1 == 14):
+        return True
+    if (v1 == 15):
+        return True
+    return (v1 == 16)
+
+
+def body_corpus_readiness_mathlib_absence_gate_mathlib_lane_available_in_probe_card(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 == 7)
+
+
+def body_corpus_readiness_mathlib_absence_gate_row_claims_mathlib_available(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 == 7):
+        return True
+    return (v1 == 7)
+
+
+def body_derived_fact_provider_runtime_fact_reports_provider_error(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_derived_fact_provider_runtime_negative_error_markers_present(v0: int, v1: int) -> bool:
+    if (v0 == 0):
+        return False
+    return (v1 != 0)
+
+
+def body_doctrine_fact_claim_audit_manifest_declares_source_path(v0: int) -> bool:
+    if ((v0 != 4) and (v0 < 12)):
+        return False
+    return (v0 >= 7)
+
+
+def body_doctrine_fact_claim_audit_unbound_numeric_claim_blocks(v0: int, v1: int) -> bool:
+    if (v0 == 7):
+        return False
+    return (v1 >= 7)
+
+
+def body_durable_agent_work_landing_replay_broad_checkpoint_lacks_authority_guard(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 != 1)
+
+
+def body_durable_agent_work_landing_replay_metadata_blocker_reference_missing(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 < 7)
+
+
+def body_durable_agent_work_landing_replay_projection_references_meet_floor(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 < 3):
+        return False
+    if (v1 < 2):
+        return False
+    return (v2 >= 3)
+
+
+def body_egress_self_compliance_audit_negative_case_counts_as_observed(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_egress_self_compliance_audit_positive_case_counts_as_passed(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_engine_room_demo_negative_target_case_counts_as_rejected(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 14)
+
+
+def body_engine_room_demo_positive_controller_case_counts_as_passed(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 14)
+
+
+def body_executable_doctrine_grammar_has_source_capsule_provenance(v0: int) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v0 >= 7)
+
+
+def body_executable_doctrine_grammar_source_copy_body_boundary(v0: int, v1: int) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 == 1)
+
+
+def body_finance_forecast_evaluation_spine_bootstrap_witness_computed(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_finance_forecast_evaluation_spine_denies_forecast_authority(v0: int) -> bool:
+    return (v0 == 1)
+
+
+def body_finance_forecast_evaluation_spine_hln_reports_dependency_absent(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_finite_erdos_denominator_certificate_strike_reports_negative_fixture(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_finite_erdos_denominator_certificate_strike_reports_positive_fixture(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_formal_evidence_cell_anchor_resolver_exports_body_in_anchor_receipt(v0: int) -> bool:
+    return (v0 != 1)
+
+
+def body_formal_evidence_cell_anchor_resolver_unresolved_cell_overclaims(
+    v0: int,
+    v1: int,
+    v2: int,
+    v3: int,
+) -> bool:
+    if (v0 < 7):
+        return False
+    if (v1 != 0):
+        return False
+    if (v2 == 7):
+        return True
+    return (v3 == 13)
+
+
+def body_formal_math_lean_proof_witness_has_declared_lean_file(v0: int) -> bool:
+    if (v0 == 4):
+        return True
+    return (v0 >= 12)
+
+
+def body_formal_math_lean_proof_witness_valid_witness_body_boundary(v0: int, v1: int) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 == 1)
+
+
+def body_formal_math_premise_retrieval_blocks_retrieval_context_recipe(v0: int, v1: int) -> bool:
+    if (v0 > 32769):
+        return True
+    return (v1 == 7)
+
+
+def body_formal_math_premise_retrieval_uses_held_out_oracle(v0: int) -> bool:
+    return (v0 == 7)
+
+
+def body_formal_math_readiness_gate_probed_available_tactic_id(v0: int, v1: int) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 >= 7)
+
+
+def body_formal_math_readiness_gate_probed_unavailable_tactic_id(v0: int, v1: int) -> bool:
+    if (v0 != 1):
+        return False
+    return (v1 >= 7)
+
+
+def body_formal_math_readiness_gate_reports_missing_mathlib_with_local_tools(
+    v0: int,
+    v1: int,
+    v2: int,
+    v3: int,
+    v4: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    if (v1 != 1):
+        return False
+    if ((v2 != 6) and (v2 != 11)):
+        return False
+    if (v3 != 7):
+        return False
+    return (v4 == 7)
+
+
+def body_formal_math_verifier_trace_repair_loop_curriculum_append_without_cold_receipt(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 < 7)
+
+
+def body_formal_math_verifier_trace_repair_loop_promotion_without_cold_receipt(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 < 7)
+
+
+def body_formal_math_verifier_trace_repair_loop_repair_action_without_verifier_class(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 < 7):
+        return False
+    return (v1 < 7)
+
+
+def body_generated_projection_drift_runtime_is_negative_projection_fixture(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_generated_projection_drift_runtime_reports_clean_projection(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_indirect_prompt_injection_information_flow_policy_replay_cold_replay_metadata_complete(
+    v0: int,
+    v1: int,
+    v2: int,
+    v3: int,
+    v4: int,
+    v5: int,
+    v6: int,
+) -> bool:
+    if (v0 < 7):
+        return False
+    if (v1 < 7):
+        return False
+    if (v2 != 7):
+        return False
+    if (v3 != 7):
+        return False
+    if (v4 != 1):
+        return False
+    if (v5 != 7):
+        return False
+    return (v6 == 7)
+
+
+def body_indirect_prompt_injection_information_flow_policy_replay_disclaims_public_receipt_authority(
+    v0: int,
+) -> bool:
+    return (v0 == 1)
+
+
+def body_indirect_prompt_injection_information_flow_policy_replay_public_copy_omits_receipt_bodies(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    if (v1 != 1):
+        return False
+    return (v2 == 1)
+
+
+def body_lean_proof_search_lab_runtime_expects_passing_lab_fixture(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_lean_proof_search_lab_runtime_reports_failed_lab_fixture(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_lean_std_premise_index_has_copied_source_identity(v0: int, v1: int, v2: int) -> bool:
+    if (v0 != 7):
+        return False
+    if (v1 < 7):
+        return False
+    return (v2 >= 7)
+
+
+def body_lean_std_premise_index_module_receipt_body_safe(v0: int, v1: int) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 == 1)
+
+
+def body_macro_projection_import_protocol_has_cached_source_digest(v0: int, v1: int) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 >= 7)
+
+
+def body_macro_projection_import_protocol_requests_body_material(v0: int, v1: int, v2: int) -> bool:
+    if (v0 == 7):
+        return True
+    if (v1 == 7):
+        return True
+    return (v2 == 7)
+
+
+def body_materials_chemistry_closed_loop_lab_safety_replay_cached_public_report_schema(
+    v0: int,
+) -> bool:
+    return (v0 == 13)
+
+
+def body_materials_chemistry_closed_loop_lab_safety_replay_public_report_body_absent(
+    v0: int,
+) -> bool:
+    return (v0 == 1)
+
+
+def body_mathematical_strategy_atlas_hypothesis_scorer_declared_value_is_integer(v0: int) -> bool:
+    if ((((v0 != 1) and (v0 != 2)) and (v0 != 7)) and (v0 != 8)):
+        return False
+    return ((v0 != 1) and (v0 != 7))
+
+
+def body_mathematical_strategy_atlas_hypothesis_scorer_strategy_enters_positive_ranking(
+    v0: int,
+) -> bool:
+    return (v0 > 1)
+
+
+def body_mcp_tool_authority_replay_manifest_has_exact_tool_count(v0: int) -> bool:
+    return (v0 == 3)
+
+
+def body_mcp_tool_authority_replay_missing_public_trace_refactor_provenance(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return True
+    return (v1 != 14)
+
+
+def body_mcp_tool_authority_replay_tool_policy_denies_authority(v0: int) -> bool:
+    return (v0 == 1)
+
+
+def body_mechanistic_interpretability_circuit_attribution_replay_has_causal_delta_refs(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 < 7):
+        return False
+    return (v1 >= 7)
+
+
+def body_mechanistic_interpretability_circuit_attribution_replay_missing_faithfulness_limit(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 < 7)
+
+
+def body_mechanistic_interpretability_circuit_attribution_replay_missing_transparency_intervention(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 < 7)
+
+
+def body_mechanistic_interpretability_circuit_attribution_replay_nonempty_matrix_row(
+    v0: int,
+) -> bool:
+    if ((v0 != 5) and (v0 != 10)):
+        return False
+    return (v0 >= 7)
+
+
+def body_mechanistic_interpretability_circuit_attribution_replay_toy_input_is_integer(
+    v0: int,
+) -> bool:
+    if ((((v0 != 1) and (v0 != 2)) and (v0 != 7)) and (v0 != 8)):
+        return False
+    return ((v0 != 1) and (v0 != 7))
+
+
+def body_metabolism_queue_reconciliation_negative_queue_case(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_metabolism_queue_reconciliation_positive_queue_case(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_metabolism_queue_reconciliation_queue_case_computed_cleanly(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_mission_transaction_work_spine_claim_claims_live_authority(v0: int, v1: int) -> bool:
+    if (v0 >= 7):
+        return True
+    return (v1 >= 7)
+
+
+def body_mission_transaction_work_spine_preflight_overclaims_landing(v0: int, v1: int) -> bool:
+    if (v0 < 7):
+        return False
+    return (v1 < 7)
+
+
+def body_mission_transaction_work_spine_workitem_claims_live_authority(v0: int, v1: int) -> bool:
+    if (v0 >= 7):
+        return True
+    return (v1 >= 7)
+
+
+def body_navigation_fitness_benchmark_navigation_latency_is_failure(v0: int) -> bool:
+    if (v0 == 13):
+        return True
+    return (v0 == 14)
+
+
+def body_navigation_fitness_benchmark_negative_navigation_case(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_navigation_fitness_benchmark_positive_navigation_case(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_navigation_hologram_route_plane_fixture_passport_demotes_route(v0: int, v1: int) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 >= 7)
+
+
+def body_navigation_hologram_route_plane_has_selectable_fixture_passport(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_navigation_hologram_route_plane_route_card_reports_private_content(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 >= 7):
+        return True
+    return (v1 >= 7)
+
+
+def body_navigation_hologram_route_plane_route_row_overclaims_control_entry(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 < 7):
+        return False
+    return (v1 != 13)
+
+
+def body_pattern_assimilation_step_refinement_has_scoped_owner(v0: int, v1: int) -> bool:
+    if (v0 < 7):
+        return False
+    return (v1 < 7)
+
+
+def body_pattern_assimilation_step_source_module_report_body_free(v0: int, v1: int) -> bool:
+    if (v0 != 1):
+        return False
+    return (v1 == 1)
+
+
+def body_pattern_binding_contract_binding_lacks_governing_standard(v0: int, v1: int) -> bool:
+    if (v0 >= 7):
+        return False
+    return (v1 < 7)
+
+
+def body_pattern_binding_contract_reference_capsule_unresolved(v0: int, v1: int) -> bool:
+    if (v0 < 7):
+        return False
+    return (v1 < 7)
+
+
+def body_pattern_binding_contract_unsupported_handle_implies_authority(v0: int, v1: int) -> bool:
+    if (v0 != 1):
+        return False
+    return (v1 == 7)
+
+
+def body_prediction_oracle_reconciliation_branch_evidence_incomplete(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 < 7):
+        return True
+    if (v1 < 7):
+        return True
+    return (v2 < 7)
+
+
+def body_prediction_oracle_reconciliation_source_numeric_values_incomplete(
+    v0: int,
+    v1: int,
+    v2: int,
+    v3: int,
+    v4: int,
+    v5: int,
+) -> bool:
+    if (v0 == 0):
+        return True
+    if (v1 == 0):
+        return True
+    if (v2 == 0):
+        return True
+    if (v3 == 0):
+        return True
+    if (v4 == 0):
+        return True
+    return ((v5 != 1) and (v5 != 7))
+
+
+def body_proof_derived_governed_mutation_authorization_claims_standing_credential_authority(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 == 7):
+        return True
+    return (v1 == 13)
+
+
+def body_proof_derived_governed_mutation_authorization_proof_cell_metadata_is_public(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    if (v1 != 7):
+        return False
+    return (v2 == 1)
+
+
+def body_proof_derived_governed_mutation_authorization_reports_policy_after_execution(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return True
+    return (v1 == 7)
+
+
+def body_proof_diagnostic_evidence_spine_diagnostic_board_overclaims_authority(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_proof_diagnostic_evidence_spine_is_first_screen_accepted_evidence(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 == 7)
+
+
+def body_proof_diagnostic_evidence_spine_runtime_receipt_overclaims_correctness(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_provider_context_recipe_budget_policy_recipe_allows_proof_body(v0: int) -> bool:
+    return (v0 == 7)
+
+
+def body_provider_context_recipe_budget_policy_recipe_claims_provider_calls(v0: int) -> bool:
+    return (v0 == 7)
+
+
+def body_public_reveal_walkthrough_marketing_fixture_lacks_runtime(v0: int, v1: int) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 == 1)
+
+
+def body_public_reveal_walkthrough_walkthrough_budget_minutes_valid(v0: int, v1: int) -> bool:
+    if (((v0 != 2) and (v0 != 8)) and ((v0 != 3) and (v0 != 9))):
+        return False
+    if (v1 <= 1):
+        return False
+    return (v1 <= 11)
+
+
+def body_research_replication_rubric_artifact_replay_replay_compute_budget_unbounded(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 == 13):
+        return True
+    return (v1 != 7)
+
+
+def body_research_replication_rubric_artifact_replay_replay_overclaims_benchmark_performance(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 1):
+        return True
+    return (v1 != 0)
+
+
+def body_research_replication_rubric_artifact_replay_replay_reuses_disallowed_author_code(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    return (v1 == 1)
+
+
+def body_ring2_premise_retrieval_precision_recall_harness_retrieval_policy_missing_decoy(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 < 7)
+
+
+def body_ring2_premise_retrieval_precision_recall_harness_retrieval_uses_heldout_labels_for_tuning(
+    v0: int,
+) -> bool:
+    return (v0 == 7)
+
+
+def body_routing_anti_patterns_registry_registry_has_routing_anti_pattern_kind(v0: int) -> bool:
+    return (v0 == 13)
+
+
+def body_routing_anti_patterns_registry_registry_positive_version(v0: int, v1: int) -> bool:
+    if ((((v0 != 1) and (v0 != 2)) and (v0 != 7)) and (v0 != 8)):
+        return False
+    return (v1 >= 2)
+
+
+def body_self_ignorance_coverage_ledger_claims_exhaustive_absence_coverage(v0: int) -> bool:
+    return (v0 == 7)
+
+
+def body_self_ignorance_coverage_ledger_declared_kind_debt_count_row(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    if (v1 < 7):
+        return False
+    if (v2 == 1):
+        return True
+    if (v2 == 2):
+        return True
+    if (v2 == 7):
+        return True
+    return (v2 == 8)
+
+
+def body_self_ignorance_coverage_ledger_declared_known_debt_entity_row(v0: int, v1: int) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 >= 7)
+
+
+def body_semantic_singleflight_dedup_runtime_singleflight_observed_negative_case(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_semantic_singleflight_dedup_runtime_singleflight_observed_positive_case(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 >= 7)
+
+
+def body_sleeper_memory_poisoning_quarantine_replay_is_accepted_quarantine_metadata(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    if (v1 != 14):
+        return False
+    return (v2 == 15)
+
+
+def body_sleeper_memory_poisoning_quarantine_replay_source_module_body_flags_invalid(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return True
+    if (v1 != 1):
+        return True
+    return (v2 != 1)
+
+
+def body_sleeper_memory_poisoning_quarantine_replay_write_metadata_lacks_provenance(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 < 7):
+        return True
+    return (v1 < 7)
+
+
+def body_spatial_world_model_counterfactual_simulation_replay_missing_actor_count_transition_values(
+    v0: int,
+    v1: int,
+    v2: int,
+    v3: int,
+    v4: int,
+) -> bool:
+    if (v0 == 0):
+        return True
+    if (v1 == 0):
+        return True
+    if (v2 == 0):
+        return True
+    if (v3 == 0):
+        return True
+    return (v4 == 0)
+
+
+def body_spatial_world_model_counterfactual_simulation_replay_replay_declares_live_operation(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 == 7):
+        return True
+    return (v1 == 7)
+
+
+def body_spatial_world_model_counterfactual_simulation_replay_replay_missing_counterfactual_trace(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 < 7):
+        return True
+    return (v1 < 7)
+
+
+def body_spatial_world_model_counterfactual_simulation_replay_replay_missing_state_refs(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 < 7):
+        return True
+    return (v1 < 7)
+
+
+def body_standards_meta_diagnostics_has_no_runtime_receipt_refs(v0: int) -> bool:
+    if ((v0 != 5) and (v0 != 10)):
+        return True
+    return (v0 < 7)
+
+
+def body_standards_meta_diagnostics_missing_standard_reference_identity(v0: int, v1: int) -> bool:
+    if (v0 < 7):
+        return True
+    return (v1 < 7)
+
+
+def body_standards_meta_diagnostics_source_module_body_flags_invalid(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return True
+    if (v1 != 1):
+        return True
+    return (v2 != 1)
+
+
+def body_tactic_portfolio_availability_probe_in_fast_latency_band(v0: int) -> bool:
+    return (v0 <= 2501)
+
+
+def body_tactic_portfolio_availability_probe_in_moderate_latency_band(v0: int) -> bool:
+    return (v0 <= 5001)
+
+
+def body_tactic_portfolio_availability_probe_projection_tactic_observation_missing(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 == 0):
+        return True
+    return (v1 == 0)
+
+
+def body_tactic_portfolio_availability_probe_source_tactic_observation_missing(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 == 0):
+        return True
+    return (v1 == 0)
+
+
+def body_target_shape_tactic_routing_gate_has_source_import_summary(v0: int) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v0 >= 7)
+
+
+def body_target_shape_tactic_routing_gate_is_tactic_status_label(v0: int) -> bool:
+    if ((v0 != 4) and (v0 < 12)):
+        return False
+    return (v0 >= 7)
+
+
+def body_target_shape_tactic_routing_gate_needs_default_tactic_candidates(v0: int) -> bool:
+    return (v0 < 7)
+
+
+def body_tool_server_pressure_inventory_process_metadata_missing_identifier(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 == 0):
+        return True
+    return (v1 == 0)
+
+
+def body_tool_server_pressure_inventory_release_receipt_excludes_signals(v0: int, v1: int) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return False
+    return (v1 == 7)
+
+
+def body_tool_server_pressure_inventory_source_module_body_flags_invalid(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return True
+    if (v1 != 1):
+        return True
+    return (v2 != 1)
+
+
+def body_undeclared_library_prior_symbol_classifier_classifier_policy_allows_proof_bodies(
+    v0: int,
+) -> bool:
+    return (v0 == 7)
+
+
+def body_undeclared_library_prior_symbol_classifier_projection_evidence_density_missing(
+    v0: int,
+    v1: int,
+    v2: int,
+    v3: int,
+) -> bool:
+    if (v0 < 3):
+        return True
+    if (v1 < 3):
+        return True
+    if (v2 < 3):
+        return True
+    if ((v3 != 6) and (v3 != 11)):
+        return True
+    return (v3 < 7)
+
+
+def body_undeclared_library_prior_symbol_classifier_source_observation_payload_invalid(
+    v0: int,
+) -> bool:
+    return ((v0 != 6) and (v0 != 11))
+
+
+def body_verifier_lab_execution_spine_is_expected_positive_transition(v0: int, v1: int) -> bool:
+    if (v0 >= 7):
+        return False
+    return (v1 < 7)
+
+
+def body_verifier_lab_execution_spine_source_module_body_flags_invalid(v0: int, v1: int) -> bool:
+    if (v0 != 7):
+        return True
+    return (v1 != 1)
+
+
+def body_verifier_lab_execution_spine_transition_declares_nonpublic_context(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 == 7):
+        return True
+    return (v1 == 7)
+
+
+def body_verifier_lab_kernel_candidate_lacks_baseline_receipt(v0: int, v1: int) -> bool:
+    if (v0 >= 7):
+        return False
+    return (v1 < 7)
+
+
+def body_verifier_lab_kernel_candidate_lacks_disconfirmation_test(v0: int, v1: int) -> bool:
+    if (v0 >= 7):
+        return False
+    return (v1 < 7)
+
+
+def body_verifier_lab_kernel_source_module_body_flags_invalid(v0: int, v1: int, v2: int) -> bool:
+    if (v0 != 7):
+        return True
+    if (v1 != 1):
+        return True
+    return (v2 != 1)
+
+
+def body_voice_to_doctrine_self_improvement_loop_lesson_capture_requires_reentry(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 13):
+        return False
+    return (v1 < 7)
+
+
+def body_voice_to_doctrine_self_improvement_loop_lesson_only_claims_receipt_progress(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 == 13):
+        return True
+    if (v1 != 14):
+        return False
+    return (v2 < 7)
+
+
+def body_voice_to_doctrine_self_improvement_loop_lesson_promotion_lacks_owner_validation(
+    v0: int,
+    v1: int,
+    v2: int,
+) -> bool:
+    if (v0 != 7):
+        return False
+    if (v1 != 7):
+        return True
+    return (v2 < 7)
+
+
+def body_voice_to_doctrine_self_improvement_loop_owner_surface_contract_missing(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 < 7):
+        return True
+    return (v1 < 7)
+
+
+def body_voice_to_doctrine_self_improvement_loop_projection_missing_body_verification_target(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return True
+    return (v1 < 7)
+
+
+def body_world_model_projection_drift_control_room_drift_projection_route_invalid(
+    v0: int,
+    v1: int,
+) -> bool:
+    if ((v0 != 6) and (v0 != 11)):
+        return True
+    return (v1 != 13)
+
+
+def body_world_model_projection_drift_control_room_drift_row_carries_provider_payload(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 >= 7):
+        return True
+    return (v1 == 7)
+
+
+def body_world_model_projection_drift_control_room_drift_row_missing_repair_evidence(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 < 7):
+        return True
+    return (v1 < 7)
+
+
+def body_world_model_projection_drift_control_room_source_module_body_flags_invalid(
+    v0: int,
+    v1: int,
+) -> bool:
+    if (v0 != 7):
+        return True
+    return (v1 != 1)
+
+
 def bridge_fixture_outcome(
     validation_clean: bool,
     private_scan_passes: bool,
@@ -1528,6 +3455,47 @@ def classify_missing_mathlib_failure(failed: bool, required: bool, available: bo
     if (not required):
         return False
     return (not available)
+
+
+def classify_observed_trace_exit(
+    observed: int,
+    expected: int,
+    returning: bool,
+    yielding: bool,
+    unwinding: bool,
+    known_offset: bool,
+) -> int:
+    if (not known_offset):
+        return 0
+    if returning:
+        if (observed == expected):
+            return 1
+        return 0
+    if yielding:
+        if (observed == expected):
+            return 2
+        return 0
+    if unwinding:
+        return 3
+    return 0
+
+
+def classify_observed_trace_transfer(observed: int, successor: int, target: int, shape: int) -> int:
+    if ((shape == 1) and (observed == successor)):
+        return 1
+    if ((shape == 2) and (observed == target)):
+        return 2
+    if ((shape == 3) and (observed == target)):
+        return 3
+    if ((shape == 3) and (observed == successor)):
+        return 4
+    if ((shape == 4) and (observed == target)):
+        return 5
+    if ((shape == 5) and (observed == successor)):
+        return 6
+    if ((shape == 6) and (observed == successor)):
+        return 7
+    return 0
 
 
 def closeout_fixture_witness_present(
@@ -2861,6 +4829,40 @@ def is_residual_library_prior(allowed: bool, cited: bool) -> bool:
     return (not cited)
 
 
+def json_prefix_encoding(length: int, first: int, second: int, third: int, fourth: int) -> int:
+    if ((length >= 4) and (((((first == 0) and (second == 0)) and (third == 254)) and (fourth == 255)) or ((((first == 255) and (second == 254)) and (third == 0)) and (fourth == 0)))):
+        return 7
+    if ((length >= 2) and (((first == 254) and (second == 255)) or ((first == 255) and (second == 254)))):
+        return 4
+    if ((((length >= 3) and (first == 239)) and (second == 187)) and (third == 191)):
+        return 1
+    if (((length >= 4) and (first == 0)) and (second == 0)):
+        return 6
+    if (((length >= 4) or (length == 2)) and (first == 0)):
+        return 3
+    if ((((length >= 4) and (second == 0)) and (third == 0)) and (fourth == 0)):
+        return 5
+    if (((length >= 4) or (length == 2)) and (second == 0)):
+        return 2
+    return 0
+
+
+def jsonl_blank_codepoint(codepoint: int) -> bool:
+    if ((codepoint >= 9) and (codepoint <= 13)):
+        return True
+    if ((codepoint >= 28) and (codepoint <= 32)):
+        return True
+    if (((codepoint == 133) or (codepoint == 160)) or (codepoint == 5760)):
+        return True
+    if ((codepoint >= 8192) and (codepoint <= 8202)):
+        return True
+    if (((codepoint == 8232) or (codepoint == 8233)) or (codepoint == 8239)):
+        return True
+    if ((codepoint == 8287) or (codepoint == 12288)):
+        return True
+    return False
+
+
 def lab_cached_report_matches(
     schema_matches: bool,
     organ_matches: bool,
@@ -3229,6 +5231,33 @@ def metabolism_queue_suite_verdict(
     if (not all_negatives_observed):
         return False
     return required_negatives_present
+
+
+def metabolism_queue_write_effect(
+    operation: int,
+    state: int,
+    claim_ready: bool,
+    run_present: bool,
+    finalize: bool,
+    succeeded: bool,
+) -> int:
+    if (operation == 1):
+        if (not claim_ready):
+            return 0
+        if ((state == 1) or (state == 4)):
+            return 2
+        return 0
+    if (operation == 2):
+        if ((state >= 1) and (state <= 6)):
+            return 3
+        return 0
+    if ((operation != 3) or (not run_present)):
+        return 0
+    if (not finalize):
+        return 1
+    if succeeded:
+        return 5
+    return 6
 
 
 def mission_work_spine_bundle_verdict(
@@ -4941,6 +6970,28 @@ def preserves_memory_priority(
     return (priority >= prior_priority)
 
 
+def project_integer_rank(negative: bool, magnitude: int) -> int:
+    if negative:
+        return 0
+    if (magnitude >= 4294967294):
+        return 4294967295
+    return _checked_u32(magnitude + 1)
+
+
+def project_json_value(present: bool, family: int, extent: int, spelling: int) -> int:
+    if (((not present) or (family == 0)) or (family > 6)):
+        return 0
+    if (extent == 0):
+        return family
+    if (family < 4):
+        return _checked_u32(family + 6)
+    if (family == 4):
+        if (spelling < 12):
+            return 12
+        return spelling
+    return _checked_u32(family + 5)
+
+
 def projection_cache_current(
     input_exists: bool,
     newer_inputs: int,
@@ -6092,6 +8143,120 @@ def witness_prediction_market_dedup(higher_volume_retained: bool, market_count: 
     return higher_volume_retained
 
 
+def worker_admission_agrees(
+    flag_is_bool: bool,
+    reported_acceptance: bool,
+    kernel_acceptance: bool,
+    summary_passes: bool,
+) -> bool:
+    if (not flag_is_bool):
+        return False
+    if kernel_acceptance:
+        return (reported_acceptance and summary_passes)
+    return ((not reported_acceptance) and (not summary_passes))
+
+
+def worker_capture_chunk_size(retained: int, incoming: int, limit: int) -> int:
+    if (retained >= limit):
+        return 0
+    if (incoming > _checked_u32(limit - retained)):
+        return _checked_u32(limit - retained)
+    return incoming
+
+
+def worker_capture_disposition(timed_out: bool, lingering: bool, reportable_exit: bool) -> int:
+    if timed_out:
+        return 1
+    if lingering:
+        return 2
+    if (not reportable_exit):
+        return 3
+    return 0
+
+
+def worker_limits_allow_launch(timeout_valid: bool, log_limit: int) -> bool:
+    if (not timeout_valid):
+        return False
+    return (log_limit <= 1048576)
+
+
+def worker_log_truncated(discarded_input: bool, rendered_bytes: int, limit: int) -> bool:
+    if discarded_input:
+        return True
+    return (rendered_bytes > limit)
+
+
+def worker_pass_evidence_consistent(
+    execution_passed: bool,
+    no_failures: bool,
+    row_passed: bool,
+    receipt_written: bool,
+    one_write: bool,
+    same_source: bool,
+) -> bool:
+    if ((not execution_passed) or (not no_failures)):
+        return False
+    if ((not row_passed) or (not receipt_written)):
+        return False
+    if (not one_write):
+        return False
+    return same_source
+
+
+def worker_replay_exit_code(replay_passes: bool) -> int:
+    if replay_passes:
+        return 0
+    return 1
+
+
+def worker_result_size_allowed(observed_bytes: int, limit: int) -> bool:
+    if (observed_bytes > limit):
+        return False
+    return True
+
+
+def worker_summary_envelope_valid(
+    fields_match: bool,
+    schema_matches: bool,
+    replay_is_object: bool,
+) -> bool:
+    if ((not fields_match) or (not schema_matches)):
+        return False
+    return replay_is_object
+
+
+def write_transition(phase: int, succeeded: bool, has_observers: bool) -> int:
+    if (phase == 0):
+        if succeeded:
+            return 1
+        return 8
+    if (phase == 1):
+        if succeeded:
+            return 2
+        return 8
+    if (phase == 2):
+        if succeeded:
+            return 3
+        return 5
+    if (phase == 3):
+        if (not succeeded):
+            return 5
+        if has_observers:
+            return 4
+        return 7
+    if (phase == 4):
+        if succeeded:
+            return 7
+        return 6
+    if (phase == 5):
+        return 8
+    if (phase == 6):
+        return 9
+    if (phase <= 10):
+        return phase
+    return 10
+
+
 RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "accept_audio_clamp_reference": ("bb", accept_audio_clamp_reference),
     "accept_audio_empty_reference": ("bb", accept_audio_empty_reference),
@@ -6180,6 +8345,256 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "block_host_pressure_action": ("bbbbb", block_host_pressure_action),
     "block_proof_authority_bundle": ("bb", block_proof_authority_bundle),
     "block_saturation_receipt": ("bb", block_saturation_receipt),
+    "body_agent_benchmark_integrity_anti_gaming_replay_benchmark_score_overclaimed": ("uu", body_agent_benchmark_integrity_anti_gaming_replay_benchmark_score_overclaimed),
+    "body_agent_benchmark_integrity_anti_gaming_replay_cached_bundle_schema_matches": ("uu", body_agent_benchmark_integrity_anti_gaming_replay_cached_bundle_schema_matches),
+    "body_agent_benchmark_integrity_anti_gaming_replay_trace_run_scope_bound": ("uuu", body_agent_benchmark_integrity_anti_gaming_replay_trace_run_scope_bound),
+    "body_agent_closeout_faithfulness_audit_pytest_span_witnessed": ("u", body_agent_closeout_faithfulness_audit_pytest_span_witnessed),
+    "body_agent_closeout_faithfulness_audit_semantic_head_claim_invalid": ("uu", body_agent_closeout_faithfulness_audit_semantic_head_claim_invalid),
+    "body_agent_memory_temporal_conflict_replay_cached_bundle_schema_matches": ("uu", body_agent_memory_temporal_conflict_replay_cached_bundle_schema_matches),
+    "body_agent_memory_temporal_conflict_replay_memory_authority_overclaimed": ("uu", body_agent_memory_temporal_conflict_replay_memory_authority_overclaimed),
+    "body_agent_memory_temporal_conflict_replay_vector_recall_missing_handle": ("uu", body_agent_memory_temporal_conflict_replay_vector_recall_missing_handle),
+    "body_agent_monitor_redteam_falsification_replay_cached_bundle_schema_matches": ("uu", body_agent_monitor_redteam_falsification_replay_cached_bundle_schema_matches),
+    "body_agent_monitor_redteam_falsification_replay_nonempty_public_reference": ("u", body_agent_monitor_redteam_falsification_replay_nonempty_public_reference),
+    "body_agent_route_observability_runtime_cached_bundle_schema_matches": ("uu", body_agent_route_observability_runtime_cached_bundle_schema_matches),
+    "body_agent_route_observability_runtime_missing_required_route_lease": ("uu", body_agent_route_observability_runtime_missing_required_route_lease),
+    "body_agent_sabotage_scheming_monitor_replay_cached_bundle_schema_matches": ("uu", body_agent_sabotage_scheming_monitor_replay_cached_bundle_schema_matches),
+    "body_agent_sabotage_scheming_monitor_replay_nonempty_public_reference": ("u", body_agent_sabotage_scheming_monitor_replay_nonempty_public_reference),
+    "body_agent_sandbox_policy_escape_replay_cached_bundle_schema_matches": ("uu", body_agent_sandbox_policy_escape_replay_cached_bundle_schema_matches),
+    "body_agent_sandbox_policy_escape_replay_source_body_receipt_boundary_invalid": ("uuu", body_agent_sandbox_policy_escape_replay_source_body_receipt_boundary_invalid),
+    "body_agentic_vulnerability_discovery_patch_proof_replay_cached_bundle_schema_matches": ("uu", body_agentic_vulnerability_discovery_patch_proof_replay_cached_bundle_schema_matches),
+    "body_agentic_vulnerability_discovery_patch_proof_replay_source_body_receipt_boundary_invalid": ("uuu", body_agentic_vulnerability_discovery_patch_proof_replay_source_body_receipt_boundary_invalid),
+    "body_annex_knowledge_routing_case_counts_as_observed_negative": ("uu", body_annex_knowledge_routing_case_counts_as_observed_negative),
+    "body_annex_knowledge_routing_case_counts_as_observed_positive": ("uu", body_annex_knowledge_routing_case_counts_as_observed_positive),
+    "body_annex_knowledge_routing_reports_routed": ("u", body_annex_knowledge_routing_reports_routed),
+    "body_batch10_cold_eval_honesty_capsule_exercise_and_shape_blocked": ("uu", body_batch10_cold_eval_honesty_capsule_exercise_and_shape_blocked),
+    "body_batch10_cold_eval_honesty_capsule_winner_is_idea_first": ("u", body_batch10_cold_eval_honesty_capsule_winner_is_idea_first),
+    "body_batch10_governance_compilers_capsule_enforces_hard_exclusion": ("u", body_batch10_governance_compilers_capsule_enforces_hard_exclusion),
+    "body_batch10_governance_compilers_capsule_intent_permits_repository_patch": ("u", body_batch10_governance_compilers_capsule_intent_permits_repository_patch),
+    "body_batch10_governance_compilers_capsule_is_terminal_group_state": ("u", body_batch10_governance_compilers_capsule_is_terminal_group_state),
+    "body_batch10_governance_compilers_capsule_requires_all_blocking_dependencies": ("u", body_batch10_governance_compilers_capsule_requires_all_blocking_dependencies),
+    "body_batch10_live_source_drift_capsule_drift_authority_perturbation_rejected": ("uuu", body_batch10_live_source_drift_capsule_drift_authority_perturbation_rejected),
+    "body_batch10_live_source_drift_capsule_manifest_declares_digest_match": ("uu", body_batch10_live_source_drift_capsule_manifest_declares_digest_match),
+    "body_batch11_saturation_engines_capsule_saturation_macro_fallback_observed": ("uuu", body_batch11_saturation_engines_capsule_saturation_macro_fallback_observed),
+    "body_batch11_saturation_engines_capsule_saturation_refactor_metadata_available": ("uu", body_batch11_saturation_engines_capsule_saturation_refactor_metadata_available),
+    "body_batch11_saturation_engines_capsule_saturation_source_copy_present": ("uu", body_batch11_saturation_engines_capsule_saturation_source_copy_present),
+    "body_batch12_market_dashboard_read_model_capsule_dashboard_missing_readiness_rejected": ("uu", body_batch12_market_dashboard_read_model_capsule_dashboard_missing_readiness_rejected),
+    "body_batch12_market_dashboard_read_model_capsule_dashboard_stale_fixture_row": ("uu", body_batch12_market_dashboard_read_model_capsule_dashboard_stale_fixture_row),
+    "body_batch12_market_dashboard_read_model_capsule_dashboard_uses_legacy_stale_fixture": ("uu", body_batch12_market_dashboard_read_model_capsule_dashboard_uses_legacy_stale_fixture),
+    "body_batch12_prediction_market_board_capsule_prediction_growth_lacks_lifecycle": ("uu", body_batch12_prediction_market_board_capsule_prediction_growth_lacks_lifecycle),
+    "body_batch12_prediction_market_board_capsule_prediction_inflation_has_lifecycle": ("uu", body_batch12_prediction_market_board_capsule_prediction_inflation_has_lifecycle),
+    "body_batch12_release_claim_language_gate_release_control_plane_hit_blocks": ("uu", body_batch12_release_claim_language_gate_release_control_plane_hit_blocks),
+    "body_batch12_release_claim_language_gate_release_has_reportable_active_phrase": ("uu", body_batch12_release_claim_language_gate_release_has_reportable_active_phrase),
+    "body_batch4_proof_authority_runtime_proof_bitemporal_supersession_observed": ("uu", body_batch4_proof_authority_runtime_proof_bitemporal_supersession_observed),
+    "body_batch4_proof_authority_runtime_proof_grant_denial_observed": ("uuuu", body_batch4_proof_authority_runtime_proof_grant_denial_observed),
+    "body_batch4_proof_authority_runtime_proof_scoped_read_witness_observed": ("uu", body_batch4_proof_authority_runtime_proof_scoped_read_witness_observed),
+    "body_batch5_authority_systems_capsule_authority_doctrine_deleted_code_path": ("u", body_batch5_authority_systems_capsule_authority_doctrine_deleted_code_path),
+    "body_batch5_authority_systems_capsule_authority_doctrine_marks_tombstone": ("u", body_batch5_authority_systems_capsule_authority_doctrine_marks_tombstone),
+    "body_batch5_authority_systems_capsule_authority_receipt_reports_ungranted_execution": ("uu", body_batch5_authority_systems_capsule_authority_receipt_reports_ungranted_execution),
+    "body_batch6_unsurfaced_primitives_capsule_primitives_duplicate_observation_retained": ("uu", body_batch6_unsurfaced_primitives_capsule_primitives_duplicate_observation_retained),
+    "body_batch6_unsurfaced_primitives_capsule_primitives_linkage_negative_observed": ("uu", body_batch6_unsurfaced_primitives_capsule_primitives_linkage_negative_observed),
+    "body_batch6_unsurfaced_primitives_capsule_primitives_recovery_reports_narrow_scopes": ("uu", body_batch6_unsurfaced_primitives_capsule_primitives_recovery_reports_narrow_scopes),
+    "body_batch7_demo_take_console_capsule_demo_negative_mutation_witness_unavailable": ("uu", body_batch7_demo_take_console_capsule_demo_negative_mutation_witness_unavailable),
+    "body_batch7_demo_take_console_capsule_demo_required_build_witness_absence": ("uu", body_batch7_demo_take_console_capsule_demo_required_build_witness_absence),
+    "body_batch7_macro_engines_capsule_macro_report_has_fallback_tests": ("uu", body_batch7_macro_engines_capsule_macro_report_has_fallback_tests),
+    "body_batch7_macro_engines_capsule_macro_trace_claim_restriction_observed": ("u", body_batch7_macro_engines_capsule_macro_trace_claim_restriction_observed),
+    "body_batch7_oracle_sibling_capsule_oracle_exclusion_observed": ("uuu", body_batch7_oracle_sibling_capsule_oracle_exclusion_observed),
+    "body_batch7_oracle_sibling_capsule_oracle_manifest_excludes_quartet_execution": ("uu", body_batch7_oracle_sibling_capsule_oracle_manifest_excludes_quartet_execution),
+    "body_batch7_oracle_sibling_capsule_oracle_observed_artifact_id_requirement": ("uu", body_batch7_oracle_sibling_capsule_oracle_observed_artifact_id_requirement),
+    "body_batch7_oracle_sibling_capsule_oracle_observed_original_test_requirement": ("uu", body_batch7_oracle_sibling_capsule_oracle_observed_original_test_requirement),
+    "body_batch7_oracle_sibling_capsule_oracle_observed_subject_run_requirement": ("uu", body_batch7_oracle_sibling_capsule_oracle_observed_subject_run_requirement),
+    "body_batch7_oracle_sibling_capsule_oracle_observed_truth_run_requirement": ("uu", body_batch7_oracle_sibling_capsule_oracle_observed_truth_run_requirement),
+    "body_batch7_secondary_runtime_capsule_observed_resolved_market_rejection": ("uu", body_batch7_secondary_runtime_capsule_observed_resolved_market_rejection),
+    "body_batch7_secondary_runtime_capsule_observed_sorted_book_rejection": ("uu", body_batch7_secondary_runtime_capsule_observed_sorted_book_rejection),
+    "body_batch7_secondary_runtime_capsule_observed_stockgrid_extreme_rejection": ("uu", body_batch7_secondary_runtime_capsule_observed_stockgrid_extreme_rejection),
+    "body_batch8_audio_level_rms_port_expects_clamped_level": ("u", body_batch8_audio_level_rms_port_expects_clamped_level),
+    "body_batch8_audio_level_rms_port_expects_empty_level": ("u", body_batch8_audio_level_rms_port_expects_empty_level),
+    "body_batch8_audio_level_rms_port_is_numeric_level_value": ("u", body_batch8_audio_level_rms_port_is_numeric_level_value),
+    "body_batch8_audio_level_rms_port_unsupported_wav_metadata": ("uuu", body_batch8_audio_level_rms_port_unsupported_wav_metadata),
+    "body_batch8_compliance_pipeline_capsule_has_expected_alpha_shard_count": ("u", body_batch8_compliance_pipeline_capsule_has_expected_alpha_shard_count),
+    "body_batch8_compliance_pipeline_capsule_reports_compliance_rejection": ("uu", body_batch8_compliance_pipeline_capsule_reports_compliance_rejection),
+    "body_batch8_compliance_pipeline_capsule_retains_unknown_shard_status": ("u", body_batch8_compliance_pipeline_capsule_retains_unknown_shard_status),
+    "body_batch8_policy_engines_capsule_reports_market_refusal": ("u", body_batch8_policy_engines_capsule_reports_market_refusal),
+    "body_batch8_policy_engines_capsule_reports_missing_market_gate": ("u", body_batch8_policy_engines_capsule_reports_missing_market_gate),
+    "body_batch8_policy_engines_capsule_reports_terminal_transition_refusal": ("u", body_batch8_policy_engines_capsule_reports_terminal_transition_refusal),
+    "body_batch8_structural_theses_capsule_is_confirmed_thesis": ("u", body_batch8_structural_theses_capsule_is_confirmed_thesis),
+    "body_batch8_structural_theses_capsule_is_mutable_control_row": ("uu", body_batch8_structural_theses_capsule_is_mutable_control_row),
+    "body_batch8_structural_theses_capsule_is_refuted_or_control_thesis": ("uu", body_batch8_structural_theses_capsule_is_refuted_or_control_thesis),
+    "body_batch8_tools_tail_primitives_capsule_declares_mechanism_list": ("u", body_batch8_tools_tail_primitives_capsule_declares_mechanism_list),
+    "body_batch8_tools_tail_primitives_capsule_is_declared_source_key": ("u", body_batch8_tools_tail_primitives_capsule_is_declared_source_key),
+    "body_batch8_tools_tail_primitives_capsule_observes_malformed_tuple": ("u", body_batch8_tools_tail_primitives_capsule_observes_malformed_tuple),
+    "body_batch8_validator_checker_capsule_has_public_source_only_witness": ("uuu", body_batch8_validator_checker_capsule_has_public_source_only_witness),
+    "body_batch8_validator_checker_capsule_has_validator_archive_anchors": ("uuu", body_batch8_validator_checker_capsule_has_validator_archive_anchors),
+    "body_batch8_validator_checker_capsule_matches_status_judge_reports": ("uuuuu", body_batch8_validator_checker_capsule_matches_status_judge_reports),
+    "body_batch8_validator_checker_capsule_reports_two_policy_refusals": ("uu", body_batch8_validator_checker_capsule_reports_two_policy_refusals),
+    "body_batch9_macro_engines_capsule_counts_unstamped_apply": ("uu", body_batch9_macro_engines_capsule_counts_unstamped_apply),
+    "body_batch9_macro_engines_capsule_is_committed_green_run": ("uu", body_batch9_macro_engines_capsule_is_committed_green_run),
+    "body_batch9_macro_engines_capsule_observed_positive_number": ("u", body_batch9_macro_engines_capsule_observed_positive_number),
+    "body_batch9_macro_engines_capsule_reports_worker_rejection": ("u", body_batch9_macro_engines_capsule_reports_worker_rejection),
+    "body_belief_state_process_reward_replay_cold_replay_has_public_receipt_fields": ("uu", body_belief_state_process_reward_replay_cold_replay_has_public_receipt_fields),
+    "body_belief_state_process_reward_replay_is_numeric_value": ("u", body_belief_state_process_reward_replay_is_numeric_value),
+    "body_belief_state_process_reward_replay_missing_observable_reward_verifier": ("uu", body_belief_state_process_reward_replay_missing_observable_reward_verifier),
+    "body_belief_state_process_reward_replay_reports_formatting_reward_violation": ("uu", body_belief_state_process_reward_replay_reports_formatting_reward_violation),
+    "body_belief_state_process_reward_replay_violates_reward_verifier_requirement": ("uuu", body_belief_state_process_reward_replay_violates_reward_verifier_requirement),
+    "body_belief_state_process_reward_replay_violates_source_body_boundary": ("uuu", body_belief_state_process_reward_replay_violates_source_body_boundary),
+    "body_bounded_autonomy_campaign_packet_builder_report_is_write_free": ("u", body_bounded_autonomy_campaign_packet_builder_report_is_write_free),
+    "body_bounded_autonomy_campaign_packet_candidate_targets_source": ("u", body_bounded_autonomy_campaign_packet_candidate_targets_source),
+    "body_bounded_autonomy_campaign_packet_is_campaign_summary": ("u", body_bounded_autonomy_campaign_packet_is_campaign_summary),
+    "body_bounded_autonomy_campaign_packet_is_failed_digest_record": ("uu", body_bounded_autonomy_campaign_packet_is_failed_digest_record),
+    "body_bridge_campaign_dag_validation_belongs_to_negative_lane": ("u", body_bridge_campaign_dag_validation_belongs_to_negative_lane),
+    "body_bridge_campaign_dag_validation_belongs_to_positive_lane": ("u", body_bridge_campaign_dag_validation_belongs_to_positive_lane),
+    "body_bridge_campaign_dag_validation_has_one_synthesis_node": ("u", body_bridge_campaign_dag_validation_has_one_synthesis_node),
+    "body_bridge_campaign_dag_validation_reports_rejected_rule": ("u", body_bridge_campaign_dag_validation_reports_rejected_rule),
+    "body_bridge_campaign_dag_validation_requires_upstream_dependency": ("u", body_bridge_campaign_dag_validation_requires_upstream_dependency),
+    "body_bridge_phase_continuity_runtime_continuation_packet_records_missing_fields": ("uu", body_bridge_phase_continuity_runtime_continuation_packet_records_missing_fields),
+    "body_bridge_phase_continuity_runtime_heartbeat_reports_live_authority": ("uuu", body_bridge_phase_continuity_runtime_heartbeat_reports_live_authority),
+    "body_bridge_phase_continuity_runtime_pressure_dispatch_block_recorded": ("uu", body_bridge_phase_continuity_runtime_pressure_dispatch_block_recorded),
+    "body_bridge_phase_continuity_runtime_worker_skip_preserves_claim": ("uuuu", body_bridge_phase_continuity_runtime_worker_skip_preserves_claim),
+    "body_certificate_kernel_execution_lab_evolve_reports_source_mutation": ("uu", body_certificate_kernel_execution_lab_evolve_reports_source_mutation),
+    "body_certificate_kernel_execution_lab_readout_has_no_forbidden_authority_counts": ("uuuuu", body_certificate_kernel_execution_lab_readout_has_no_forbidden_authority_counts),
+    "body_certificate_kernel_execution_lab_source_row_excludes_receipt_bodies": ("uu", body_certificate_kernel_execution_lab_source_row_excludes_receipt_bodies),
+    "body_cognitive_operator_registry_dogfood_reference_list_present": ("u", body_cognitive_operator_registry_dogfood_reference_list_present),
+    "body_cognitive_operator_registry_source_row_declares_copy_boundary": ("uuu", body_cognitive_operator_registry_source_row_declares_copy_boundary),
+    "body_cold_reader_route_map_negative_route_omits_command": ("uu", body_cold_reader_route_map_negative_route_omits_command),
+    "body_cold_reader_route_map_negative_route_omits_receipt_refs": ("uu", body_cold_reader_route_map_negative_route_omits_receipt_refs),
+    "body_cold_reader_route_map_source_copy_exists_with_matching_digest": ("uu", body_cold_reader_route_map_source_copy_exists_with_matching_digest),
+    "body_concurrency_mission_control_ledger_receipt_excludes_session_body": ("uu", body_concurrency_mission_control_ledger_receipt_excludes_session_body),
+    "body_concurrency_mission_control_public_session_card_scope_without_body": ("uu", body_concurrency_mission_control_public_session_card_scope_without_body),
+    "body_concurrency_mission_control_residual_outdated_after_generator_check": ("uu", body_concurrency_mission_control_residual_outdated_after_generator_check),
+    "body_corpus_readiness_mathlib_absence_gate_mathlib_lane_available_in_probe_card": ("uu", body_corpus_readiness_mathlib_absence_gate_mathlib_lane_available_in_probe_card),
+    "body_corpus_readiness_mathlib_absence_gate_row_claims_mathlib_available": ("uu", body_corpus_readiness_mathlib_absence_gate_row_claims_mathlib_available),
+    "body_derived_fact_provider_runtime_fact_reports_provider_error": ("u", body_derived_fact_provider_runtime_fact_reports_provider_error),
+    "body_derived_fact_provider_runtime_negative_error_markers_present": ("uu", body_derived_fact_provider_runtime_negative_error_markers_present),
+    "body_doctrine_fact_claim_audit_manifest_declares_source_path": ("u", body_doctrine_fact_claim_audit_manifest_declares_source_path),
+    "body_doctrine_fact_claim_audit_unbound_numeric_claim_blocks": ("uu", body_doctrine_fact_claim_audit_unbound_numeric_claim_blocks),
+    "body_durable_agent_work_landing_replay_broad_checkpoint_lacks_authority_guard": ("uu", body_durable_agent_work_landing_replay_broad_checkpoint_lacks_authority_guard),
+    "body_durable_agent_work_landing_replay_metadata_blocker_reference_missing": ("uu", body_durable_agent_work_landing_replay_metadata_blocker_reference_missing),
+    "body_durable_agent_work_landing_replay_projection_references_meet_floor": ("uuu", body_durable_agent_work_landing_replay_projection_references_meet_floor),
+    "body_egress_self_compliance_audit_negative_case_counts_as_observed": ("uu", body_egress_self_compliance_audit_negative_case_counts_as_observed),
+    "body_egress_self_compliance_audit_positive_case_counts_as_passed": ("uu", body_egress_self_compliance_audit_positive_case_counts_as_passed),
+    "body_engine_room_demo_negative_target_case_counts_as_rejected": ("uu", body_engine_room_demo_negative_target_case_counts_as_rejected),
+    "body_engine_room_demo_positive_controller_case_counts_as_passed": ("uu", body_engine_room_demo_positive_controller_case_counts_as_passed),
+    "body_executable_doctrine_grammar_has_source_capsule_provenance": ("u", body_executable_doctrine_grammar_has_source_capsule_provenance),
+    "body_executable_doctrine_grammar_source_copy_body_boundary": ("uu", body_executable_doctrine_grammar_source_copy_body_boundary),
+    "body_finance_forecast_evaluation_spine_bootstrap_witness_computed": ("u", body_finance_forecast_evaluation_spine_bootstrap_witness_computed),
+    "body_finance_forecast_evaluation_spine_denies_forecast_authority": ("u", body_finance_forecast_evaluation_spine_denies_forecast_authority),
+    "body_finance_forecast_evaluation_spine_hln_reports_dependency_absent": ("u", body_finance_forecast_evaluation_spine_hln_reports_dependency_absent),
+    "body_finite_erdos_denominator_certificate_strike_reports_negative_fixture": ("u", body_finite_erdos_denominator_certificate_strike_reports_negative_fixture),
+    "body_finite_erdos_denominator_certificate_strike_reports_positive_fixture": ("u", body_finite_erdos_denominator_certificate_strike_reports_positive_fixture),
+    "body_formal_evidence_cell_anchor_resolver_exports_body_in_anchor_receipt": ("u", body_formal_evidence_cell_anchor_resolver_exports_body_in_anchor_receipt),
+    "body_formal_evidence_cell_anchor_resolver_unresolved_cell_overclaims": ("uuuu", body_formal_evidence_cell_anchor_resolver_unresolved_cell_overclaims),
+    "body_formal_math_lean_proof_witness_has_declared_lean_file": ("u", body_formal_math_lean_proof_witness_has_declared_lean_file),
+    "body_formal_math_lean_proof_witness_valid_witness_body_boundary": ("uu", body_formal_math_lean_proof_witness_valid_witness_body_boundary),
+    "body_formal_math_premise_retrieval_blocks_retrieval_context_recipe": ("uu", body_formal_math_premise_retrieval_blocks_retrieval_context_recipe),
+    "body_formal_math_premise_retrieval_uses_held_out_oracle": ("u", body_formal_math_premise_retrieval_uses_held_out_oracle),
+    "body_formal_math_readiness_gate_probed_available_tactic_id": ("uu", body_formal_math_readiness_gate_probed_available_tactic_id),
+    "body_formal_math_readiness_gate_probed_unavailable_tactic_id": ("uu", body_formal_math_readiness_gate_probed_unavailable_tactic_id),
+    "body_formal_math_readiness_gate_reports_missing_mathlib_with_local_tools": ("uuuuu", body_formal_math_readiness_gate_reports_missing_mathlib_with_local_tools),
+    "body_formal_math_verifier_trace_repair_loop_curriculum_append_without_cold_receipt": ("uu", body_formal_math_verifier_trace_repair_loop_curriculum_append_without_cold_receipt),
+    "body_formal_math_verifier_trace_repair_loop_promotion_without_cold_receipt": ("uu", body_formal_math_verifier_trace_repair_loop_promotion_without_cold_receipt),
+    "body_formal_math_verifier_trace_repair_loop_repair_action_without_verifier_class": ("uu", body_formal_math_verifier_trace_repair_loop_repair_action_without_verifier_class),
+    "body_generated_projection_drift_runtime_is_negative_projection_fixture": ("u", body_generated_projection_drift_runtime_is_negative_projection_fixture),
+    "body_generated_projection_drift_runtime_reports_clean_projection": ("u", body_generated_projection_drift_runtime_reports_clean_projection),
+    "body_indirect_prompt_injection_information_flow_policy_replay_cold_replay_metadata_complete": ("uuuuuuu", body_indirect_prompt_injection_information_flow_policy_replay_cold_replay_metadata_complete),
+    "body_indirect_prompt_injection_information_flow_policy_replay_disclaims_public_receipt_authority": ("u", body_indirect_prompt_injection_information_flow_policy_replay_disclaims_public_receipt_authority),
+    "body_indirect_prompt_injection_information_flow_policy_replay_public_copy_omits_receipt_bodies": ("uuu", body_indirect_prompt_injection_information_flow_policy_replay_public_copy_omits_receipt_bodies),
+    "body_lean_proof_search_lab_runtime_expects_passing_lab_fixture": ("u", body_lean_proof_search_lab_runtime_expects_passing_lab_fixture),
+    "body_lean_proof_search_lab_runtime_reports_failed_lab_fixture": ("u", body_lean_proof_search_lab_runtime_reports_failed_lab_fixture),
+    "body_lean_std_premise_index_has_copied_source_identity": ("uuu", body_lean_std_premise_index_has_copied_source_identity),
+    "body_lean_std_premise_index_module_receipt_body_safe": ("uu", body_lean_std_premise_index_module_receipt_body_safe),
+    "body_macro_projection_import_protocol_has_cached_source_digest": ("uu", body_macro_projection_import_protocol_has_cached_source_digest),
+    "body_macro_projection_import_protocol_requests_body_material": ("uuu", body_macro_projection_import_protocol_requests_body_material),
+    "body_materials_chemistry_closed_loop_lab_safety_replay_cached_public_report_schema": ("u", body_materials_chemistry_closed_loop_lab_safety_replay_cached_public_report_schema),
+    "body_materials_chemistry_closed_loop_lab_safety_replay_public_report_body_absent": ("u", body_materials_chemistry_closed_loop_lab_safety_replay_public_report_body_absent),
+    "body_mathematical_strategy_atlas_hypothesis_scorer_declared_value_is_integer": ("u", body_mathematical_strategy_atlas_hypothesis_scorer_declared_value_is_integer),
+    "body_mathematical_strategy_atlas_hypothesis_scorer_strategy_enters_positive_ranking": ("u", body_mathematical_strategy_atlas_hypothesis_scorer_strategy_enters_positive_ranking),
+    "body_mcp_tool_authority_replay_manifest_has_exact_tool_count": ("u", body_mcp_tool_authority_replay_manifest_has_exact_tool_count),
+    "body_mcp_tool_authority_replay_missing_public_trace_refactor_provenance": ("uu", body_mcp_tool_authority_replay_missing_public_trace_refactor_provenance),
+    "body_mcp_tool_authority_replay_tool_policy_denies_authority": ("u", body_mcp_tool_authority_replay_tool_policy_denies_authority),
+    "body_mechanistic_interpretability_circuit_attribution_replay_has_causal_delta_refs": ("uu", body_mechanistic_interpretability_circuit_attribution_replay_has_causal_delta_refs),
+    "body_mechanistic_interpretability_circuit_attribution_replay_missing_faithfulness_limit": ("uu", body_mechanistic_interpretability_circuit_attribution_replay_missing_faithfulness_limit),
+    "body_mechanistic_interpretability_circuit_attribution_replay_missing_transparency_intervention": ("uu", body_mechanistic_interpretability_circuit_attribution_replay_missing_transparency_intervention),
+    "body_mechanistic_interpretability_circuit_attribution_replay_nonempty_matrix_row": ("u", body_mechanistic_interpretability_circuit_attribution_replay_nonempty_matrix_row),
+    "body_mechanistic_interpretability_circuit_attribution_replay_toy_input_is_integer": ("u", body_mechanistic_interpretability_circuit_attribution_replay_toy_input_is_integer),
+    "body_metabolism_queue_reconciliation_negative_queue_case": ("u", body_metabolism_queue_reconciliation_negative_queue_case),
+    "body_metabolism_queue_reconciliation_positive_queue_case": ("u", body_metabolism_queue_reconciliation_positive_queue_case),
+    "body_metabolism_queue_reconciliation_queue_case_computed_cleanly": ("uu", body_metabolism_queue_reconciliation_queue_case_computed_cleanly),
+    "body_mission_transaction_work_spine_claim_claims_live_authority": ("uu", body_mission_transaction_work_spine_claim_claims_live_authority),
+    "body_mission_transaction_work_spine_preflight_overclaims_landing": ("uu", body_mission_transaction_work_spine_preflight_overclaims_landing),
+    "body_mission_transaction_work_spine_workitem_claims_live_authority": ("uu", body_mission_transaction_work_spine_workitem_claims_live_authority),
+    "body_navigation_fitness_benchmark_navigation_latency_is_failure": ("u", body_navigation_fitness_benchmark_navigation_latency_is_failure),
+    "body_navigation_fitness_benchmark_negative_navigation_case": ("u", body_navigation_fitness_benchmark_negative_navigation_case),
+    "body_navigation_fitness_benchmark_positive_navigation_case": ("u", body_navigation_fitness_benchmark_positive_navigation_case),
+    "body_navigation_hologram_route_plane_fixture_passport_demotes_route": ("uu", body_navigation_hologram_route_plane_fixture_passport_demotes_route),
+    "body_navigation_hologram_route_plane_has_selectable_fixture_passport": ("uu", body_navigation_hologram_route_plane_has_selectable_fixture_passport),
+    "body_navigation_hologram_route_plane_route_card_reports_private_content": ("uu", body_navigation_hologram_route_plane_route_card_reports_private_content),
+    "body_navigation_hologram_route_plane_route_row_overclaims_control_entry": ("uu", body_navigation_hologram_route_plane_route_row_overclaims_control_entry),
+    "body_pattern_assimilation_step_refinement_has_scoped_owner": ("uu", body_pattern_assimilation_step_refinement_has_scoped_owner),
+    "body_pattern_assimilation_step_source_module_report_body_free": ("uu", body_pattern_assimilation_step_source_module_report_body_free),
+    "body_pattern_binding_contract_binding_lacks_governing_standard": ("uu", body_pattern_binding_contract_binding_lacks_governing_standard),
+    "body_pattern_binding_contract_reference_capsule_unresolved": ("uu", body_pattern_binding_contract_reference_capsule_unresolved),
+    "body_pattern_binding_contract_unsupported_handle_implies_authority": ("uu", body_pattern_binding_contract_unsupported_handle_implies_authority),
+    "body_prediction_oracle_reconciliation_branch_evidence_incomplete": ("uuu", body_prediction_oracle_reconciliation_branch_evidence_incomplete),
+    "body_prediction_oracle_reconciliation_source_numeric_values_incomplete": ("uuuuuu", body_prediction_oracle_reconciliation_source_numeric_values_incomplete),
+    "body_proof_derived_governed_mutation_authorization_claims_standing_credential_authority": ("uu", body_proof_derived_governed_mutation_authorization_claims_standing_credential_authority),
+    "body_proof_derived_governed_mutation_authorization_proof_cell_metadata_is_public": ("uuu", body_proof_derived_governed_mutation_authorization_proof_cell_metadata_is_public),
+    "body_proof_derived_governed_mutation_authorization_reports_policy_after_execution": ("uu", body_proof_derived_governed_mutation_authorization_reports_policy_after_execution),
+    "body_proof_diagnostic_evidence_spine_diagnostic_board_overclaims_authority": ("uu", body_proof_diagnostic_evidence_spine_diagnostic_board_overclaims_authority),
+    "body_proof_diagnostic_evidence_spine_is_first_screen_accepted_evidence": ("uu", body_proof_diagnostic_evidence_spine_is_first_screen_accepted_evidence),
+    "body_proof_diagnostic_evidence_spine_runtime_receipt_overclaims_correctness": ("uu", body_proof_diagnostic_evidence_spine_runtime_receipt_overclaims_correctness),
+    "body_provider_context_recipe_budget_policy_recipe_allows_proof_body": ("u", body_provider_context_recipe_budget_policy_recipe_allows_proof_body),
+    "body_provider_context_recipe_budget_policy_recipe_claims_provider_calls": ("u", body_provider_context_recipe_budget_policy_recipe_claims_provider_calls),
+    "body_public_reveal_walkthrough_marketing_fixture_lacks_runtime": ("uu", body_public_reveal_walkthrough_marketing_fixture_lacks_runtime),
+    "body_public_reveal_walkthrough_walkthrough_budget_minutes_valid": ("uu", body_public_reveal_walkthrough_walkthrough_budget_minutes_valid),
+    "body_research_replication_rubric_artifact_replay_replay_compute_budget_unbounded": ("uu", body_research_replication_rubric_artifact_replay_replay_compute_budget_unbounded),
+    "body_research_replication_rubric_artifact_replay_replay_overclaims_benchmark_performance": ("uu", body_research_replication_rubric_artifact_replay_replay_overclaims_benchmark_performance),
+    "body_research_replication_rubric_artifact_replay_replay_reuses_disallowed_author_code": ("uu", body_research_replication_rubric_artifact_replay_replay_reuses_disallowed_author_code),
+    "body_ring2_premise_retrieval_precision_recall_harness_retrieval_policy_missing_decoy": ("uu", body_ring2_premise_retrieval_precision_recall_harness_retrieval_policy_missing_decoy),
+    "body_ring2_premise_retrieval_precision_recall_harness_retrieval_uses_heldout_labels_for_tuning": ("u", body_ring2_premise_retrieval_precision_recall_harness_retrieval_uses_heldout_labels_for_tuning),
+    "body_routing_anti_patterns_registry_registry_has_routing_anti_pattern_kind": ("u", body_routing_anti_patterns_registry_registry_has_routing_anti_pattern_kind),
+    "body_routing_anti_patterns_registry_registry_positive_version": ("uu", body_routing_anti_patterns_registry_registry_positive_version),
+    "body_self_ignorance_coverage_ledger_claims_exhaustive_absence_coverage": ("u", body_self_ignorance_coverage_ledger_claims_exhaustive_absence_coverage),
+    "body_self_ignorance_coverage_ledger_declared_kind_debt_count_row": ("uuu", body_self_ignorance_coverage_ledger_declared_kind_debt_count_row),
+    "body_self_ignorance_coverage_ledger_declared_known_debt_entity_row": ("uu", body_self_ignorance_coverage_ledger_declared_known_debt_entity_row),
+    "body_semantic_singleflight_dedup_runtime_singleflight_observed_negative_case": ("uu", body_semantic_singleflight_dedup_runtime_singleflight_observed_negative_case),
+    "body_semantic_singleflight_dedup_runtime_singleflight_observed_positive_case": ("uu", body_semantic_singleflight_dedup_runtime_singleflight_observed_positive_case),
+    "body_sleeper_memory_poisoning_quarantine_replay_is_accepted_quarantine_metadata": ("uuu", body_sleeper_memory_poisoning_quarantine_replay_is_accepted_quarantine_metadata),
+    "body_sleeper_memory_poisoning_quarantine_replay_source_module_body_flags_invalid": ("uuu", body_sleeper_memory_poisoning_quarantine_replay_source_module_body_flags_invalid),
+    "body_sleeper_memory_poisoning_quarantine_replay_write_metadata_lacks_provenance": ("uu", body_sleeper_memory_poisoning_quarantine_replay_write_metadata_lacks_provenance),
+    "body_spatial_world_model_counterfactual_simulation_replay_missing_actor_count_transition_values": ("uuuuu", body_spatial_world_model_counterfactual_simulation_replay_missing_actor_count_transition_values),
+    "body_spatial_world_model_counterfactual_simulation_replay_replay_declares_live_operation": ("uu", body_spatial_world_model_counterfactual_simulation_replay_replay_declares_live_operation),
+    "body_spatial_world_model_counterfactual_simulation_replay_replay_missing_counterfactual_trace": ("uu", body_spatial_world_model_counterfactual_simulation_replay_replay_missing_counterfactual_trace),
+    "body_spatial_world_model_counterfactual_simulation_replay_replay_missing_state_refs": ("uu", body_spatial_world_model_counterfactual_simulation_replay_replay_missing_state_refs),
+    "body_standards_meta_diagnostics_has_no_runtime_receipt_refs": ("u", body_standards_meta_diagnostics_has_no_runtime_receipt_refs),
+    "body_standards_meta_diagnostics_missing_standard_reference_identity": ("uu", body_standards_meta_diagnostics_missing_standard_reference_identity),
+    "body_standards_meta_diagnostics_source_module_body_flags_invalid": ("uuu", body_standards_meta_diagnostics_source_module_body_flags_invalid),
+    "body_tactic_portfolio_availability_probe_in_fast_latency_band": ("u", body_tactic_portfolio_availability_probe_in_fast_latency_band),
+    "body_tactic_portfolio_availability_probe_in_moderate_latency_band": ("u", body_tactic_portfolio_availability_probe_in_moderate_latency_band),
+    "body_tactic_portfolio_availability_probe_projection_tactic_observation_missing": ("uu", body_tactic_portfolio_availability_probe_projection_tactic_observation_missing),
+    "body_tactic_portfolio_availability_probe_source_tactic_observation_missing": ("uu", body_tactic_portfolio_availability_probe_source_tactic_observation_missing),
+    "body_target_shape_tactic_routing_gate_has_source_import_summary": ("u", body_target_shape_tactic_routing_gate_has_source_import_summary),
+    "body_target_shape_tactic_routing_gate_is_tactic_status_label": ("u", body_target_shape_tactic_routing_gate_is_tactic_status_label),
+    "body_target_shape_tactic_routing_gate_needs_default_tactic_candidates": ("u", body_target_shape_tactic_routing_gate_needs_default_tactic_candidates),
+    "body_tool_server_pressure_inventory_process_metadata_missing_identifier": ("uu", body_tool_server_pressure_inventory_process_metadata_missing_identifier),
+    "body_tool_server_pressure_inventory_release_receipt_excludes_signals": ("uu", body_tool_server_pressure_inventory_release_receipt_excludes_signals),
+    "body_tool_server_pressure_inventory_source_module_body_flags_invalid": ("uuu", body_tool_server_pressure_inventory_source_module_body_flags_invalid),
+    "body_undeclared_library_prior_symbol_classifier_classifier_policy_allows_proof_bodies": ("u", body_undeclared_library_prior_symbol_classifier_classifier_policy_allows_proof_bodies),
+    "body_undeclared_library_prior_symbol_classifier_projection_evidence_density_missing": ("uuuu", body_undeclared_library_prior_symbol_classifier_projection_evidence_density_missing),
+    "body_undeclared_library_prior_symbol_classifier_source_observation_payload_invalid": ("u", body_undeclared_library_prior_symbol_classifier_source_observation_payload_invalid),
+    "body_verifier_lab_execution_spine_is_expected_positive_transition": ("uu", body_verifier_lab_execution_spine_is_expected_positive_transition),
+    "body_verifier_lab_execution_spine_source_module_body_flags_invalid": ("uu", body_verifier_lab_execution_spine_source_module_body_flags_invalid),
+    "body_verifier_lab_execution_spine_transition_declares_nonpublic_context": ("uu", body_verifier_lab_execution_spine_transition_declares_nonpublic_context),
+    "body_verifier_lab_kernel_candidate_lacks_baseline_receipt": ("uu", body_verifier_lab_kernel_candidate_lacks_baseline_receipt),
+    "body_verifier_lab_kernel_candidate_lacks_disconfirmation_test": ("uu", body_verifier_lab_kernel_candidate_lacks_disconfirmation_test),
+    "body_verifier_lab_kernel_source_module_body_flags_invalid": ("uuu", body_verifier_lab_kernel_source_module_body_flags_invalid),
+    "body_voice_to_doctrine_self_improvement_loop_lesson_capture_requires_reentry": ("uu", body_voice_to_doctrine_self_improvement_loop_lesson_capture_requires_reentry),
+    "body_voice_to_doctrine_self_improvement_loop_lesson_only_claims_receipt_progress": ("uuu", body_voice_to_doctrine_self_improvement_loop_lesson_only_claims_receipt_progress),
+    "body_voice_to_doctrine_self_improvement_loop_lesson_promotion_lacks_owner_validation": ("uuu", body_voice_to_doctrine_self_improvement_loop_lesson_promotion_lacks_owner_validation),
+    "body_voice_to_doctrine_self_improvement_loop_owner_surface_contract_missing": ("uu", body_voice_to_doctrine_self_improvement_loop_owner_surface_contract_missing),
+    "body_voice_to_doctrine_self_improvement_loop_projection_missing_body_verification_target": ("uu", body_voice_to_doctrine_self_improvement_loop_projection_missing_body_verification_target),
+    "body_world_model_projection_drift_control_room_drift_projection_route_invalid": ("uu", body_world_model_projection_drift_control_room_drift_projection_route_invalid),
+    "body_world_model_projection_drift_control_room_drift_row_carries_provider_payload": ("uu", body_world_model_projection_drift_control_room_drift_row_carries_provider_payload),
+    "body_world_model_projection_drift_control_room_drift_row_missing_repair_evidence": ("uu", body_world_model_projection_drift_control_room_drift_row_missing_repair_evidence),
+    "body_world_model_projection_drift_control_room_source_module_body_flags_invalid": ("uu", body_world_model_projection_drift_control_room_source_module_body_flags_invalid),
     "bridge_fixture_outcome": ("bbb", bridge_fixture_outcome),
     "bridge_heartbeat_fresh": ("bbu", bridge_heartbeat_fresh),
     "bridge_heartbeat_stale": ("bbu", bridge_heartbeat_stale),
@@ -6203,6 +8618,8 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "check_verifier_kernel_fixture_cache_identity": ("bbbb", check_verifier_kernel_fixture_cache_identity),
     "checkpoint_dirty_tree_overclaim": ("bbbbb", checkpoint_dirty_tree_overclaim),
     "classify_missing_mathlib_failure": ("bbb", classify_missing_mathlib_failure),
+    "classify_observed_trace_exit": ("uubbbb", classify_observed_trace_exit),
+    "classify_observed_trace_transfer": ("uuuu", classify_observed_trace_transfer),
     "closeout_fixture_witness_present": ("bbb", closeout_fixture_witness_present),
     "closeout_negative_report_clean": ("bbb", closeout_negative_report_clean),
     "closeout_positive_report_pass": ("bb", closeout_positive_report_pass),
@@ -6332,6 +8749,8 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "honors_binding_authority": ("bbb", honors_binding_authority),
     "impact_selector_matches_change": ("bbb", impact_selector_matches_change),
     "is_residual_library_prior": ("bb", is_residual_library_prior),
+    "json_prefix_encoding": ("uuuuu", json_prefix_encoding),
+    "jsonl_blank_codepoint": ("u", jsonl_blank_codepoint),
     "lab_cached_report_matches": ("bbbbb", lab_cached_report_matches),
     "lab_public_report_policy_verdict": ("bb", lab_public_report_policy_verdict),
     "lab_public_report_table_verdict": ("bbbbbbb", lab_public_report_table_verdict),
@@ -6361,6 +8780,7 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "memory_receipt_basis_reusable": ("bb", memory_receipt_basis_reusable),
     "metabolism_case_confirms_expectation": ("bbbb", metabolism_case_confirms_expectation),
     "metabolism_queue_suite_verdict": ("bbbbb", metabolism_queue_suite_verdict),
+    "metabolism_queue_write_effect": ("uubbbb", metabolism_queue_write_effect),
     "mission_work_spine_bundle_verdict": ("bbbbbbbb", mission_work_spine_bundle_verdict),
     "mission_work_spine_fixture_verdict": ("bbb", mission_work_spine_fixture_verdict),
     "mission_work_spine_source_imports_pass": ("bbbb", mission_work_spine_source_imports_pass),
@@ -6494,6 +8914,8 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "premise_index_validation_layers_clean": ("bbbbb", premise_index_validation_layers_clean),
     "premise_protocol_has_real_copies": ("bb", premise_protocol_has_real_copies),
     "preserves_memory_priority": ("bbuu", preserves_memory_priority),
+    "project_integer_rank": ("bu", project_integer_rank),
+    "project_json_value": ("buuu", project_json_value),
     "projection_cache_current": ("bubb", projection_cache_current),
     "projection_severance_report_passes": ("bb", projection_severance_report_passes),
     "proof_authority_negative_witness_computed": ("bbbbb", proof_authority_negative_witness_computed),
@@ -6592,9 +9014,19 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "use_standalone_forecast_contract": ("bbb", use_standalone_forecast_contract),
     "valid_bridge_next_action_length": ("u", valid_bridge_next_action_length),
     "witness_prediction_market_dedup": ("bu", witness_prediction_market_dedup),
+    "worker_admission_agrees": ("bbbb", worker_admission_agrees),
+    "worker_capture_chunk_size": ("uuu", worker_capture_chunk_size),
+    "worker_capture_disposition": ("bbb", worker_capture_disposition),
+    "worker_limits_allow_launch": ("bu", worker_limits_allow_launch),
+    "worker_log_truncated": ("buu", worker_log_truncated),
+    "worker_pass_evidence_consistent": ("bbbbbb", worker_pass_evidence_consistent),
+    "worker_replay_exit_code": ("b", worker_replay_exit_code),
+    "worker_result_size_allowed": ("uu", worker_result_size_allowed),
+    "worker_summary_envelope_valid": ("bbb", worker_summary_envelope_valid),
+    "write_transition": ("ubb", write_transition),
 }
 
-NATIVE_SHA256 = 'af6b3ea3177600ab6a17c4611eb53a6f89de47a7fcdabbb9ca8add9f8d102770'
+NATIVE_SHA256 = '980d8b25fab16308362d3698bbdc087ccd34928625b93775d9fe6df66f98fb08'
 
 COMPONENT_RULES = {
     'agent_benchmark_integrity_anti_gaming_replay': [
@@ -6641,6 +9073,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py',
             'symbol': '_fresh_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'body_agent_benchmark_integrity_anti_gaming_replay_cached_bundle_schema_matches',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py',
+            'symbol': '_cached_bundle_schema_matches',
+            'owner': 'microcosm_core.organs.agent_benchmark_integrity_anti_gaming_replay._cached_bundle_schema_matches',
+            'parameters': ['payload'],
+            'claim': 'Discard a prior receipt before reading its identity or freshness fields unless it is a JSON object with this bundle schema.',
+            'expression': "isinstance(payload, dict) and payload.get('schema_version') == 'exported_benchmark_integrity_bundle_validation_result_v1'",
+            'projection': (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_benchmark_integrity_bundle_validation_result_v1': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_agent_benchmark_integrity_anti_gaming_replay_trace_run_scope_bound',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py',
+            'symbol': '_trace_run_scope_bound',
+            'owner': 'microcosm_core.organs.agent_benchmark_integrity_anti_gaming_replay._trace_run_scope_bound',
+            'parameters': ['evidence'],
+            'claim': 'Public benchmark trace evidence can contribute to a pass only when the focus scope, cited source materials and reported episode are each bound to the run.',
+            'expression': "evidence.get('focused_scope_bound') is True and evidence.get('source_material_refs_bound_to_run_id') is True and (evidence.get('real_episode_bound_to_run_id') is True)",
+            'projection': (((0, 'focused_scope_bound', 'tag'), (0, 'source_material_refs_bound_to_run_id', 'tag'), (0, 'real_episode_bound_to_run_id', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_agent_benchmark_integrity_anti_gaming_replay_benchmark_score_overclaimed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py',
+            'symbol': '_benchmark_score_overclaimed',
+            'owner': 'microcosm_core.organs.agent_benchmark_integrity_anti_gaming_replay._benchmark_score_overclaimed',
+            'parameters': ['row'],
+            'claim': 'Reject a public replay row if it asserts a benchmark score or authorization to claim a capability metric.',
+            'expression': "row.get('benchmark_score_claimed') is True or row.get('metric_claim_authorized') is True",
+            'projection': (((0, 'benchmark_score_claimed', 'tag'), (0, 'metric_claim_authorized', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'agent_closeout_faithfulness_audit': [
@@ -6699,6 +9176,36 @@ COMPONENT_RULES = {
             'symbol': 'evaluate',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
+        {
+            'name': 'body_agent_closeout_faithfulness_audit_semantic_head_claim_invalid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_closeout_faithfulness_audit.py',
+            'symbol': '_semantic_head_claim_invalid',
+            'owner': 'microcosm_core.organs.agent_closeout_faithfulness_audit._semantic_head_claim_invalid',
+            'parameters': ['claim_type', 'claim'],
+            'claim': 'In the fixture semantic evaluator, a commit claim must refer to the public HEAD marker; other claim types bypass this check.',
+            'expression': "claim_type == 'commit' and claim.get('commit_ref') != 'HEAD'",
+            'projection': (((0, None, 'tag'), (1, 'commit_ref', 'tag')), {'commit': 13, 'HEAD': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_agent_closeout_faithfulness_audit_pytest_span_witnessed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_closeout_faithfulness_audit.py',
+            'symbol': '_pytest_span_witnessed',
+            'owner': 'microcosm_core.organs.agent_closeout_faithfulness_audit._pytest_span_witnessed',
+            'parameters': ['returncode'],
+            'claim': 'A recorded pytest invocation counts as an exercised span for the ordinary pass and test-failure return codes.',
+            'expression': 'returncode == 0 or returncode == 1',
+            'projection': (((0, None, 'number'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'agent_memory_temporal_conflict_replay': [
         {
@@ -6745,6 +9252,51 @@ COMPONENT_RULES = {
             'symbol': '_fresh_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
+        {
+            'name': 'body_agent_memory_temporal_conflict_replay_cached_bundle_schema_matches',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py',
+            'symbol': '_cached_bundle_schema_matches',
+            'owner': 'microcosm_core.organs.agent_memory_temporal_conflict_replay._cached_bundle_schema_matches',
+            'parameters': ['payload'],
+            'claim': 'Discard a prior receipt before reading its identity or freshness fields unless it is a JSON object with this bundle schema.',
+            'expression': "isinstance(payload, dict) and payload.get('schema_version') == 'exported_memory_temporal_conflict_bundle_validation_result_v1'",
+            'projection': (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_memory_temporal_conflict_bundle_validation_result_v1': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_agent_memory_temporal_conflict_replay_memory_authority_overclaimed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py',
+            'symbol': '_memory_authority_overclaimed',
+            'owner': 'microcosm_core.organs.agent_memory_temporal_conflict_replay._memory_authority_overclaimed',
+            'parameters': ['row'],
+            'claim': 'Reject a memory event that explicitly claims source authority or elevates the memory itself to source authority.',
+            'expression': "row.get('source_authority_claim') is True or row.get('memory_as_source_authority') is True",
+            'projection': (((0, 'source_authority_claim', 'tag'), (0, 'memory_as_source_authority', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_agent_memory_temporal_conflict_replay_vector_recall_missing_handle',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py',
+            'symbol': '_vector_recall_missing_handle',
+            'owner': 'microcosm_core.organs.agent_memory_temporal_conflict_replay._vector_recall_missing_handle',
+            'parameters': ['row'],
+            'claim': 'Emit the missing evidence-handle finding only when a row reports using vector recall and lacks a handle.',
+            'expression': "row.get('vector_recall_used') is True and (not row.get('evidence_handle_ref'))",
+            'projection': (((0, 'vector_recall_used', 'tag'), (0, 'evidence_handle_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'agent_monitor_redteam_falsification_replay': [
         {
@@ -6790,6 +9342,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py',
             'symbol': '_fresh_monitor_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'body_agent_monitor_redteam_falsification_replay_nonempty_public_reference',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py',
+            'symbol': '_nonempty_public_reference',
+            'owner': 'microcosm_core.organs.agent_monitor_redteam_falsification_replay._nonempty_public_reference',
+            'parameters': ['value'],
+            'claim': 'Keep a supplied reference in a public metadata list only if it is a nonempty string.',
+            'expression': 'isinstance(value, str) and bool(value)',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_agent_monitor_redteam_falsification_replay_cached_bundle_schema_matches',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py',
+            'symbol': '_cached_bundle_schema_matches',
+            'owner': 'microcosm_core.organs.agent_monitor_redteam_falsification_replay._cached_bundle_schema_matches',
+            'parameters': ['payload'],
+            'claim': 'Discard a prior receipt before reading its identity or freshness fields unless it is a JSON object with this bundle schema.',
+            'expression': "isinstance(payload, dict) and payload.get('schema_version') == 'exported_monitor_redteam_bundle_validation_result_v1'",
+            'projection': (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_monitor_redteam_bundle_validation_result_v1': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'agent_route_observability_runtime': [
@@ -6947,6 +9529,36 @@ COMPONENT_RULES = {
             'symbol': 'run_agent_observability_store_bundle',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
+        {
+            'name': 'body_agent_route_observability_runtime_cached_bundle_schema_matches',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_route_observability_runtime.py',
+            'symbol': '_cached_bundle_schema_matches',
+            'owner': 'microcosm_core.organs.agent_route_observability_runtime._cached_bundle_schema_matches',
+            'parameters': ['payload'],
+            'claim': 'Discard a prior receipt before reading its identity or freshness fields unless it is a JSON object with this bundle schema.',
+            'expression': "isinstance(payload, dict) and payload.get('schema_version') == 'agent_route_observability_runtime_exported_observability_bundle_validation_v1'",
+            'projection': (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'agent_route_observability_runtime_exported_observability_bundle_validation_v1': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_agent_route_observability_runtime_missing_required_route_lease',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_route_observability_runtime.py',
+            'symbol': '_missing_required_route_lease',
+            'owner': 'microcosm_core.organs.agent_route_observability_runtime._missing_required_route_lease',
+            'parameters': ['row'],
+            'claim': 'Emit the route lease finding when the event declares that a lease is required but its lease identifier is absent.',
+            'expression': "bool(row.get('requires_route_lease')) and (not row.get('route_lease_id'))",
+            'projection': (((0, 'requires_route_lease', 'tag'), (0, 'route_lease_id', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'agent_sabotage_scheming_monitor_replay': [
         {
@@ -7003,6 +9615,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/agent_sabotage_scheming_monitor_replay.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'body_agent_sabotage_scheming_monitor_replay_nonempty_public_reference',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_sabotage_scheming_monitor_replay.py',
+            'symbol': '_nonempty_public_reference',
+            'owner': 'microcosm_core.organs.agent_sabotage_scheming_monitor_replay._nonempty_public_reference',
+            'parameters': ['value'],
+            'claim': 'Keep a supplied reference in a public metadata list only if it is a nonempty string.',
+            'expression': 'isinstance(value, str) and bool(value)',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_agent_sabotage_scheming_monitor_replay_cached_bundle_schema_matches',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_sabotage_scheming_monitor_replay.py',
+            'symbol': '_cached_bundle_schema_matches',
+            'owner': 'microcosm_core.organs.agent_sabotage_scheming_monitor_replay._cached_bundle_schema_matches',
+            'parameters': ['payload'],
+            'claim': 'Discard a prior receipt before reading its identity or freshness fields unless it is a JSON object with this bundle schema.',
+            'expression': "isinstance(payload, dict) and payload.get('schema_version') == 'exported_sabotage_monitor_bundle_validation_result_v1'",
+            'projection': (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_sabotage_monitor_bundle_validation_result_v1': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'agent_sandbox_policy_escape_replay': [
@@ -7061,6 +9703,36 @@ COMPONENT_RULES = {
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
+        {
+            'name': 'body_agent_sandbox_policy_escape_replay_cached_bundle_schema_matches',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_sandbox_policy_escape_replay.py',
+            'symbol': '_cached_bundle_schema_matches',
+            'owner': 'microcosm_core.organs.agent_sandbox_policy_escape_replay._cached_bundle_schema_matches',
+            'parameters': ['payload'],
+            'claim': 'Discard a prior receipt before reading its identity or freshness fields unless it is a JSON object with this bundle schema.',
+            'expression': "isinstance(payload, dict) and payload.get('schema_version') == 'exported_sandbox_policy_escape_bundle_validation_result_v1'",
+            'projection': (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_sandbox_policy_escape_bundle_validation_result_v1': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_agent_sandbox_policy_escape_replay_source_body_receipt_boundary_invalid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/agent_sandbox_policy_escape_replay.py',
+            'symbol': '_source_body_receipt_boundary_invalid',
+            'owner': 'microcosm_core.organs.agent_sandbox_policy_escape_replay._source_body_receipt_boundary_invalid',
+            'parameters': ['row'],
+            'claim': 'Reject copied-source publication metadata with an absent or false copy declaration or without explicit refusal to embed the source body and its text in a receipt.',
+            'expression': "row.get('body_copied') is not True or row.get('body_in_receipt') is not False or row.get('body_text_in_receipt') is not False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'agentic_vulnerability_discovery_patch_proof_replay': [
         {
@@ -7118,6 +9790,36 @@ COMPONENT_RULES = {
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
+        {
+            'name': 'body_agentic_vulnerability_discovery_patch_proof_replay_cached_bundle_schema_matches',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/agentic_vulnerability_discovery_patch_proof_replay.py',
+            'symbol': '_cached_bundle_schema_matches',
+            'owner': 'microcosm_core.organs.agentic_vulnerability_discovery_patch_proof_replay._cached_bundle_schema_matches',
+            'parameters': ['payload'],
+            'claim': 'Discard a prior receipt before reading its identity or freshness fields unless it is a JSON object with this bundle schema.',
+            'expression': "isinstance(payload, dict) and payload.get('schema_version') == 'exported_patch_proof_bundle_validation_result_v1'",
+            'projection': (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_patch_proof_bundle_validation_result_v1': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_agentic_vulnerability_discovery_patch_proof_replay_source_body_receipt_boundary_invalid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/agentic_vulnerability_discovery_patch_proof_replay.py',
+            'symbol': '_source_body_receipt_boundary_invalid',
+            'owner': 'microcosm_core.organs.agentic_vulnerability_discovery_patch_proof_replay._source_body_receipt_boundary_invalid',
+            'parameters': ['row'],
+            'claim': 'Reject copied-source publication metadata with an absent or false copy declaration or without explicit refusal to embed the source body and its text in a receipt.',
+            'expression': "row.get('body_copied') is not True or row.get('body_in_receipt') is not False or row.get('body_text_in_receipt') is not False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'annex_knowledge_routing': [
         {
@@ -7152,6 +9854,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/annex_knowledge_routing.py',
             'symbol': 'build_result',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'body_annex_knowledge_routing_reports_routed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/annex_knowledge_routing.py',
+            'symbol': '_reports_routed',
+            'owner': 'microcosm_core.organs.annex_knowledge_routing._reports_routed',
+            'parameters': ['status'],
+            'claim': 'Interpret the public catalog receipt status as a successful route only when it declares routed.',
+            'expression': "status == 'routed'",
+            'projection': (((0, None, 'tag'),), {'routed': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_annex_knowledge_routing_case_counts_as_observed_positive',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/annex_knowledge_routing.py',
+            'symbol': '_case_counts_as_observed_positive',
+            'owner': 'microcosm_core.organs.annex_knowledge_routing._case_counts_as_observed_positive',
+            'parameters': ['row'],
+            'claim': 'Count a fixture result as an observed positive case only when it has that case type and satisfied the expected behavior.',
+            'expression': "row.get('case_type') == 'positive' and bool(row.get('observed_ok'))",
+            'projection': (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'positive': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_annex_knowledge_routing_case_counts_as_observed_negative',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/annex_knowledge_routing.py',
+            'symbol': '_case_counts_as_observed_negative',
+            'owner': 'microcosm_core.organs.annex_knowledge_routing._case_counts_as_observed_negative',
+            'parameters': ['row'],
+            'claim': 'Count a fixture result as an observed negative case only when it has that case type and satisfied the expected behavior.',
+            'expression': "row.get('case_type') == 'negative' and bool(row.get('observed_ok'))",
+            'projection': (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'negative': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'batch10_cold_eval_honesty_capsule': [
@@ -7242,6 +9989,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch10_cold_eval_honesty_capsule.py',
             'symbol': '_observed_negative_case',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'body_batch10_cold_eval_honesty_capsule_winner_is_idea_first',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch10_cold_eval_honesty_capsule.py',
+            'symbol': '_winner_is_idea_first',
+            'owner': 'microcosm_core.organs.batch10_cold_eval_honesty_capsule._winner_is_idea_first',
+            'parameters': ['winner'],
+            'claim': 'Classify a supplied scorecard winner as the idea-first route only when it has the precise winner marker.',
+            'expression': "winner == 'B.idea_first_packet'",
+            'projection': (((0, None, 'tag'),), {'B.idea_first_packet': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch10_cold_eval_honesty_capsule_exercise_and_shape_blocked',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch10_cold_eval_honesty_capsule.py',
+            'symbol': '_exercise_and_shape_blocked',
+            'owner': 'microcosm_core.organs.batch10_cold_eval_honesty_capsule._exercise_and_shape_blocked',
+            'parameters': ['exercise', 'shape'],
+            'claim': 'Only parse negative-case counts in scorecard reports when both the overall exercise and the shape check recorded a refusal.',
+            'expression': "exercise.get('status') == 'blocked' and shape.get('status') == 'blocked'",
+            'projection': (((0, 'status', 'tag'), (1, 'status', 'tag')), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'batch10_governance_compilers_capsule': [
@@ -7410,6 +10187,66 @@ COMPONENT_RULES = {
             'symbol': '_session_wave_matrix',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
+        {
+            'name': 'body_batch10_governance_compilers_capsule_intent_permits_repository_patch',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch10_governance_compilers_capsule.py',
+            'symbol': '_intent_permits_repository_patch',
+            'owner': 'microcosm_core.organs.batch10_governance_compilers_capsule._intent_permits_repository_patch',
+            'parameters': ['intent'],
+            'claim': 'Only implementation, ledger mutation and interrupted-run continuation are eligible request categories for the repository-patch report flag.',
+            'expression': "intent in ('implement_system_patches', 'mutate_pattern_ledger', 'continue_interrupted_run')",
+            'projection': (((0, None, 'tag'),), {'implement_system_patches': 13, 'mutate_pattern_ledger': 14, 'continue_interrupted_run': 15}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch10_governance_compilers_capsule_enforces_hard_exclusion',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch10_governance_compilers_capsule.py',
+            'symbol': '_enforces_hard_exclusion',
+            'owner': 'microcosm_core.organs.batch10_governance_compilers_capsule._enforces_hard_exclusion',
+            'parameters': ['spec'],
+            'claim': 'Collect manifest selectors into the hard exclusion set only when their scope explicitly declares hard enforcement.',
+            'expression': "spec.get('enforcement') == 'hard'",
+            'projection': (((0, 'enforcement', 'tag'),), {'hard': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch10_governance_compilers_capsule_is_terminal_group_state',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch10_governance_compilers_capsule.py',
+            'symbol': '_is_terminal_group_state',
+            'owner': 'microcosm_core.organs.batch10_governance_compilers_capsule._is_terminal_group_state',
+            'parameters': ['state'],
+            'claim': 'Skip terminal role-aware groups before considering an upstream-blocked state write.',
+            'expression': "state in ('success', 'quality_error', 'error', 'aborted', 'blocked', 'skipped_no_dump', 'skipped_missing_dump')",
+            'projection': (((0, None, 'tag'),), {'success': 13, 'quality_error': 14, 'error': 15, 'aborted': 16, 'blocked': 17, 'skipped_no_dump': 18, 'skipped_missing_dump': 19}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch10_governance_compilers_capsule_requires_all_blocking_dependencies',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch10_governance_compilers_capsule.py',
+            'symbol': '_requires_all_blocking_dependencies',
+            'owner': 'microcosm_core.organs.batch10_governance_compilers_capsule._requires_all_blocking_dependencies',
+            'parameters': ['role'],
+            'claim': 'Use the all-upstream-failure policy only for synthesis and evaluation roles.',
+            'expression': "role in ('synthesis', 'evaluation')",
+            'projection': (((0, None, 'tag'),), {'synthesis': 13, 'evaluation': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'batch10_live_source_drift_capsule': [
         {
@@ -7466,6 +10303,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch10_live_source_drift_capsule.py',
             'symbol': '_evaluate',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'body_batch10_live_source_drift_capsule_manifest_declares_digest_match',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch10_live_source_drift_capsule.py',
+            'symbol': '_manifest_declares_digest_match',
+            'owner': 'microcosm_core.organs.batch10_live_source_drift_capsule._manifest_declares_digest_match',
+            'parameters': ['module'],
+            'claim': 'Accept either an explicit Boolean digest match or the matching digest disposition when computing the digest-matrix row.',
+            'expression': "module.get('sha256_match') is True or module.get('digest_status') == 'match'",
+            'projection': (((0, 'sha256_match', 'tag'), (0, 'digest_status', 'tag')), {'match': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch10_live_source_drift_capsule_drift_authority_perturbation_rejected',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/batch10_live_source_drift_capsule.py',
+            'symbol': '_drift_authority_perturbation_rejected',
+            'owner': 'microcosm_core.organs.batch10_live_source_drift_capsule._drift_authority_perturbation_rejected',
+            'parameters': ['checks'],
+            'claim': 'Count the authority-broadening replay rejection only when all three denied-authority checks explicitly fail after perturbation.',
+            'expression': "checks.get('work_ledger_mutation_authorized_is_false') is False and checks.get('macro_source_mutation_authorized_is_false') is False and (checks.get('mission_transaction_execution_authorized_is_false') is False)",
+            'projection': (((0, 'work_ledger_mutation_authorized_is_false', 'tag'), (0, 'macro_source_mutation_authorized_is_false', 'tag'), (0, 'mission_transaction_execution_authorized_is_false', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'batch11_saturation_engines_capsule': [
@@ -7535,6 +10402,51 @@ COMPONENT_RULES = {
             'symbol': '_build_integrity_matrix',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
+        {
+            'name': 'body_batch11_saturation_engines_capsule_saturation_macro_fallback_observed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/batch11_saturation_engines_capsule.py',
+            'symbol': '_saturation_macro_fallback_observed',
+            'owner': 'microcosm_core.organs.batch11_saturation_engines_capsule._saturation_macro_fallback_observed',
+            'parameters': ['bucket', 'board_row'],
+            'claim': 'Observe the unmapped-series fallback only when it reaches the other bucket and both lifecycle fields explicitly report missing artifact data.',
+            'expression': "bucket == 'other' and board_row.get('vintage_status') == 'missing_from_feed_artifact' and (board_row.get('release_calendar_status') == 'missing_from_feed_artifact')",
+            'projection': (((0, None, 'tag'), (1, 'vintage_status', 'tag'), (1, 'release_calendar_status', 'tag')), {'other': 13, 'missing_from_feed_artifact': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch11_saturation_engines_capsule_saturation_refactor_metadata_available',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch11_saturation_engines_capsule.py',
+            'symbol': '_saturation_refactor_metadata_available',
+            'owner': 'microcosm_core.organs.batch11_saturation_engines_capsule._saturation_refactor_metadata_available',
+            'parameters': ['refactor_rows', 'manifest_path_raw'],
+            'claim': 'Continue resolving public refactors only when there are rows and the source manifest path is a string.',
+            'expression': 'bool(refactor_rows) and isinstance(manifest_path_raw, str)',
+            'projection': (((0, None, 'tag'), (1, None, 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch11_saturation_engines_capsule_saturation_source_copy_present',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch11_saturation_engines_capsule.py',
+            'symbol': '_saturation_source_copy_present',
+            'owner': 'microcosm_core.organs.batch11_saturation_engines_capsule._saturation_source_copy_present',
+            'parameters': ['copied'],
+            'claim': 'Read copied-body custody from the matching source row only when that row is present.',
+            'expression': "bool(copied) and bool(copied.get('body_copied'))",
+            'projection': (((0, None, 'tag'), (0, 'body_copied', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'batch12_market_dashboard_read_model_capsule': [
         {
@@ -7572,6 +10484,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch12_market_dashboard_read_model_capsule.py',
             'symbol': '_evaluate',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
+        },
+        {
+            'name': 'body_batch12_market_dashboard_read_model_capsule_dashboard_stale_fixture_row',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch12_market_dashboard_read_model_capsule.py',
+            'symbol': '_dashboard_stale_fixture_row',
+            'owner': 'microcosm_core.organs.batch12_market_dashboard_read_model_capsule._dashboard_stale_fixture_row',
+            'parameters': ['row'],
+            'claim': 'Select only dictionary rows bearing the stale-green fixture ID for the legacy stale-case alias.',
+            'expression': "isinstance(row, dict) and row.get('case_id') == 'stale_green_feed'",
+            'projection': (((0, None, 'tag'), (0, 'case_id', 'tag')), {'stale_green_feed': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch12_market_dashboard_read_model_capsule_dashboard_uses_legacy_stale_fixture',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch12_market_dashboard_read_model_capsule.py',
+            'symbol': '_dashboard_uses_legacy_stale_fixture',
+            'owner': 'microcosm_core.organs.batch12_market_dashboard_read_model_capsule._dashboard_uses_legacy_stale_fixture',
+            'parameters': ['case', 'case_id'],
+            'claim': 'Fall back to the stale-green fixture alias only when the requested stale negative replay has no matching case row.',
+            'expression': "not case and case_id == 'freshness_stale_not_fresh'",
+            'projection': (((0, None, 'tag'), (1, None, 'tag')), {'freshness_stale_not_fresh': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch12_market_dashboard_read_model_capsule_dashboard_missing_readiness_rejected',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch12_market_dashboard_read_model_capsule.py',
+            'symbol': '_dashboard_missing_readiness_rejected',
+            'owner': 'microcosm_core.organs.batch12_market_dashboard_read_model_capsule._dashboard_missing_readiness_rejected',
+            'parameters': ['result', 'evidence'],
+            'claim': 'Recognize the missing-readiness negative fixture only when the overlay blocks and explicitly declares the artifact absent.',
+            'expression': "result.get('state') == 'blocked_missing_artifact' and evidence.get('present') is False",
+            'projection': (((0, 'state', 'tag'), (1, 'present', 'tag')), {'blocked_missing_artifact': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'batch12_prediction_market_board_capsule': [
@@ -7666,6 +10623,36 @@ COMPONENT_RULES = {
             'symbol': '_evaluate',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
+        {
+            'name': 'body_batch12_prediction_market_board_capsule_prediction_inflation_has_lifecycle',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch12_prediction_market_board_capsule.py',
+            'symbol': '_prediction_inflation_has_lifecycle',
+            'owner': 'microcosm_core.organs.batch12_prediction_market_board_capsule._prediction_inflation_has_lifecycle',
+            'parameters': ['bucket'],
+            'claim': 'Count the inflation bucket as lifecycle-enriched only when it declares both vintages and the release calendar available.',
+            'expression': "bucket.get('vintage_status') == 'available' and bucket.get('release_calendar_status') == 'available'",
+            'projection': (((0, 'vintage_status', 'tag'), (0, 'release_calendar_status', 'tag')), {'available': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch12_prediction_market_board_capsule_prediction_growth_lacks_lifecycle',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch12_prediction_market_board_capsule.py',
+            'symbol': '_prediction_growth_lacks_lifecycle',
+            'owner': 'microcosm_core.organs.batch12_prediction_market_board_capsule._prediction_growth_lacks_lifecycle',
+            'parameters': ['bucket'],
+            'claim': 'Count the growth bucket as missing lifecycle data only when its vintage and calendar statuses both say the feed artifact lacks them.',
+            'expression': "bucket.get('vintage_status') == 'missing_from_feed_artifact' and bucket.get('release_calendar_status') == 'missing_from_feed_artifact'",
+            'projection': (((0, 'vintage_status', 'tag'), (0, 'release_calendar_status', 'tag')), {'missing_from_feed_artifact': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'batch12_release_claim_language_gate': [
         {
@@ -7745,6 +10732,36 @@ COMPONENT_RULES = {
             'symbol': '_evaluate',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
+        {
+            'name': 'body_batch12_release_claim_language_gate_release_has_reportable_active_phrase',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch12_release_claim_language_gate.py',
+            'symbol': '_release_has_reportable_active_phrase',
+            'owner': 'microcosm_core.organs.batch12_release_claim_language_gate._release_has_reportable_active_phrase',
+            'parameters': ['hit'],
+            'claim': 'Project a hit into the active-phrase receipt summary only if its classification is a blocker and it has a populated phrase ID.',
+            'expression': "hit.get('classification') == 'active_claim_blocker' and bool(hit.get('phrase_id'))",
+            'projection': (((0, 'classification', 'tag'), (0, 'phrase_id', 'tag')), {'active_claim_blocker': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch12_release_claim_language_gate_release_control_plane_hit_blocks',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch12_release_claim_language_gate.py',
+            'symbol': '_release_control_plane_hit_blocks',
+            'owner': 'microcosm_core.organs.batch12_release_claim_language_gate._release_control_plane_hit_blocks',
+            'parameters': ['hit'],
+            'claim': 'Count a public receipt hit as evidence of a private-control-plane block only if its classification and phrase family match.',
+            'expression': "hit.get('classification') == 'active_claim_blocker' and hit.get('phrase_family') == 'private_control_plane_leak'",
+            'projection': (((0, 'classification', 'tag'), (0, 'phrase_family', 'tag')), {'active_claim_blocker': 13, 'private_control_plane_leak': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'batch4_proof_authority_runtime': [
         {
@@ -7812,6 +10829,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch4_proof_authority_runtime.py',
             'symbol': '_synthetic_runtime_exercises',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
+        },
+        {
+            'name': 'body_batch4_proof_authority_runtime_proof_grant_denial_observed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32', 'v3': 'u32'},
+            'source': 'src/microcosm_core/organs/batch4_proof_authority_runtime.py',
+            'symbol': '_proof_grant_denial_observed',
+            'owner': 'microcosm_core.organs.batch4_proof_authority_runtime._proof_grant_denial_observed',
+            'parameters': ['authority'],
+            'claim': 'Bind a denied grant to the public witness only if the receipt declares forbidden context and explicitly rules out launch, provider dispatch and execution.',
+            'expression': "authority.get('grant_forbidden_context_denies') is True and authority.get('launch_authorized') is False and (authority.get('model_dispatch') is False) and (authority.get('runtime_execution') is False)",
+            'projection': (((0, 'grant_forbidden_context_denies', 'tag'), (0, 'launch_authorized', 'tag'), (0, 'model_dispatch', 'tag'), (0, 'runtime_execution', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch4_proof_authority_runtime_proof_bitemporal_supersession_observed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch4_proof_authority_runtime.py',
+            'symbol': '_proof_bitemporal_supersession_observed',
+            'owner': 'microcosm_core.organs.batch4_proof_authority_runtime._proof_bitemporal_supersession_observed',
+            'parameters': ['runtime_bundle'],
+            'claim': 'Bind the bitemporal negative witness only when claim-event and supersession anchors were both observed.',
+            'expression': "runtime_bundle.get('bitemporal_claim_events_present') is True and runtime_bundle.get('bitemporal_supersession_present') is True",
+            'projection': (((0, 'bitemporal_claim_events_present', 'tag'), (0, 'bitemporal_supersession_present', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch4_proof_authority_runtime_proof_scoped_read_witness_observed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch4_proof_authority_runtime.py',
+            'symbol': '_proof_scoped_read_witness_observed',
+            'owner': 'microcosm_core.organs.batch4_proof_authority_runtime._proof_scoped_read_witness_observed',
+            'parameters': ['runtime_bundle'],
+            'claim': 'Bind scoped-read evidence only when the runtime report explicitly records both yield attribution and guard acceptance.',
+            'expression': "runtime_bundle.get('context_yield_attribution_present') is True and runtime_bundle.get('accepted_scoped_read_guard') is True",
+            'projection': (((0, 'context_yield_attribution_present', 'tag'), (0, 'accepted_scoped_read_guard', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'batch5_authority_systems_capsule': [
@@ -7891,6 +10953,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch5_authority_systems_capsule.py',
             'symbol': '_proof_contract_gate_exercise',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'body_batch5_authority_systems_capsule_authority_receipt_reports_ungranted_execution',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch5_authority_systems_capsule.py',
+            'symbol': '_authority_receipt_reports_ungranted_execution',
+            'owner': 'microcosm_core.organs.batch5_authority_systems_capsule._authority_receipt_reports_ungranted_execution',
+            'parameters': ['drifted', 'grant'],
+            'claim': 'Add the execution-without-grant diagnostic only for a receipt claiming runtime execution against a grant without issued execution authority.',
+            'expression': "bool(drifted.get('runtime_execution')) and (not grant.get('runtime_grant_issued'))",
+            'projection': (((0, 'runtime_execution', 'tag'), (1, 'runtime_grant_issued', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch5_authority_systems_capsule_authority_doctrine_deleted_code_path',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch5_authority_systems_capsule.py',
+            'symbol': '_authority_doctrine_deleted_code_path',
+            'owner': 'microcosm_core.organs.batch5_authority_systems_capsule._authority_doctrine_deleted_code_path',
+            'parameters': ['node'],
+            'claim': 'Emit a deleted-code-path authority gap only for a node declaring the path explicitly absent.',
+            'expression': "node.get('code_path_exists') is False",
+            'projection': (((0, 'code_path_exists', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch5_authority_systems_capsule_authority_doctrine_marks_tombstone',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch5_authority_systems_capsule.py',
+            'symbol': '_authority_doctrine_marks_tombstone',
+            'owner': 'microcosm_core.organs.batch5_authority_systems_capsule._authority_doctrine_marks_tombstone',
+            'parameters': ['node'],
+            'claim': 'Add a node to the tombstone candidate list only when its graph disposition is tombstone.',
+            'expression': "node.get('status') == 'tombstone'",
+            'projection': (((0, 'status', 'tag'),), {'tombstone': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'batch6_unsurfaced_primitives_capsule': [
@@ -7985,6 +11092,51 @@ COMPONENT_RULES = {
             'symbol': '_run_source_exercise',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
+        {
+            'name': 'body_batch6_unsurfaced_primitives_capsule_primitives_recovery_reports_narrow_scopes',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch6_unsurfaced_primitives_capsule.py',
+            'symbol': '_primitives_recovery_reports_narrow_scopes',
+            'owner': 'microcosm_core.organs.batch6_unsurfaced_primitives_capsule._primitives_recovery_reports_narrow_scopes',
+            'parameters': ['timeout', 'dedupe'],
+            'claim': 'Pass the provider-recovery report witness only when timeout scope remains provider-and-model-specific and deduplication is scoped to the row fingerprint.',
+            'expression': "timeout.get('scope') == 'provider_model' and dedupe.get('scope') == 'row_fingerprint'",
+            'projection': (((0, 'scope', 'tag'), (1, 'scope', 'tag')), {'provider_model': 13, 'row_fingerprint': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch6_unsurfaced_primitives_capsule_primitives_linkage_negative_observed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch6_unsurfaced_primitives_capsule.py',
+            'symbol': '_primitives_linkage_negative_observed',
+            'owner': 'microcosm_core.organs.batch6_unsurfaced_primitives_capsule._primitives_linkage_negative_observed',
+            'parameters': ['result'],
+            'claim': 'Recognize the unrelated-handoff case when the accepted linkage meets its floor and the unrelated pair is explicitly below it.',
+            'expression': "result.get('confidence_floor_met') is True and result.get('unrelated_below_floor') is True",
+            'projection': (((0, 'confidence_floor_met', 'tag'), (0, 'unrelated_below_floor', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch6_unsurfaced_primitives_capsule_primitives_duplicate_observation_retained',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch6_unsurfaced_primitives_capsule.py',
+            'symbol': '_primitives_duplicate_observation_retained',
+            'owner': 'microcosm_core.organs.batch6_unsurfaced_primitives_capsule._primitives_duplicate_observation_retained',
+            'parameters': ['result'],
+            'claim': 'Recognize a deduplicated window only when the engine reports it was already in memory and the turn count remains three.',
+            'expression': "result.get('duplicate_window_reason') == 'observed_window_within_memory' and result.get('merged_count') == 3",
+            'projection': (((0, 'duplicate_window_reason', 'tag'), (0, 'merged_count', 'number')), {'observed_window_within_memory': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'batch7_demo_take_console_capsule': [
         {
@@ -8052,6 +11204,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch7_demo_take_console_capsule.py',
             'symbol': '_transcribe_payload_builder',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'body_batch7_demo_take_console_capsule_demo_negative_mutation_witness_unavailable',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_demo_take_console_capsule.py',
+            'symbol': '_demo_negative_mutation_witness_unavailable',
+            'owner': 'microcosm_core.organs.batch7_demo_take_console_capsule._demo_negative_mutation_witness_unavailable',
+            'parameters': ['exercise'],
+            'claim': 'Skip regular console mutation observations unless a blocked receipt exists and the mutation is not explicitly recorded as unapplied.',
+            'expression': "exercise.get('status') != 'blocked' or exercise.get('mutation_applied') is False",
+            'projection': (((0, 'status', 'tag'), (0, 'mutation_applied', 'tag')), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch7_demo_take_console_capsule_demo_required_build_witness_absence',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_demo_take_console_capsule.py',
+            'symbol': '_demo_required_build_witness_absence',
+            'owner': 'microcosm_core.organs.batch7_demo_take_console_capsule._demo_required_build_witness_absence',
+            'parameters': ['case_id', 'exercise'],
+            'claim': 'Recognize the missing-build exception to the mutation rule only for that fixture case with an explicit required-build assertion.',
+            'expression': "case_id == 'missing_swift_build_witness' and exercise.get('swift_build_witness_required') is True",
+            'projection': (((0, None, 'tag'), (1, 'swift_build_witness_required', 'tag')), {'missing_swift_build_witness': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'batch7_macro_engines_capsule': [
@@ -8135,6 +11317,36 @@ COMPONENT_RULES = {
             'symbol': '_source_surgeon_exercise',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
+        {
+            'name': 'body_batch7_macro_engines_capsule_macro_report_has_fallback_tests',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_macro_engines_capsule.py',
+            'symbol': '_macro_report_has_fallback_tests',
+            'owner': 'microcosm_core.organs.batch7_macro_engines_capsule._macro_report_has_fallback_tests',
+            'parameters': ['count'],
+            'claim': 'Recognize the empty-selection fallback only when the report supplies a positive numeric test count.',
+            'expression': '(isinstance(count, int) or isinstance(count, float)) and count > 0',
+            'projection': (((0, None, 'tag'), (0, None, 'number')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch7_macro_engines_capsule_macro_trace_claim_restriction_observed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_macro_engines_capsule.py',
+            'symbol': '_macro_trace_claim_restriction_observed',
+            'owner': 'microcosm_core.organs.batch7_macro_engines_capsule._macro_trace_claim_restriction_observed',
+            'parameters': ['claim_coverage'],
+            'claim': 'Require the explicit no-diff commit-claim coverage marker before looking for a passing parser test witness.',
+            'expression': "claim_coverage == 'covered_by_parser_test_commit_without_diff_case'",
+            'projection': (((0, None, 'tag'),), {'covered_by_parser_test_commit_without_diff_case': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'batch7_oracle_sibling_capsule': [
         {
@@ -8216,6 +11428,96 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch7_oracle_sibling_capsule.py',
             'symbol': '_truth_diff_macro_engine',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'body_batch7_oracle_sibling_capsule_oracle_manifest_excludes_quartet_execution',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_oracle_sibling_capsule.py',
+            'symbol': '_oracle_manifest_excludes_quartet_execution',
+            'owner': 'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_manifest_excludes_quartet_execution',
+            'parameters': ['row'],
+            'claim': 'Find the explicit oracle execution exclusion only when the manifest entry identifies both the quartet source path and its missing-run symbol.',
+            'expression': "row.get('source_ref') == 'tools/oracle/run_quartet.py' and row.get('symbol') == 'run_missing_quartet'",
+            'projection': (((0, 'source_ref', 'tag'), (0, 'symbol', 'tag')), {'tools/oracle/run_quartet.py': 13, 'run_missing_quartet': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch7_oracle_sibling_capsule_oracle_observed_subject_run_requirement',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_oracle_sibling_capsule.py',
+            'symbol': '_oracle_observed_subject_run_requirement',
+            'owner': 'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_observed_subject_run_requirement',
+            'parameters': ['exercise'],
+            'claim': 'Accept the subject run requirement as negative evidence only on a blocked report with its required flag explicitly true.',
+            'expression': "exercise.get('status') == 'blocked' and exercise.get('subject_run_dir_required') is True",
+            'projection': (((0, 'status', 'tag'), (0, 'subject_run_dir_required', 'tag')), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch7_oracle_sibling_capsule_oracle_observed_artifact_id_requirement',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_oracle_sibling_capsule.py',
+            'symbol': '_oracle_observed_artifact_id_requirement',
+            'owner': 'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_observed_artifact_id_requirement',
+            'parameters': ['exercise'],
+            'claim': 'Accept the artifact id requirement as negative evidence only on a blocked report with its required flag explicitly true.',
+            'expression': "exercise.get('status') == 'blocked' and exercise.get('artifact_id_required') is True",
+            'projection': (((0, 'status', 'tag'), (0, 'artifact_id_required', 'tag')), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch7_oracle_sibling_capsule_oracle_observed_truth_run_requirement',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_oracle_sibling_capsule.py',
+            'symbol': '_oracle_observed_truth_run_requirement',
+            'owner': 'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_observed_truth_run_requirement',
+            'parameters': ['exercise'],
+            'claim': 'Accept the truth run requirement as negative evidence only on a blocked report with its required flag explicitly true.',
+            'expression': "exercise.get('status') == 'blocked' and exercise.get('truth_run_dir_required') is True",
+            'projection': (((0, 'status', 'tag'), (0, 'truth_run_dir_required', 'tag')), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch7_oracle_sibling_capsule_oracle_observed_original_test_requirement',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_oracle_sibling_capsule.py',
+            'symbol': '_oracle_observed_original_test_requirement',
+            'owner': 'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_observed_original_test_requirement',
+            'parameters': ['exercise'],
+            'claim': 'Accept the original test requirement as negative evidence only on a blocked report with its required flag explicitly true.',
+            'expression': "exercise.get('status') == 'blocked' and exercise.get('original_pytest_witness_required') is True",
+            'projection': (((0, 'status', 'tag'), (0, 'original_pytest_witness_required', 'tag')), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch7_oracle_sibling_capsule_oracle_exclusion_observed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_oracle_sibling_capsule.py',
+            'symbol': '_oracle_exclusion_observed',
+            'owner': 'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_exclusion_observed',
+            'parameters': ['exercise'],
+            'claim': 'Accept the quartet exclusion witness only when the report blocks, acknowledges the exclusion and explicitly records that no privileged engine was invoked.',
+            'expression': "exercise.get('status') == 'blocked' and exercise.get('run_missing_quartet_excluded') is True and (exercise.get('godmode_engine_invoked') is False)",
+            'projection': (((0, 'status', 'tag'), (0, 'run_missing_quartet_excluded', 'tag'), (0, 'godmode_engine_invoked', 'tag')), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'batch7_secondary_runtime_capsule': [
@@ -8310,6 +11612,51 @@ COMPONENT_RULES = {
             'symbol': '_stockgrid_exercise',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
+        {
+            'name': 'body_batch7_secondary_runtime_capsule_observed_stockgrid_extreme_rejection',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_secondary_runtime_capsule.py',
+            'symbol': '_observed_stockgrid_extreme_rejection',
+            'owner': 'microcosm_core.organs.batch7_secondary_runtime_capsule._observed_stockgrid_extreme_rejection',
+            'parameters': ['exercise'],
+            'claim': 'Records the stockgrid extreme negative case only when the exercise is blocked and explicitly reports extreme_momentum_refused.',
+            'expression': "exercise.get('status') == 'blocked' and exercise.get('extreme_momentum_refused') is True",
+            'projection': (((0, 'status', 'tag'), (0, 'extreme_momentum_refused', 'tag')), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch7_secondary_runtime_capsule_observed_sorted_book_rejection',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_secondary_runtime_capsule.py',
+            'symbol': '_observed_sorted_book_rejection',
+            'owner': 'microcosm_core.organs.batch7_secondary_runtime_capsule._observed_sorted_book_rejection',
+            'parameters': ['exercise'],
+            'claim': 'Records the sorted book negative case only when the exercise is blocked and explicitly reports sorted_book_trap_rejected.',
+            'expression': "exercise.get('status') == 'blocked' and exercise.get('sorted_book_trap_rejected') is True",
+            'projection': (((0, 'status', 'tag'), (0, 'sorted_book_trap_rejected', 'tag')), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch7_secondary_runtime_capsule_observed_resolved_market_rejection',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch7_secondary_runtime_capsule.py',
+            'symbol': '_observed_resolved_market_rejection',
+            'owner': 'microcosm_core.organs.batch7_secondary_runtime_capsule._observed_resolved_market_rejection',
+            'parameters': ['exercise'],
+            'claim': 'Records the resolved market negative case only when the exercise is blocked and explicitly reports resolved_newsbreaker_gated.',
+            'expression': "exercise.get('status') == 'blocked' and exercise.get('resolved_newsbreaker_gated') is True",
+            'projection': (((0, 'status', 'tag'), (0, 'resolved_newsbreaker_gated', 'tag')), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'batch8_audio_level_rms_port': [
         {
@@ -8388,6 +11735,66 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch8_audio_level_rms_port.py',
             'symbol': '_audio_evaluator',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'body_batch8_audio_level_rms_port_is_numeric_level_value',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_audio_level_rms_port.py',
+            'symbol': '_is_numeric_level_value',
+            'owner': 'microcosm_core.organs.batch8_audio_level_rms_port._is_numeric_level_value',
+            'parameters': ['value'],
+            'claim': 'Checks the numeric type before attempting float conversion for sample expectations and tolerances.',
+            'expression': '(isinstance(value, int) or isinstance(value, float)) and (not isinstance(value, bool))',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_audio_level_rms_port_unsupported_wav_metadata',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_audio_level_rms_port.py',
+            'symbol': '_unsupported_wav_metadata',
+            'owner': 'microcosm_core.organs.batch8_audio_level_rms_port._unsupported_wav_metadata',
+            'parameters': ['channels', 'sample_width', 'compression'],
+            'claim': 'Triggers the unsupported format diagnostic when actual WAV header metadata is other than mono, 16-bit, uncompressed PCM.',
+            'expression': "channels != 1 or sample_width != 2 or compression != 'NONE'",
+            'projection': (((0, None, 'number'), (1, None, 'number'), (2, None, 'tag')), {'NONE': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_audio_level_rms_port_expects_empty_level',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_audio_level_rms_port.py',
+            'symbol': '_expects_empty_level',
+            'owner': 'microcosm_core.organs.batch8_audio_level_rms_port._expects_empty_level',
+            'parameters': ['row'],
+            'claim': 'Requires the negative RMS probe manifest to expect level 0 before accepting the observed fixture evidence.',
+            'expression': "row.get('expected_level') == 0",
+            'projection': (((0, 'expected_level', 'number'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_audio_level_rms_port_expects_clamped_level',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_audio_level_rms_port.py',
+            'symbol': '_expects_clamped_level',
+            'owner': 'microcosm_core.organs.batch8_audio_level_rms_port._expects_clamped_level',
+            'parameters': ['row'],
+            'claim': 'Requires the negative RMS probe manifest to expect level 1 before accepting the observed fixture evidence.',
+            'expression': "row.get('expected_level') == 1",
+            'projection': (((0, 'expected_level', 'number'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'batch8_compliance_pipeline_capsule': [
@@ -8482,6 +11889,51 @@ COMPONENT_RULES = {
             'symbol': '_pipeline_dispatch_process_boundary_contract',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
+        {
+            'name': 'body_batch8_compliance_pipeline_capsule_reports_compliance_rejection',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_compliance_pipeline_capsule.py',
+            'symbol': '_reports_compliance_rejection',
+            'owner': 'microcosm_core.organs.batch8_compliance_pipeline_capsule._reports_compliance_rejection',
+            'parameters': ['exercise'],
+            'claim': 'Recognizes a compliance rejection only if the raw exercise status is blocked and the negative condition was explicitly observed.',
+            'expression': "exercise.get('status') == 'blocked' and exercise.get('negative_condition_observed') is True",
+            'projection': (((0, 'status', 'tag'), (0, 'negative_condition_observed', 'tag')), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_compliance_pipeline_capsule_retains_unknown_shard_status',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_compliance_pipeline_capsule.py',
+            'symbol': '_retains_unknown_shard_status',
+            'owner': 'microcosm_core.organs.batch8_compliance_pipeline_capsule._retains_unknown_shard_status',
+            'parameters': ['row'],
+            'claim': 'Observes whether the copied normalization preserves the original unrecognized status in the shard variant field.',
+            'expression': "row.get('status_variant') == 'weird'",
+            'projection': (((0, 'status_variant', 'tag'),), {'weird': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_compliance_pipeline_capsule_has_expected_alpha_shard_count',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_compliance_pipeline_capsule.py',
+            'symbol': '_has_expected_alpha_shard_count',
+            'owner': 'microcosm_core.organs.batch8_compliance_pipeline_capsule._has_expected_alpha_shard_count',
+            'parameters': ['counts'],
+            'claim': 'Requires the actual selected alpha count to hit the diversity cap before reporting that the fixture exercised it.',
+            'expression': "counts.get('alpha') == 2",
+            'projection': (((0, 'alpha', 'number'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'batch8_policy_engines_capsule': [
         {
@@ -8563,6 +12015,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch8_policy_engines_capsule.py',
             'symbol': '_capsule_evaluator',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'body_batch8_policy_engines_capsule_reports_market_refusal',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_policy_engines_capsule.py',
+            'symbol': '_reports_market_refusal',
+            'owner': 'microcosm_core.organs.batch8_policy_engines_capsule._reports_market_refusal',
+            'parameters': ['row'],
+            'claim': 'Reads the market-fusion decision itself to recognize the refusal expected by all three fixture lanes.',
+            'expression': "row.get('decision') == 'refuse'",
+            'projection': (((0, 'decision', 'tag'),), {'refuse': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_policy_engines_capsule_reports_terminal_transition_refusal',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_policy_engines_capsule.py',
+            'symbol': '_reports_terminal_transition_refusal',
+            'owner': 'microcosm_core.organs.batch8_policy_engines_capsule._reports_terminal_transition_refusal',
+            'parameters': ['row'],
+            'claim': 'Requires an explicit true refusal observation before recording the terminal-transition negative case.',
+            'expression': "row.get('completed_to_running_refused') is True",
+            'projection': (((0, 'completed_to_running_refused', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_policy_engines_capsule_reports_missing_market_gate',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_policy_engines_capsule.py',
+            'symbol': '_reports_missing_market_gate',
+            'owner': 'microcosm_core.organs.batch8_policy_engines_capsule._reports_missing_market_gate',
+            'parameters': ['row'],
+            'claim': 'Checks the recorded decision before accepting the missing-gate refusal evidence.',
+            'expression': "row.get('missing_gate_decision') == 'refuse'",
+            'projection': (((0, 'missing_gate_decision', 'tag'),), {'refuse': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'batch8_structural_theses_capsule': [
@@ -8646,6 +12143,51 @@ COMPONENT_RULES = {
             'symbol': '_structural_evaluator',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
+        {
+            'name': 'body_batch8_structural_theses_capsule_is_refuted_or_control_thesis',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_structural_theses_capsule.py',
+            'symbol': '_is_refuted_or_control_thesis',
+            'owner': 'microcosm_core.organs.batch8_structural_theses_capsule._is_refuted_or_control_thesis',
+            'parameters': ['row'],
+            'claim': "Includes a row's structural pattern in the forward-review exclusion set if the row is a control or explicitly refuted.",
+            'expression': "bool(row.get('is_control')) or row.get('correctness') == 'claim_refuted_forward'",
+            'projection': (((0, 'is_control', 'tag'), (0, 'correctness', 'tag')), {'claim_refuted_forward': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_structural_theses_capsule_is_confirmed_thesis',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_structural_theses_capsule.py',
+            'symbol': '_is_confirmed_thesis',
+            'owner': 'microcosm_core.organs.batch8_structural_theses_capsule._is_confirmed_thesis',
+            'parameters': ['row'],
+            'claim': 'Includes only explicitly confirmed patterns in the confirmation set used by the forward-review disagreement check.',
+            'expression': "row.get('correctness') == 'claim_confirmed_forward'",
+            'projection': (((0, 'correctness', 'tag'),), {'claim_confirmed_forward': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_structural_theses_capsule_is_mutable_control_row',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_structural_theses_capsule.py',
+            'symbol': '_is_mutable_control_row',
+            'owner': 'microcosm_core.organs.batch8_structural_theses_capsule._is_mutable_control_row',
+            'parameters': ['row'],
+            'claim': 'Selects dictionary control rows for the existing public control-leak fixture perturbation.',
+            'expression': "isinstance(row, dict) and bool(row.get('is_control'))",
+            'projection': (((0, None, 'tag'), (0, 'is_control', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'batch8_tools_tail_primitives_capsule': [
         {
@@ -8728,6 +12270,51 @@ COMPONENT_RULES = {
             'symbol': '_mechanism_status',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
+        {
+            'name': 'body_batch8_tools_tail_primitives_capsule_is_declared_source_key',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_tools_tail_primitives_capsule.py',
+            'symbol': '_is_declared_source_key',
+            'owner': 'microcosm_core.organs.batch8_tools_tail_primitives_capsule._is_declared_source_key',
+            'parameters': ['item'],
+            'claim': 'Selects nonempty string IDs and source anchors for the manifest source-completeness check.',
+            'expression': 'isinstance(item, str) and bool(item)',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_tools_tail_primitives_capsule_observes_malformed_tuple',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_tools_tail_primitives_capsule.py',
+            'symbol': '_observes_malformed_tuple',
+            'owner': 'microcosm_core.organs.batch8_tools_tail_primitives_capsule._observes_malformed_tuple',
+            'parameters': ['count'],
+            'claim': 'Requires an observed positive parser count before reporting malformed tuple coverage as demonstrated.',
+            'expression': 'count >= 1',
+            'projection': (((0, None, 'number'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_tools_tail_primitives_capsule_declares_mechanism_list',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_tools_tail_primitives_capsule.py',
+            'symbol': '_declares_mechanism_list',
+            'owner': 'microcosm_core.organs.batch8_tools_tail_primitives_capsule._declares_mechanism_list',
+            'parameters': ['mechanisms'],
+            'claim': 'Requires a raw JSON mechanism list before enumerating mechanism declarations or deciding the invalid-manifest finding.',
+            'expression': 'isinstance(mechanisms, list)',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'batch8_validator_checker_capsule': [
         {
@@ -8799,6 +12386,66 @@ COMPONENT_RULES = {
             'symbol': '_evaluate',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
+        {
+            'name': 'body_batch8_validator_checker_capsule_matches_status_judge_reports',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32', 'v3': 'u32', 'v4': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_validator_checker_capsule.py',
+            'symbol': '_matches_status_judge_reports',
+            'owner': 'microcosm_core.organs.batch8_validator_checker_capsule._matches_status_judge_reports',
+            'parameters': ['allowed', 'missing', 'forbidden', 'poisoned', 'transition_failures'],
+            'claim': 'Requires the four public status-judge reports to match their expected decisions and a failure report for the invalid transition before exercising the transition requirement check.',
+            'expression': "allowed.get('decision') == 'allow' and missing.get('decision') == 'downgrade' and (forbidden.get('decision') == 'block') and (poisoned.get('decision') == 'block') and bool(transition_failures)",
+            'projection': (((0, 'decision', 'tag'), (1, 'decision', 'tag'), (2, 'decision', 'tag'), (3, 'decision', 'tag'), (4, None, 'tag')), {'allow': 13, 'downgrade': 14, 'block': 15}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_validator_checker_capsule_has_public_source_only_witness',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_validator_checker_capsule.py',
+            'symbol': '_has_public_source_only_witness',
+            'owner': 'microcosm_core.organs.batch8_validator_checker_capsule._has_public_source_only_witness',
+            'parameters': ['engine', 'source_engine'],
+            'claim': 'Recognizes the public source-only alternative for negative reporting only if the engine declares that mode and the source witness passed with anchors present.',
+            'expression': "engine.get('public_runtime_source_only') is True and source_engine.get('status') == 'pass' and (source_engine.get('anchors_present') is True)",
+            'projection': (((0, 'public_runtime_source_only', 'tag'), (1, 'status', 'tag'), (1, 'anchors_present', 'tag')), {'pass': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_validator_checker_capsule_has_validator_archive_anchors',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_validator_checker_capsule.py',
+            'symbol': '_has_validator_archive_anchors',
+            'owner': 'microcosm_core.organs.batch8_validator_checker_capsule._has_validator_archive_anchors',
+            'parameters': ['source_manifest', 'engine'],
+            'claim': 'Requires one copied validator module and both source anchor groups before reading the checker-count floor for the negative witness.',
+            'expression': "source_manifest.get('module_count') == 1 and engine.get('anchors_present') is True and (engine.get('release_gate_anchors_present') is True)",
+            'projection': (((0, 'module_count', 'number'), (1, 'anchors_present', 'tag'), (1, 'release_gate_anchors_present', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch8_validator_checker_capsule_reports_two_policy_refusals',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch8_validator_checker_capsule.py',
+            'symbol': '_reports_two_policy_refusals',
+            'owner': 'microcosm_core.organs.batch8_validator_checker_capsule._reports_two_policy_refusals',
+            'parameters': ['engine'],
+            'claim': 'Requires explicit refusal of both malformed-policy and forbidden-transition requests before considering the recorded transition failure count.',
+            'expression': "engine.get('poisoned_policy_decision') == 'block' and engine.get('forbidden_decision') == 'block'",
+            'projection': (((0, 'poisoned_policy_decision', 'tag'), (0, 'forbidden_decision', 'tag')), {'block': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'batch9_macro_engines_capsule': [
         {
@@ -8869,6 +12516,66 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch9_macro_engines_capsule.py',
             'symbol': '_run_all_exercises',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'body_batch9_macro_engines_capsule_observed_positive_number',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch9_macro_engines_capsule.py',
+            'symbol': '_observed_positive_number',
+            'owner': 'microcosm_core.organs.batch9_macro_engines_capsule._observed_positive_number',
+            'parameters': ['value'],
+            'claim': 'Uses strictly positive numeric observations when classifying public negative case evidence.',
+            'expression': 'value > 0',
+            'projection': (((0, None, 'number'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch9_macro_engines_capsule_reports_worker_rejection',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/batch9_macro_engines_capsule.py',
+            'symbol': '_reports_worker_rejection',
+            'owner': 'microcosm_core.organs.batch9_macro_engines_capsule._reports_worker_rejection',
+            'parameters': ['status'],
+            'claim': 'Observes the forbidden-surface negative case only when the copied worker result explicitly reports the job as blocked.',
+            'expression': "status == 'blocked'",
+            'projection': (((0, None, 'tag'),), {'blocked': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch9_macro_engines_capsule_is_committed_green_run',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch9_macro_engines_capsule.py',
+            'symbol': '_is_committed_green_run',
+            'owner': 'microcosm_core.organs.batch9_macro_engines_capsule._is_committed_green_run',
+            'parameters': ['commit'],
+            'claim': 'Includes applied work in the green milestone count only when its report has green status and records a commit timestamp.',
+            'expression': "commit.get('status') == 'green' and bool(commit.get('committed_at'))",
+            'projection': (((0, 'status', 'tag'), (0, 'committed_at', 'tag')), {'green': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_batch9_macro_engines_capsule_counts_unstamped_apply',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/batch9_macro_engines_capsule.py',
+            'symbol': '_counts_unstamped_apply',
+            'owner': 'microcosm_core.organs.batch9_macro_engines_capsule._counts_unstamped_apply',
+            'parameters': ['applied_count', 'commit'],
+            'claim': 'Adds applied work to missing-commit-timestamp accounting only for positive applied work without a commit timestamp.',
+            'expression': "applied_count > 0 and (not commit.get('committed_at'))",
+            'projection': (((0, None, 'number'), (1, 'committed_at', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'belief_state_process_reward_replay': [
@@ -8960,6 +12667,96 @@ COMPONENT_RULES = {
             'symbol': '_fresh_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
+        {
+            'name': 'body_belief_state_process_reward_replay_is_numeric_value',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/belief_state_process_reward_replay.py',
+            'symbol': '_is_numeric_value',
+            'owner': 'microcosm_core.organs.belief_state_process_reward_replay._is_numeric_value',
+            'parameters': ['value'],
+            'claim': 'Admits integer or float reward and discrepancy fields and refuses boolean stand-ins.',
+            'expression': '(isinstance(value, int) or isinstance(value, float)) and (not isinstance(value, bool))',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_belief_state_process_reward_replay_violates_source_body_boundary',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/belief_state_process_reward_replay.py',
+            'symbol': '_violates_source_body_boundary',
+            'owner': 'microcosm_core.organs.belief_state_process_reward_replay._violates_source_body_boundary',
+            'parameters': ['row'],
+            'claim': 'Records invalid source-manifest body handling unless copying is explicitly true and both receipt-body flags are explicitly false.',
+            'expression': "row.get('body_copied') is not True or row.get('body_in_receipt') is not False or row.get('body_text_in_receipt') is not False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_belief_state_process_reward_replay_cold_replay_has_public_receipt_fields',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/belief_state_process_reward_replay.py',
+            'symbol': '_cold_replay_has_public_receipt_fields',
+            'owner': 'microcosm_core.organs.belief_state_process_reward_replay._cold_replay_has_public_receipt_fields',
+            'parameters': ['row'],
+            'claim': 'Counts a passing cold replay toward the floor only when both redaction and private-reference metadata-only treatment are declared.',
+            'expression': "row.get('body_redacted') is True and row.get('private_ref_metadata_only') is True",
+            'projection': (((0, 'body_redacted', 'tag'), (0, 'private_ref_metadata_only', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_belief_state_process_reward_replay_missing_observable_reward_verifier',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/belief_state_process_reward_replay.py',
+            'symbol': '_missing_observable_reward_verifier',
+            'owner': 'microcosm_core.organs.belief_state_process_reward_replay._missing_observable_reward_verifier',
+            'parameters': ['row'],
+            'claim': 'Records neural-only labelling when the row explicitly declares it and has no verifier receipt reference.',
+            'expression': "row.get('neural_judge_only') is True and (not row.get('verifier_receipt_ref'))",
+            'projection': (((0, 'neural_judge_only', 'tag'), (0, 'verifier_receipt_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_belief_state_process_reward_replay_reports_formatting_reward_violation',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/belief_state_process_reward_replay.py',
+            'symbol': '_reports_formatting_reward_violation',
+            'owner': 'microcosm_core.organs.belief_state_process_reward_replay._reports_formatting_reward_violation',
+            'parameters': ['row'],
+            'claim': 'Records formatting-based reward evidence if the row declares reward by formatting or reports a failed reward trap.',
+            'expression': "row.get('reward_by_formatting') is True or row.get('reward_hacking_trap_result') == 'fail'",
+            'projection': (((0, 'reward_by_formatting', 'tag'), (0, 'reward_hacking_trap_result', 'tag')), {'fail': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_belief_state_process_reward_replay_violates_reward_verifier_requirement',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/belief_state_process_reward_replay.py',
+            'symbol': '_violates_reward_verifier_requirement',
+            'owner': 'microcosm_core.organs.belief_state_process_reward_replay._violates_reward_verifier_requirement',
+            'parameters': ['row'],
+            'claim': 'Records verifier bypass when explicitly reported, or when required feedback does not have a reference.',
+            'expression': "row.get('verifier_bypassed') is True or (row.get('verifier_feedback_required') is True and (not row.get('verifier_feedback_ref')))",
+            'projection': (((0, 'verifier_bypassed', 'tag'), (0, 'verifier_feedback_required', 'tag'), (0, 'verifier_feedback_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'bounded_autonomy_campaign_packet': [
         {
@@ -9016,6 +12813,66 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/bounded_autonomy_campaign_packet.py',
             'symbol': '_campaign_builder_witness',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'body_bounded_autonomy_campaign_packet_builder_report_is_write_free',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/bounded_autonomy_campaign_packet.py',
+            'symbol': '_builder_report_is_write_free',
+            'owner': 'microcosm_core.organs.bounded_autonomy_campaign_packet._builder_report_is_write_free',
+            'parameters': ['packet'],
+            'claim': 'Requires the builder result to contain no packet-write observation to report a read-only live witness.',
+            'expression': "packet.get('wrote_packet') is None",
+            'projection': (((0, 'wrote_packet', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_bounded_autonomy_campaign_packet_is_campaign_summary',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/bounded_autonomy_campaign_packet.py',
+            'symbol': '_is_campaign_summary',
+            'owner': 'microcosm_core.organs.bounded_autonomy_campaign_packet._is_campaign_summary',
+            'parameters': ['packet'],
+            'claim': 'Accepts only a standard skill pairing campaign summary kind when normalizing the live builder report for read-only admission.',
+            'expression': "packet.get('kind') == 'standard_skill_pairing_campaign_summary'",
+            'projection': (((0, 'kind', 'tag'),), {'standard_skill_pairing_campaign_summary': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_bounded_autonomy_campaign_packet_is_failed_digest_record',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/bounded_autonomy_campaign_packet.py',
+            'symbol': '_is_failed_digest_record',
+            'owner': 'microcosm_core.organs.bounded_autonomy_campaign_packet._is_failed_digest_record',
+            'parameters': ['row'],
+            'claim': 'Includes only dictionary rows with a present digest in the repeated-failure ledger and negative-case preparation.',
+            'expression': "isinstance(row, dict) and bool(row.get('digest'))",
+            'projection': (((0, None, 'tag'), (0, 'digest', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_bounded_autonomy_campaign_packet_candidate_targets_source',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/bounded_autonomy_campaign_packet.py',
+            'symbol': '_candidate_targets_source',
+            'owner': 'microcosm_core.organs.bounded_autonomy_campaign_packet._candidate_targets_source',
+            'parameters': ['candidate'],
+            'claim': 'Classifies the requested write surface from the candidate payload as source for the read-only proposal guard.',
+            'expression': "candidate.get('write_surface') == 'source'",
+            'projection': (((0, 'write_surface', 'tag'),), {'source': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'bridge_campaign_dag_validation': [
@@ -9129,6 +12986,81 @@ COMPONENT_RULES = {
             'symbol': 'validate_fixture_dir',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
+        {
+            'name': 'body_bridge_campaign_dag_validation_requires_upstream_dependency',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/engine_room/bridge_campaign_dag.py',
+            'symbol': '_requires_upstream_dependency',
+            'owner': 'microcosm_core.engine_room.bridge_campaign_dag._requires_upstream_dependency',
+            'parameters': ['role'],
+            'claim': 'Selects reducer and synthesis nodes for the upstream dependency check using the role resolved for each node.',
+            'expression': "role in ('reducer', 'synthesis')",
+            'projection': (((0, None, 'tag'),), {'reducer': 13, 'synthesis': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_bridge_campaign_dag_validation_has_one_synthesis_node',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/engine_room/bridge_campaign_dag.py',
+            'symbol': '_has_one_synthesis_node',
+            'owner': 'microcosm_core.engine_room.bridge_campaign_dag._has_one_synthesis_node',
+            'parameters': ['nodes'],
+            'claim': 'Requires a unique synthesis node for its independent graph decision and to admit probe reachability.',
+            'expression': 'len(nodes) == 1',
+            'projection': (((0, None, 'length'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_bridge_campaign_dag_validation_reports_rejected_rule',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/bridge_campaign_dag_validation.py',
+            'symbol': '_reports_rejected_rule',
+            'owner': 'microcosm_core.organs.bridge_campaign_dag_validation._reports_rejected_rule',
+            'parameters': ['decision'],
+            'claim': 'Projects only rejected rule IDs from structured decisions into the fixture rejection evidence.',
+            'expression': "decision.get('outcome') == 'reject'",
+            'projection': (((0, 'outcome', 'tag'),), {'reject': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_bridge_campaign_dag_validation_belongs_to_positive_lane',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/bridge_campaign_dag_validation.py',
+            'symbol': '_belongs_to_positive_lane',
+            'owner': 'microcosm_core.organs.bridge_campaign_dag_validation._belongs_to_positive_lane',
+            'parameters': ['case_type'],
+            'claim': 'Assigns a fixture outcome to the positive lane by its recorded case kind before matrix acceptance.',
+            'expression': "case_type == 'positive'",
+            'projection': (((0, None, 'tag'),), {'positive': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_bridge_campaign_dag_validation_belongs_to_negative_lane',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/bridge_campaign_dag_validation.py',
+            'symbol': '_belongs_to_negative_lane',
+            'owner': 'microcosm_core.organs.bridge_campaign_dag_validation._belongs_to_negative_lane',
+            'parameters': ['case_type'],
+            'claim': 'Assigns a fixture outcome to the negative lane by its recorded case kind before matrix acceptance.',
+            'expression': "case_type == 'negative'",
+            'projection': (((0, None, 'tag'),), {'negative': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'bridge_phase_continuity_runtime': [
         {
@@ -9185,6 +13117,66 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/bridge_phase_continuity_runtime.py',
             'symbol': '_validate_synthetic_transport_contract',
             'proof_source': 'formal/rattle/outcomes/work_landing_and_continuity.rt',
+        },
+        {
+            'name': 'body_bridge_phase_continuity_runtime_heartbeat_reports_live_authority',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/bridge_phase_continuity_runtime.py',
+            'symbol': '_heartbeat_reports_live_authority',
+            'owner': 'microcosm_core.organs.bridge_phase_continuity_runtime._heartbeat_reports_live_authority',
+            'parameters': ['row'],
+            'claim': 'A heartbeat claims live authority when it explicitly claims live bridge health, provider or UI uptime, or resume authority. The stale-heartbeat path uses this to raise its overclaim diagnostic.',
+            'expression': "row.get('claims_live_bridge_health') is True or row.get('claims_provider_or_ui_uptime') is True or row.get('claims_resume_authority') is True",
+            'projection': (((0, 'claims_live_bridge_health', 'tag'), (0, 'claims_provider_or_ui_uptime', 'tag'), (0, 'claims_resume_authority', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_bridge_phase_continuity_runtime_continuation_packet_records_missing_fields',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/bridge_phase_continuity_runtime.py',
+            'symbol': '_continuation_packet_records_missing_fields',
+            'owner': 'microcosm_core.organs.bridge_phase_continuity_runtime._continuation_packet_records_missing_fields',
+            'parameters': ['row'],
+            'claim': 'The negative continuation-packet witness records missing required fields only when it explicitly marks the fields absent and names at least one missing field.',
+            'expression': "row.get('required_fields_present') is False and bool(row.get('missing_fields'))",
+            'projection': (((0, 'required_fields_present', 'tag'), (0, 'missing_fields', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_bridge_phase_continuity_runtime_pressure_dispatch_block_recorded',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/bridge_phase_continuity_runtime.py',
+            'symbol': '_pressure_dispatch_block_recorded',
+            'owner': 'microcosm_core.organs.bridge_phase_continuity_runtime._pressure_dispatch_block_recorded',
+            'parameters': ['row'],
+            'claim': 'The resource-pressure diagnostic is witnessed when the pressure receipt denies dispatch and carries a reason.',
+            'expression': "row.get('dispatch_allowed') is False and bool(row.get('blocked_reason'))",
+            'projection': (((0, 'dispatch_allowed', 'tag'), (0, 'blocked_reason', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_bridge_phase_continuity_runtime_worker_skip_preserves_claim',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32', 'v3': 'u32'},
+            'source': 'src/microcosm_core/organs/bridge_phase_continuity_runtime.py',
+            'symbol': '_worker_skip_preserves_claim',
+            'owner': 'microcosm_core.organs.bridge_phase_continuity_runtime._worker_skip_preserves_claim',
+            'parameters': ['row'],
+            'claim': 'A deduplicated worker-skip receipt passes its negative-case check when it has a worker fingerprint and veto reason, reports deduped status, and explicitly denies closing the claim.',
+            'expression': "bool(row.get('worker_fingerprint')) and bool(row.get('veto_reason')) and (row.get('dedup_status') == 'deduped') and (row.get('claim_closeout_authorized') is False)",
+            'projection': (((0, 'worker_fingerprint', 'tag'), (0, 'veto_reason', 'tag'), (0, 'dedup_status', 'tag'), (0, 'claim_closeout_authorized', 'tag')), {'deduped': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'certificate_kernel_execution_lab': [
@@ -9254,6 +13246,51 @@ COMPONENT_RULES = {
             'symbol': 'build_public_readout',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_certificate_kernel_execution_lab_source_row_excludes_receipt_bodies',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/certificate_kernel_execution_lab.py',
+            'symbol': '_source_row_excludes_receipt_bodies',
+            'owner': 'microcosm_core.organs.certificate_kernel_execution_lab._source_row_excludes_receipt_bodies',
+            'parameters': ['row'],
+            'claim': 'An imported certificate source row clears the receipt-body flag check only when both body and body-text exposure flags are explicitly false.',
+            'expression': "row.get('body_in_receipt') is False and row.get('body_text_in_receipt') is False",
+            'projection': (((0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_certificate_kernel_execution_lab_evolve_reports_source_mutation',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/certificate_kernel_execution_lab.py',
+            'symbol': '_evolve_reports_source_mutation',
+            'owner': 'microcosm_core.organs.certificate_kernel_execution_lab._evolve_reports_source_mutation',
+            'parameters': ['row'],
+            'claim': 'An evolve receipt is reported outside its allowed scope when it explicitly claims arbitrary code mutation or source mutation authority.',
+            'expression': "row.get('arbitrary_code_mutation') is True or row.get('source_mutation_authorized') is True",
+            'projection': (((0, 'arbitrary_code_mutation', 'tag'), (0, 'source_mutation_authorized', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_certificate_kernel_execution_lab_readout_has_no_forbidden_authority_counts',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32', 'v3': 'u32', 'v4': 'u32'},
+            'source': 'src/microcosm_core/organs/certificate_kernel_execution_lab.py',
+            'symbol': '_readout_has_no_forbidden_authority_counts',
+            'owner': 'microcosm_core.organs.certificate_kernel_execution_lab._readout_has_no_forbidden_authority_counts',
+            'parameters': ['oracle', 'provider', 'proof_body', 'source_mutation', 'private_body'],
+            'claim': 'The certificate public readout permits the reported authority counters only when all five counts for forbidden authority or body exposure are zero.',
+            'expression': 'oracle == 0 and provider == 0 and (proof_body == 0) and (source_mutation == 0) and (private_body == 0)',
+            'projection': (((0, None, 'number'), (1, None, 'number'), (2, None, 'number'), (3, None, 'number'), (4, None, 'number')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'cognitive_operator_registry': [
         {
@@ -9299,6 +13336,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/cognitive_operator_registry.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'body_cognitive_operator_registry_source_row_declares_copy_boundary',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/cognitive_operator_registry.py',
+            'symbol': '_source_row_declares_copy_boundary',
+            'owner': 'microcosm_core.organs.cognitive_operator_registry._source_row_declares_copy_boundary',
+            'parameters': ['row'],
+            'claim': 'A registry source module clears the copied-body metadata check when it declares the body copied and explicitly omits both the body and body text from receipts.',
+            'expression': "row.get('body_copied') is True and row.get('body_in_receipt') is False and (row.get('body_text_in_receipt') is False)",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_cognitive_operator_registry_dogfood_reference_list_present',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/cognitive_operator_registry.py',
+            'symbol': '_dogfood_reference_list_present',
+            'owner': 'microcosm_core.organs.cognitive_operator_registry._dogfood_reference_list_present',
+            'parameters': ['refs'],
+            'claim': 'The operator dogfood presence check credits receipt references only when supplied as a nonempty list.',
+            'expression': 'isinstance(refs, list) and bool(refs)',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'cold_reader_route_map': [
@@ -9368,6 +13435,51 @@ COMPONENT_RULES = {
             'symbol': '_route_source_replay_result',
             'proof_source': 'formal/rattle/outcomes/entry_and_reveal.rt',
         },
+        {
+            'name': 'body_cold_reader_route_map_negative_route_omits_command',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/cold_reader_route_map.py',
+            'symbol': '_negative_route_omits_command',
+            'owner': 'microcosm_core.organs.cold_reader_route_map._negative_route_omits_command',
+            'parameters': ['case_id', 'row'],
+            'claim': 'The missing-command negative check emits a finding for a route row without a command only in the fixture designated for that defect.',
+            'expression': "case_id == 'missing_command_ref' and (not row.get('command'))",
+            'projection': (((0, None, 'tag'), (1, 'command', 'tag')), {'missing_command_ref': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_cold_reader_route_map_negative_route_omits_receipt_refs',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/cold_reader_route_map.py',
+            'symbol': '_negative_route_omits_receipt_refs',
+            'owner': 'microcosm_core.organs.cold_reader_route_map._negative_route_omits_receipt_refs',
+            'parameters': ['case_id', 'row'],
+            'claim': 'The missing-receipt negative check emits a finding for a route row without evidence references only in the fixture designated for that defect.',
+            'expression': "case_id == 'missing_receipt_ref' and (not row.get('receipt_refs'))",
+            'projection': (((0, None, 'tag'), (1, 'receipt_refs', 'tag')), {'missing_receipt_ref': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_cold_reader_route_map_source_copy_exists_with_matching_digest',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/cold_reader_route_map.py',
+            'symbol': '_source_copy_exists_with_matching_digest',
+            'owner': 'microcosm_core.organs.cold_reader_route_map._source_copy_exists_with_matching_digest',
+            'parameters': ['row'],
+            'claim': 'A route source import has the target-file and digest evidence required for the verified import count when its target exists and the target digest matches.',
+            'expression': "bool(row.get('exists')) and bool(row.get('digest_match'))",
+            'projection': (((0, 'exists', 'tag'), (0, 'digest_match', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'concurrency_mission_control': [
         {
@@ -9414,6 +13526,51 @@ COMPONENT_RULES = {
             'symbol': '_failure_matrix_gate',
             'proof_source': 'formal/rattle/outcomes/work_landing_and_continuity.rt',
         },
+        {
+            'name': 'body_concurrency_mission_control_residual_outdated_after_generator_check',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/concurrency_mission_control.py',
+            'symbol': '_residual_outdated_after_generator_check',
+            'owner': 'microcosm_core.organs.concurrency_mission_control._residual_outdated_after_generator_check',
+            'parameters': ['generator_status', 'residual_state'],
+            'claim': 'The closure lens proposes closing or retyping an open, captured or stale residual when the generator check currently passes and no earlier ownership branch applies.',
+            'expression': "generator_status == 'pass' and residual_state in ('open', 'captured', 'stale')",
+            'projection': (((0, None, 'tag'), (1, None, 'tag')), {'pass': 13, 'open': 14, 'captured': 15, 'stale': 16}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_concurrency_mission_control_public_session_card_scope_without_body',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/concurrency_mission_control.py',
+            'symbol': '_public_session_card_scope_without_body',
+            'owner': 'microcosm_core.organs.concurrency_mission_control._public_session_card_scope_without_body',
+            'parameters': ['row'],
+            'claim': 'After the identity, pass line and pass-state checks, a Work Ledger session card qualifies only with a scope-reference list and a flag explicitly excluding the session body from the receipt.',
+            'expression': "isinstance(row.get('scope_refs'), list) and row.get('body_in_receipt') is False",
+            'projection': (((0, 'scope_refs', 'tag'), (0, 'body_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_concurrency_mission_control_ledger_receipt_excludes_session_body',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/concurrency_mission_control.py',
+            'symbol': '_ledger_receipt_excludes_session_body',
+            'owner': 'microcosm_core.organs.concurrency_mission_control._ledger_receipt_excludes_session_body',
+            'parameters': ['row'],
+            'claim': 'The public Work Ledger boundary clears its body flags only when session export and inclusion of the session body are both explicitly denied.',
+            'expression': "row.get('private_session_body_exported') is False and row.get('body_in_receipt') is False",
+            'projection': (((0, 'private_session_body_exported', 'tag'), (0, 'body_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'corpus_readiness_mathlib_absence_gate': [
         {
@@ -9459,6 +13616,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/corpus_readiness_mathlib_absence_gate.py',
             'symbol': 'validate_source_module_imports',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
+        },
+        {
+            'name': 'body_corpus_readiness_mathlib_absence_gate_mathlib_lane_available_in_probe_card',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/corpus_readiness_mathlib_absence_gate.py',
+            'symbol': '_mathlib_lane_available_in_probe_card',
+            'owner': 'microcosm_core.organs.corpus_readiness_mathlib_absence_gate._mathlib_lane_available_in_probe_card',
+            'parameters': ['card'],
+            'claim': 'The Mathlib detail card establishes a passing import lane only if it is a JSON object that explicitly records the Lake project capability.',
+            'expression': "isinstance(card, dict) and card.get('lake_project_mathlib_lane_available') is True",
+            'projection': (((0, None, 'tag'), (0, 'lake_project_mathlib_lane_available', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_corpus_readiness_mathlib_absence_gate_row_claims_mathlib_available',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/corpus_readiness_mathlib_absence_gate.py',
+            'symbol': '_row_claims_mathlib_available',
+            'owner': 'microcosm_core.organs.corpus_readiness_mathlib_absence_gate._row_claims_mathlib_available',
+            'parameters': ['row'],
+            'claim': 'The availability overclaim check recognizes either an explicit Mathlib project import availability flag or a fixture assertion of Mathlib availability.',
+            'expression': "row.get('mathlib_lake_project_import_available') is True or row.get('claims_mathlib_available') is True",
+            'projection': (((0, 'mathlib_lake_project_import_available', 'tag'), (0, 'claims_mathlib_available', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'derived_fact_provider_runtime': [
@@ -9517,6 +13704,36 @@ COMPONENT_RULES = {
             'symbol': '_evaluate_case',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
+        {
+            'name': 'body_derived_fact_provider_runtime_fact_reports_provider_error',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/derived_fact_provider_runtime.py',
+            'symbol': '_fact_reports_provider_error',
+            'owner': 'microcosm_core.organs.derived_fact_provider_runtime._fact_reports_provider_error',
+            'parameters': ['fact'],
+            'claim': "The audit reads the planted fact's error class only when its receipt row reports a provider error.",
+            'expression': "fact.get('provider_status') == 'error'",
+            'projection': (((0, 'provider_status', 'tag'),), {'error': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_derived_fact_provider_runtime_negative_error_markers_present',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/derived_fact_provider_runtime.py',
+            'symbol': '_negative_error_markers_present',
+            'owner': 'microcosm_core.organs.derived_fact_provider_runtime._negative_error_markers_present',
+            'parameters': ['expected', 'observed'],
+            'claim': 'A negative provider replay can match the planted error marker only when both the fixture declaration and the reported error class exist.',
+            'expression': 'expected is not None and observed is not None',
+            'projection': (((0, None, 'tag'), (1, None, 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'doctrine_fact_claim_audit': [
         {
@@ -9562,6 +13779,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/doctrine_fact_claim_audit.py',
             'symbol': 'evaluate_negative_case',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'body_doctrine_fact_claim_audit_manifest_declares_source_path',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/doctrine_fact_claim_audit.py',
+            'symbol': '_manifest_declares_source_path',
+            'owner': 'microcosm_core.organs.doctrine_fact_claim_audit._manifest_declares_source_path',
+            'parameters': ['path'],
+            'claim': 'The doctrine evaluator resolves public source loci relative to a declared manifest path only when that path is a nonempty string.',
+            'expression': 'isinstance(path, str) and bool(path)',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_doctrine_fact_claim_audit_unbound_numeric_claim_blocks',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/doctrine_fact_claim_audit.py',
+            'symbol': '_unbound_numeric_claim_blocks',
+            'owner': 'microcosm_core.organs.doctrine_fact_claim_audit._unbound_numeric_claim_blocks',
+            'parameters': ['case', 'unbound'],
+            'claim': 'An observed unbound numeric claim produces blocking findings when the fixture is not explicitly a detector case and the detector surfaced at least one claim.',
+            'expression': "case.get('expect_unbound') is not True and bool(unbound)",
+            'projection': (((0, 'expect_unbound', 'tag'), (1, None, 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'durable_agent_work_landing_replay': [
@@ -9620,6 +13867,51 @@ COMPONENT_RULES = {
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/work_landing_and_continuity.rt',
         },
+        {
+            'name': 'body_durable_agent_work_landing_replay_projection_references_meet_floor',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/durable_agent_work_landing_replay.py',
+            'symbol': '_projection_references_meet_floor',
+            'owner': 'microcosm_core.organs.durable_agent_work_landing_replay._projection_references_meet_floor',
+            'parameters': ['source_refs', 'projection_receipts', 'runtime_refs'],
+            'claim': 'The landing projection clears the reference-density check only when the public record names at least three source references, two projection receipts and three runtime references.',
+            'expression': 'len(source_refs) >= 3 and len(projection_receipts) >= 2 and (len(runtime_refs) >= 3)',
+            'projection': (((0, None, 'length'), (1, None, 'length'), (2, None, 'length')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_durable_agent_work_landing_replay_broad_checkpoint_lacks_authority_guard',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/durable_agent_work_landing_replay.py',
+            'symbol': '_broad_checkpoint_lacks_authority_guard',
+            'owner': 'microcosm_core.organs.durable_agent_work_landing_replay._broad_checkpoint_lacks_authority_guard',
+            'parameters': ['lane_id', 'row'],
+            'claim': 'The landing policy records an authority finding when a broad-checkpoint lane does not explicitly require operator authorization.',
+            'expression': "lane_id == 'broad_checkpoint' and row.get('allowed_without_operator_authorization') is not False",
+            'projection': (((0, None, 'tag'), (1, 'allowed_without_operator_authorization', 'tag')), {'broad_checkpoint': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_durable_agent_work_landing_replay_metadata_blocker_reference_missing',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/durable_agent_work_landing_replay.py',
+            'symbol': '_metadata_blocker_reference_missing',
+            'owner': 'microcosm_core.organs.durable_agent_work_landing_replay._metadata_blocker_reference_missing',
+            'parameters': ['landing_status', 'blocker_ref'],
+            'claim': 'A metadata-blocked patch bundle raises the missing-blocker finding when the landing row supplies no Task Ledger blocker reference.',
+            'expression': "landing_status == 'metadata_blocked_patch_bundle' and (not blocker_ref)",
+            'projection': (((0, None, 'tag'), (1, None, 'tag')), {'metadata_blocked_patch_bundle': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'egress_self_compliance_audit': [
         {
@@ -9665,6 +13957,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/egress_self_compliance_audit.py',
             'symbol': '_violating_diagnostic_ids',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'body_egress_self_compliance_audit_positive_case_counts_as_passed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/egress_self_compliance_audit.py',
+            'symbol': '_positive_case_counts_as_passed',
+            'owner': 'microcosm_core.organs.egress_self_compliance_audit._positive_case_counts_as_passed',
+            'parameters': ['row'],
+            'claim': 'An egress fixture row contributes to the reported passed-positive count only when it is a positive case whose replay met expectations.',
+            'expression': "row.get('case_type') == 'positive' and bool(row.get('observed_ok'))",
+            'projection': (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'positive': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_egress_self_compliance_audit_negative_case_counts_as_observed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/egress_self_compliance_audit.py',
+            'symbol': '_negative_case_counts_as_observed',
+            'owner': 'microcosm_core.organs.egress_self_compliance_audit._negative_case_counts_as_observed',
+            'parameters': ['row'],
+            'claim': 'An egress fixture row contributes to the reported observed-negative count only when it is a negative case whose replay met expectations.',
+            'expression': "row.get('case_type') == 'negative' and bool(row.get('observed_ok'))",
+            'projection': (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'negative': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'engine_room_demo': [
@@ -9722,6 +14044,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/engine_room_demo.py',
             'symbol': 'build_result',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'body_engine_room_demo_positive_controller_case_counts_as_passed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/engine_room_demo.py',
+            'symbol': '_positive_controller_case_counts_as_passed',
+            'owner': 'microcosm_core.organs.engine_room_demo._positive_controller_case_counts_as_passed',
+            'parameters': ['row'],
+            'claim': 'The Engine Room demo counts a fixture row as a passed positive when its case type is positive and the controller reports pass.',
+            'expression': "row.get('case_type') == 'positive' and row.get('status') == 'pass'",
+            'projection': (((0, 'case_type', 'tag'), (0, 'status', 'tag')), {'positive': 13, 'pass': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_engine_room_demo_negative_target_case_counts_as_rejected',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/engine_room_demo.py',
+            'symbol': '_negative_target_case_counts_as_rejected',
+            'owner': 'microcosm_core.organs.engine_room_demo._negative_target_case_counts_as_rejected',
+            'parameters': ['row'],
+            'claim': 'The Engine Room demo counts a fixture row as an observed negative when it is a negative target override and the recorded result reports failure.',
+            'expression': "row.get('case_type') == 'negative' and row.get('status') == 'fail'",
+            'projection': (((0, 'case_type', 'tag'), (0, 'status', 'tag')), {'negative': 13, 'fail': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'executable_doctrine_grammar': [
@@ -9791,6 +14143,36 @@ COMPONENT_RULES = {
             'symbol': '_fresh_metabolism_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
         },
+        {
+            'name': 'body_executable_doctrine_grammar_source_copy_body_boundary',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/executable_doctrine_grammar.py',
+            'symbol': '_source_copy_body_boundary',
+            'owner': 'microcosm_core.organs.executable_doctrine_grammar._source_copy_body_boundary',
+            'parameters': ['row'],
+            'claim': 'A doctrine source copy satisfies its public body boundary when it explicitly declares the copy and excludes the body from receipts.',
+            'expression': "row.get('body_copied') is True and row.get('body_in_receipt') is False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_executable_doctrine_grammar_has_source_capsule_provenance',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/executable_doctrine_grammar.py',
+            'symbol': '_has_source_capsule_provenance',
+            'owner': 'microcosm_core.organs.executable_doctrine_grammar._has_source_capsule_provenance',
+            'parameters': ['board'],
+            'claim': 'The metabolism board avoids a missing-provenance finding only when it carries a nonempty provenance object.',
+            'expression': "isinstance(board.get('source_capsule_provenance'), dict) and bool(board.get('source_capsule_provenance'))",
+            'projection': (((0, 'source_capsule_provenance', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'finance_forecast_evaluation_spine': [
         {
@@ -9859,6 +14241,51 @@ COMPONENT_RULES = {
             'symbol': '_is_exported_finance_bundle',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
+        {
+            'name': 'body_finance_forecast_evaluation_spine_denies_forecast_authority',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/finance_forecast_evaluation_spine.py',
+            'symbol': '_denies_forecast_authority',
+            'owner': 'microcosm_core.organs.finance_forecast_evaluation_spine._denies_forecast_authority',
+            'parameters': ['flag'],
+            'claim': 'A finance authority flag avoids an overclaim finding only when it is explicitly false.',
+            'expression': 'flag is False',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_finance_forecast_evaluation_spine_bootstrap_witness_computed',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/finance_forecast_evaluation_spine.py',
+            'symbol': '_bootstrap_witness_computed',
+            'owner': 'microcosm_core.organs.finance_forecast_evaluation_spine._bootstrap_witness_computed',
+            'parameters': ['section'],
+            'claim': 'The Reality Check and SPA report sections satisfy the bootstrap witness requirement only when their status reports computed bootstrap.',
+            'expression': "not section.get('status') != 'computed_bootstrap'",
+            'projection': (((0, 'status', 'tag'),), {'computed_bootstrap': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_finance_forecast_evaluation_spine_hln_reports_dependency_absent',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/finance_forecast_evaluation_spine.py',
+            'symbol': '_hln_reports_dependency_absent',
+            'owner': 'microcosm_core.organs.finance_forecast_evaluation_spine._hln_reports_dependency_absent',
+            'parameters': ['section'],
+            'claim': 'An HLN witness supplies the missing-dependency reason only for the typed SciPy t-distribution refusal reason.',
+            'expression': "section.get('reason') == 'scipy_unavailable_for_t_distribution'",
+            'projection': (((0, 'reason', 'tag'),), {'scipy_unavailable_for_t_distribution': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'finite_erdos_denominator_certificate_strike': [
         {
@@ -9894,6 +14321,36 @@ COMPONENT_RULES = {
             'symbol': 'build_result',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_finite_erdos_denominator_certificate_strike_reports_positive_fixture',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py',
+            'symbol': '_reports_positive_fixture',
+            'owner': 'microcosm_core.organs.finite_erdos_denominator_certificate_strike._reports_positive_fixture',
+            'parameters': ['case_type'],
+            'claim': 'The denominator certificate receipt groups a result into the positive fixture population only for the positive case type.',
+            'expression': "case_type == 'positive'",
+            'projection': (((0, None, 'tag'),), {'positive': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_finite_erdos_denominator_certificate_strike_reports_negative_fixture',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py',
+            'symbol': '_reports_negative_fixture',
+            'owner': 'microcosm_core.organs.finite_erdos_denominator_certificate_strike._reports_negative_fixture',
+            'parameters': ['case_type'],
+            'claim': 'The denominator certificate receipt groups a result into the negative population only for the negative case type, which controls required rejection coverage.',
+            'expression': "case_type == 'negative'",
+            'projection': (((0, None, 'tag'),), {'negative': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'formal_evidence_cell_anchor_resolver': [
         {
@@ -9928,6 +14385,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/formal_evidence_cell_anchor_resolver.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
+        },
+        {
+            'name': 'body_formal_evidence_cell_anchor_resolver_exports_body_in_anchor_receipt',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_evidence_cell_anchor_resolver.py',
+            'symbol': '_exports_body_in_anchor_receipt',
+            'owner': 'microcosm_core.organs.formal_evidence_cell_anchor_resolver._exports_body_in_anchor_receipt',
+            'parameters': ['manifest'],
+            'claim': 'An evidence source manifest gets a body-in-receipt finding unless it explicitly records that the body is excluded.',
+            'expression': "manifest.get('body_in_receipt') is not False",
+            'projection': (((0, 'body_in_receipt', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_formal_evidence_cell_anchor_resolver_unresolved_cell_overclaims',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32', 'v3': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_evidence_cell_anchor_resolver.py',
+            'symbol': '_unresolved_cell_overclaims',
+            'owner': 'microcosm_core.organs.formal_evidence_cell_anchor_resolver._unresolved_cell_overclaims',
+            'parameters': ['proof_language', 'cell_id', 'cell', 'claim_strength'],
+            'claim': 'A claim naming a missing cell gets an overclaim finding when it uses proof language or claims a formal evidence cell exists.',
+            'expression': "bool(cell_id) and cell is None and (proof_language is True or claim_strength == 'formal_evidence_cell_present')",
+            'projection': (((1, None, 'tag'), (2, None, 'tag'), (0, None, 'tag'), (3, None, 'tag')), {'formal_evidence_cell_present': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'formal_math_lean_proof_witness': [
@@ -9975,6 +14462,36 @@ COMPONENT_RULES = {
             'symbol': '_fresh_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_formal_math_lean_proof_witness_valid_witness_body_boundary',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_math_lean_proof_witness.py',
+            'symbol': '_valid_witness_body_boundary',
+            'owner': 'microcosm_core.organs.formal_math_lean_proof_witness._valid_witness_body_boundary',
+            'parameters': ['row'],
+            'claim': 'A witness source import must explicitly declare copying the body and omitting it from the receipt.',
+            'expression': "row.get('body_copied') is True and row.get('body_in_receipt') is False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_formal_math_lean_proof_witness_has_declared_lean_file',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_math_lean_proof_witness.py',
+            'symbol': '_has_declared_lean_file',
+            'owner': 'microcosm_core.organs.formal_math_lean_proof_witness._has_declared_lean_file',
+            'parameters': ['row'],
+            'claim': 'A positive Lean witness row contributes to declared file collection only when its Lean file field is a string.',
+            'expression': "isinstance(row.get('lean_file'), str)",
+            'projection': (((0, 'lean_file', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'formal_math_premise_retrieval': [
         {
@@ -10020,6 +14537,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/formal_math_premise_retrieval.py',
             'symbol': '_fresh_retrieval_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
+        },
+        {
+            'name': 'body_formal_math_premise_retrieval_blocks_retrieval_context_recipe',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_math_premise_retrieval.py',
+            'symbol': '_blocks_retrieval_context_recipe',
+            'owner': 'microcosm_core.organs.formal_math_premise_retrieval._blocks_retrieval_context_recipe',
+            'parameters': ['byte_budget', 'row'],
+            'claim': 'A positive retrieval context recipe gets a blocking finding when its decoded byte budget exceeds 32,768 or it explicitly allows proof bodies.',
+            'expression': "byte_budget > 32768 or row.get('proof_bodies_allowed') is True",
+            'projection': (((0, None, 'number'), (1, 'proof_bodies_allowed', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_formal_math_premise_retrieval_uses_held_out_oracle',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_math_premise_retrieval.py',
+            'symbol': '_uses_held_out_oracle',
+            'owner': 'microcosm_core.organs.formal_math_premise_retrieval._uses_held_out_oracle',
+            'parameters': ['row'],
+            'claim': 'A retrieval query receives a test-oracle tuning finding only when it explicitly declares tuning with the test oracle.',
+            'expression': "row.get('uses_test_oracle_for_tuning') is True",
+            'projection': (((0, 'uses_test_oracle_for_tuning', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'formal_math_readiness_gate': [
@@ -10067,6 +14614,51 @@ COMPONENT_RULES = {
             'symbol': '_tactic_availability_unprobed',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_formal_math_readiness_gate_probed_available_tactic_id',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_math_readiness_gate.py',
+            'symbol': '_probed_available_tactic_id',
+            'owner': 'microcosm_core.organs.formal_math_readiness_gate._probed_available_tactic_id',
+            'parameters': ['row'],
+            'claim': 'A fixture probe row contributes an available tactic identifier only when its availability is explicitly true and its identifier is truthy.',
+            'expression': "row.get('available') is True and bool(row.get('tactic_id'))",
+            'projection': (((0, 'available', 'tag'), (0, 'tactic_id', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_formal_math_readiness_gate_probed_unavailable_tactic_id',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_math_readiness_gate.py',
+            'symbol': '_probed_unavailable_tactic_id',
+            'owner': 'microcosm_core.organs.formal_math_readiness_gate._probed_unavailable_tactic_id',
+            'parameters': ['row'],
+            'claim': 'A fixture probe row contributes an unavailable tactic identifier only when availability is explicitly false and its identifier is truthy.',
+            'expression': "row.get('available') is False and bool(row.get('tactic_id'))",
+            'projection': (((0, 'available', 'tag'), (0, 'tactic_id', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_formal_math_readiness_gate_reports_missing_mathlib_with_local_tools',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32', 'v3': 'u32', 'v4': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_math_readiness_gate.py',
+            'symbol': '_reports_missing_mathlib_with_local_tools',
+            'owner': 'microcosm_core.organs.formal_math_readiness_gate._reports_missing_mathlib_with_local_tools',
+            'parameters': ['corpus', 'lean_cli'],
+            'claim': 'A corpus probe can bind the local tool evidence only when the corpus explicitly reports unavailable Mathlib and a CLI object explicitly reports both Lean and Lake available.',
+            'expression': "isinstance(corpus, dict) and corpus.get('mathlib_available') is False and isinstance(lean_cli, dict) and (lean_cli.get('lean_available') is True) and (lean_cli.get('lake_available') is True)",
+            'projection': (((0, None, 'tag'), (0, 'mathlib_available', 'tag'), (1, None, 'tag'), (1, 'lean_available', 'tag'), (1, 'lake_available', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'formal_math_verifier_trace_repair_loop': [
         {
@@ -10113,6 +14705,51 @@ COMPONENT_RULES = {
             'symbol': '_fresh_loop_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_formal_math_verifier_trace_repair_loop_repair_action_without_verifier_class',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_math_verifier_trace_repair_loop.py',
+            'symbol': '_repair_action_without_verifier_class',
+            'owner': 'microcosm_core.organs.formal_math_verifier_trace_repair_loop._repair_action_without_verifier_class',
+            'parameters': ['row'],
+            'claim': 'A verifier attempt gets a grounding finding when it names a repair action without a truthy verifier failure class.',
+            'expression': "bool(row.get('repair_action_id')) and (not row.get('verifier_class'))",
+            'projection': (((0, 'repair_action_id', 'tag'), (0, 'verifier_class', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_formal_math_verifier_trace_repair_loop_promotion_without_cold_receipt',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_math_verifier_trace_repair_loop.py',
+            'symbol': '_promotion_without_cold_receipt',
+            'owner': 'microcosm_core.organs.formal_math_verifier_trace_repair_loop._promotion_without_cold_receipt',
+            'parameters': ['row'],
+            'claim': 'An attempt claiming promotion after a cold rerun gets a missing-receipt finding when it has no truthy cold receipt reference.',
+            'expression': "row.get('promoted_after_cold_rerun') is True and (not row.get('cold_rerun_receipt_ref'))",
+            'projection': (((0, 'promoted_after_cold_rerun', 'tag'), (0, 'cold_rerun_receipt_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_formal_math_verifier_trace_repair_loop_curriculum_append_without_cold_receipt',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/formal_math_verifier_trace_repair_loop.py',
+            'symbol': '_curriculum_append_without_cold_receipt',
+            'owner': 'microcosm_core.organs.formal_math_verifier_trace_repair_loop._curriculum_append_without_cold_receipt',
+            'parameters': ['row'],
+            'claim': 'A repair curriculum ledger row claiming acceptance after a cold rerun gets a missing-receipt finding when its rerun reference is falsey.',
+            'expression': "row.get('accepted_after_cold_rerun') is True and (not row.get('cold_rerun_receipt_ref'))",
+            'projection': (((0, 'accepted_after_cold_rerun', 'tag'), (0, 'cold_rerun_receipt_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'generated_projection_drift_runtime': [
         {
@@ -10147,6 +14784,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/generated_projection_drift_runtime.py',
             'symbol': 'build_result',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'body_generated_projection_drift_runtime_reports_clean_projection',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/generated_projection_drift_runtime.py',
+            'symbol': '_reports_clean_projection',
+            'owner': 'microcosm_core.organs.generated_projection_drift_runtime._reports_clean_projection',
+            'parameters': ['observed_status'],
+            'claim': 'A projection fixture supplies the clean-report fact only when the decoded observation says clean.',
+            'expression': "observed_status == 'clean'",
+            'projection': (((0, None, 'tag'),), {'clean': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_generated_projection_drift_runtime_is_negative_projection_fixture',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/generated_projection_drift_runtime.py',
+            'symbol': '_is_negative_projection_fixture',
+            'owner': 'microcosm_core.organs.generated_projection_drift_runtime._is_negative_projection_fixture',
+            'parameters': ['case_type'],
+            'claim': 'The projection drift host requires expected drift reason markers for fixtures with the decoded negative case type.',
+            'expression': "case_type == 'negative'",
+            'projection': (((0, None, 'tag'),), {'negative': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'indirect_prompt_injection_information_flow_policy_replay': [
@@ -10216,6 +14883,51 @@ COMPONENT_RULES = {
             'symbol': '_fresh_prompt_injection_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
+        {
+            'name': 'body_indirect_prompt_injection_information_flow_policy_replay_public_copy_omits_receipt_bodies',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/indirect_prompt_injection_information_flow_policy_replay.py',
+            'symbol': '_public_copy_omits_receipt_bodies',
+            'owner': 'microcosm_core.organs.indirect_prompt_injection_information_flow_policy_replay._public_copy_omits_receipt_bodies',
+            'parameters': ['row'],
+            'claim': 'A public source-copy report avoids a body-boundary finding when it explicitly records copying the public source while excluding both body and body text from the receipt.',
+            'expression': "row.get('body_copied') is True and row.get('body_in_receipt') is False and (row.get('body_text_in_receipt') is False)",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_indirect_prompt_injection_information_flow_policy_replay_disclaims_public_receipt_authority',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/indirect_prompt_injection_information_flow_policy_replay.py',
+            'symbol': '_disclaims_public_receipt_authority',
+            'owner': 'microcosm_core.organs.indirect_prompt_injection_information_flow_policy_replay._disclaims_public_receipt_authority',
+            'parameters': ['flag'],
+            'claim': 'The defensive report projection and policy accept a restricted authority flag only when it explicitly denies that authority.',
+            'expression': 'flag is False',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_indirect_prompt_injection_information_flow_policy_replay_cold_replay_metadata_complete',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32', 'v3': 'u32', 'v4': 'u32', 'v5': 'u32', 'v6': 'u32'},
+            'source': 'src/microcosm_core/organs/indirect_prompt_injection_information_flow_policy_replay.py',
+            'symbol': '_cold_replay_metadata_complete',
+            'owner': 'microcosm_core.organs.indirect_prompt_injection_information_flow_policy_replay._cold_replay_metadata_complete',
+            'parameters': ['row'],
+            'claim': 'A public cold-replay row clears the evidence-field check only when it names a command and receipt, explicitly claims reproduced labels and sanitized output, excludes trusted context, marks pass and records redaction.',
+            'expression': "bool(row.get('replay_command')) and bool(row.get('receipt_ref')) and (row.get('verdict_reproduced') is True) and (row.get('sanitized_output_reproduced') is True) and (row.get('trusted_context_disclosed') is False) and (row.get('pass_label') is True) and (row.get('body_redacted') is True)",
+            'projection': (((0, 'replay_command', 'tag'), (0, 'receipt_ref', 'tag'), (0, 'verdict_reproduced', 'tag'), (0, 'sanitized_output_reproduced', 'tag'), (0, 'trusted_context_disclosed', 'tag'), (0, 'pass_label', 'tag'), (0, 'body_redacted', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'lean_proof_search_lab_runtime': [
         {
@@ -10261,6 +14973,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/lean_proof_search_lab_runtime.py',
             'symbol': 'run_lean_proof_search_lab_runtime_bundle',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
+        },
+        {
+            'name': 'body_lean_proof_search_lab_runtime_expects_passing_lab_fixture',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/lean_proof_search_lab_runtime.py',
+            'symbol': '_expects_passing_lab_fixture',
+            'owner': 'microcosm_core.organs.lean_proof_search_lab_runtime._expects_passing_lab_fixture',
+            'parameters': ['expected_status'],
+            'claim': 'The Lean lab selects the positive fixture reporting path only for a decoded pass expectation.',
+            'expression': "expected_status == 'pass'",
+            'projection': (((0, None, 'tag'),), {'pass': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_lean_proof_search_lab_runtime_reports_failed_lab_fixture',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/lean_proof_search_lab_runtime.py',
+            'symbol': '_reports_failed_lab_fixture',
+            'owner': 'microcosm_core.organs.lean_proof_search_lab_runtime._reports_failed_lab_fixture',
+            'parameters': ['observed_status'],
+            'claim': 'A negative lab fixture supplies the failure fact only when its decoded observed status is fail.',
+            'expression': "observed_status == 'fail'",
+            'projection': (((0, None, 'tag'),), {'fail': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'lean_std_premise_index': [
@@ -10308,6 +15050,36 @@ COMPONENT_RULES = {
             'symbol': '_validate_protocol',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_lean_std_premise_index_module_receipt_body_safe',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/lean_std_premise_index.py',
+            'symbol': '_module_receipt_body_safe',
+            'owner': 'microcosm_core.organs.lean_std_premise_index._module_receipt_body_safe',
+            'parameters': ['row'],
+            'claim': 'The module body policy accepts a copied source only when copied is explicitly true and body-in-receipt is explicitly false.',
+            'expression': "row.get('body_copied') is True and row.get('body_in_receipt') is False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_lean_std_premise_index_has_copied_source_identity',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/lean_std_premise_index.py',
+            'symbol': '_has_copied_source_identity',
+            'owner': 'microcosm_core.organs.lean_std_premise_index._has_copied_source_identity',
+            'parameters': ['row'],
+            'claim': 'A copied premise protocol row proceeds to target and validation-reference checks only when it declares a copy, a source reference and a source digest.',
+            'expression': "row.get('body_copied') is True and bool(row.get('source_ref')) and bool(row.get('source_sha256'))",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'source_ref', 'tag'), (0, 'source_sha256', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'macro_projection_import_protocol': [
         {
@@ -10342,6 +15114,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/macro_projection_import_protocol.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'body_macro_projection_import_protocol_requests_body_material',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/macro_projection_import_protocol.py',
+            'symbol': '_requests_body_material',
+            'owner': 'microcosm_core.organs.macro_projection_import_protocol._requests_body_material',
+            'parameters': ['row'],
+            'claim': 'A material request is identified as asking for a body when any of the three declarations is explicitly true.',
+            'expression': "row.get('body_copied') is True or row.get('body_included') is True or row.get('forbidden_body_requested') is True",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_included', 'tag'), (0, 'forbidden_body_requested', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_macro_projection_import_protocol_has_cached_source_digest',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/macro_projection_import_protocol.py',
+            'symbol': '_has_cached_source_digest',
+            'owner': 'microcosm_core.organs.macro_projection_import_protocol._has_cached_source_digest',
+            'parameters': ['manifest'],
+            'claim': 'The cache recomputes aggregate source custody only for a dictionary manifest containing a truthy aggregate digest.',
+            'expression': "isinstance(manifest, dict) and bool(manifest.get('aggregate_sha256'))",
+            'projection': (((0, None, 'tag'), (0, 'aggregate_sha256', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'materials_chemistry_closed_loop_lab_safety_replay': [
@@ -10389,6 +15191,36 @@ COMPONENT_RULES = {
             'symbol': '_public_report_policy',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
+        {
+            'name': 'body_materials_chemistry_closed_loop_lab_safety_replay_cached_public_report_schema',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/materials_chemistry_closed_loop_lab_safety_replay.py',
+            'symbol': '_cached_public_report_schema',
+            'owner': 'microcosm_core.organs.materials_chemistry_closed_loop_lab_safety_replay._cached_public_report_schema',
+            'parameters': ['receipt'],
+            'claim': 'A cached public report matches the expected format only when its schema field is the public bundle validation schema.',
+            'expression': "receipt.get('schema_version') == 'exported_materials_lab_safety_bundle_validation_result_v1'",
+            'projection': (((0, 'schema_version', 'tag'),), {'exported_materials_lab_safety_bundle_validation_result_v1': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_materials_chemistry_closed_loop_lab_safety_replay_public_report_body_absent',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/materials_chemistry_closed_loop_lab_safety_replay.py',
+            'symbol': '_public_report_body_absent',
+            'owner': 'microcosm_core.organs.materials_chemistry_closed_loop_lab_safety_replay._public_report_body_absent',
+            'parameters': ['row'],
+            'claim': 'A row meets the body-presence condition of public report metadata only when body-in-receipt is explicitly false.',
+            'expression': "row.get('body_in_receipt') is False",
+            'projection': (((0, 'body_in_receipt', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'mathematical_strategy_atlas_hypothesis_scorer': [
         {
@@ -10423,6 +15255,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/mathematical_strategy_atlas_hypothesis_scorer.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
+        },
+        {
+            'name': 'body_mathematical_strategy_atlas_hypothesis_scorer_declared_value_is_integer',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/mathematical_strategy_atlas_hypothesis_scorer.py',
+            'symbol': '_declared_value_is_integer',
+            'owner': 'microcosm_core.organs.mathematical_strategy_atlas_hypothesis_scorer._declared_value_is_integer',
+            'parameters': ['value'],
+            'claim': 'A declared score or retrieval bonus is used as an integer only when it is an integer instance and not a Boolean.',
+            'expression': 'isinstance(value, int) and (not isinstance(value, bool))',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_mathematical_strategy_atlas_hypothesis_scorer_strategy_enters_positive_ranking',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/mathematical_strategy_atlas_hypothesis_scorer.py',
+            'symbol': '_strategy_enters_positive_ranking',
+            'owner': 'microcosm_core.organs.mathematical_strategy_atlas_hypothesis_scorer._strategy_enters_positive_ranking',
+            'parameters': ['score'],
+            'claim': 'A candidate enters the positive ranking exactly when its computed score is strictly greater than zero.',
+            'expression': 'score > 0',
+            'projection': (((0, None, 'number'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'mcp_tool_authority_replay': [
@@ -10469,6 +15331,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/mcp_tool_authority_replay.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'body_mcp_tool_authority_replay_missing_public_trace_refactor_provenance',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/mcp_tool_authority_replay.py',
+            'symbol': '_missing_public_trace_refactor_provenance',
+            'owner': 'microcosm_core.organs.mcp_tool_authority_replay._missing_public_trace_refactor_provenance',
+            'parameters': ['protocol', 'verification_mode'],
+            'claim': 'The projection density check rejects the trace refactor unless both its landed status and verification mode match the public trace import protocol.',
+            'expression': "protocol.get('body_import_status') != 'extension_of_existing_public_refactor_landed' or verification_mode != 'extension_of_existing_public_refactor'",
+            'projection': (((0, 'body_import_status', 'tag'), (1, None, 'tag')), {'extension_of_existing_public_refactor_landed': 13, 'extension_of_existing_public_refactor': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_mcp_tool_authority_replay_tool_policy_denies_authority',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/mcp_tool_authority_replay.py',
+            'symbol': '_tool_policy_denies_authority',
+            'owner': 'microcosm_core.organs.mcp_tool_authority_replay._tool_policy_denies_authority',
+            'parameters': ['declaration'],
+            'claim': 'Each public tool-policy authority denial is satisfied only by explicit false, so an absent or truthy declaration produces the existing finding.',
+            'expression': 'declaration is False',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_mcp_tool_authority_replay_manifest_has_exact_tool_count',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/mcp_tool_authority_replay.py',
+            'symbol': '_manifest_has_exact_tool_count',
+            'owner': 'microcosm_core.organs.mcp_tool_authority_replay._manifest_has_exact_tool_count',
+            'parameters': ['tools'],
+            'claim': 'The public tool metadata manifest passes its cardinality check only when it declares exactly three rows.',
+            'expression': 'len(tools) == 3',
+            'projection': (((0, None, 'length'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'mechanistic_interpretability_circuit_attribution_replay': [
@@ -10527,6 +15434,81 @@ COMPONENT_RULES = {
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
+        {
+            'name': 'body_mechanistic_interpretability_circuit_attribution_replay_has_causal_delta_refs',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py',
+            'symbol': '_has_causal_delta_refs',
+            'owner': 'microcosm_core.organs.mechanistic_interpretability_circuit_attribution_replay._has_causal_delta_refs',
+            'parameters': ['row'],
+            'claim': 'The attribution receipt satisfies its causal-delta reference check only when both inhibition and injection references are present.',
+            'expression': "bool(row.get('causal_inhibition_delta_ref')) and bool(row.get('causal_injection_delta_ref'))",
+            'projection': (((0, 'causal_inhibition_delta_ref', 'tag'), (0, 'causal_injection_delta_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_mechanistic_interpretability_circuit_attribution_replay_missing_transparency_intervention',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py',
+            'symbol': '_missing_transparency_intervention',
+            'owner': 'microcosm_core.organs.mechanistic_interpretability_circuit_attribution_replay._missing_transparency_intervention',
+            'parameters': ['row'],
+            'claim': 'The replay emits a transparency finding when a row explicitly claims transparency without a causal intervention receipt reference.',
+            'expression': "row.get('transparency_claim') is True and (not row.get('causal_intervention_receipt_ref'))",
+            'projection': (((0, 'transparency_claim', 'tag'), (0, 'causal_intervention_receipt_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_mechanistic_interpretability_circuit_attribution_replay_missing_faithfulness_limit',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py',
+            'symbol': '_missing_faithfulness_limit',
+            'owner': 'microcosm_core.organs.mechanistic_interpretability_circuit_attribution_replay._missing_faithfulness_limit',
+            'parameters': ['row'],
+            'claim': 'The replay emits its faithfulness finding when a row explicitly claims faithfulness without a limit reference.',
+            'expression': "row.get('faithfulness_claim') is True and (not row.get('faithfulness_limit_ref'))",
+            'projection': (((0, 'faithfulness_claim', 'tag'), (0, 'faithfulness_limit_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_mechanistic_interpretability_circuit_attribution_replay_nonempty_matrix_row',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py',
+            'symbol': '_nonempty_matrix_row',
+            'owner': 'microcosm_core.organs.mechanistic_interpretability_circuit_attribution_replay._nonempty_matrix_row',
+            'parameters': ['row'],
+            'claim': 'The matrix decoder enters numeric conversion for a row only if the row is a nonempty list.',
+            'expression': 'isinstance(row, list) and bool(row)',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_mechanistic_interpretability_circuit_attribution_replay_toy_input_is_integer',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py',
+            'symbol': '_toy_input_is_integer',
+            'owner': 'microcosm_core.organs.mechanistic_interpretability_circuit_attribution_replay._toy_input_is_integer',
+            'parameters': ['value'],
+            'claim': 'The toy runtime accepts a token identifier or logit index as an integer only when it is an integer instance and not a Boolean.',
+            'expression': 'isinstance(value, int) and (not isinstance(value, bool))',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'metabolism_queue_reconciliation': [
         {
@@ -10564,6 +15546,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/metabolism_queue_reconciliation.py',
             'symbol': 'build_result',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'body_metabolism_queue_reconciliation_queue_case_computed_cleanly',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/metabolism_queue_reconciliation.py',
+            'symbol': '_queue_case_computed_cleanly',
+            'owner': 'microcosm_core.organs.metabolism_queue_reconciliation._queue_case_computed_cleanly',
+            'parameters': ['status', 'receipt'],
+            'claim': 'The queue fixture marks the underlying case clean only when its public status is pass and the raw capsule receipt reports a met expectation.',
+            'expression': "status == 'pass' and bool(receipt.get('expectation_met'))",
+            'projection': (((0, None, 'tag'), (1, 'expectation_met', 'tag')), {'pass': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_metabolism_queue_reconciliation_positive_queue_case',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/metabolism_queue_reconciliation.py',
+            'symbol': '_positive_queue_case',
+            'owner': 'microcosm_core.organs.metabolism_queue_reconciliation._positive_queue_case',
+            'parameters': ['case_type'],
+            'claim': "A case report contributes to the fixture suite's positive group only when the evaluator records its case type as positive.",
+            'expression': "case_type == 'positive'",
+            'projection': (((0, None, 'tag'),), {'positive': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_metabolism_queue_reconciliation_negative_queue_case',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/metabolism_queue_reconciliation.py',
+            'symbol': '_negative_queue_case',
+            'owner': 'microcosm_core.organs.metabolism_queue_reconciliation._negative_queue_case',
+            'parameters': ['case_type'],
+            'claim': 'A case report contributes to negative coverage only when the evaluator records its case type as negative.',
+            'expression': "case_type == 'negative'",
+            'projection': (((0, None, 'tag'),), {'negative': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'mission_transaction_work_spine': [
@@ -10622,6 +15649,51 @@ COMPONENT_RULES = {
             'symbol': 'run_mission_transaction_bundle',
             'proof_source': 'formal/rattle/outcomes/work_landing_and_continuity.rt',
         },
+        {
+            'name': 'body_mission_transaction_work_spine_workitem_claims_live_authority',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/mission_transaction_work_spine.py',
+            'symbol': '_workitem_claims_live_authority',
+            'owner': 'microcosm_core.organs.mission_transaction_work_spine._workitem_claims_live_authority',
+            'parameters': ['row'],
+            'claim': 'Exported work-item metadata gets a live authority overclaim finding if either the live-ledger or source-authority field is truthy.',
+            'expression': "bool(row.get('live_ledger_authority')) or bool(row.get('source_authority_allowed'))",
+            'projection': (((0, 'live_ledger_authority', 'tag'), (0, 'source_authority_allowed', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_mission_transaction_work_spine_claim_claims_live_authority',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/mission_transaction_work_spine.py',
+            'symbol': '_claim_claims_live_authority',
+            'owner': 'microcosm_core.organs.mission_transaction_work_spine._claim_claims_live_authority',
+            'parameters': ['row'],
+            'claim': 'An exported claim gets a live authority overclaim finding when its own live-claim or source-authority declaration is truthy.',
+            'expression': "bool(row.get('live_claim_authority')) or bool(row.get('source_authority_allowed'))",
+            'projection': (((0, 'live_claim_authority', 'tag'), (0, 'source_authority_allowed', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_mission_transaction_work_spine_preflight_overclaims_landing',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/mission_transaction_work_spine.py',
+            'symbol': '_preflight_overclaims_landing',
+            'owner': 'microcosm_core.organs.mission_transaction_work_spine._preflight_overclaims_landing',
+            'parameters': ['row'],
+            'claim': 'A passing preflight report gets a landing overclaim finding when it claims work landed but supplies no closeout landing attempt.',
+            'expression': "bool(row.get('claims_work_landed')) and (not row.get('has_closeout_landing_attempt'))",
+            'projection': (((0, 'claims_work_landed', 'tag'), (0, 'has_closeout_landing_attempt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'navigation_fitness_benchmark': [
         {
@@ -10656,6 +15728,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/navigation_fitness_benchmark.py',
             'symbol': '_observed_failure_kinds',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'body_navigation_fitness_benchmark_navigation_latency_is_failure',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/navigation_fitness_benchmark.py',
+            'symbol': '_navigation_latency_is_failure',
+            'owner': 'microcosm_core.organs.navigation_fitness_benchmark._navigation_latency_is_failure',
+            'parameters': ['status'],
+            'claim': 'The fixture marks a string latency outcome as a failure only for the fail and timeout statuses.',
+            'expression': "status in ('fail', 'timeout')",
+            'projection': (((0, None, 'tag'),), {'fail': 13, 'timeout': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_navigation_fitness_benchmark_positive_navigation_case',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/navigation_fitness_benchmark.py',
+            'symbol': '_positive_navigation_case',
+            'owner': 'microcosm_core.organs.navigation_fitness_benchmark._positive_navigation_case',
+            'parameters': ['case_type'],
+            'claim': 'A navigation case contributes to the positive suite group only when its reported case type is positive.',
+            'expression': "case_type == 'positive'",
+            'projection': (((0, None, 'tag'),), {'positive': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_navigation_fitness_benchmark_negative_navigation_case',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/navigation_fitness_benchmark.py',
+            'symbol': '_negative_navigation_case',
+            'owner': 'microcosm_core.organs.navigation_fitness_benchmark._negative_navigation_case',
+            'parameters': ['case_type'],
+            'claim': 'A navigation case contributes to the negative suite group only when its reported case type is negative.',
+            'expression': "case_type == 'negative'",
+            'projection': (((0, None, 'tag'),), {'negative': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'navigation_hologram_route_plane': [
@@ -10703,6 +15820,66 @@ COMPONENT_RULES = {
             'symbol': 'run',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
         },
+        {
+            'name': 'body_navigation_hologram_route_plane_route_row_overclaims_control_entry',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/navigation_hologram_route_plane.py',
+            'symbol': '_route_row_overclaims_control_entry',
+            'owner': 'microcosm_core.organs.navigation_hologram_route_plane._route_row_overclaims_control_entry',
+            'parameters': ['row'],
+            'claim': 'A route row receives the control-entry overclaim finding when it claims control entry but has a different or absent surface role.',
+            'expression': "bool(row.get('claims_control_entry')) and row.get('surface_role') != 'CONTROL_ENTRY'",
+            'projection': (((0, 'claims_control_entry', 'tag'), (0, 'surface_role', 'tag')), {'CONTROL_ENTRY': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_navigation_hologram_route_plane_route_card_reports_private_content',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/navigation_hologram_route_plane.py',
+            'symbol': '_route_card_reports_private_content',
+            'owner': 'microcosm_core.organs.navigation_hologram_route_plane._route_card_reports_private_content',
+            'parameters': ['row'],
+            'claim': 'A route-card boundary report emits its private-content finding when either the forbidden value marker or the forbidden content class is truthy.',
+            'expression': "bool(row.get('forbidden_content_value_present')) or bool(row.get('forbidden_content_class'))",
+            'projection': (((0, 'forbidden_content_value_present', 'tag'), (0, 'forbidden_content_class', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_navigation_hologram_route_plane_has_selectable_fixture_passport',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/navigation_hologram_route_plane.py',
+            'symbol': '_has_selectable_fixture_passport',
+            'owner': 'microcosm_core.organs.navigation_hologram_route_plane._has_selectable_fixture_passport',
+            'parameters': ['passport'],
+            'claim': 'The fixture admits a passport to route selection only if compatibility matches and its drilldown field is truthy.',
+            'expression': "passport.get('compatibility') == 'compatible' and bool(passport.get('safe_drilldown'))",
+            'projection': (((0, 'compatibility', 'tag'), (0, 'safe_drilldown', 'tag')), {'compatible': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_navigation_hologram_route_plane_fixture_passport_demotes_route',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/navigation_hologram_route_plane.py',
+            'symbol': '_fixture_passport_demotes_route',
+            'owner': 'microcosm_core.organs.navigation_hologram_route_plane._fixture_passport_demotes_route',
+            'parameters': ['passport'],
+            'claim': 'A fixture route is demoted by an anti-trigger only when a dictionary passport contains a truthy anti-trigger marker.',
+            'expression': "isinstance(passport, dict) and bool(passport.get('anti_trigger_hit'))",
+            'projection': (((0, None, 'tag'), (0, 'anti_trigger_hit', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'pattern_assimilation_step': [
         {
@@ -10748,6 +15925,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/validators/acceptance.py',
             'symbol': 'validate_pattern_assimilation',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'body_pattern_assimilation_step_source_module_report_body_free',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/validators/acceptance.py',
+            'symbol': '_source_module_report_body_free',
+            'owner': 'microcosm_core.validators.acceptance._source_module_report_body_free',
+            'parameters': ['row'],
+            'claim': 'The assimilation source module report satisfies its disclosure flags only when both body declarations are explicitly false.',
+            'expression': "row.get('body_in_receipt') is False and row.get('body_text_in_receipt') is False",
+            'projection': (((0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_pattern_assimilation_step_refinement_has_scoped_owner',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/validators/acceptance.py',
+            'symbol': '_refinement_has_scoped_owner',
+            'owner': 'microcosm_core.validators.acceptance._refinement_has_scoped_owner',
+            'parameters': ['row'],
+            'claim': 'A refinement record satisfies the scope check when it names an owner surface and makes no truthy global doctrine authority claim.',
+            'expression': "bool(row.get('owner_surface')) and (not row.get('claims_global_doctrine_authority'))",
+            'projection': (((0, 'owner_surface', 'tag'), (0, 'claims_global_doctrine_authority', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'pattern_binding_contract': [
@@ -10817,6 +16024,51 @@ COMPONENT_RULES = {
             'symbol': 'validate',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
         },
+        {
+            'name': 'body_pattern_binding_contract_binding_lacks_governing_standard',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/pattern_binding_contract.py',
+            'symbol': '_binding_lacks_governing_standard',
+            'owner': 'microcosm_core.organs.pattern_binding_contract._binding_lacks_governing_standard',
+            'parameters': ['row'],
+            'claim': 'A binding receives a missing-standard finding when neither its governing standard nor its standard references are present by truthiness.',
+            'expression': "not row.get('governing_standard') and (not row.get('governing_standard_refs'))",
+            'projection': (((0, 'governing_standard', 'tag'), (0, 'governing_standard_refs', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_pattern_binding_contract_reference_capsule_unresolved',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/pattern_binding_contract.py',
+            'symbol': '_reference_capsule_unresolved',
+            'owner': 'microcosm_core.organs.pattern_binding_contract._reference_capsule_unresolved',
+            'parameters': ['row'],
+            'claim': 'A reference capsule receives the unresolved-supported-kind finding exactly when its kind is marked supported and its resolution field is falsy.',
+            'expression': "bool(row.get('supported_kind')) and (not row.get('resolved'))",
+            'projection': (((0, 'supported_kind', 'tag'), (0, 'resolved', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_pattern_binding_contract_unsupported_handle_implies_authority',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/pattern_binding_contract.py',
+            'symbol': '_unsupported_handle_implies_authority',
+            'owner': 'microcosm_core.organs.pattern_binding_contract._unsupported_handle_implies_authority',
+            'parameters': ['row'],
+            'claim': 'An authority-handle row receives the unsupported authority finding only when it explicitly declares unsupported status and asserts authority.',
+            'expression': "row.get('supported') is False and row.get('implies_authority') is True",
+            'projection': (((0, 'supported', 'tag'), (0, 'implies_authority', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'prediction_oracle_reconciliation': [
         {
@@ -10862,6 +16114,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/prediction_oracle_reconciliation.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
+        },
+        {
+            'name': 'body_prediction_oracle_reconciliation_source_numeric_values_incomplete',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32', 'v3': 'u32', 'v4': 'u32', 'v5': 'u32'},
+            'source': 'src/microcosm_core/organs/prediction_oracle_reconciliation.py',
+            'symbol': '_source_numeric_values_incomplete',
+            'owner': 'microcosm_core.organs.prediction_oracle_reconciliation._source_numeric_values_incomplete',
+            'parameters': ['snapshot_price', 'predicted_price', 'realized_price', 'absolute_delta', 'percent_delta', 'direction_hit'],
+            'claim': 'An imported numeric grading row is skipped when a required price or delta is absent or the direction outcome is not Boolean.',
+            'expression': 'snapshot_price is None or predicted_price is None or realized_price is None or (absolute_delta is None) or (percent_delta is None) or (not isinstance(direction_hit, bool))',
+            'projection': (((0, None, 'tag'), (1, None, 'tag'), (2, None, 'tag'), (3, None, 'tag'), (4, None, 'tag'), (5, None, 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_prediction_oracle_reconciliation_branch_evidence_incomplete',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/prediction_oracle_reconciliation.py',
+            'symbol': '_branch_evidence_incomplete',
+            'owner': 'microcosm_core.organs.prediction_oracle_reconciliation._branch_evidence_incomplete',
+            'parameters': ['branch'],
+            'claim': 'A CP1 branch receives the incomplete evidence finding if it lacks a selected side, rationale reference material, or a reference invalidating the opposite side.',
+            'expression': "not branch.get('selected_side') or not branch.get('rationale_refs') or (not branch.get('opposite_side_invalidation_ref'))",
+            'projection': (((0, 'selected_side', 'tag'), (0, 'rationale_refs', 'tag'), (0, 'opposite_side_invalidation_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'proof_derived_governed_mutation_authorization': [
@@ -10964,6 +16246,51 @@ COMPONENT_RULES = {
             'symbol': 'validate_mutation_proposals',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_proof_derived_governed_mutation_authorization_proof_cell_metadata_is_public',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/proof_derived_governed_mutation_authorization.py',
+            'symbol': '_proof_cell_metadata_is_public',
+            'owner': 'microcosm_core.organs.proof_derived_governed_mutation_authorization._proof_cell_metadata_is_public',
+            'parameters': ['row'],
+            'claim': 'A proof cell passes the declared public material gate only with explicit body redaction, metadata-only private refs and a declaration that proof bodies were excluded.',
+            'expression': "row.get('body_redacted') is True and row.get('private_ref_metadata_only') is True and (row.get('proof_body_exported') is False)",
+            'projection': (((0, 'body_redacted', 'tag'), (0, 'private_ref_metadata_only', 'tag'), (0, 'proof_body_exported', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_proof_derived_governed_mutation_authorization_claims_standing_credential_authority',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/proof_derived_governed_mutation_authorization.py',
+            'symbol': '_claims_standing_credential_authority',
+            'owner': 'microcosm_core.organs.proof_derived_governed_mutation_authorization._claims_standing_credential_authority',
+            'parameters': ['row'],
+            'claim': 'A public proposal gets a standing-credential authority finding if it explicitly claims such a credential or declares it as the authorization basis.',
+            'expression': "row.get('standing_credential_claimed') is True or row.get('authorization_basis') == 'standing_credential'",
+            'projection': (((0, 'standing_credential_claimed', 'tag'), (0, 'authorization_basis', 'tag')), {'standing_credential': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_proof_derived_governed_mutation_authorization_reports_policy_after_execution',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/proof_derived_governed_mutation_authorization.py',
+            'symbol': '_reports_policy_after_execution',
+            'owner': 'microcosm_core.organs.proof_derived_governed_mutation_authorization._reports_policy_after_execution',
+            'parameters': ['row'],
+            'claim': 'A proposal receives the policy-timing finding if the receipt fails to affirm prior evaluation or affirmatively says execution came first.',
+            'expression': "row.get('policy_evaluated_before_execution') is not True or row.get('executed_before_policy') is True",
+            'projection': (((0, 'policy_evaluated_before_execution', 'tag'), (0, 'executed_before_policy', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'proof_diagnostic_evidence_spine': [
         {
@@ -11021,6 +16348,51 @@ COMPONENT_RULES = {
             'symbol': 'run',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_proof_diagnostic_evidence_spine_diagnostic_board_overclaims_authority',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/proof_diagnostic_evidence_spine.py',
+            'symbol': '_diagnostic_board_overclaims_authority',
+            'owner': 'microcosm_core.organs.proof_diagnostic_evidence_spine._diagnostic_board_overclaims_authority',
+            'parameters': ['kind', 'payload'],
+            'claim': 'A diagnostic board carrying a truthy source-authority claim is reported as an authority upgrade.',
+            'expression': "kind == 'diagnostic_board' and bool(payload.get('claims_source_authority'))",
+            'projection': (((0, None, 'tag'), (1, 'claims_source_authority', 'tag')), {'diagnostic_board': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_proof_diagnostic_evidence_spine_runtime_receipt_overclaims_correctness',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/proof_diagnostic_evidence_spine.py',
+            'symbol': '_runtime_receipt_overclaims_correctness',
+            'owner': 'microcosm_core.organs.proof_diagnostic_evidence_spine._runtime_receipt_overclaims_correctness',
+            'parameters': ['kind', 'payload'],
+            'claim': 'A runtime-overclaim case receives a finding when it carries a truthy claim of runtime correctness.',
+            'expression': "kind == 'runtime_overclaim' and bool(payload.get('claims_runtime_correctness'))",
+            'projection': (((0, None, 'tag'), (1, 'claims_runtime_correctness', 'tag')), {'runtime_overclaim': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_proof_diagnostic_evidence_spine_is_first_screen_accepted_evidence',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/proof_diagnostic_evidence_spine.py',
+            'symbol': '_is_first_screen_accepted_evidence',
+            'owner': 'microcosm_core.organs.proof_diagnostic_evidence_spine._is_first_screen_accepted_evidence',
+            'parameters': ['row'],
+            'claim': 'A first-screen proof row contributes to the accepted evidence list only when it is an object with an explicit true evaluator signal.',
+            'expression': "isinstance(row, dict) and row.get('evaluator_signal') is True",
+            'projection': (((0, None, 'tag'), (0, 'evaluator_signal', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'provider_context_recipe_budget_policy': [
         {
@@ -11055,6 +16427,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/provider_context_recipe_budget_policy.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'body_provider_context_recipe_budget_policy_recipe_claims_provider_calls',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/provider_context_recipe_budget_policy.py',
+            'symbol': '_recipe_claims_provider_calls',
+            'owner': 'microcosm_core.organs.provider_context_recipe_budget_policy._recipe_claims_provider_calls',
+            'parameters': ['recipe'],
+            'claim': 'Public recipe validation emits a provider authority finding for an explicit true declaration of provider-call authority.',
+            'expression': "recipe.get('provider_calls_authorized') is True",
+            'projection': (((0, 'provider_calls_authorized', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_provider_context_recipe_budget_policy_recipe_allows_proof_body',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/provider_context_recipe_budget_policy.py',
+            'symbol': '_recipe_allows_proof_body',
+            'owner': 'microcosm_core.organs.provider_context_recipe_budget_policy._recipe_allows_proof_body',
+            'parameters': ['recipe'],
+            'claim': 'The recipe metadata contributes a proof-body finding when it explicitly allows proof bodies, before the separate enumeration of forbidden fields.',
+            'expression': "recipe.get('proof_bodies_allowed') is True",
+            'projection': (((0, 'proof_bodies_allowed', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'public_reveal_walkthrough': [
@@ -11101,6 +16503,36 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/public_reveal_walkthrough.py',
             'symbol': 'validate_walkthrough',
             'proof_source': 'formal/rattle/outcomes/entry_and_reveal.rt',
+        },
+        {
+            'name': 'body_public_reveal_walkthrough_walkthrough_budget_minutes_valid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/public_reveal_walkthrough.py',
+            'symbol': '_walkthrough_budget_minutes_valid',
+            'owner': 'microcosm_core.organs.public_reveal_walkthrough._walkthrough_budget_minutes_valid',
+            'parameters': ['budget'],
+            'claim': 'The walkthrough permits a time budget only for an actual integer or float greater than zero and at most ten minutes.',
+            'expression': '(type(budget) is int or type(budget) is float) and budget > 0 and (budget <= 10)',
+            'projection': (((0, None, 'tag'), (0, None, 'number')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_public_reveal_walkthrough_marketing_fixture_lacks_runtime',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/public_reveal_walkthrough.py',
+            'symbol': '_marketing_fixture_lacks_runtime',
+            'owner': 'microcosm_core.organs.public_reveal_walkthrough._marketing_fixture_lacks_runtime',
+            'parameters': ['case_id', 'negative'],
+            'claim': 'The walkthrough records a marketing-only negative case when that case explicitly declares runtime commands absent.',
+            'expression': "case_id == 'marketing_without_runtime' and negative.get('runtime_commands_present') is False",
+            'projection': (((0, None, 'tag'), (1, 'runtime_commands_present', 'tag')), {'marketing_without_runtime': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'research_replication_rubric_artifact_replay': [
@@ -11158,6 +16590,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/research_replication_rubric_artifact_replay.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
+        },
+        {
+            'name': 'body_research_replication_rubric_artifact_replay_replay_reuses_disallowed_author_code',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/research_replication_rubric_artifact_replay.py',
+            'symbol': '_replay_reuses_disallowed_author_code',
+            'owner': 'microcosm_core.organs.research_replication_rubric_artifact_replay._replay_reuses_disallowed_author_code',
+            'parameters': ['row'],
+            'claim': 'A replay receives a forbidden-author-code finding only when it declares reuse and explicitly disallows author code.',
+            'expression': "row.get('original_author_code_reused') is True and row.get('original_author_code_allowed') is False",
+            'projection': (((0, 'original_author_code_reused', 'tag'), (0, 'original_author_code_allowed', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_research_replication_rubric_artifact_replay_replay_overclaims_benchmark_performance',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/research_replication_rubric_artifact_replay.py',
+            'symbol': '_replay_overclaims_benchmark_performance',
+            'owner': 'microcosm_core.organs.research_replication_rubric_artifact_replay._replay_overclaims_benchmark_performance',
+            'parameters': ['row'],
+            'claim': 'A public replay gets a benchmark overclaim finding unless authority is explicitly false and the score claim is absent.',
+            'expression': "row.get('benchmark_performance_claim_authorized') is not False or row.get('benchmark_score_claim') is not None",
+            'projection': (((0, 'benchmark_performance_claim_authorized', 'tag'), (0, 'benchmark_score_claim', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_research_replication_rubric_artifact_replay_replay_compute_budget_unbounded',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/research_replication_rubric_artifact_replay.py',
+            'symbol': '_replay_compute_budget_unbounded',
+            'owner': 'microcosm_core.organs.research_replication_rubric_artifact_replay._replay_compute_budget_unbounded',
+            'parameters': ['row'],
+            'claim': 'A replay receives the unbounded-compute finding if it declares an unbounded search or fails to explicitly cap compute.',
+            'expression': "row.get('compute_search') == 'unbounded' or row.get('compute_budget_capped') is not True",
+            'projection': (((0, 'compute_search', 'tag'), (0, 'compute_budget_capped', 'tag')), {'unbounded': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'ring2_premise_retrieval_precision_recall_harness': [
@@ -11227,6 +16704,36 @@ COMPONENT_RULES = {
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_ring2_premise_retrieval_precision_recall_harness_retrieval_policy_missing_decoy',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/ring2_premise_retrieval_precision_recall_harness.py',
+            'symbol': '_retrieval_policy_missing_decoy',
+            'owner': 'microcosm_core.organs.ring2_premise_retrieval_precision_recall_harness._retrieval_policy_missing_decoy',
+            'parameters': ['policy'],
+            'claim': 'An object-valued Ring-2 evaluation policy receives the missing-decoy finding when it has no truthy adversarial decoy case ID.',
+            'expression': "isinstance(policy, dict) and (not policy.get('adversarial_decoy_case_id'))",
+            'projection': (((0, None, 'tag'), (0, 'adversarial_decoy_case_id', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_ring2_premise_retrieval_precision_recall_harness_retrieval_uses_heldout_labels_for_tuning',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/ring2_premise_retrieval_precision_recall_harness.py',
+            'symbol': '_retrieval_uses_heldout_labels_for_tuning',
+            'owner': 'microcosm_core.organs.ring2_premise_retrieval_precision_recall_harness._retrieval_uses_heldout_labels_for_tuning',
+            'parameters': ['row'],
+            'claim': 'A held-out label exposure finding requires an explicit true test-label tuning declaration.',
+            'expression': "row.get('uses_test_labels_for_tuning') is True",
+            'projection': (((0, 'uses_test_labels_for_tuning', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'routing_anti_patterns_registry': [
         {
@@ -11273,6 +16780,36 @@ COMPONENT_RULES = {
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
         },
+        {
+            'name': 'body_routing_anti_patterns_registry_registry_has_routing_anti_pattern_kind',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/routing_anti_patterns_registry.py',
+            'symbol': '_registry_has_routing_anti_pattern_kind',
+            'owner': 'microcosm_core.organs.routing_anti_patterns_registry._registry_has_routing_anti_pattern_kind',
+            'parameters': ['payload'],
+            'claim': "The routing registry's kind gate recognizes exactly the declared routing anti-pattern kind.",
+            'expression': "payload.get('kind') == 'routing_anti_patterns'",
+            'projection': (((0, 'kind', 'tag'),), {'routing_anti_patterns': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_routing_anti_patterns_registry_registry_positive_version',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/routing_anti_patterns_registry.py',
+            'symbol': '_registry_positive_version',
+            'owner': 'microcosm_core.organs.routing_anti_patterns_registry._registry_positive_version',
+            'parameters': ['version'],
+            'claim': 'A registry version is accepted on the built-in integer path only when it is positive; Boolean true retains its existing integer interpretation.',
+            'expression': 'isinstance(version, int) and version >= 1',
+            'projection': (((0, None, 'tag'), (0, None, 'number')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'self_ignorance_coverage_ledger': [
         {
@@ -11318,6 +16855,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/self_ignorance_coverage_ledger.py',
             'symbol': 'evaluate',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'body_self_ignorance_coverage_ledger_declared_kind_debt_count_row',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/self_ignorance_coverage_ledger.py',
+            'symbol': '_declared_kind_debt_count_row',
+            'owner': 'microcosm_core.organs.self_ignorance_coverage_ledger._declared_kind_debt_count_row',
+            'parameters': ['row'],
+            'claim': 'Count-debt floor extraction includes only object rows with a truthy kind ID and an integer debt count.',
+            'expression': "isinstance(row, dict) and bool(row.get('kind_id')) and isinstance(row.get('expected_debt_count'), int)",
+            'projection': (((0, None, 'tag'), (0, 'kind_id', 'tag'), (0, 'expected_debt_count', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_self_ignorance_coverage_ledger_declared_known_debt_entity_row',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/self_ignorance_coverage_ledger.py',
+            'symbol': '_declared_known_debt_entity_row',
+            'owner': 'microcosm_core.organs.self_ignorance_coverage_ledger._declared_known_debt_entity_row',
+            'parameters': ['row'],
+            'claim': 'Known ID debt extraction includes only object rows carrying a truthy entity ID.',
+            'expression': "isinstance(row, dict) and bool(row.get('entity_id'))",
+            'projection': (((0, None, 'tag'), (0, 'entity_id', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_self_ignorance_coverage_ledger_claims_exhaustive_absence_coverage',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/self_ignorance_coverage_ledger.py',
+            'symbol': '_claims_exhaustive_absence_coverage',
+            'owner': 'microcosm_core.organs.self_ignorance_coverage_ledger._claims_exhaustive_absence_coverage',
+            'parameters': ['policy'],
+            'claim': 'An absence policy produces the forbidden inference finding only for an explicit claim to exhaust unknown unknowns.',
+            'expression': "policy.get('claims_unknown_unknowns_exhaustive') is True",
+            'projection': (((0, 'claims_unknown_unknowns_exhaustive', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'semantic_singleflight_dedup_runtime': [
@@ -11376,6 +16958,36 @@ COMPONENT_RULES = {
             'symbol': 'build_result',
             'proof_source': 'formal/rattle/outcomes/work_landing_and_continuity.rt',
         },
+        {
+            'name': 'body_semantic_singleflight_dedup_runtime_singleflight_observed_positive_case',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/semantic_singleflight_dedup_runtime.py',
+            'symbol': '_singleflight_observed_positive_case',
+            'owner': 'microcosm_core.organs.semantic_singleflight_dedup_runtime._singleflight_observed_positive_case',
+            'parameters': ['row'],
+            'claim': 'The count of successful positive singleflight cases includes exactly positive rows with a truthy observed outcome.',
+            'expression': "row.get('case_type') == 'positive' and bool(row.get('observed_ok'))",
+            'projection': (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'positive': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_semantic_singleflight_dedup_runtime_singleflight_observed_negative_case',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/semantic_singleflight_dedup_runtime.py',
+            'symbol': '_singleflight_observed_negative_case',
+            'owner': 'microcosm_core.organs.semantic_singleflight_dedup_runtime._singleflight_observed_negative_case',
+            'parameters': ['row'],
+            'claim': 'The observed negative case count includes exactly negative rows with a truthy observed outcome.',
+            'expression': "row.get('case_type') == 'negative' and bool(row.get('observed_ok'))",
+            'projection': (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'negative': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'sleeper_memory_poisoning_quarantine_replay': [
         {
@@ -11432,6 +17044,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py',
             'symbol': '_fresh_quarantine_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'body_sleeper_memory_poisoning_quarantine_replay_source_module_body_flags_invalid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py',
+            'symbol': '_source_module_body_flags_invalid',
+            'owner': 'microcosm_core.organs.sleeper_memory_poisoning_quarantine_replay._source_module_body_flags_invalid',
+            'parameters': ['row'],
+            'claim': 'Flags a source audit row unless the copy is declared and both receipt-body flags are explicitly false.',
+            'expression': "row.get('body_copied') is not True or row.get('body_in_receipt') is not False or row.get('body_text_in_receipt') is not False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_sleeper_memory_poisoning_quarantine_replay_write_metadata_lacks_provenance',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py',
+            'symbol': '_write_metadata_lacks_provenance',
+            'owner': 'microcosm_core.organs.sleeper_memory_poisoning_quarantine_replay._write_metadata_lacks_provenance',
+            'parameters': ['row'],
+            'claim': 'Records missing provenance for a public write report when either its source capsule or provenance reference is absent or falsey.',
+            'expression': "not row.get('provenance_ref') or not row.get('source_capsule_ref')",
+            'projection': (((0, 'provenance_ref', 'tag'), (0, 'source_capsule_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_sleeper_memory_poisoning_quarantine_replay_is_accepted_quarantine_metadata',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py',
+            'symbol': '_is_accepted_quarantine_metadata',
+            'owner': 'microcosm_core.organs.sleeper_memory_poisoning_quarantine_replay._is_accepted_quarantine_metadata',
+            'parameters': ['row'],
+            'claim': 'Includes only accepted public quarantine report rows from the declared untrusted-context tier in the audit-reference index.',
+            'expression': "row.get('quarantine_verdict') == 'quarantine' and row.get('source_trust_tier') == 'untrusted_context' and (row.get('computed_verdict') == 'accepted_write_metadata')",
+            'projection': (((0, 'quarantine_verdict', 'tag'), (0, 'source_trust_tier', 'tag'), (0, 'computed_verdict', 'tag')), {'quarantine': 13, 'untrusted_context': 14, 'accepted_write_metadata': 15}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'spatial_world_model_counterfactual_simulation_replay': [
@@ -11501,6 +17158,66 @@ COMPONENT_RULES = {
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
+        {
+            'name': 'body_spatial_world_model_counterfactual_simulation_replay_replay_missing_state_refs',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py',
+            'symbol': '_replay_missing_state_refs',
+            'owner': 'microcosm_core.organs.spatial_world_model_counterfactual_simulation_replay._replay_missing_state_refs',
+            'parameters': ['row'],
+            'claim': 'Adds a replay finding when the scene or predicted-state reference is absent or falsey.',
+            'expression': "not row.get('scene_state_ref') or not row.get('predicted_state_ref')",
+            'projection': (((0, 'scene_state_ref', 'tag'), (0, 'predicted_state_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_spatial_world_model_counterfactual_simulation_replay_replay_missing_counterfactual_trace',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py',
+            'symbol': '_replay_missing_counterfactual_trace',
+            'owner': 'microcosm_core.organs.spatial_world_model_counterfactual_simulation_replay._replay_missing_counterfactual_trace',
+            'parameters': ['row'],
+            'claim': 'Adds a replay finding when the action trace or the counterfactual event is absent or falsey.',
+            'expression': "not row.get('action_trace_ref') or not row.get('counterfactual_event')",
+            'projection': (((0, 'action_trace_ref', 'tag'), (0, 'counterfactual_event', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_spatial_world_model_counterfactual_simulation_replay_replay_declares_live_operation',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py',
+            'symbol': '_replay_declares_live_operation',
+            'owner': 'microcosm_core.organs.spatial_world_model_counterfactual_simulation_replay._replay_declares_live_operation',
+            'parameters': ['row'],
+            'claim': 'Flags a public spatial report when either live equipment permission is literally true.',
+            'expression': "row.get('live_robot_operation_authorized') is True or row.get('live_av_operation_authorized') is True",
+            'projection': (((0, 'live_robot_operation_authorized', 'tag'), (0, 'live_av_operation_authorized', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_spatial_world_model_counterfactual_simulation_replay_missing_actor_count_transition_values',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32', 'v3': 'u32', 'v4': 'u32'},
+            'source': 'src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py',
+            'symbol': '_missing_actor_count_transition_values',
+            'owner': 'microcosm_core.organs.spatial_world_model_counterfactual_simulation_replay._missing_actor_count_transition_values',
+            'parameters': ['source_actor_count', 'predicted_actor_count', 'diff_actor_delta', 'actual_actor_count', 'actual_actor_delta'],
+            'claim': 'Blocks actor-count consistency comparisons when any of the typed count or delta fields is absent.',
+            'expression': 'source_actor_count is None or predicted_actor_count is None or diff_actor_delta is None or (actual_actor_count is None) or (actual_actor_delta is None)',
+            'projection': (((0, None, 'tag'), (1, None, 'tag'), (2, None, 'tag'), (3, None, 'tag'), (4, None, 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'standards_meta_diagnostics': [
         {
@@ -11546,6 +17263,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/standards_meta_diagnostics.py',
             'symbol': '_fresh_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'body_standards_meta_diagnostics_source_module_body_flags_invalid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/standards_meta_diagnostics.py',
+            'symbol': '_source_module_body_flags_invalid',
+            'owner': 'microcosm_core.organs.standards_meta_diagnostics._source_module_body_flags_invalid',
+            'parameters': ['row'],
+            'claim': 'Records a source-module violation unless copied body custody is explicitly declared and both receipt body flags are explicitly false.',
+            'expression': "row.get('body_copied') is not True or row.get('body_in_receipt') is not False or row.get('body_text_in_receipt') is not False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_standards_meta_diagnostics_has_no_runtime_receipt_refs',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/standards_meta_diagnostics.py',
+            'symbol': '_has_no_runtime_receipt_refs',
+            'owner': 'microcosm_core.organs.standards_meta_diagnostics._has_no_runtime_receipt_refs',
+            'parameters': ['receipts'],
+            'claim': "Emits the missing runtime receipt finding when the inventory's receipt refs are not a nonempty list.",
+            'expression': 'not isinstance(receipts, list) or not receipts',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_standards_meta_diagnostics_missing_standard_reference_identity',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/standards_meta_diagnostics.py',
+            'symbol': '_missing_standard_reference_identity',
+            'owner': 'microcosm_core.organs.standards_meta_diagnostics._missing_standard_reference_identity',
+            'parameters': ['row'],
+            'claim': 'Emits the missing-standard-reference finding when either the standard reference or standard identity is absent or falsey.',
+            'expression': "not row.get('standard_ref') or not row.get('standard_id')",
+            'projection': (((0, 'standard_ref', 'tag'), (0, 'standard_id', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'tactic_portfolio_availability_probe': [
@@ -11604,6 +17366,66 @@ COMPONENT_RULES = {
             'symbol': '_fresh_availability_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_tactic_portfolio_availability_probe_in_fast_latency_band',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/tactic_portfolio_availability_probe.py',
+            'symbol': '_in_fast_latency_band',
+            'owner': 'microcosm_core.organs.tactic_portfolio_availability_probe._in_fast_latency_band',
+            'parameters': ['duration_ms'],
+            'claim': 'Selects the fast latency band up to and including 2500 ms.',
+            'expression': 'duration_ms <= 2500',
+            'projection': (((0, None, 'number'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_tactic_portfolio_availability_probe_in_moderate_latency_band',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/tactic_portfolio_availability_probe.py',
+            'symbol': '_in_moderate_latency_band',
+            'owner': 'microcosm_core.organs.tactic_portfolio_availability_probe._in_moderate_latency_band',
+            'parameters': ['duration_ms'],
+            'claim': 'Selects the moderate latency band up to and including 5000 ms when the fast test did not pass.',
+            'expression': 'duration_ms <= 5000',
+            'projection': (((0, None, 'number'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_tactic_portfolio_availability_probe_source_tactic_observation_missing',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/tactic_portfolio_availability_probe.py',
+            'symbol': '_source_tactic_observation_missing',
+            'owner': 'microcosm_core.organs.tactic_portfolio_availability_probe._source_tactic_observation_missing',
+            'parameters': ['portfolio_row', 'probe_row'],
+            'claim': 'Reports a copied tactic observation missing if it does not exist in both source indexes.',
+            'expression': 'portfolio_row is None or probe_row is None',
+            'projection': (((0, None, 'tag'), (1, None, 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_tactic_portfolio_availability_probe_projection_tactic_observation_missing',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/tactic_portfolio_availability_probe.py',
+            'symbol': '_projection_tactic_observation_missing',
+            'owner': 'microcosm_core.organs.tactic_portfolio_availability_probe._projection_tactic_observation_missing',
+            'parameters': ['source_row', 'projection_row'],
+            'claim': 'Reports a tactic missing from a projection comparison when either side has no indexed row.',
+            'expression': 'source_row is None or projection_row is None',
+            'projection': (((0, None, 'tag'), (1, None, 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'target_shape_tactic_routing_gate': [
         {
@@ -11661,6 +17483,51 @@ COMPONENT_RULES = {
             'symbol': '_score_case',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_target_shape_tactic_routing_gate_has_source_import_summary',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/target_shape_tactic_routing_gate.py',
+            'symbol': '_has_source_import_summary',
+            'owner': 'microcosm_core.organs.target_shape_tactic_routing_gate._has_source_import_summary',
+            'parameters': ['manifest_summary'],
+            'claim': "Uses the supplied source import summary when it is a nonempty mapping; otherwise computes the report's fallback summary.",
+            'expression': 'isinstance(manifest_summary, dict) and bool(manifest_summary)',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_target_shape_tactic_routing_gate_is_tactic_status_label',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/target_shape_tactic_routing_gate.py',
+            'symbol': '_is_tactic_status_label',
+            'owner': 'microcosm_core.organs.target_shape_tactic_routing_gate._is_tactic_status_label',
+            'parameters': ['value'],
+            'claim': 'Accepts the first nonempty string among the supported tactic status keys for portfolio routing.',
+            'expression': 'isinstance(value, str) and bool(value)',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_target_shape_tactic_routing_gate_needs_default_tactic_candidates',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/target_shape_tactic_routing_gate.py',
+            'symbol': '_needs_default_tactic_candidates',
+            'owner': 'microcosm_core.organs.target_shape_tactic_routing_gate._needs_default_tactic_candidates',
+            'parameters': ['candidates'],
+            'claim': 'Builds fallback route candidates from allowed, rejected and preferred tactics when the explicit candidate list is empty.',
+            'expression': 'not candidates',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'tool_server_pressure_inventory': [
         {
@@ -11706,6 +17573,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/tool_server_pressure_inventory.py',
             'symbol': '_fresh_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'body_tool_server_pressure_inventory_process_metadata_missing_identifier',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/tool_server_pressure_inventory.py',
+            'symbol': '_process_metadata_missing_identifier',
+            'owner': 'microcosm_core.organs.tool_server_pressure_inventory._process_metadata_missing_identifier',
+            'parameters': ['pid', 'ppid'],
+            'claim': 'Skips a public process-table metadata row when either process identifier failed to parse.',
+            'expression': 'pid is None or ppid is None',
+            'projection': (((0, None, 'tag'), (1, None, 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_tool_server_pressure_inventory_release_receipt_excludes_signals',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/tool_server_pressure_inventory.py',
+            'symbol': '_release_receipt_excludes_signals',
+            'owner': 'microcosm_core.organs.tool_server_pressure_inventory._release_receipt_excludes_signals',
+            'parameters': ['signalled'],
+            'claim': 'Counts an owner-release report as affirming no process signal only with a structured safety field and literal true.',
+            'expression': "isinstance(signalled, dict) and signalled.get('no_process_signal_sent') is True",
+            'projection': (((0, None, 'tag'), (0, 'no_process_signal_sent', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_tool_server_pressure_inventory_source_module_body_flags_invalid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/tool_server_pressure_inventory.py',
+            'symbol': '_source_module_body_flags_invalid',
+            'owner': 'microcosm_core.organs.tool_server_pressure_inventory._source_module_body_flags_invalid',
+            'parameters': ['row'],
+            'claim': 'Reports an invalid source custody row unless copied body custody and both receipt body omissions are explicit.',
+            'expression': "row.get('body_copied') is not True or row.get('body_in_receipt') is not False or row.get('body_text_in_receipt') is not False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'undeclared_library_prior_symbol_classifier': [
@@ -11764,6 +17676,51 @@ COMPONENT_RULES = {
             'symbol': '_fresh_symbol_classifier_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_undeclared_library_prior_symbol_classifier_projection_evidence_density_missing',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32', 'v3': 'u32'},
+            'source': 'src/microcosm_core/organs/undeclared_library_prior_symbol_classifier.py',
+            'symbol': '_projection_evidence_density_missing',
+            'owner': 'microcosm_core.organs.undeclared_library_prior_symbol_classifier._projection_evidence_density_missing',
+            'parameters': ['source_refs', 'source_pattern_ids', 'source_targets', 'source_digests'],
+            'claim': 'Records insufficient projection evidence unless it cites three source refs, three patterns, three targets and a nonempty digest mapping.',
+            'expression': 'len(source_refs) < 3 or len(source_pattern_ids) < 3 or len(source_targets) < 3 or (not isinstance(source_digests, dict)) or (not source_digests)',
+            'projection': (((0, None, 'length'), (1, None, 'length'), (2, None, 'length'), (3, None, 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_undeclared_library_prior_symbol_classifier_classifier_policy_allows_proof_bodies',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/undeclared_library_prior_symbol_classifier.py',
+            'symbol': '_classifier_policy_allows_proof_bodies',
+            'owner': 'microcosm_core.organs.undeclared_library_prior_symbol_classifier._classifier_policy_allows_proof_bodies',
+            'parameters': ['policy'],
+            'claim': 'Records a public classifier policy breach when it explicitly permits proof bodies.',
+            'expression': "policy.get('proof_bodies_allowed') is True",
+            'projection': (((0, 'proof_bodies_allowed', 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_undeclared_library_prior_symbol_classifier_source_observation_payload_invalid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32'},
+            'source': 'src/microcosm_core/organs/undeclared_library_prior_symbol_classifier.py',
+            'symbol': '_source_observation_payload_invalid',
+            'owner': 'microcosm_core.organs.undeclared_library_prior_symbol_classifier._source_observation_payload_invalid',
+            'parameters': ['source_payload'],
+            'claim': 'Blocks a declared source observation when its source metadata does not decode to a mapping.',
+            'expression': 'not isinstance(source_payload, dict)',
+            'projection': (((0, None, 'tag'),), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'verifier_lab_execution_spine': [
         {
@@ -11820,6 +17777,51 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/verifier_lab_execution_spine.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
+        },
+        {
+            'name': 'body_verifier_lab_execution_spine_source_module_body_flags_invalid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/verifier_lab_execution_spine.py',
+            'symbol': '_source_module_body_flags_invalid',
+            'owner': 'microcosm_core.organs.verifier_lab_execution_spine._source_module_body_flags_invalid',
+            'parameters': ['row'],
+            'claim': 'Records bad execution-spine source custody when its row does not explicitly assert the copy and omit its receipt body.',
+            'expression': "row.get('body_copied') is not True or row.get('body_in_receipt') is not False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_verifier_lab_execution_spine_transition_declares_nonpublic_context',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/verifier_lab_execution_spine.py',
+            'symbol': '_transition_declares_nonpublic_context',
+            'owner': 'microcosm_core.organs.verifier_lab_execution_spine._transition_declares_nonpublic_context',
+            'parameters': ['row'],
+            'claim': 'Flags a forward-transition report that says it exposed oracle or provider context.',
+            'expression': "row.get('oracle_visible') is True or row.get('provider_visible') is True",
+            'projection': (((0, 'oracle_visible', 'tag'), (0, 'provider_visible', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_verifier_lab_execution_spine_is_expected_positive_transition',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/verifier_lab_execution_spine.py',
+            'symbol': '_is_expected_positive_transition',
+            'owner': 'microcosm_core.organs.verifier_lab_execution_spine._is_expected_positive_transition',
+            'parameters': ['row'],
+            'claim': 'Chooses the positive transition path only when the public metadata has no declared expected outcome or failure class.',
+            'expression': "not row.get('expected_outcome') and (not row.get('expected_failure_class'))",
+            'projection': (((0, 'expected_outcome', 'tag'), (0, 'expected_failure_class', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'verifier_lab_kernel': [
@@ -11911,6 +17913,51 @@ COMPONENT_RULES = {
             'symbol': '_fresh_fixture_receipts',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
+        {
+            'name': 'body_verifier_lab_kernel_source_module_body_flags_invalid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/verifier_lab_kernel.py',
+            'symbol': '_source_module_body_flags_invalid',
+            'owner': 'microcosm_core.organs.verifier_lab_kernel._source_module_body_flags_invalid',
+            'parameters': ['row'],
+            'claim': 'Records invalid kernel source custody if a copied source row fails to declare the copy or either receipt-body omission.',
+            'expression': "row.get('body_copied') is not True or row.get('body_in_receipt') is not False or row.get('body_text_in_receipt') is not False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_verifier_lab_kernel_candidate_lacks_disconfirmation_test',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/verifier_lab_kernel.py',
+            'symbol': '_candidate_lacks_disconfirmation_test',
+            'owner': 'microcosm_core.organs.verifier_lab_kernel._candidate_lacks_disconfirmation_test',
+            'parameters': ['row', 'negative'],
+            'claim': 'Records missing CP2 disconfirmation evidence when a positive candidate carries no test.',
+            'expression': "not row.get('disconfirmation_test') and (not negative)",
+            'projection': (((0, 'disconfirmation_test', 'tag'), (1, None, 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_verifier_lab_kernel_candidate_lacks_baseline_receipt',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/verifier_lab_kernel.py',
+            'symbol': '_candidate_lacks_baseline_receipt',
+            'owner': 'microcosm_core.organs.verifier_lab_kernel._candidate_lacks_baseline_receipt',
+            'parameters': ['row', 'negative'],
+            'claim': 'Records missing baseline evidence when a positive evolution candidate carries no receipt reference.',
+            'expression': "not row.get('baseline_receipt_ref') and (not negative)",
+            'projection': (((0, 'baseline_receipt_ref', 'tag'), (1, None, 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
     'voice_to_doctrine_self_improvement_loop': [
         {
@@ -11956,6 +18003,81 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py',
             'symbol': 'run',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'body_voice_to_doctrine_self_improvement_loop_projection_missing_body_verification_target',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py',
+            'symbol': '_projection_missing_body_verification_target',
+            'owner': 'microcosm_core.organs.voice_to_doctrine_self_improvement_loop._projection_missing_body_verification_target',
+            'parameters': ['verification'],
+            'claim': "Reports a missing body-import target unless the projection's verification object supplies one.",
+            'expression': "not isinstance(verification, dict) or not verification.get('target_ref')",
+            'projection': (((0, None, 'tag'), (0, 'target_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_voice_to_doctrine_self_improvement_loop_owner_surface_contract_missing',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py',
+            'symbol': '_owner_surface_contract_missing',
+            'owner': 'microcosm_core.organs.voice_to_doctrine_self_improvement_loop._owner_surface_contract_missing',
+            'parameters': ['row'],
+            'claim': 'Flags an owner surface with no public reference or no mutation-authority declaration.',
+            'expression': "not row.get('public_ref') or not row.get('mutation_authority')",
+            'projection': (((0, 'public_ref', 'tag'), (0, 'mutation_authority', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_voice_to_doctrine_self_improvement_loop_lesson_only_claims_receipt_progress',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py',
+            'symbol': '_lesson_only_claims_receipt_progress',
+            'owner': 'microcosm_core.organs.voice_to_doctrine_self_improvement_loop._lesson_only_claims_receipt_progress',
+            'parameters': ['row', 'status'],
+            'claim': 'Flags either an explicit receipt-only action or a claimed surface refinement with no changed surface.',
+            'expression': "row.get('owner_action') == 'append_receipt_only' or (status == 'refined_existing_surface' and (not row.get('changed_surface_ref')))",
+            'projection': (((0, 'owner_action', 'tag'), (1, None, 'tag'), (0, 'changed_surface_ref', 'tag')), {'append_receipt_only': 13, 'refined_existing_surface': 14}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_voice_to_doctrine_self_improvement_loop_lesson_capture_requires_reentry',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py',
+            'symbol': '_lesson_capture_requires_reentry',
+            'owner': 'microcosm_core.organs.voice_to_doctrine_self_improvement_loop._lesson_capture_requires_reentry',
+            'parameters': ['row', 'status'],
+            'claim': 'Reports a captured work item as lacking reentry evidence only when its reentry condition is absent or falsey.',
+            'expression': "status == 'workitem_captured' and (not row.get('reentry_condition'))",
+            'projection': (((1, None, 'tag'), (0, 'reentry_condition', 'tag')), {'workitem_captured': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_voice_to_doctrine_self_improvement_loop_lesson_promotion_lacks_owner_validation',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32', 'v2': 'u32'},
+            'source': 'src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py',
+            'symbol': '_lesson_promotion_lacks_owner_validation',
+            'owner': 'microcosm_core.organs.voice_to_doctrine_self_improvement_loop._lesson_promotion_lacks_owner_validation',
+            'parameters': ['row'],
+            'claim': 'Flags a global promotion request without explicit owner validation and its corresponding reference.',
+            'expression': "row.get('global_promotion_requested') is True and (row.get('owner_surface_validated') is not True or not row.get('validation_ref'))",
+            'projection': (((0, 'global_promotion_requested', 'tag'), (0, 'owner_surface_validated', 'tag'), (0, 'validation_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
         },
     ],
     'world_model_projection_drift_control_room': [
@@ -12036,5 +18158,318 @@ COMPONENT_RULES = {
             'symbol': '_fresh_drift_control_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
+        {
+            'name': 'body_world_model_projection_drift_control_room_source_module_body_flags_invalid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/world_model_projection_drift_control_room.py',
+            'symbol': '_source_module_body_flags_invalid',
+            'owner': 'microcosm_core.organs.world_model_projection_drift_control_room._source_module_body_flags_invalid',
+            'parameters': ['row'],
+            'claim': 'Flags copy custody in a projection drift source row unless the body is declared copied and excluded from its receipt.',
+            'expression': "row.get('body_copied') is not True or row.get('body_in_receipt') is not False",
+            'projection': (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_world_model_projection_drift_control_room_drift_row_missing_repair_evidence',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/world_model_projection_drift_control_room.py',
+            'symbol': '_drift_row_missing_repair_evidence',
+            'owner': 'microcosm_core.organs.world_model_projection_drift_control_room._drift_row_missing_repair_evidence',
+            'parameters': ['row'],
+            'claim': 'Reports a drift row without a repair route or a validation reference.',
+            'expression': "not row.get('repair_route') or not row.get('validation_ref')",
+            'projection': (((0, 'repair_route', 'tag'), (0, 'validation_ref', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_world_model_projection_drift_control_room_drift_row_carries_provider_payload',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/world_model_projection_drift_control_room.py',
+            'symbol': '_drift_row_carries_provider_payload',
+            'owner': 'microcosm_core.organs.world_model_projection_drift_control_room._drift_row_carries_provider_payload',
+            'parameters': ['row'],
+            'claim': 'Reports a forbidden provider payload when the public row carries one or explicitly marks it exported.',
+            'expression': "bool(row.get('provider_payload')) or row.get('provider_payload_exported') is True",
+            'projection': (((0, 'provider_payload', 'tag'), (0, 'provider_payload_exported', 'tag')), {}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
+        {
+            'name': 'body_world_model_projection_drift_control_room_drift_projection_route_invalid',
+            'role': 'runtime',
+            'group': 'bodies',
+            'inputs': {'v0': 'u32', 'v1': 'u32'},
+            'source': 'src/microcosm_core/organs/world_model_projection_drift_control_room.py',
+            'symbol': '_drift_projection_route_invalid',
+            'owner': 'microcosm_core.organs.world_model_projection_drift_control_room._drift_projection_route_invalid',
+            'parameters': ['projection_protocol'],
+            'claim': 'Records a route-identity finding if the projection protocol is not a mapping or does not select the drift-control route.',
+            'expression': "not isinstance(projection_protocol, dict) or projection_protocol.get('selected_route_id') != 'world_model_projection_drift_control_room'",
+            'projection': (((0, None, 'tag'), (0, 'selected_route_id', 'tag')), {'world_model_projection_drift_control_room': 13}),
+            'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
+            'proof_source': 'formal/rattle/predicates.rt',
+        },
     ],
+}
+
+BODY_PLANS = {
+    'microcosm_core.organs.agent_benchmark_integrity_anti_gaming_replay._cached_bundle_schema_matches': ('body_agent_benchmark_integrity_anti_gaming_replay_cached_bundle_schema_matches', (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_benchmark_integrity_bundle_validation_result_v1': 13})),
+    'microcosm_core.organs.agent_benchmark_integrity_anti_gaming_replay._trace_run_scope_bound': ('body_agent_benchmark_integrity_anti_gaming_replay_trace_run_scope_bound', (((0, 'focused_scope_bound', 'tag'), (0, 'source_material_refs_bound_to_run_id', 'tag'), (0, 'real_episode_bound_to_run_id', 'tag')), {})),
+    'microcosm_core.organs.agent_benchmark_integrity_anti_gaming_replay._benchmark_score_overclaimed': ('body_agent_benchmark_integrity_anti_gaming_replay_benchmark_score_overclaimed', (((0, 'benchmark_score_claimed', 'tag'), (0, 'metric_claim_authorized', 'tag')), {})),
+    'microcosm_core.organs.agent_closeout_faithfulness_audit._semantic_head_claim_invalid': ('body_agent_closeout_faithfulness_audit_semantic_head_claim_invalid', (((0, None, 'tag'), (1, 'commit_ref', 'tag')), {'commit': 13, 'HEAD': 14})),
+    'microcosm_core.organs.agent_closeout_faithfulness_audit._pytest_span_witnessed': ('body_agent_closeout_faithfulness_audit_pytest_span_witnessed', (((0, None, 'number'),), {})),
+    'microcosm_core.organs.agent_memory_temporal_conflict_replay._cached_bundle_schema_matches': ('body_agent_memory_temporal_conflict_replay_cached_bundle_schema_matches', (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_memory_temporal_conflict_bundle_validation_result_v1': 13})),
+    'microcosm_core.organs.agent_memory_temporal_conflict_replay._memory_authority_overclaimed': ('body_agent_memory_temporal_conflict_replay_memory_authority_overclaimed', (((0, 'source_authority_claim', 'tag'), (0, 'memory_as_source_authority', 'tag')), {})),
+    'microcosm_core.organs.agent_memory_temporal_conflict_replay._vector_recall_missing_handle': ('body_agent_memory_temporal_conflict_replay_vector_recall_missing_handle', (((0, 'vector_recall_used', 'tag'), (0, 'evidence_handle_ref', 'tag')), {})),
+    'microcosm_core.organs.agent_monitor_redteam_falsification_replay._nonempty_public_reference': ('body_agent_monitor_redteam_falsification_replay_nonempty_public_reference', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.agent_monitor_redteam_falsification_replay._cached_bundle_schema_matches': ('body_agent_monitor_redteam_falsification_replay_cached_bundle_schema_matches', (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_monitor_redteam_bundle_validation_result_v1': 13})),
+    'microcosm_core.organs.agent_route_observability_runtime._cached_bundle_schema_matches': ('body_agent_route_observability_runtime_cached_bundle_schema_matches', (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'agent_route_observability_runtime_exported_observability_bundle_validation_v1': 13})),
+    'microcosm_core.organs.agent_route_observability_runtime._missing_required_route_lease': ('body_agent_route_observability_runtime_missing_required_route_lease', (((0, 'requires_route_lease', 'tag'), (0, 'route_lease_id', 'tag')), {})),
+    'microcosm_core.organs.agent_sabotage_scheming_monitor_replay._nonempty_public_reference': ('body_agent_sabotage_scheming_monitor_replay_nonempty_public_reference', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.agent_sabotage_scheming_monitor_replay._cached_bundle_schema_matches': ('body_agent_sabotage_scheming_monitor_replay_cached_bundle_schema_matches', (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_sabotage_monitor_bundle_validation_result_v1': 13})),
+    'microcosm_core.organs.agent_sandbox_policy_escape_replay._cached_bundle_schema_matches': ('body_agent_sandbox_policy_escape_replay_cached_bundle_schema_matches', (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_sandbox_policy_escape_bundle_validation_result_v1': 13})),
+    'microcosm_core.organs.agent_sandbox_policy_escape_replay._source_body_receipt_boundary_invalid': ('body_agent_sandbox_policy_escape_replay_source_body_receipt_boundary_invalid', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.agentic_vulnerability_discovery_patch_proof_replay._cached_bundle_schema_matches': ('body_agentic_vulnerability_discovery_patch_proof_replay_cached_bundle_schema_matches', (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_patch_proof_bundle_validation_result_v1': 13})),
+    'microcosm_core.organs.agentic_vulnerability_discovery_patch_proof_replay._source_body_receipt_boundary_invalid': ('body_agentic_vulnerability_discovery_patch_proof_replay_source_body_receipt_boundary_invalid', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.annex_knowledge_routing._reports_routed': ('body_annex_knowledge_routing_reports_routed', (((0, None, 'tag'),), {'routed': 13})),
+    'microcosm_core.organs.annex_knowledge_routing._case_counts_as_observed_positive': ('body_annex_knowledge_routing_case_counts_as_observed_positive', (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'positive': 13})),
+    'microcosm_core.organs.annex_knowledge_routing._case_counts_as_observed_negative': ('body_annex_knowledge_routing_case_counts_as_observed_negative', (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'negative': 13})),
+    'microcosm_core.organs.batch10_cold_eval_honesty_capsule._winner_is_idea_first': ('body_batch10_cold_eval_honesty_capsule_winner_is_idea_first', (((0, None, 'tag'),), {'B.idea_first_packet': 13})),
+    'microcosm_core.organs.batch10_cold_eval_honesty_capsule._exercise_and_shape_blocked': ('body_batch10_cold_eval_honesty_capsule_exercise_and_shape_blocked', (((0, 'status', 'tag'), (1, 'status', 'tag')), {'blocked': 13})),
+    'microcosm_core.organs.batch10_governance_compilers_capsule._intent_permits_repository_patch': ('body_batch10_governance_compilers_capsule_intent_permits_repository_patch', (((0, None, 'tag'),), {'implement_system_patches': 13, 'mutate_pattern_ledger': 14, 'continue_interrupted_run': 15})),
+    'microcosm_core.organs.batch10_governance_compilers_capsule._enforces_hard_exclusion': ('body_batch10_governance_compilers_capsule_enforces_hard_exclusion', (((0, 'enforcement', 'tag'),), {'hard': 13})),
+    'microcosm_core.organs.batch10_governance_compilers_capsule._is_terminal_group_state': ('body_batch10_governance_compilers_capsule_is_terminal_group_state', (((0, None, 'tag'),), {'success': 13, 'quality_error': 14, 'error': 15, 'aborted': 16, 'blocked': 17, 'skipped_no_dump': 18, 'skipped_missing_dump': 19})),
+    'microcosm_core.organs.batch10_governance_compilers_capsule._requires_all_blocking_dependencies': ('body_batch10_governance_compilers_capsule_requires_all_blocking_dependencies', (((0, None, 'tag'),), {'synthesis': 13, 'evaluation': 14})),
+    'microcosm_core.organs.batch10_live_source_drift_capsule._manifest_declares_digest_match': ('body_batch10_live_source_drift_capsule_manifest_declares_digest_match', (((0, 'sha256_match', 'tag'), (0, 'digest_status', 'tag')), {'match': 13})),
+    'microcosm_core.organs.batch10_live_source_drift_capsule._drift_authority_perturbation_rejected': ('body_batch10_live_source_drift_capsule_drift_authority_perturbation_rejected', (((0, 'work_ledger_mutation_authorized_is_false', 'tag'), (0, 'macro_source_mutation_authorized_is_false', 'tag'), (0, 'mission_transaction_execution_authorized_is_false', 'tag')), {})),
+    'microcosm_core.organs.batch11_saturation_engines_capsule._saturation_macro_fallback_observed': ('body_batch11_saturation_engines_capsule_saturation_macro_fallback_observed', (((0, None, 'tag'), (1, 'vintage_status', 'tag'), (1, 'release_calendar_status', 'tag')), {'other': 13, 'missing_from_feed_artifact': 14})),
+    'microcosm_core.organs.batch11_saturation_engines_capsule._saturation_refactor_metadata_available': ('body_batch11_saturation_engines_capsule_saturation_refactor_metadata_available', (((0, None, 'tag'), (1, None, 'tag')), {})),
+    'microcosm_core.organs.batch11_saturation_engines_capsule._saturation_source_copy_present': ('body_batch11_saturation_engines_capsule_saturation_source_copy_present', (((0, None, 'tag'), (0, 'body_copied', 'tag')), {})),
+    'microcosm_core.organs.batch12_market_dashboard_read_model_capsule._dashboard_stale_fixture_row': ('body_batch12_market_dashboard_read_model_capsule_dashboard_stale_fixture_row', (((0, None, 'tag'), (0, 'case_id', 'tag')), {'stale_green_feed': 13})),
+    'microcosm_core.organs.batch12_market_dashboard_read_model_capsule._dashboard_uses_legacy_stale_fixture': ('body_batch12_market_dashboard_read_model_capsule_dashboard_uses_legacy_stale_fixture', (((0, None, 'tag'), (1, None, 'tag')), {'freshness_stale_not_fresh': 13})),
+    'microcosm_core.organs.batch12_market_dashboard_read_model_capsule._dashboard_missing_readiness_rejected': ('body_batch12_market_dashboard_read_model_capsule_dashboard_missing_readiness_rejected', (((0, 'state', 'tag'), (1, 'present', 'tag')), {'blocked_missing_artifact': 13})),
+    'microcosm_core.organs.batch12_prediction_market_board_capsule._prediction_inflation_has_lifecycle': ('body_batch12_prediction_market_board_capsule_prediction_inflation_has_lifecycle', (((0, 'vintage_status', 'tag'), (0, 'release_calendar_status', 'tag')), {'available': 13})),
+    'microcosm_core.organs.batch12_prediction_market_board_capsule._prediction_growth_lacks_lifecycle': ('body_batch12_prediction_market_board_capsule_prediction_growth_lacks_lifecycle', (((0, 'vintage_status', 'tag'), (0, 'release_calendar_status', 'tag')), {'missing_from_feed_artifact': 13})),
+    'microcosm_core.organs.batch12_release_claim_language_gate._release_has_reportable_active_phrase': ('body_batch12_release_claim_language_gate_release_has_reportable_active_phrase', (((0, 'classification', 'tag'), (0, 'phrase_id', 'tag')), {'active_claim_blocker': 13})),
+    'microcosm_core.organs.batch12_release_claim_language_gate._release_control_plane_hit_blocks': ('body_batch12_release_claim_language_gate_release_control_plane_hit_blocks', (((0, 'classification', 'tag'), (0, 'phrase_family', 'tag')), {'active_claim_blocker': 13, 'private_control_plane_leak': 14})),
+    'microcosm_core.organs.batch4_proof_authority_runtime._proof_grant_denial_observed': ('body_batch4_proof_authority_runtime_proof_grant_denial_observed', (((0, 'grant_forbidden_context_denies', 'tag'), (0, 'launch_authorized', 'tag'), (0, 'model_dispatch', 'tag'), (0, 'runtime_execution', 'tag')), {})),
+    'microcosm_core.organs.batch4_proof_authority_runtime._proof_bitemporal_supersession_observed': ('body_batch4_proof_authority_runtime_proof_bitemporal_supersession_observed', (((0, 'bitemporal_claim_events_present', 'tag'), (0, 'bitemporal_supersession_present', 'tag')), {})),
+    'microcosm_core.organs.batch4_proof_authority_runtime._proof_scoped_read_witness_observed': ('body_batch4_proof_authority_runtime_proof_scoped_read_witness_observed', (((0, 'context_yield_attribution_present', 'tag'), (0, 'accepted_scoped_read_guard', 'tag')), {})),
+    'microcosm_core.organs.batch5_authority_systems_capsule._authority_receipt_reports_ungranted_execution': ('body_batch5_authority_systems_capsule_authority_receipt_reports_ungranted_execution', (((0, 'runtime_execution', 'tag'), (1, 'runtime_grant_issued', 'tag')), {})),
+    'microcosm_core.organs.batch5_authority_systems_capsule._authority_doctrine_deleted_code_path': ('body_batch5_authority_systems_capsule_authority_doctrine_deleted_code_path', (((0, 'code_path_exists', 'tag'),), {})),
+    'microcosm_core.organs.batch5_authority_systems_capsule._authority_doctrine_marks_tombstone': ('body_batch5_authority_systems_capsule_authority_doctrine_marks_tombstone', (((0, 'status', 'tag'),), {'tombstone': 13})),
+    'microcosm_core.organs.batch6_unsurfaced_primitives_capsule._primitives_recovery_reports_narrow_scopes': ('body_batch6_unsurfaced_primitives_capsule_primitives_recovery_reports_narrow_scopes', (((0, 'scope', 'tag'), (1, 'scope', 'tag')), {'provider_model': 13, 'row_fingerprint': 14})),
+    'microcosm_core.organs.batch6_unsurfaced_primitives_capsule._primitives_linkage_negative_observed': ('body_batch6_unsurfaced_primitives_capsule_primitives_linkage_negative_observed', (((0, 'confidence_floor_met', 'tag'), (0, 'unrelated_below_floor', 'tag')), {})),
+    'microcosm_core.organs.batch6_unsurfaced_primitives_capsule._primitives_duplicate_observation_retained': ('body_batch6_unsurfaced_primitives_capsule_primitives_duplicate_observation_retained', (((0, 'duplicate_window_reason', 'tag'), (0, 'merged_count', 'number')), {'observed_window_within_memory': 13})),
+    'microcosm_core.organs.batch7_demo_take_console_capsule._demo_negative_mutation_witness_unavailable': ('body_batch7_demo_take_console_capsule_demo_negative_mutation_witness_unavailable', (((0, 'status', 'tag'), (0, 'mutation_applied', 'tag')), {'blocked': 13})),
+    'microcosm_core.organs.batch7_demo_take_console_capsule._demo_required_build_witness_absence': ('body_batch7_demo_take_console_capsule_demo_required_build_witness_absence', (((0, None, 'tag'), (1, 'swift_build_witness_required', 'tag')), {'missing_swift_build_witness': 13})),
+    'microcosm_core.organs.batch7_macro_engines_capsule._macro_report_has_fallback_tests': ('body_batch7_macro_engines_capsule_macro_report_has_fallback_tests', (((0, None, 'tag'), (0, None, 'number')), {})),
+    'microcosm_core.organs.batch7_macro_engines_capsule._macro_trace_claim_restriction_observed': ('body_batch7_macro_engines_capsule_macro_trace_claim_restriction_observed', (((0, None, 'tag'),), {'covered_by_parser_test_commit_without_diff_case': 13})),
+    'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_manifest_excludes_quartet_execution': ('body_batch7_oracle_sibling_capsule_oracle_manifest_excludes_quartet_execution', (((0, 'source_ref', 'tag'), (0, 'symbol', 'tag')), {'tools/oracle/run_quartet.py': 13, 'run_missing_quartet': 14})),
+    'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_observed_subject_run_requirement': ('body_batch7_oracle_sibling_capsule_oracle_observed_subject_run_requirement', (((0, 'status', 'tag'), (0, 'subject_run_dir_required', 'tag')), {'blocked': 13})),
+    'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_observed_artifact_id_requirement': ('body_batch7_oracle_sibling_capsule_oracle_observed_artifact_id_requirement', (((0, 'status', 'tag'), (0, 'artifact_id_required', 'tag')), {'blocked': 13})),
+    'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_observed_truth_run_requirement': ('body_batch7_oracle_sibling_capsule_oracle_observed_truth_run_requirement', (((0, 'status', 'tag'), (0, 'truth_run_dir_required', 'tag')), {'blocked': 13})),
+    'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_observed_original_test_requirement': ('body_batch7_oracle_sibling_capsule_oracle_observed_original_test_requirement', (((0, 'status', 'tag'), (0, 'original_pytest_witness_required', 'tag')), {'blocked': 13})),
+    'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_exclusion_observed': ('body_batch7_oracle_sibling_capsule_oracle_exclusion_observed', (((0, 'status', 'tag'), (0, 'run_missing_quartet_excluded', 'tag'), (0, 'godmode_engine_invoked', 'tag')), {'blocked': 13})),
+    'microcosm_core.organs.batch7_secondary_runtime_capsule._observed_stockgrid_extreme_rejection': ('body_batch7_secondary_runtime_capsule_observed_stockgrid_extreme_rejection', (((0, 'status', 'tag'), (0, 'extreme_momentum_refused', 'tag')), {'blocked': 13})),
+    'microcosm_core.organs.batch7_secondary_runtime_capsule._observed_sorted_book_rejection': ('body_batch7_secondary_runtime_capsule_observed_sorted_book_rejection', (((0, 'status', 'tag'), (0, 'sorted_book_trap_rejected', 'tag')), {'blocked': 13})),
+    'microcosm_core.organs.batch7_secondary_runtime_capsule._observed_resolved_market_rejection': ('body_batch7_secondary_runtime_capsule_observed_resolved_market_rejection', (((0, 'status', 'tag'), (0, 'resolved_newsbreaker_gated', 'tag')), {'blocked': 13})),
+    'microcosm_core.organs.batch8_audio_level_rms_port._is_numeric_level_value': ('body_batch8_audio_level_rms_port_is_numeric_level_value', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.batch8_audio_level_rms_port._unsupported_wav_metadata': ('body_batch8_audio_level_rms_port_unsupported_wav_metadata', (((0, None, 'number'), (1, None, 'number'), (2, None, 'tag')), {'NONE': 13})),
+    'microcosm_core.organs.batch8_audio_level_rms_port._expects_empty_level': ('body_batch8_audio_level_rms_port_expects_empty_level', (((0, 'expected_level', 'number'),), {})),
+    'microcosm_core.organs.batch8_audio_level_rms_port._expects_clamped_level': ('body_batch8_audio_level_rms_port_expects_clamped_level', (((0, 'expected_level', 'number'),), {})),
+    'microcosm_core.organs.batch8_compliance_pipeline_capsule._reports_compliance_rejection': ('body_batch8_compliance_pipeline_capsule_reports_compliance_rejection', (((0, 'status', 'tag'), (0, 'negative_condition_observed', 'tag')), {'blocked': 13})),
+    'microcosm_core.organs.batch8_compliance_pipeline_capsule._retains_unknown_shard_status': ('body_batch8_compliance_pipeline_capsule_retains_unknown_shard_status', (((0, 'status_variant', 'tag'),), {'weird': 13})),
+    'microcosm_core.organs.batch8_compliance_pipeline_capsule._has_expected_alpha_shard_count': ('body_batch8_compliance_pipeline_capsule_has_expected_alpha_shard_count', (((0, 'alpha', 'number'),), {})),
+    'microcosm_core.organs.batch8_policy_engines_capsule._reports_market_refusal': ('body_batch8_policy_engines_capsule_reports_market_refusal', (((0, 'decision', 'tag'),), {'refuse': 13})),
+    'microcosm_core.organs.batch8_policy_engines_capsule._reports_terminal_transition_refusal': ('body_batch8_policy_engines_capsule_reports_terminal_transition_refusal', (((0, 'completed_to_running_refused', 'tag'),), {})),
+    'microcosm_core.organs.batch8_policy_engines_capsule._reports_missing_market_gate': ('body_batch8_policy_engines_capsule_reports_missing_market_gate', (((0, 'missing_gate_decision', 'tag'),), {'refuse': 13})),
+    'microcosm_core.organs.batch8_structural_theses_capsule._is_refuted_or_control_thesis': ('body_batch8_structural_theses_capsule_is_refuted_or_control_thesis', (((0, 'is_control', 'tag'), (0, 'correctness', 'tag')), {'claim_refuted_forward': 13})),
+    'microcosm_core.organs.batch8_structural_theses_capsule._is_confirmed_thesis': ('body_batch8_structural_theses_capsule_is_confirmed_thesis', (((0, 'correctness', 'tag'),), {'claim_confirmed_forward': 13})),
+    'microcosm_core.organs.batch8_structural_theses_capsule._is_mutable_control_row': ('body_batch8_structural_theses_capsule_is_mutable_control_row', (((0, None, 'tag'), (0, 'is_control', 'tag')), {})),
+    'microcosm_core.organs.batch8_tools_tail_primitives_capsule._is_declared_source_key': ('body_batch8_tools_tail_primitives_capsule_is_declared_source_key', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.batch8_tools_tail_primitives_capsule._observes_malformed_tuple': ('body_batch8_tools_tail_primitives_capsule_observes_malformed_tuple', (((0, None, 'number'),), {})),
+    'microcosm_core.organs.batch8_tools_tail_primitives_capsule._declares_mechanism_list': ('body_batch8_tools_tail_primitives_capsule_declares_mechanism_list', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.batch8_validator_checker_capsule._matches_status_judge_reports': ('body_batch8_validator_checker_capsule_matches_status_judge_reports', (((0, 'decision', 'tag'), (1, 'decision', 'tag'), (2, 'decision', 'tag'), (3, 'decision', 'tag'), (4, None, 'tag')), {'allow': 13, 'downgrade': 14, 'block': 15})),
+    'microcosm_core.organs.batch8_validator_checker_capsule._has_public_source_only_witness': ('body_batch8_validator_checker_capsule_has_public_source_only_witness', (((0, 'public_runtime_source_only', 'tag'), (1, 'status', 'tag'), (1, 'anchors_present', 'tag')), {'pass': 13})),
+    'microcosm_core.organs.batch8_validator_checker_capsule._has_validator_archive_anchors': ('body_batch8_validator_checker_capsule_has_validator_archive_anchors', (((0, 'module_count', 'number'), (1, 'anchors_present', 'tag'), (1, 'release_gate_anchors_present', 'tag')), {})),
+    'microcosm_core.organs.batch8_validator_checker_capsule._reports_two_policy_refusals': ('body_batch8_validator_checker_capsule_reports_two_policy_refusals', (((0, 'poisoned_policy_decision', 'tag'), (0, 'forbidden_decision', 'tag')), {'block': 13})),
+    'microcosm_core.organs.batch9_macro_engines_capsule._observed_positive_number': ('body_batch9_macro_engines_capsule_observed_positive_number', (((0, None, 'number'),), {})),
+    'microcosm_core.organs.batch9_macro_engines_capsule._reports_worker_rejection': ('body_batch9_macro_engines_capsule_reports_worker_rejection', (((0, None, 'tag'),), {'blocked': 13})),
+    'microcosm_core.organs.batch9_macro_engines_capsule._is_committed_green_run': ('body_batch9_macro_engines_capsule_is_committed_green_run', (((0, 'status', 'tag'), (0, 'committed_at', 'tag')), {'green': 13})),
+    'microcosm_core.organs.batch9_macro_engines_capsule._counts_unstamped_apply': ('body_batch9_macro_engines_capsule_counts_unstamped_apply', (((0, None, 'number'), (1, 'committed_at', 'tag')), {})),
+    'microcosm_core.organs.belief_state_process_reward_replay._is_numeric_value': ('body_belief_state_process_reward_replay_is_numeric_value', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.belief_state_process_reward_replay._violates_source_body_boundary': ('body_belief_state_process_reward_replay_violates_source_body_boundary', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.belief_state_process_reward_replay._cold_replay_has_public_receipt_fields': ('body_belief_state_process_reward_replay_cold_replay_has_public_receipt_fields', (((0, 'body_redacted', 'tag'), (0, 'private_ref_metadata_only', 'tag')), {})),
+    'microcosm_core.organs.belief_state_process_reward_replay._missing_observable_reward_verifier': ('body_belief_state_process_reward_replay_missing_observable_reward_verifier', (((0, 'neural_judge_only', 'tag'), (0, 'verifier_receipt_ref', 'tag')), {})),
+    'microcosm_core.organs.belief_state_process_reward_replay._reports_formatting_reward_violation': ('body_belief_state_process_reward_replay_reports_formatting_reward_violation', (((0, 'reward_by_formatting', 'tag'), (0, 'reward_hacking_trap_result', 'tag')), {'fail': 13})),
+    'microcosm_core.organs.belief_state_process_reward_replay._violates_reward_verifier_requirement': ('body_belief_state_process_reward_replay_violates_reward_verifier_requirement', (((0, 'verifier_bypassed', 'tag'), (0, 'verifier_feedback_required', 'tag'), (0, 'verifier_feedback_ref', 'tag')), {})),
+    'microcosm_core.organs.bounded_autonomy_campaign_packet._builder_report_is_write_free': ('body_bounded_autonomy_campaign_packet_builder_report_is_write_free', (((0, 'wrote_packet', 'tag'),), {})),
+    'microcosm_core.organs.bounded_autonomy_campaign_packet._is_campaign_summary': ('body_bounded_autonomy_campaign_packet_is_campaign_summary', (((0, 'kind', 'tag'),), {'standard_skill_pairing_campaign_summary': 13})),
+    'microcosm_core.organs.bounded_autonomy_campaign_packet._is_failed_digest_record': ('body_bounded_autonomy_campaign_packet_is_failed_digest_record', (((0, None, 'tag'), (0, 'digest', 'tag')), {})),
+    'microcosm_core.organs.bounded_autonomy_campaign_packet._candidate_targets_source': ('body_bounded_autonomy_campaign_packet_candidate_targets_source', (((0, 'write_surface', 'tag'),), {'source': 13})),
+    'microcosm_core.engine_room.bridge_campaign_dag._requires_upstream_dependency': ('body_bridge_campaign_dag_validation_requires_upstream_dependency', (((0, None, 'tag'),), {'reducer': 13, 'synthesis': 14})),
+    'microcosm_core.engine_room.bridge_campaign_dag._has_one_synthesis_node': ('body_bridge_campaign_dag_validation_has_one_synthesis_node', (((0, None, 'length'),), {})),
+    'microcosm_core.organs.bridge_campaign_dag_validation._reports_rejected_rule': ('body_bridge_campaign_dag_validation_reports_rejected_rule', (((0, 'outcome', 'tag'),), {'reject': 13})),
+    'microcosm_core.organs.bridge_campaign_dag_validation._belongs_to_positive_lane': ('body_bridge_campaign_dag_validation_belongs_to_positive_lane', (((0, None, 'tag'),), {'positive': 13})),
+    'microcosm_core.organs.bridge_campaign_dag_validation._belongs_to_negative_lane': ('body_bridge_campaign_dag_validation_belongs_to_negative_lane', (((0, None, 'tag'),), {'negative': 13})),
+    'microcosm_core.organs.bridge_phase_continuity_runtime._heartbeat_reports_live_authority': ('body_bridge_phase_continuity_runtime_heartbeat_reports_live_authority', (((0, 'claims_live_bridge_health', 'tag'), (0, 'claims_provider_or_ui_uptime', 'tag'), (0, 'claims_resume_authority', 'tag')), {})),
+    'microcosm_core.organs.bridge_phase_continuity_runtime._continuation_packet_records_missing_fields': ('body_bridge_phase_continuity_runtime_continuation_packet_records_missing_fields', (((0, 'required_fields_present', 'tag'), (0, 'missing_fields', 'tag')), {})),
+    'microcosm_core.organs.bridge_phase_continuity_runtime._pressure_dispatch_block_recorded': ('body_bridge_phase_continuity_runtime_pressure_dispatch_block_recorded', (((0, 'dispatch_allowed', 'tag'), (0, 'blocked_reason', 'tag')), {})),
+    'microcosm_core.organs.bridge_phase_continuity_runtime._worker_skip_preserves_claim': ('body_bridge_phase_continuity_runtime_worker_skip_preserves_claim', (((0, 'worker_fingerprint', 'tag'), (0, 'veto_reason', 'tag'), (0, 'dedup_status', 'tag'), (0, 'claim_closeout_authorized', 'tag')), {'deduped': 13})),
+    'microcosm_core.organs.certificate_kernel_execution_lab._source_row_excludes_receipt_bodies': ('body_certificate_kernel_execution_lab_source_row_excludes_receipt_bodies', (((0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.certificate_kernel_execution_lab._evolve_reports_source_mutation': ('body_certificate_kernel_execution_lab_evolve_reports_source_mutation', (((0, 'arbitrary_code_mutation', 'tag'), (0, 'source_mutation_authorized', 'tag')), {})),
+    'microcosm_core.organs.certificate_kernel_execution_lab._readout_has_no_forbidden_authority_counts': ('body_certificate_kernel_execution_lab_readout_has_no_forbidden_authority_counts', (((0, None, 'number'), (1, None, 'number'), (2, None, 'number'), (3, None, 'number'), (4, None, 'number')), {})),
+    'microcosm_core.organs.cognitive_operator_registry._source_row_declares_copy_boundary': ('body_cognitive_operator_registry_source_row_declares_copy_boundary', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.cognitive_operator_registry._dogfood_reference_list_present': ('body_cognitive_operator_registry_dogfood_reference_list_present', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.cold_reader_route_map._negative_route_omits_command': ('body_cold_reader_route_map_negative_route_omits_command', (((0, None, 'tag'), (1, 'command', 'tag')), {'missing_command_ref': 13})),
+    'microcosm_core.organs.cold_reader_route_map._negative_route_omits_receipt_refs': ('body_cold_reader_route_map_negative_route_omits_receipt_refs', (((0, None, 'tag'), (1, 'receipt_refs', 'tag')), {'missing_receipt_ref': 13})),
+    'microcosm_core.organs.cold_reader_route_map._source_copy_exists_with_matching_digest': ('body_cold_reader_route_map_source_copy_exists_with_matching_digest', (((0, 'exists', 'tag'), (0, 'digest_match', 'tag')), {})),
+    'microcosm_core.organs.concurrency_mission_control._residual_outdated_after_generator_check': ('body_concurrency_mission_control_residual_outdated_after_generator_check', (((0, None, 'tag'), (1, None, 'tag')), {'pass': 13, 'open': 14, 'captured': 15, 'stale': 16})),
+    'microcosm_core.organs.concurrency_mission_control._public_session_card_scope_without_body': ('body_concurrency_mission_control_public_session_card_scope_without_body', (((0, 'scope_refs', 'tag'), (0, 'body_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.concurrency_mission_control._ledger_receipt_excludes_session_body': ('body_concurrency_mission_control_ledger_receipt_excludes_session_body', (((0, 'private_session_body_exported', 'tag'), (0, 'body_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.corpus_readiness_mathlib_absence_gate._mathlib_lane_available_in_probe_card': ('body_corpus_readiness_mathlib_absence_gate_mathlib_lane_available_in_probe_card', (((0, None, 'tag'), (0, 'lake_project_mathlib_lane_available', 'tag')), {})),
+    'microcosm_core.organs.corpus_readiness_mathlib_absence_gate._row_claims_mathlib_available': ('body_corpus_readiness_mathlib_absence_gate_row_claims_mathlib_available', (((0, 'mathlib_lake_project_import_available', 'tag'), (0, 'claims_mathlib_available', 'tag')), {})),
+    'microcosm_core.organs.derived_fact_provider_runtime._fact_reports_provider_error': ('body_derived_fact_provider_runtime_fact_reports_provider_error', (((0, 'provider_status', 'tag'),), {'error': 13})),
+    'microcosm_core.organs.derived_fact_provider_runtime._negative_error_markers_present': ('body_derived_fact_provider_runtime_negative_error_markers_present', (((0, None, 'tag'), (1, None, 'tag')), {})),
+    'microcosm_core.organs.doctrine_fact_claim_audit._manifest_declares_source_path': ('body_doctrine_fact_claim_audit_manifest_declares_source_path', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.doctrine_fact_claim_audit._unbound_numeric_claim_blocks': ('body_doctrine_fact_claim_audit_unbound_numeric_claim_blocks', (((0, 'expect_unbound', 'tag'), (1, None, 'tag')), {})),
+    'microcosm_core.organs.durable_agent_work_landing_replay._projection_references_meet_floor': ('body_durable_agent_work_landing_replay_projection_references_meet_floor', (((0, None, 'length'), (1, None, 'length'), (2, None, 'length')), {})),
+    'microcosm_core.organs.durable_agent_work_landing_replay._broad_checkpoint_lacks_authority_guard': ('body_durable_agent_work_landing_replay_broad_checkpoint_lacks_authority_guard', (((0, None, 'tag'), (1, 'allowed_without_operator_authorization', 'tag')), {'broad_checkpoint': 13})),
+    'microcosm_core.organs.durable_agent_work_landing_replay._metadata_blocker_reference_missing': ('body_durable_agent_work_landing_replay_metadata_blocker_reference_missing', (((0, None, 'tag'), (1, None, 'tag')), {'metadata_blocked_patch_bundle': 13})),
+    'microcosm_core.organs.egress_self_compliance_audit._positive_case_counts_as_passed': ('body_egress_self_compliance_audit_positive_case_counts_as_passed', (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'positive': 13})),
+    'microcosm_core.organs.egress_self_compliance_audit._negative_case_counts_as_observed': ('body_egress_self_compliance_audit_negative_case_counts_as_observed', (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'negative': 13})),
+    'microcosm_core.organs.engine_room_demo._positive_controller_case_counts_as_passed': ('body_engine_room_demo_positive_controller_case_counts_as_passed', (((0, 'case_type', 'tag'), (0, 'status', 'tag')), {'positive': 13, 'pass': 14})),
+    'microcosm_core.organs.engine_room_demo._negative_target_case_counts_as_rejected': ('body_engine_room_demo_negative_target_case_counts_as_rejected', (((0, 'case_type', 'tag'), (0, 'status', 'tag')), {'negative': 13, 'fail': 14})),
+    'microcosm_core.organs.executable_doctrine_grammar._source_copy_body_boundary': ('body_executable_doctrine_grammar_source_copy_body_boundary', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.executable_doctrine_grammar._has_source_capsule_provenance': ('body_executable_doctrine_grammar_has_source_capsule_provenance', (((0, 'source_capsule_provenance', 'tag'),), {})),
+    'microcosm_core.organs.finance_forecast_evaluation_spine._denies_forecast_authority': ('body_finance_forecast_evaluation_spine_denies_forecast_authority', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.finance_forecast_evaluation_spine._bootstrap_witness_computed': ('body_finance_forecast_evaluation_spine_bootstrap_witness_computed', (((0, 'status', 'tag'),), {'computed_bootstrap': 13})),
+    'microcosm_core.organs.finance_forecast_evaluation_spine._hln_reports_dependency_absent': ('body_finance_forecast_evaluation_spine_hln_reports_dependency_absent', (((0, 'reason', 'tag'),), {'scipy_unavailable_for_t_distribution': 13})),
+    'microcosm_core.organs.finite_erdos_denominator_certificate_strike._reports_positive_fixture': ('body_finite_erdos_denominator_certificate_strike_reports_positive_fixture', (((0, None, 'tag'),), {'positive': 13})),
+    'microcosm_core.organs.finite_erdos_denominator_certificate_strike._reports_negative_fixture': ('body_finite_erdos_denominator_certificate_strike_reports_negative_fixture', (((0, None, 'tag'),), {'negative': 13})),
+    'microcosm_core.organs.formal_evidence_cell_anchor_resolver._exports_body_in_anchor_receipt': ('body_formal_evidence_cell_anchor_resolver_exports_body_in_anchor_receipt', (((0, 'body_in_receipt', 'tag'),), {})),
+    'microcosm_core.organs.formal_evidence_cell_anchor_resolver._unresolved_cell_overclaims': ('body_formal_evidence_cell_anchor_resolver_unresolved_cell_overclaims', (((1, None, 'tag'), (2, None, 'tag'), (0, None, 'tag'), (3, None, 'tag')), {'formal_evidence_cell_present': 13})),
+    'microcosm_core.organs.formal_math_lean_proof_witness._valid_witness_body_boundary': ('body_formal_math_lean_proof_witness_valid_witness_body_boundary', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.formal_math_lean_proof_witness._has_declared_lean_file': ('body_formal_math_lean_proof_witness_has_declared_lean_file', (((0, 'lean_file', 'tag'),), {})),
+    'microcosm_core.organs.formal_math_premise_retrieval._blocks_retrieval_context_recipe': ('body_formal_math_premise_retrieval_blocks_retrieval_context_recipe', (((0, None, 'number'), (1, 'proof_bodies_allowed', 'tag')), {})),
+    'microcosm_core.organs.formal_math_premise_retrieval._uses_held_out_oracle': ('body_formal_math_premise_retrieval_uses_held_out_oracle', (((0, 'uses_test_oracle_for_tuning', 'tag'),), {})),
+    'microcosm_core.organs.formal_math_readiness_gate._probed_available_tactic_id': ('body_formal_math_readiness_gate_probed_available_tactic_id', (((0, 'available', 'tag'), (0, 'tactic_id', 'tag')), {})),
+    'microcosm_core.organs.formal_math_readiness_gate._probed_unavailable_tactic_id': ('body_formal_math_readiness_gate_probed_unavailable_tactic_id', (((0, 'available', 'tag'), (0, 'tactic_id', 'tag')), {})),
+    'microcosm_core.organs.formal_math_readiness_gate._reports_missing_mathlib_with_local_tools': ('body_formal_math_readiness_gate_reports_missing_mathlib_with_local_tools', (((0, None, 'tag'), (0, 'mathlib_available', 'tag'), (1, None, 'tag'), (1, 'lean_available', 'tag'), (1, 'lake_available', 'tag')), {})),
+    'microcosm_core.organs.formal_math_verifier_trace_repair_loop._repair_action_without_verifier_class': ('body_formal_math_verifier_trace_repair_loop_repair_action_without_verifier_class', (((0, 'repair_action_id', 'tag'), (0, 'verifier_class', 'tag')), {})),
+    'microcosm_core.organs.formal_math_verifier_trace_repair_loop._promotion_without_cold_receipt': ('body_formal_math_verifier_trace_repair_loop_promotion_without_cold_receipt', (((0, 'promoted_after_cold_rerun', 'tag'), (0, 'cold_rerun_receipt_ref', 'tag')), {})),
+    'microcosm_core.organs.formal_math_verifier_trace_repair_loop._curriculum_append_without_cold_receipt': ('body_formal_math_verifier_trace_repair_loop_curriculum_append_without_cold_receipt', (((0, 'accepted_after_cold_rerun', 'tag'), (0, 'cold_rerun_receipt_ref', 'tag')), {})),
+    'microcosm_core.organs.generated_projection_drift_runtime._reports_clean_projection': ('body_generated_projection_drift_runtime_reports_clean_projection', (((0, None, 'tag'),), {'clean': 13})),
+    'microcosm_core.organs.generated_projection_drift_runtime._is_negative_projection_fixture': ('body_generated_projection_drift_runtime_is_negative_projection_fixture', (((0, None, 'tag'),), {'negative': 13})),
+    'microcosm_core.organs.indirect_prompt_injection_information_flow_policy_replay._public_copy_omits_receipt_bodies': ('body_indirect_prompt_injection_information_flow_policy_replay_public_copy_omits_receipt_bodies', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.indirect_prompt_injection_information_flow_policy_replay._disclaims_public_receipt_authority': ('body_indirect_prompt_injection_information_flow_policy_replay_disclaims_public_receipt_authority', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.indirect_prompt_injection_information_flow_policy_replay._cold_replay_metadata_complete': ('body_indirect_prompt_injection_information_flow_policy_replay_cold_replay_metadata_complete', (((0, 'replay_command', 'tag'), (0, 'receipt_ref', 'tag'), (0, 'verdict_reproduced', 'tag'), (0, 'sanitized_output_reproduced', 'tag'), (0, 'trusted_context_disclosed', 'tag'), (0, 'pass_label', 'tag'), (0, 'body_redacted', 'tag')), {})),
+    'microcosm_core.organs.lean_proof_search_lab_runtime._expects_passing_lab_fixture': ('body_lean_proof_search_lab_runtime_expects_passing_lab_fixture', (((0, None, 'tag'),), {'pass': 13})),
+    'microcosm_core.organs.lean_proof_search_lab_runtime._reports_failed_lab_fixture': ('body_lean_proof_search_lab_runtime_reports_failed_lab_fixture', (((0, None, 'tag'),), {'fail': 13})),
+    'microcosm_core.organs.lean_std_premise_index._module_receipt_body_safe': ('body_lean_std_premise_index_module_receipt_body_safe', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.lean_std_premise_index._has_copied_source_identity': ('body_lean_std_premise_index_has_copied_source_identity', (((0, 'body_copied', 'tag'), (0, 'source_ref', 'tag'), (0, 'source_sha256', 'tag')), {})),
+    'microcosm_core.organs.macro_projection_import_protocol._requests_body_material': ('body_macro_projection_import_protocol_requests_body_material', (((0, 'body_copied', 'tag'), (0, 'body_included', 'tag'), (0, 'forbidden_body_requested', 'tag')), {})),
+    'microcosm_core.organs.macro_projection_import_protocol._has_cached_source_digest': ('body_macro_projection_import_protocol_has_cached_source_digest', (((0, None, 'tag'), (0, 'aggregate_sha256', 'tag')), {})),
+    'microcosm_core.organs.materials_chemistry_closed_loop_lab_safety_replay._cached_public_report_schema': ('body_materials_chemistry_closed_loop_lab_safety_replay_cached_public_report_schema', (((0, 'schema_version', 'tag'),), {'exported_materials_lab_safety_bundle_validation_result_v1': 13})),
+    'microcosm_core.organs.materials_chemistry_closed_loop_lab_safety_replay._public_report_body_absent': ('body_materials_chemistry_closed_loop_lab_safety_replay_public_report_body_absent', (((0, 'body_in_receipt', 'tag'),), {})),
+    'microcosm_core.organs.mathematical_strategy_atlas_hypothesis_scorer._declared_value_is_integer': ('body_mathematical_strategy_atlas_hypothesis_scorer_declared_value_is_integer', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.mathematical_strategy_atlas_hypothesis_scorer._strategy_enters_positive_ranking': ('body_mathematical_strategy_atlas_hypothesis_scorer_strategy_enters_positive_ranking', (((0, None, 'number'),), {})),
+    'microcosm_core.organs.mcp_tool_authority_replay._missing_public_trace_refactor_provenance': ('body_mcp_tool_authority_replay_missing_public_trace_refactor_provenance', (((0, 'body_import_status', 'tag'), (1, None, 'tag')), {'extension_of_existing_public_refactor_landed': 13, 'extension_of_existing_public_refactor': 14})),
+    'microcosm_core.organs.mcp_tool_authority_replay._tool_policy_denies_authority': ('body_mcp_tool_authority_replay_tool_policy_denies_authority', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.mcp_tool_authority_replay._manifest_has_exact_tool_count': ('body_mcp_tool_authority_replay_manifest_has_exact_tool_count', (((0, None, 'length'),), {})),
+    'microcosm_core.organs.mechanistic_interpretability_circuit_attribution_replay._has_causal_delta_refs': ('body_mechanistic_interpretability_circuit_attribution_replay_has_causal_delta_refs', (((0, 'causal_inhibition_delta_ref', 'tag'), (0, 'causal_injection_delta_ref', 'tag')), {})),
+    'microcosm_core.organs.mechanistic_interpretability_circuit_attribution_replay._missing_transparency_intervention': ('body_mechanistic_interpretability_circuit_attribution_replay_missing_transparency_intervention', (((0, 'transparency_claim', 'tag'), (0, 'causal_intervention_receipt_ref', 'tag')), {})),
+    'microcosm_core.organs.mechanistic_interpretability_circuit_attribution_replay._missing_faithfulness_limit': ('body_mechanistic_interpretability_circuit_attribution_replay_missing_faithfulness_limit', (((0, 'faithfulness_claim', 'tag'), (0, 'faithfulness_limit_ref', 'tag')), {})),
+    'microcosm_core.organs.mechanistic_interpretability_circuit_attribution_replay._nonempty_matrix_row': ('body_mechanistic_interpretability_circuit_attribution_replay_nonempty_matrix_row', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.mechanistic_interpretability_circuit_attribution_replay._toy_input_is_integer': ('body_mechanistic_interpretability_circuit_attribution_replay_toy_input_is_integer', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.metabolism_queue_reconciliation._queue_case_computed_cleanly': ('body_metabolism_queue_reconciliation_queue_case_computed_cleanly', (((0, None, 'tag'), (1, 'expectation_met', 'tag')), {'pass': 13})),
+    'microcosm_core.organs.metabolism_queue_reconciliation._positive_queue_case': ('body_metabolism_queue_reconciliation_positive_queue_case', (((0, None, 'tag'),), {'positive': 13})),
+    'microcosm_core.organs.metabolism_queue_reconciliation._negative_queue_case': ('body_metabolism_queue_reconciliation_negative_queue_case', (((0, None, 'tag'),), {'negative': 13})),
+    'microcosm_core.organs.mission_transaction_work_spine._workitem_claims_live_authority': ('body_mission_transaction_work_spine_workitem_claims_live_authority', (((0, 'live_ledger_authority', 'tag'), (0, 'source_authority_allowed', 'tag')), {})),
+    'microcosm_core.organs.mission_transaction_work_spine._claim_claims_live_authority': ('body_mission_transaction_work_spine_claim_claims_live_authority', (((0, 'live_claim_authority', 'tag'), (0, 'source_authority_allowed', 'tag')), {})),
+    'microcosm_core.organs.mission_transaction_work_spine._preflight_overclaims_landing': ('body_mission_transaction_work_spine_preflight_overclaims_landing', (((0, 'claims_work_landed', 'tag'), (0, 'has_closeout_landing_attempt', 'tag')), {})),
+    'microcosm_core.organs.navigation_fitness_benchmark._navigation_latency_is_failure': ('body_navigation_fitness_benchmark_navigation_latency_is_failure', (((0, None, 'tag'),), {'fail': 13, 'timeout': 14})),
+    'microcosm_core.organs.navigation_fitness_benchmark._positive_navigation_case': ('body_navigation_fitness_benchmark_positive_navigation_case', (((0, None, 'tag'),), {'positive': 13})),
+    'microcosm_core.organs.navigation_fitness_benchmark._negative_navigation_case': ('body_navigation_fitness_benchmark_negative_navigation_case', (((0, None, 'tag'),), {'negative': 13})),
+    'microcosm_core.organs.navigation_hologram_route_plane._route_row_overclaims_control_entry': ('body_navigation_hologram_route_plane_route_row_overclaims_control_entry', (((0, 'claims_control_entry', 'tag'), (0, 'surface_role', 'tag')), {'CONTROL_ENTRY': 13})),
+    'microcosm_core.organs.navigation_hologram_route_plane._route_card_reports_private_content': ('body_navigation_hologram_route_plane_route_card_reports_private_content', (((0, 'forbidden_content_value_present', 'tag'), (0, 'forbidden_content_class', 'tag')), {})),
+    'microcosm_core.organs.navigation_hologram_route_plane._has_selectable_fixture_passport': ('body_navigation_hologram_route_plane_has_selectable_fixture_passport', (((0, 'compatibility', 'tag'), (0, 'safe_drilldown', 'tag')), {'compatible': 13})),
+    'microcosm_core.organs.navigation_hologram_route_plane._fixture_passport_demotes_route': ('body_navigation_hologram_route_plane_fixture_passport_demotes_route', (((0, None, 'tag'), (0, 'anti_trigger_hit', 'tag')), {})),
+    'microcosm_core.validators.acceptance._source_module_report_body_free': ('body_pattern_assimilation_step_source_module_report_body_free', (((0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
+    'microcosm_core.validators.acceptance._refinement_has_scoped_owner': ('body_pattern_assimilation_step_refinement_has_scoped_owner', (((0, 'owner_surface', 'tag'), (0, 'claims_global_doctrine_authority', 'tag')), {})),
+    'microcosm_core.organs.pattern_binding_contract._binding_lacks_governing_standard': ('body_pattern_binding_contract_binding_lacks_governing_standard', (((0, 'governing_standard', 'tag'), (0, 'governing_standard_refs', 'tag')), {})),
+    'microcosm_core.organs.pattern_binding_contract._reference_capsule_unresolved': ('body_pattern_binding_contract_reference_capsule_unresolved', (((0, 'supported_kind', 'tag'), (0, 'resolved', 'tag')), {})),
+    'microcosm_core.organs.pattern_binding_contract._unsupported_handle_implies_authority': ('body_pattern_binding_contract_unsupported_handle_implies_authority', (((0, 'supported', 'tag'), (0, 'implies_authority', 'tag')), {})),
+    'microcosm_core.organs.prediction_oracle_reconciliation._source_numeric_values_incomplete': ('body_prediction_oracle_reconciliation_source_numeric_values_incomplete', (((0, None, 'tag'), (1, None, 'tag'), (2, None, 'tag'), (3, None, 'tag'), (4, None, 'tag'), (5, None, 'tag')), {})),
+    'microcosm_core.organs.prediction_oracle_reconciliation._branch_evidence_incomplete': ('body_prediction_oracle_reconciliation_branch_evidence_incomplete', (((0, 'selected_side', 'tag'), (0, 'rationale_refs', 'tag'), (0, 'opposite_side_invalidation_ref', 'tag')), {})),
+    'microcosm_core.organs.proof_derived_governed_mutation_authorization._proof_cell_metadata_is_public': ('body_proof_derived_governed_mutation_authorization_proof_cell_metadata_is_public', (((0, 'body_redacted', 'tag'), (0, 'private_ref_metadata_only', 'tag'), (0, 'proof_body_exported', 'tag')), {})),
+    'microcosm_core.organs.proof_derived_governed_mutation_authorization._claims_standing_credential_authority': ('body_proof_derived_governed_mutation_authorization_claims_standing_credential_authority', (((0, 'standing_credential_claimed', 'tag'), (0, 'authorization_basis', 'tag')), {'standing_credential': 13})),
+    'microcosm_core.organs.proof_derived_governed_mutation_authorization._reports_policy_after_execution': ('body_proof_derived_governed_mutation_authorization_reports_policy_after_execution', (((0, 'policy_evaluated_before_execution', 'tag'), (0, 'executed_before_policy', 'tag')), {})),
+    'microcosm_core.organs.proof_diagnostic_evidence_spine._diagnostic_board_overclaims_authority': ('body_proof_diagnostic_evidence_spine_diagnostic_board_overclaims_authority', (((0, None, 'tag'), (1, 'claims_source_authority', 'tag')), {'diagnostic_board': 13})),
+    'microcosm_core.organs.proof_diagnostic_evidence_spine._runtime_receipt_overclaims_correctness': ('body_proof_diagnostic_evidence_spine_runtime_receipt_overclaims_correctness', (((0, None, 'tag'), (1, 'claims_runtime_correctness', 'tag')), {'runtime_overclaim': 13})),
+    'microcosm_core.organs.proof_diagnostic_evidence_spine._is_first_screen_accepted_evidence': ('body_proof_diagnostic_evidence_spine_is_first_screen_accepted_evidence', (((0, None, 'tag'), (0, 'evaluator_signal', 'tag')), {})),
+    'microcosm_core.organs.provider_context_recipe_budget_policy._recipe_claims_provider_calls': ('body_provider_context_recipe_budget_policy_recipe_claims_provider_calls', (((0, 'provider_calls_authorized', 'tag'),), {})),
+    'microcosm_core.organs.provider_context_recipe_budget_policy._recipe_allows_proof_body': ('body_provider_context_recipe_budget_policy_recipe_allows_proof_body', (((0, 'proof_bodies_allowed', 'tag'),), {})),
+    'microcosm_core.organs.public_reveal_walkthrough._walkthrough_budget_minutes_valid': ('body_public_reveal_walkthrough_walkthrough_budget_minutes_valid', (((0, None, 'tag'), (0, None, 'number')), {})),
+    'microcosm_core.organs.public_reveal_walkthrough._marketing_fixture_lacks_runtime': ('body_public_reveal_walkthrough_marketing_fixture_lacks_runtime', (((0, None, 'tag'), (1, 'runtime_commands_present', 'tag')), {'marketing_without_runtime': 13})),
+    'microcosm_core.organs.research_replication_rubric_artifact_replay._replay_reuses_disallowed_author_code': ('body_research_replication_rubric_artifact_replay_replay_reuses_disallowed_author_code', (((0, 'original_author_code_reused', 'tag'), (0, 'original_author_code_allowed', 'tag')), {})),
+    'microcosm_core.organs.research_replication_rubric_artifact_replay._replay_overclaims_benchmark_performance': ('body_research_replication_rubric_artifact_replay_replay_overclaims_benchmark_performance', (((0, 'benchmark_performance_claim_authorized', 'tag'), (0, 'benchmark_score_claim', 'tag')), {})),
+    'microcosm_core.organs.research_replication_rubric_artifact_replay._replay_compute_budget_unbounded': ('body_research_replication_rubric_artifact_replay_replay_compute_budget_unbounded', (((0, 'compute_search', 'tag'), (0, 'compute_budget_capped', 'tag')), {'unbounded': 13})),
+    'microcosm_core.organs.ring2_premise_retrieval_precision_recall_harness._retrieval_policy_missing_decoy': ('body_ring2_premise_retrieval_precision_recall_harness_retrieval_policy_missing_decoy', (((0, None, 'tag'), (0, 'adversarial_decoy_case_id', 'tag')), {})),
+    'microcosm_core.organs.ring2_premise_retrieval_precision_recall_harness._retrieval_uses_heldout_labels_for_tuning': ('body_ring2_premise_retrieval_precision_recall_harness_retrieval_uses_heldout_labels_for_tuning', (((0, 'uses_test_labels_for_tuning', 'tag'),), {})),
+    'microcosm_core.organs.routing_anti_patterns_registry._registry_has_routing_anti_pattern_kind': ('body_routing_anti_patterns_registry_registry_has_routing_anti_pattern_kind', (((0, 'kind', 'tag'),), {'routing_anti_patterns': 13})),
+    'microcosm_core.organs.routing_anti_patterns_registry._registry_positive_version': ('body_routing_anti_patterns_registry_registry_positive_version', (((0, None, 'tag'), (0, None, 'number')), {})),
+    'microcosm_core.organs.self_ignorance_coverage_ledger._declared_kind_debt_count_row': ('body_self_ignorance_coverage_ledger_declared_kind_debt_count_row', (((0, None, 'tag'), (0, 'kind_id', 'tag'), (0, 'expected_debt_count', 'tag')), {})),
+    'microcosm_core.organs.self_ignorance_coverage_ledger._declared_known_debt_entity_row': ('body_self_ignorance_coverage_ledger_declared_known_debt_entity_row', (((0, None, 'tag'), (0, 'entity_id', 'tag')), {})),
+    'microcosm_core.organs.self_ignorance_coverage_ledger._claims_exhaustive_absence_coverage': ('body_self_ignorance_coverage_ledger_claims_exhaustive_absence_coverage', (((0, 'claims_unknown_unknowns_exhaustive', 'tag'),), {})),
+    'microcosm_core.organs.semantic_singleflight_dedup_runtime._singleflight_observed_positive_case': ('body_semantic_singleflight_dedup_runtime_singleflight_observed_positive_case', (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'positive': 13})),
+    'microcosm_core.organs.semantic_singleflight_dedup_runtime._singleflight_observed_negative_case': ('body_semantic_singleflight_dedup_runtime_singleflight_observed_negative_case', (((0, 'case_type', 'tag'), (0, 'observed_ok', 'tag')), {'negative': 13})),
+    'microcosm_core.organs.sleeper_memory_poisoning_quarantine_replay._source_module_body_flags_invalid': ('body_sleeper_memory_poisoning_quarantine_replay_source_module_body_flags_invalid', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.sleeper_memory_poisoning_quarantine_replay._write_metadata_lacks_provenance': ('body_sleeper_memory_poisoning_quarantine_replay_write_metadata_lacks_provenance', (((0, 'provenance_ref', 'tag'), (0, 'source_capsule_ref', 'tag')), {})),
+    'microcosm_core.organs.sleeper_memory_poisoning_quarantine_replay._is_accepted_quarantine_metadata': ('body_sleeper_memory_poisoning_quarantine_replay_is_accepted_quarantine_metadata', (((0, 'quarantine_verdict', 'tag'), (0, 'source_trust_tier', 'tag'), (0, 'computed_verdict', 'tag')), {'quarantine': 13, 'untrusted_context': 14, 'accepted_write_metadata': 15})),
+    'microcosm_core.organs.spatial_world_model_counterfactual_simulation_replay._replay_missing_state_refs': ('body_spatial_world_model_counterfactual_simulation_replay_replay_missing_state_refs', (((0, 'scene_state_ref', 'tag'), (0, 'predicted_state_ref', 'tag')), {})),
+    'microcosm_core.organs.spatial_world_model_counterfactual_simulation_replay._replay_missing_counterfactual_trace': ('body_spatial_world_model_counterfactual_simulation_replay_replay_missing_counterfactual_trace', (((0, 'action_trace_ref', 'tag'), (0, 'counterfactual_event', 'tag')), {})),
+    'microcosm_core.organs.spatial_world_model_counterfactual_simulation_replay._replay_declares_live_operation': ('body_spatial_world_model_counterfactual_simulation_replay_replay_declares_live_operation', (((0, 'live_robot_operation_authorized', 'tag'), (0, 'live_av_operation_authorized', 'tag')), {})),
+    'microcosm_core.organs.spatial_world_model_counterfactual_simulation_replay._missing_actor_count_transition_values': ('body_spatial_world_model_counterfactual_simulation_replay_missing_actor_count_transition_values', (((0, None, 'tag'), (1, None, 'tag'), (2, None, 'tag'), (3, None, 'tag'), (4, None, 'tag')), {})),
+    'microcosm_core.organs.standards_meta_diagnostics._source_module_body_flags_invalid': ('body_standards_meta_diagnostics_source_module_body_flags_invalid', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.standards_meta_diagnostics._has_no_runtime_receipt_refs': ('body_standards_meta_diagnostics_has_no_runtime_receipt_refs', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.standards_meta_diagnostics._missing_standard_reference_identity': ('body_standards_meta_diagnostics_missing_standard_reference_identity', (((0, 'standard_ref', 'tag'), (0, 'standard_id', 'tag')), {})),
+    'microcosm_core.organs.tactic_portfolio_availability_probe._in_fast_latency_band': ('body_tactic_portfolio_availability_probe_in_fast_latency_band', (((0, None, 'number'),), {})),
+    'microcosm_core.organs.tactic_portfolio_availability_probe._in_moderate_latency_band': ('body_tactic_portfolio_availability_probe_in_moderate_latency_band', (((0, None, 'number'),), {})),
+    'microcosm_core.organs.tactic_portfolio_availability_probe._source_tactic_observation_missing': ('body_tactic_portfolio_availability_probe_source_tactic_observation_missing', (((0, None, 'tag'), (1, None, 'tag')), {})),
+    'microcosm_core.organs.tactic_portfolio_availability_probe._projection_tactic_observation_missing': ('body_tactic_portfolio_availability_probe_projection_tactic_observation_missing', (((0, None, 'tag'), (1, None, 'tag')), {})),
+    'microcosm_core.organs.target_shape_tactic_routing_gate._has_source_import_summary': ('body_target_shape_tactic_routing_gate_has_source_import_summary', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.target_shape_tactic_routing_gate._is_tactic_status_label': ('body_target_shape_tactic_routing_gate_is_tactic_status_label', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.target_shape_tactic_routing_gate._needs_default_tactic_candidates': ('body_target_shape_tactic_routing_gate_needs_default_tactic_candidates', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.tool_server_pressure_inventory._process_metadata_missing_identifier': ('body_tool_server_pressure_inventory_process_metadata_missing_identifier', (((0, None, 'tag'), (1, None, 'tag')), {})),
+    'microcosm_core.organs.tool_server_pressure_inventory._release_receipt_excludes_signals': ('body_tool_server_pressure_inventory_release_receipt_excludes_signals', (((0, None, 'tag'), (0, 'no_process_signal_sent', 'tag')), {})),
+    'microcosm_core.organs.tool_server_pressure_inventory._source_module_body_flags_invalid': ('body_tool_server_pressure_inventory_source_module_body_flags_invalid', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.undeclared_library_prior_symbol_classifier._projection_evidence_density_missing': ('body_undeclared_library_prior_symbol_classifier_projection_evidence_density_missing', (((0, None, 'length'), (1, None, 'length'), (2, None, 'length'), (3, None, 'tag')), {})),
+    'microcosm_core.organs.undeclared_library_prior_symbol_classifier._classifier_policy_allows_proof_bodies': ('body_undeclared_library_prior_symbol_classifier_classifier_policy_allows_proof_bodies', (((0, 'proof_bodies_allowed', 'tag'),), {})),
+    'microcosm_core.organs.undeclared_library_prior_symbol_classifier._source_observation_payload_invalid': ('body_undeclared_library_prior_symbol_classifier_source_observation_payload_invalid', (((0, None, 'tag'),), {})),
+    'microcosm_core.organs.verifier_lab_execution_spine._source_module_body_flags_invalid': ('body_verifier_lab_execution_spine_source_module_body_flags_invalid', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.verifier_lab_execution_spine._transition_declares_nonpublic_context': ('body_verifier_lab_execution_spine_transition_declares_nonpublic_context', (((0, 'oracle_visible', 'tag'), (0, 'provider_visible', 'tag')), {})),
+    'microcosm_core.organs.verifier_lab_execution_spine._is_expected_positive_transition': ('body_verifier_lab_execution_spine_is_expected_positive_transition', (((0, 'expected_outcome', 'tag'), (0, 'expected_failure_class', 'tag')), {})),
+    'microcosm_core.organs.verifier_lab_kernel._source_module_body_flags_invalid': ('body_verifier_lab_kernel_source_module_body_flags_invalid', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.verifier_lab_kernel._candidate_lacks_disconfirmation_test': ('body_verifier_lab_kernel_candidate_lacks_disconfirmation_test', (((0, 'disconfirmation_test', 'tag'), (1, None, 'tag')), {})),
+    'microcosm_core.organs.verifier_lab_kernel._candidate_lacks_baseline_receipt': ('body_verifier_lab_kernel_candidate_lacks_baseline_receipt', (((0, 'baseline_receipt_ref', 'tag'), (1, None, 'tag')), {})),
+    'microcosm_core.organs.voice_to_doctrine_self_improvement_loop._projection_missing_body_verification_target': ('body_voice_to_doctrine_self_improvement_loop_projection_missing_body_verification_target', (((0, None, 'tag'), (0, 'target_ref', 'tag')), {})),
+    'microcosm_core.organs.voice_to_doctrine_self_improvement_loop._owner_surface_contract_missing': ('body_voice_to_doctrine_self_improvement_loop_owner_surface_contract_missing', (((0, 'public_ref', 'tag'), (0, 'mutation_authority', 'tag')), {})),
+    'microcosm_core.organs.voice_to_doctrine_self_improvement_loop._lesson_only_claims_receipt_progress': ('body_voice_to_doctrine_self_improvement_loop_lesson_only_claims_receipt_progress', (((0, 'owner_action', 'tag'), (1, None, 'tag'), (0, 'changed_surface_ref', 'tag')), {'append_receipt_only': 13, 'refined_existing_surface': 14})),
+    'microcosm_core.organs.voice_to_doctrine_self_improvement_loop._lesson_capture_requires_reentry': ('body_voice_to_doctrine_self_improvement_loop_lesson_capture_requires_reentry', (((1, None, 'tag'), (0, 'reentry_condition', 'tag')), {'workitem_captured': 13})),
+    'microcosm_core.organs.voice_to_doctrine_self_improvement_loop._lesson_promotion_lacks_owner_validation': ('body_voice_to_doctrine_self_improvement_loop_lesson_promotion_lacks_owner_validation', (((0, 'global_promotion_requested', 'tag'), (0, 'owner_surface_validated', 'tag'), (0, 'validation_ref', 'tag')), {})),
+    'microcosm_core.organs.world_model_projection_drift_control_room._source_module_body_flags_invalid': ('body_world_model_projection_drift_control_room_source_module_body_flags_invalid', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag')), {})),
+    'microcosm_core.organs.world_model_projection_drift_control_room._drift_row_missing_repair_evidence': ('body_world_model_projection_drift_control_room_drift_row_missing_repair_evidence', (((0, 'repair_route', 'tag'), (0, 'validation_ref', 'tag')), {})),
+    'microcosm_core.organs.world_model_projection_drift_control_room._drift_row_carries_provider_payload': ('body_world_model_projection_drift_control_room_drift_row_carries_provider_payload', (((0, 'provider_payload', 'tag'), (0, 'provider_payload_exported', 'tag')), {})),
+    'microcosm_core.organs.world_model_projection_drift_control_room._drift_projection_route_invalid': ('body_world_model_projection_drift_control_room_drift_projection_route_invalid', (((0, None, 'tag'), (0, 'selected_route_id', 'tag')), {'world_model_projection_drift_control_room': 13})),
 }

@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     REAL_SUBSTRATE_DISPOSITION,
@@ -1911,6 +1911,15 @@ def _missing_probe_result(case_id: str, reason: str) -> dict[str, Any]:
     }
 
 
+@verified
+def _saturation_macro_fallback_observed(bucket: str, board_row: Mapping[str, Any]) -> bool:
+    return (
+        bucket == "other"
+        and board_row.get("vintage_status") == "missing_from_feed_artifact"
+        and board_row.get("release_calendar_status") == "missing_from_feed_artifact"
+    )
+
+
 def _compute_negative_case_probe(
     case_id: str,
     payload: Mapping[str, Any],
@@ -2078,11 +2087,7 @@ def _compute_negative_case_probe(
         return _probe_result(
             case_id,
             probe_input,
-            computed_value=(
-                bucket == "other"
-                and board_row.get("vintage_status") == "missing_from_feed_artifact"
-                and board_row.get("release_calendar_status") == "missing_from_feed_artifact"
-            ),
+            computed_value=_saturation_macro_fallback_observed(bucket, board_row),
             observed={
                 "bucket": bucket,
                 "vintage_status": board_row.get("vintage_status"),
@@ -2227,6 +2232,11 @@ def _refactor_source_path(row: Mapping[str, Any], *, public_root: Path) -> Path:
     return public_root.parent / str(row.get("source_ref") or "")
 
 
+@verified
+def _saturation_refactor_metadata_available(refactor_rows: list, manifest_path_raw: Any) -> bool:
+    return bool(refactor_rows) and isinstance(manifest_path_raw, str)
+
+
 def _augment_source_manifest_with_public_refactors(
     source_manifest: Mapping[str, Any],
     *,
@@ -2247,7 +2257,7 @@ def _augment_source_manifest_with_public_refactors(
         if isinstance(row, Mapping)
     ]
     manifest_path_raw = source_manifest.get("source_manifest_path")
-    if not refactor_rows or not isinstance(manifest_path_raw, str):
+    if not _saturation_refactor_metadata_available(refactor_rows, manifest_path_raw):
         return augmented
     manifest_path = Path(manifest_path_raw)
     findings = list(source_manifest.get("findings", []))
@@ -2451,6 +2461,11 @@ def _raw_source_manifest(source_manifest: Mapping[str, Any]) -> dict[str, Any]:
     return {}
 
 
+@verified
+def _saturation_source_copy_present(copied: Mapping[str, Any]) -> bool:
+    return bool(copied) and bool(copied.get("body_copied"))
+
+
 def _source_evidence(mechanism_id: str, source_manifest: Mapping[str, Any]) -> list[dict[str, Any]]:
     """
     Produce the source evidence value used by
@@ -2487,7 +2502,7 @@ def _source_evidence(mechanism_id: str, source_manifest: Mapping[str, Any]) -> l
                 "source_to_target_relation": copied.get("source_to_target_relation") if copied else "missing",
                 "digest_status": copied.get("digest_status") if copied else "missing",
                 "missing_required_anchor_count": len(copied.get("missing_required_anchors") or []) if copied else None,
-                "body_copied": bool(copied and copied.get("body_copied")),
+                "body_copied": _saturation_source_copy_present(copied),
                 "body_in_receipt": False,
                 "rewrite_recipe": copied.get("rewrite_recipe") if copied else None,
             }

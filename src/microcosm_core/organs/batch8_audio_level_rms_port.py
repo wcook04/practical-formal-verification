@@ -19,7 +19,7 @@ import wave
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -163,6 +163,11 @@ def _byte_case_rows(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
+@verified
+def _is_numeric_level_value(value: object) -> bool:
+    return (isinstance(value, int) or isinstance(value, float)) and not isinstance(value, bool)
+
+
 def _is_finite_number(value: object) -> bool:
     """
     Return whether is finite number holds for the organs batch8 audio level RMS port flow.
@@ -170,7 +175,12 @@ def _is_finite_number(value: object) -> bool:
     The result is derived from `value` with `isfinite`; failing evidence is returned or
     raised exactly where the body says so.
     """
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
+    return _is_numeric_level_value(value) and math.isfinite(float(value))
+
+
+@verified
+def _unsupported_wav_metadata(channels: int, sample_width: int, compression: str) -> bool:
+    return channels != 1 or sample_width != 2 or compression != "NONE"
 
 
 def _decode_int16_wav(path: Path) -> tuple[list[int], dict[str, Any]]:
@@ -206,7 +216,7 @@ def _decode_int16_wav(path: Path) -> tuple[list[int], dict[str, Any]]:
                 expected_byte_count,
             )
     if payload_ok is not True:
-        if channels != 1 or sample_width != 2 or compression != "NONE":
+        if _unsupported_wav_metadata(channels, sample_width, compression):
             raise ValueError(
                 "only mono uncompressed 16-bit PCM WAV byte cases are supported"
             )
@@ -418,6 +428,16 @@ def _evaluate_byte_reference_cases(
     return case_results, findings
 
 
+@verified
+def _expects_empty_level(row: Mapping[str, Any]) -> bool:
+    return row.get("expected_level") == 0
+
+
+@verified
+def _expects_clamped_level(row: Mapping[str, Any]) -> bool:
+    return row.get("expected_level") == 1
+
+
 def _evaluate_negative_exercises(input_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """
     Produce the evaluate negative exercises value used by
@@ -455,7 +475,7 @@ def _evaluate_negative_exercises(input_path: Path) -> tuple[dict[str, Any], list
     if not decide(
         "accept_audio_empty_reference",
         empty_level == 0.0,
-        empty_payload.get("expected_level") == 0,
+        _expects_empty_level(empty_payload),
     ):
         findings.append(
             finding(
@@ -467,7 +487,7 @@ def _evaluate_negative_exercises(input_path: Path) -> tuple[dict[str, Any], list
     if not decide(
         "accept_audio_clamp_reference",
         clamp_level == 1.0,
-        clamp_payload.get("expected_level") == 1,
+        _expects_clamped_level(clamp_payload),
     ):
         findings.append(
             finding(

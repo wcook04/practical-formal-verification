@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -275,6 +275,11 @@ def _negative_case_payloads(input_path: Path) -> dict[str, dict[str, Any]]:
     return payloads
 
 
+@verified
+def _authority_receipt_reports_ungranted_execution(drifted: Mapping[str, Any], grant: Mapping[str, Any]) -> bool:
+    return bool(drifted.get("runtime_execution")) and not grant.get("runtime_grant_issued")
+
+
 def _receipt_validator_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -319,7 +324,7 @@ def _receipt_validator_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
         drift_codes.append("forbidden_context_sent")
     if drifted.get("artifact_sha256") != grant.get("artifact_sha256"):
         drift_codes.append("output_artifact_divergence")
-    if drifted.get("runtime_execution") and not grant.get("runtime_grant_issued"):
+    if _authority_receipt_reports_ungranted_execution(drifted, grant):
         drift_codes.append("execution_claimed_without_runtime_grant")
     return {
         "status": "pass" if valid_passes and drift_codes else "blocked",
@@ -497,6 +502,16 @@ def _blast_radius_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+@verified
+def _authority_doctrine_deleted_code_path(node: Mapping[str, Any]) -> bool:
+    return node.get("code_path_exists") is False
+
+
+@verified
+def _authority_doctrine_marks_tombstone(node: Mapping[str, Any]) -> bool:
+    return node.get("status") == "tombstone"
+
+
 def _doctrine_graph_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -511,14 +526,14 @@ def _doctrine_graph_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
     for node in nodes:
         if not isinstance(node, Mapping):
             continue
-        if node.get("code_path_exists") is False:
+        if _authority_doctrine_deleted_code_path(node):
             drift_findings.append(
                 {
                     "node_id": str(node.get("id") or ""),
                     "finding": "authority_gap_deleted_code_path",
                 }
             )
-        if node.get("status") == "tombstone":
+        if _authority_doctrine_marks_tombstone(node):
             tombstones.append(
                 {
                     "node_id": str(node.get("id") or ""),

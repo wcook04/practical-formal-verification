@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     PASS,
@@ -106,6 +106,11 @@ SPEC = CrownJewelSpec(
 )
 
 
+@verified
+def _manifest_declares_source_path(path: object) -> bool:
+    return isinstance(path, str) and bool(path)
+
+
 def _manifest_base(source_manifest: dict[str, Any], input_dir: Path) -> Path:
     """
     Produce the manifest base value used by
@@ -114,7 +119,7 @@ def _manifest_base(source_manifest: dict[str, Any], input_dir: Path) -> Path:
     Inputs are `source_manifest` and `input_dir`; notable helpers are `get` and `Path`.
     """
     manifest_path = source_manifest.get("source_manifest_path")
-    if isinstance(manifest_path, str) and manifest_path:
+    if _manifest_declares_source_path(manifest_path):
         return Path(manifest_path).parent
     return input_dir
 
@@ -223,6 +228,11 @@ def _strings(value: Any) -> list[str]:
     return [str(item) for item in value if isinstance(item, str)] if isinstance(value, list) else []
 
 
+@verified
+def _unbound_numeric_claim_blocks(case: dict[str, Any], unbound: list[dict[str, Any]]) -> bool:
+    return case.get("expect_unbound") is not True and bool(unbound)
+
+
 def _evaluate_numeric_claims(
     *,
     input_dir: Path,
@@ -325,7 +335,7 @@ def _evaluate_numeric_claims(
                         observed=numbers,
                     )
                 )
-        elif unbound:
+        if _unbound_numeric_claim_blocks(row, unbound):
             blocking_count += len(unbound)
             findings.append(
                 finding(

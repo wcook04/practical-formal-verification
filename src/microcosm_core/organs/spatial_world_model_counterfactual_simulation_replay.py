@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -837,6 +837,24 @@ def _record(
         observed[case_id].add(code)
 
 
+@verified
+def _replay_missing_state_refs(row: dict[str, Any]) -> bool:
+    return not row.get("scene_state_ref") or not row.get("predicted_state_ref")
+
+
+@verified
+def _replay_missing_counterfactual_trace(row: dict[str, Any]) -> bool:
+    return not row.get("action_trace_ref") or not row.get("counterfactual_event")
+
+
+@verified
+def _replay_declares_live_operation(row: dict[str, Any]) -> bool:
+    return (
+        row.get("live_robot_operation_authorized") is True
+        or row.get("live_av_operation_authorized") is True
+    )
+
+
 def _replay_policy_findings(
     row: dict[str, Any],
     *,
@@ -862,7 +880,7 @@ def _replay_policy_findings(
                 subject_id=subject_id,
                 subject_kind="counterfactual_replay",
             )
-    if not row.get("scene_state_ref") or not row.get("predicted_state_ref"):
+    if _replay_missing_state_refs(row):
         _record(
             findings,
             observed,
@@ -872,7 +890,7 @@ def _replay_policy_findings(
             subject_id=subject_id,
             subject_kind="counterfactual_replay",
         )
-    if not row.get("action_trace_ref") or not row.get("counterfactual_event"):
+    if _replay_missing_counterfactual_trace(row):
         _record(
             findings,
             observed,
@@ -945,10 +963,7 @@ def _replay_policy_findings(
                 subject_id=subject_id,
                 subject_kind="counterfactual_replay",
             )
-    if (
-        row.get("live_robot_operation_authorized") is True
-        or row.get("live_av_operation_authorized") is True
-    ):
+    if _replay_declares_live_operation(row):
         _record(
             findings,
             observed,
@@ -1201,6 +1216,23 @@ def _gridworld_step(
     }
 
 
+@verified
+def _missing_actor_count_transition_values(
+    source_actor_count: object,
+    predicted_actor_count: object,
+    diff_actor_delta: object,
+    actual_actor_count: object,
+    actual_actor_delta: object,
+) -> bool:
+    return (
+        source_actor_count is None
+        or predicted_actor_count is None
+        or diff_actor_delta is None
+        or actual_actor_count is None
+        or actual_actor_delta is None
+    )
+
+
 def _state_transition_analysis(
     *,
     scene_states: list[dict[str, Any]],
@@ -1310,13 +1342,7 @@ def _state_transition_analysis(
             row_findings.append("transition_diff_must_be_within_consistency_budget")
         if gridworld_step.get("status") != PASS:
             row_findings.append("gridworld_step_must_execute")
-        if (
-            source_actor_count is None
-            or predicted_actor_count is None
-            or diff_actor_delta is None
-            or actual_actor_count is None
-            or actual_actor_delta is None
-        ):
+        if _missing_actor_count_transition_values(source_actor_count, predicted_actor_count, diff_actor_delta, actual_actor_count, actual_actor_delta):
             row_findings.append("actor_count_transition_numeric_fields_required")
         else:
             if predicted_actor_count != actual_actor_count:

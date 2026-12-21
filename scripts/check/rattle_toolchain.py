@@ -127,7 +127,35 @@ def compare_library(path, decisions):
             if type(actual) is not type(expected) or actual != expected:
                 raise ValueError(f"native disagreement: {d.name}{args} = {actual}, expected {expected}")
             count += 1
-    return count
+    native_counts = body_parity(decisions, lambda name, *facts: native[name](*facts))
+    if native_counts != body_parity(decisions, decide):
+        raise ValueError("native and portable body comparison sets differ")
+    return count, native_counts
+
+
+def body_parity(decisions, dispatch):
+    """Check the projected and out-of-domain paths against the unmodified expression."""
+    from plectis.rattle._projection import project
+    from rattle_exercise import exercise, original
+
+    counts = dict(comparisons=0, exceptions=0, fallbacks=0, predicates=0)
+    for decision in decisions:
+        if decision.plan is None:
+            continue
+        reference = original(decision.node)
+
+        def invoke(*values):
+            facts = project(decision.plan, values, dispatch)
+            if facts is None:
+                counts["fallbacks"] += 1
+                return reference(*values)
+            return dispatch(decision.name, *facts)
+
+        checked = exercise(decision.node, decision.raw, invoke)
+        counts["comparisons"] += checked["comparisons"]
+        counts["exceptions"] += checked["exceptions"]
+        counts["predicates"] += 1
+    return counts
 
 
 def verify(root, study, decisions):
@@ -169,7 +197,7 @@ def verify(root, study, decisions):
         # directory used for this run never enters the Mach-O identity.
         exports = code.replace("\nfn ", '\n#[unsafe(no_mangle)]\npub extern "C" fn ')
         library, proof = run(root, work, "library", exports, native=True, library=True)
-        comparisons = compare_library(library, decisions)
+        comparisons, body_counts = compare_library(library, decisions)
         names = {d.name for d in decisions if type(d.cases[0][-1]) is bool}
         # Rattle limits how many failed declarations appear in one diagnostic.
         # Require one actual counterexample per mutant, in bounded groups.
@@ -183,20 +211,24 @@ def verify(root, study, decisions):
         original = "item <= budget - used"
         if code.count(original) != 1:
             raise ValueError("remaining-budget mutation no longer targets one branch")
-        run(root, work, "ignore_spent", code.replace(original, "item <= budget") + "\n" + tests,
-            reject={"fits_recipe_section"})
+        budget = next(d for d in decisions if d.name == "fits_recipe_section")
+        run(root, work, "ignore_spent",
+            assemble([budget.code.replace(original, "item <= budget"), "fn main() -> u8 { 0 }"]),
+            reject={budget.name})
         first = "    if has_accepted_pass { return 0; }"
         second = "    if source_changed { return 1; }"
         branches = first + "\n" + second
         if code.count(branches) != 1:
             raise ValueError("replay priority mutation no longer targets one branch pair")
-        run(root, work, "wrong_priority", program.replace(branches, second + "\n" + first),
-            reject={"replay_state"})
+        replay = next(d for d in decisions if d.name == "replay_state")
+        run(root, work, "wrong_priority",
+            assemble([replay.code.replace(branches, second + "\n" + first), "fn main() -> u8 { 0 }"]),
+            reject={replay.name})
         check_tools(root)
         return {
             "library_program": sha256(exports.encode()).hexdigest(),
             "library": checksum(library), "library_theorem": proof,
-            "native_comparisons": comparisons, "replay_priority_mutant_rejected": True,
+            "body_parity": body_counts, "native_comparisons": comparisons, "replay_priority_mutant_rejected": True,
             "linux_executable": checksum(elf), "linux_theorem": linux,
             "macos_executable": checksum(binary), "macos_theorem": mac,
             "program": sha256(program.encode()).hexdigest(),

@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -419,6 +419,11 @@ def _infer_public_root(input_dir: Path) -> Path:
     return input_dir
 
 
+@verified
+def _observed_positive_number(value: int | float) -> bool:
+    return value > 0
+
+
 def _truthy_negative_observation(value: Any) -> bool:
     """
     Return whether truthy negative observation holds for the organs batch9 macro engines
@@ -430,12 +435,17 @@ def _truthy_negative_observation(value: Any) -> bool:
     if isinstance(value, bool):
         return value
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return value > 0
+        return _observed_positive_number(value)
     if isinstance(value, str):
         return bool(value.strip()) and value.strip().lower() != "pass"
     if isinstance(value, (list, tuple, set, dict)):
         return bool(value)
     return bool(value)
+
+
+@verified
+def _reports_worker_rejection(status: object) -> bool:
+    return status == "blocked"
 
 
 def _negative_case_observed(
@@ -458,7 +468,7 @@ def _negative_case_observed(
     if not isinstance(result, Mapping):
         return False
     if case_id == "worker_forbidden_surface_blocked":
-        return result.get(field) == "blocked"
+        return _reports_worker_rejection(result.get(field))
     return _truthy_negative_observation(result.get(field))
 
 
@@ -2268,6 +2278,16 @@ def source_backed_worker_job_gate(
     }
 
 
+@verified
+def _is_committed_green_run(commit: Mapping[str, Any]) -> bool:
+    return commit.get("status") == "green" and bool(commit.get("committed_at"))
+
+
+@verified
+def _counts_unstamped_apply(applied_count: int, commit: Mapping[str, Any]) -> bool:
+    return applied_count > 0 and not commit.get("committed_at")
+
+
 def milestone_quality_accounting(runs: list[Mapping[str, Any]]) -> dict[str, Any]:
     """
     Serialize
@@ -2311,9 +2331,9 @@ def milestone_quality_accounting(runs: list[Mapping[str, Any]]) -> dict[str, Any
         applied_count = int(commit.get("applied_count") or 0)
         if applied_count > 0:
             live_quality_eligible += applied_count
-        if applied_count > 0 and not commit.get("committed_at"):
+        if _counts_unstamped_apply(applied_count, commit):
             missing_committed_at += applied_count
-        if commit.get("status") == "green" and commit.get("committed_at"):
+        if _is_committed_green_run(commit):
             green += applied_count
         if row.get("projection_consumed") is True:
             projection_verified += 1
@@ -2391,8 +2411,7 @@ def source_backed_milestone_quality_accounting(
                     if applied_count > 0:
                         gate_class = (
                             "green"
-                            if commit_payload.get("status") == "green"
-                            and commit_payload.get("committed_at")
+                            if _is_committed_green_run(commit_payload)
                             else "amber"
                         )
                         (run_dir / "classifications.json").write_text(

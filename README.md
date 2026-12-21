@@ -363,7 +363,10 @@ which record to edit.
 The [Rattle backend](formal/rattle/README.md) runs decisions in every
 component. `plectis.rattle.coverage()` lists the proved rules, their Python
 callers and their limits. `plectis.rattle.behavior()` describes each runner,
-its outcome stages and what remains unproved. Use `make verify-rattle` to reproduce the proofs
+the Python functions it reaches by name, their input reads and possible
+effects. See the [predicate catalog](formal/rattle/bodies.json) and
+[protocols](formal/rattle/effects.json) for the boundary of each proof.
+Use `make verify-rattle` to reproduce the proofs
 or `make build-rattle` to verify and install the native Apple Silicon library.
 
 For the verified operations, start with `formal/`, `src/plectis/` and

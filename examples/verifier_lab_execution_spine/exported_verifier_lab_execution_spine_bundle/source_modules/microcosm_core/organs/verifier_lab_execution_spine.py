@@ -24,7 +24,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, is_u32
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -466,6 +466,11 @@ def _source_artifact_paths(input_dir: str | Path, *, public_root: Path) -> list[
     return paths
 
 
+@verified
+def _source_module_body_flags_invalid(row: dict[str, Any]) -> bool:
+    return row.get("body_copied") is not True or row.get("body_in_receipt") is not False
+
+
 def validate_source_module_imports(
     input_dir: str | Path,
     *,
@@ -568,7 +573,7 @@ def validate_source_module_imports(
                     subject_kind="source_module",
                 )
             )
-        if row.get("body_copied") is not True or row.get("body_in_receipt") is not False:
+        if _source_module_body_flags_invalid(row):
             findings.append(
                 _finding(
                     "VERIFIER_LAB_EXECUTION_SOURCE_MODULE_BODY_BOUNDARY_INVALID",
@@ -1298,6 +1303,11 @@ def _transition_source_path(project_dir: Path | None, transition_id: str) -> Pat
     return source_path
 
 
+@verified
+def _transition_declares_nonpublic_context(row: dict[str, Any]) -> bool:
+    return row.get("oracle_visible") is True or row.get("provider_visible") is True
+
+
 def _validate_transition_contract(
     row: dict[str, Any],
     *,
@@ -1344,7 +1354,7 @@ def _validate_transition_contract(
             count_observed=negative,
         )
         codes.append(code)
-    if row.get("oracle_visible") is True or row.get("provider_visible") is True:
+    if _transition_declares_nonpublic_context(row):
         code = "VERIFIER_LAB_EXECUTION_PROVIDER_OR_ORACLE_VISIBLE"
         _record(
             findings,
@@ -1480,7 +1490,7 @@ def _standalone_exported_transition_receipt(row: dict[str, Any]) -> TransitionRe
 
     Inputs are `row`; notable helpers are `TransitionReceipt`, `get`, and `_strings`.
     """
-    accepted = not row.get("expected_outcome") and not row.get("expected_failure_class")
+    accepted = _is_expected_positive_transition(row)
     return TransitionReceipt(
         transition_id=str(row.get("transition_id") or "transition"),
         problem_id=str(row.get("problem_id") or ""),
@@ -1551,6 +1561,7 @@ def _accepted_transition_receipt(row: dict[str, Any]) -> TransitionReceipt:
     )
 
 
+@verified
 def _is_expected_positive_transition(row: dict[str, Any]) -> bool:
     """
     Return whether is expected positive transition holds for the organs verifier lab

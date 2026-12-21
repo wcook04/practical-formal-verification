@@ -1,10 +1,12 @@
 # Rattle in the component backend
 
 All 88 registered components call Rattle. The [verification record](verification.json)
-binds 475 component rules to backend callers. The [original rules](decisions/)
+binds 725 component rules to backend callers. The [original rules](decisions/)
 and [second group](behavior/) cover specific decisions. The 299
 [outcome rules](outcomes/) cover stages such as source admission, cache reuse,
 witness requirements, state transitions and final report acceptance.
+The remaining 250 rules compile Boolean helper bodies. Another 41 contracts
+cover shared paths, input projections, replay, budget and effect protocols.
 The number and scope of those stages vary by component.
 
 The [original claims](claims.json) preserve the derivation of each predicate.
@@ -49,6 +51,58 @@ generated package and loads a private copy of the checked bytes. A mismatched
 library raises an error. Set `PLECTIS_RATTLE_BACKEND=python` to select the
 portable implementation or `PLECTIS_RATTLE_BACKEND=native` to require the
 local library. Set this before the first decision in a process.
+
+## From a raw field to a predicate
+
+The [catalog](bodies.json) names each `@verified` function and supplies raw
+case arguments followed by expected results. Cases testing an overclaim
+of authority select a field from an existing negative fixture. The checker
+validates the case ID and binds the selected input to the proof record.
+The [binding check](../../scripts/check/rattle_bindings.py)
+rejects shadowing of the decorator, helper and supported built-ins at module
+scope. One [translator](../../scripts/check/rattle_bodies.py) compiles a single
+Boolean return into executable branches. A [separate translator](../../scripts/check/rattle_contracts.py)
+reads the source expression and checks the field plan before writing its
+AnTT postcondition. Rattle checks the [resulting program](predicates.rt)
+on every assignment of its typed inputs. Both translators start from the
+same source. A wrong policy in that source can still satisfy the theorem.
+
+For example, `row.get("approved") is True` must reject the integer `1`.
+The [adapter](../../src/plectis/rattle/_projection.py) observes the key,
+type, extent and membership among the expression's string literals.
+[Projection rules](projection.rt) distinguish a missing field from a
+present value before mapping missing and null to the same result for
+`get`. They preserve the difference between boolean true and nonzero
+integers. Integer comparisons reserve the lowest rank for negatives and
+the highest for values above all supported literals. Python supplies
+the sign and a magnitude capped to fit an unsigned 32-bit word.
+
+Only passive built-in observations may be taken ahead of a branch.
+Subclasses, custom dictionary keys, missing lengths and other unsupported
+inputs use the original Python implementation with its original short
+circuiting and exceptions. Projection, concurrent mutation, runtime
+rebinding and equivalence of the two translations to Python are trusted
+or tested. The [differential tests](../../scripts/check/rattle_exercise.py)
+count compiled calls and fallback calls separately.
+
+## Effect boundaries
+
+The [protocol contracts](effects.rt) and [host descriptions](effects.json)
+record exactly which transitions the backend controls.
+
+| Host | Rattle decides | Python and the environment supply |
+|---|---|---|
+| Receipt writer | Next phase after preparation, temporary creation, serialization and close, replacement, notification or failure | Bytes, file ownership, actual replacement, cleanup and observer actions |
+| Queue | Which claim, start or completion writes to perform for a known state | SQL selection, clocks, locks, legacy states, actual writes and rollback |
+| Worker | Launch limits, capture sizes, truncation, exit and summary disposition | Process creation and cleanup, timers, pipes, observed bytes and files |
+| JSON reader | Encoding from the first four bytes and JSONL whitespace by code point | Exact byte extraction, codecs, syntax and duplicate keys. The ordinary path reader already supplies UTF-8 text |
+| Control flow | Whether an observed program offset matches a declared transfer or exit | CPython instruction layout, trace delivery, exception tables and which edge executes |
+
+Queue claims and paired writes use savepoints. A conflicting snapshot can
+abort the operation. A missing run returns an empty result without opening
+a lasting implicit transaction. A failed observer leaves the replaced
+receipt installed. A failed pipe reader prevents acceptance of the worker
+result.
 
 ## Shared execution paths
 
@@ -102,15 +156,36 @@ runner and follows references to named functions within that module.
 calls. `unresolved_hooks` identifies calls outside this static traversal.
 Callbacks in other modules, alternate fixture entry points and dynamic
 dispatch require separate inspection. Counts of syntax sites cannot measure
-execution paths or coverage. Every Python body remains a proof obligation.
-`shared` describes the common rules and `priority` lists ordered input flags.
+execution paths or coverage. Each body lists recognized input and effect
+sites and unresolved calls. `shared` describes the common rules, `effects`
+the protocol boundaries and `priority` the ordered input flags.
+
+On CPython 3.11 or newer, `python3 -B scripts/check/check_rattle_flow.py --json`
+compiles and disassembles all named bodies without importing the runners.
+It checks decoded candidate edges, exits and invalid destinations through
+the Rattle classifiers. A possible edge can be unreachable. The check
+does not prove stack contents, termination, data semantics or I/O.
+
+Use a short, explicit audit to check observed transfers in the current
+thread. A pre-existing trace blocks installation. The audit collects
+offsets and counts and never records argument values.
+
+```python
+from microcosm_core.schemas import loads_json_strict
+from plectis.rattle.trace import audit_control_flow
+
+with audit_control_flow({"microcosm_core.schemas"}) as report:
+    assert loads_json_strict(b'{"enabled": true}') == {"enabled": True}
+assert report.passed, report.summary()
+```
 
 ## Recheck the backend
 
 `make check` checks the recorded input hashes, component and family coverage,
 Python function anchors, call names and arities, parameter examples and
-byte-for-byte regeneration of the portable module and scope inventory. It runs the examples
-without invoking Rattle. The hashes identify the reviewed files and cannot
+byte-for-byte regeneration of the portable module, compiled predicates
+and scope inventory. It runs the examples and the static flow checker
+without invoking the prover. The hashes identify the reviewed files and cannot
 authenticate the person who produced the record.
 
 For a fresh run on Apple Silicon, use the
@@ -154,7 +229,9 @@ with a fresh logic cache. A full run performs these checks.
    and numeric boundaries. The [host comparisons](../../scripts/check/rattle_parity.py)
    also bind 547 Python results across nine components and 160 running totals
    to outputs captured before integration at commit `f2e161880e`.
-4. Replace each Boolean rule with true and false in separate attempts.
+4. Exercise the source expressions against both adapters on raw cases and
+   systematic variations. Compare results, exceptions and argument mutation.
+5. Replace each Boolean rule with true and false in separate attempts.
    Require a failed return obligation and counterexample for every named
    mutant. Also reject a budget test that ignores earlier spending and a
    replay classifier with the top two priorities reversed. A crash or syntax
@@ -174,6 +251,11 @@ function name in the call to `decide`. Cases list arguments in signature
 order followed by the expected answer. For every parameter include a pair
 that changes only that argument and flips the verdict. Add caller tests,
 including examples at the limits of the normalized input domain.
+
+For a compiled predicate edit the Python helper and its `bodies.json` record.
+Include a positive and negative example in the compiled domain. Keep
+`predicates.rt`, `_generated.py`, `_scope.json` and `verification.json`
+under the control of the checker.
 
 After reviewing the change, regenerate the portable code and evidence through
 the full proof run. Recheck both paths independently.

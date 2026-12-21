@@ -122,9 +122,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 77738,
+      "byte_count": 77975,
       "classification": "copied_non_secret_formal_math_witness_body",
-      "line_count": 2037,
+      "line_count": 2047,
       "material_class": "public_python_source_body",
       "module_id": "formal_math_lean_witness_control_plane_source_body_import",
       "path": "source_modules/microcosm_core/organs/formal_math_lean_proof_witness.py",
@@ -136,17 +136,17 @@
         "def run_witness_bundle(",
         "AUTHORITY_CEILING = {"
       ],
-      "sha256": "sha256:0eca096541a8f254119e095d3a1694ddf52ac01a32a733a1226eceec109dddc5",
+      "sha256": "sha256:baf2df13b77d16d93ca93b13c65e293d2dfc7e479c57f900558698ecdfd596b9",
       "sha256_match": true,
       "source_import_class": "copied_non_secret_formal_math_witness_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/organs/formal_math_lean_proof_witness.py",
       "source_role": "Public Plectis formal witness validator/control-plane source body copied into the exported bundle so the accepted capsule is not fixture-only.",
-      "source_sha256": "0eca096541a8f254119e095d3a1694ddf52ac01a32a733a1226eceec109dddc5",
+      "source_sha256": "baf2df13b77d16d93ca93b13c65e293d2dfc7e479c57f900558698ecdfd596b9",
       "source_target_sha256_match": true,
       "source_to_target_relation": "exact_copy",
       "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/examples/formal_math_lean_proof_witness/exported_lean_proof_witness_bundle/source_modules/microcosm_core/organs/formal_math_lean_proof_witness.py",
-      "target_sha256": "0eca096541a8f254119e095d3a1694ddf52ac01a32a733a1226eceec109dddc5"
+      "target_sha256": "baf2df13b77d16d93ca93b13c65e293d2dfc7e479c57f900558698ecdfd596b9"
     }
   ],
   "receipt_body_policy": "receipts may report paths, hashes, declaration counts, and status but must not duplicate full Lean proof bodies, provider payloads, private prover runs, or oracle proofs",

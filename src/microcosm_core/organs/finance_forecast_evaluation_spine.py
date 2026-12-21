@@ -29,7 +29,7 @@ from microcosm_core.organs._crown_jewel_common import (
     run_crown_jewel_organ,
     validate_source_manifest,
 )
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "finance_forecast_evaluation_spine"
@@ -445,6 +445,11 @@ def _lookahead_split_findings(paired_loss_series: dict[str, Any]) -> list[dict[s
     return findings
 
 
+@verified
+def _denies_forecast_authority(flag: object) -> bool:
+    return flag is False
+
+
 def _policy_findings(policy: dict[str, Any]) -> list[dict[str, Any]]:
     """
     Build a structured finding row for policy findings.
@@ -454,16 +459,27 @@ def _policy_findings(policy: dict[str, Any]) -> list[dict[str, Any]]:
     """
     findings: list[dict[str, Any]] = []
     for flag in FALSE_BOUNDARY_FLAGS:
-        if policy.get(flag) is not False:
+        value = policy.get(flag)
+        if not _denies_forecast_authority(value):
             findings.append(
                 finding(
                     "FINANCE_NO_ADVICE_OVERCLAIM",
                     "Finance fixture boundary flags must keep advice/live-data/performance claims false.",
                     subject_id=flag,
-                    observed=policy.get(flag),
+                    observed=value,
                 )
             )
     return findings
+
+
+@verified
+def _bootstrap_witness_computed(section: dict[str, Any]) -> bool:
+    return not (section.get("status") != "computed_bootstrap")
+
+
+@verified
+def _hln_reports_dependency_absent(section: dict[str, Any]) -> bool:
+    return section.get("reason") == "scipy_unavailable_for_t_distribution"
 
 
 def _evaluate_payloads(
@@ -550,8 +566,8 @@ def _evaluate_payloads(
     mcs = payload.get("mcs") if isinstance(payload.get("mcs"), dict) else {}
     paired_loss = payload.get("paired_loss") if isinstance(payload.get("paired_loss"), dict) else {}
     hln = payload.get("hln_dependency_refusal") if isinstance(payload.get("hln_dependency_refusal"), dict) else {}
-    reality_ok = not (reality.get("status") != "computed_bootstrap")
-    spa_ok = not (spa.get("status") != "computed_bootstrap")
+    reality_ok = _bootstrap_witness_computed(reality)
+    spa_ok = _bootstrap_witness_computed(spa)
     mcs_ok = mcs.get("implemented") is True
     if not reality_ok:
         findings.append(finding("FINANCE_REALITY_CHECK_NOT_COMPUTED", "Reality Check must compute on the synthetic fixture."))
@@ -564,7 +580,7 @@ def _evaluate_payloads(
     if not dm_ok:
         findings.append(finding("FINANCE_DM_HAC_NOT_COMPUTED", "DM/HAC must compute on the synthetic fixture."))
     hln_refused = hln.get("status") == "refused"
-    hln_dependency_reason = hln.get("reason") == "scipy_unavailable_for_t_distribution"
+    hln_dependency_reason = _hln_reports_dependency_absent(hln)
     hln_ok = decide("accept_hln_dependency_refusal", hln_refused, hln_dependency_reason)
     if not hln_ok:
         findings.append(

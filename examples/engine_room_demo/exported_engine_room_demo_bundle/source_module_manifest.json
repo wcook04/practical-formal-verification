@@ -10,9 +10,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 15083,
+      "byte_count": 15539,
       "classification": "public_package_body",
-      "line_count": 396,
+      "line_count": 408,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "engine_room_demo_organ_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/organs/engine_room_demo.py",
@@ -21,17 +21,17 @@
         "def run"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:9fb30453ea590c8da2f3d7382a3b563658843c848bfa21240d057a08a48293d9",
+      "sha256": "sha256:949012bf331b579951d97fbb4e0bbbf9174c5cbaaedbb95905c6ef0fe1800d3f",
       "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/organs/engine_room_demo.py",
       "source_role": "Accepted Engine Room composition organ wrapper and acceptance receipt writer",
-      "source_sha256": "9fb30453ea590c8da2f3d7382a3b563658843c848bfa21240d057a08a48293d9",
+      "source_sha256": "949012bf331b579951d97fbb4e0bbbf9174c5cbaaedbb95905c6ef0fe1800d3f",
       "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
       "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/organs/engine_room_demo.py",
-      "target_sha256": "9fb30453ea590c8da2f3d7382a3b563658843c848bfa21240d057a08a48293d9",
+      "target_sha256": "949012bf331b579951d97fbb4e0bbbf9174c5cbaaedbb95905c6ef0fe1800d3f",
       "validation_refs": [
         "microcosm_core.organs.engine_room_demo.run",
         "tests/test_engine_room_demo_organ.py"

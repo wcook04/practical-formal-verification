@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -695,6 +695,16 @@ def _semantic_runtime_exercises(input_ref: str) -> dict[str, dict[str, Any]]:
         }
 
 
+@verified
+def _macro_report_has_fallback_tests(count: Any) -> bool:
+    return (isinstance(count, int) or isinstance(count, float)) and count > 0
+
+
+@verified
+def _macro_trace_claim_restriction_observed(claim_coverage: Any) -> bool:
+    return claim_coverage == "covered_by_parser_test_commit_without_diff_case"
+
+
 def _observed_negative_case(
     case_id: str,
     runtime_exercises: Mapping[str, Mapping[str, Any]],
@@ -716,13 +726,13 @@ def _observed_negative_case(
     if case_id == "trace_commit_without_diff":
         witness = result.get("original_witness")
         return (
-            result.get(field) == "covered_by_parser_test_commit_without_diff_case"
+            _macro_trace_claim_restriction_observed(result.get(field))
             and isinstance(witness, Mapping)
             and witness.get("status") == "pass"
         )
     if case_id == "regression_selection_empty":
         count = result.get(field)
-        return isinstance(count, (int, float)) and count > 0
+        return _macro_report_has_fallback_tests(count)
     return result.get(field) is True
 
 

@@ -21,7 +21,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -631,6 +631,11 @@ def _run_main_assert_clear(module: Any, root: Path) -> tuple[int, dict[str, Any]
     return code, payload
 
 
+@verified
+def _release_has_reportable_active_phrase(hit: Mapping[str, Any]) -> bool:
+    return hit.get("classification") == "active_claim_blocker" and bool(hit.get("phrase_id"))
+
+
 def _active_phrase_ids(gate: Mapping[str, Any]) -> list[str]:
     """
     Produce the active phrase IDs value used by
@@ -642,9 +647,7 @@ def _active_phrase_ids(gate: Mapping[str, Any]) -> list[str]:
         {
             str(hit.get("phrase_id"))
             for hit in gate.get("hits", [])
-            if isinstance(hit, Mapping)
-            and hit.get("classification") == "active_claim_blocker"
-            and hit.get("phrase_id")
+            if isinstance(hit, Mapping) and _release_has_reportable_active_phrase(hit)
         }
     )
 
@@ -737,6 +740,14 @@ def _first_screen_claim_rows(
             "authority_ceiling": ceiling,
         },
     ]
+
+
+@verified
+def _release_control_plane_hit_blocks(hit: Mapping[str, Any]) -> bool:
+    return (
+        hit.get("classification") == "active_claim_blocker"
+        and hit.get("phrase_family") == "private_control_plane_leak"
+    )
 
 
 def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any]) -> dict[str, Any]:
@@ -866,10 +877,9 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
             "case_id": "private_control_plane_public_reader_blocks",
             "computed": control_plane_gate.get("status") == "active_claim_blocked"
             and any(
-                hit.get("phrase_family") == "private_control_plane_leak"
+                _release_control_plane_hit_blocks(hit)
                 for hit in control_plane_gate.get("hits", [])
                 if isinstance(hit, Mapping)
-                and hit.get("classification") == "active_claim_blocker"
             ),
             "observed": {
                 "status": control_plane_gate.get("status"),

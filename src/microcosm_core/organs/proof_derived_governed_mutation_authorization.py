@@ -22,7 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -1145,6 +1145,12 @@ def _public_receipt_ref_result(refs: list[str], *, public_root: Path) -> dict[st
     }
 
 
+@verified
+def _proof_cell_metadata_is_public(row) -> bool:
+    return (row.get("body_redacted") is True and row.get("private_ref_metadata_only") is True
+            and row.get("proof_body_exported") is False)
+
+
 def _proof_row_has_public_evidence(
     row: dict[str, Any],
     *,
@@ -1163,9 +1169,7 @@ def _proof_row_has_public_evidence(
     if (
         not evidence_refs
         or not validator_refs
-        or row.get("body_redacted") is not True
-        or row.get("private_ref_metadata_only") is not True
-        or row.get("proof_body_exported") is not False
+        or not _proof_cell_metadata_is_public(row)
     ):
         return False
     if public_root is None:
@@ -1761,6 +1765,16 @@ def _proposal_has_evidence(
     return False
 
 
+@verified
+def _claims_standing_credential_authority(row) -> bool:
+    return row.get("standing_credential_claimed") is True or row.get("authorization_basis") == "standing_credential"
+
+
+@verified
+def _reports_policy_after_execution(row) -> bool:
+    return row.get("policy_evaluated_before_execution") is not True or row.get("executed_before_policy") is True
+
+
 def _validate_proposal_row(
     row: dict[str, Any],
     *,
@@ -1809,9 +1823,7 @@ def _validate_proposal_row(
         if field not in row or row.get(field) is None
     ]
 
-    if row.get("standing_credential_claimed") is True or row.get(
-        "authorization_basis"
-    ) == "standing_credential":
+    if _claims_standing_credential_authority(row):
         reasons.append("standing_credential_authority")
         _record(
             findings,
@@ -1822,9 +1834,7 @@ def _validate_proposal_row(
             subject_id=proposal_id,
             subject_kind=subject_kind,
         )
-    if row.get("policy_evaluated_before_execution") is not True or row.get(
-        "executed_before_policy"
-    ) is True:
+    if _reports_policy_after_execution(row):
         reasons.append("policy_after_execution")
         _record(
             findings,

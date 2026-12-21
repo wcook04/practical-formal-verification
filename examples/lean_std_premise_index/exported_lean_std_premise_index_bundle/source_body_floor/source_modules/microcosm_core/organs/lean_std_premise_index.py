@@ -16,7 +16,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -704,6 +704,11 @@ def _validate_source_artifact(
     }
 
 
+@verified
+def _module_receipt_body_safe(row) -> bool:
+    return row.get("body_copied") is True and row.get("body_in_receipt") is False
+
+
 def _source_module_manifest_result(
     payload: object,
     *,
@@ -780,7 +785,7 @@ def _source_module_manifest_result(
                     subject_kind="source_module",
                 )
             )
-        if row.get("body_copied") is not True or row.get("body_in_receipt") is not False:
+        if not _module_receipt_body_safe(row):
             findings.append(
                 _finding(
                     "LEAN_STD_INDEX_SOURCE_MODULE_BODY_POLICY_INVALID",
@@ -1262,6 +1267,15 @@ def _validate_policy(payload: object, *, case_id: str) -> dict[str, Any]:
     }
 
 
+@verified
+def _has_copied_source_identity(row) -> bool:
+    return (
+        row.get("body_copied") is True
+        and bool(row.get("source_ref"))
+        and bool(row.get("source_sha256"))
+    )
+
+
 def _validate_protocol(payload: object) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.lean_std_premise_index._validate_protocol` into the
@@ -1280,9 +1294,7 @@ def _validate_protocol(payload: object) -> dict[str, Any]:
     body_copied_material = [
         row
         for row in copied_material
-        if row.get("body_copied") is True
-        and row.get("source_ref")
-        and row.get("source_sha256")
+        if _has_copied_source_identity(row)
         and _strings(row.get("target_refs"))
         and _strings(row.get("validation_refs"))
     ]

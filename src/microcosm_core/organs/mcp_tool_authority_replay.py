@@ -21,7 +21,7 @@ from typing import Any
 from plectis.components.mcp_authority import evaluate as evaluate_mcp_authority
 from plectis.components._bridge import kernel_identity
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.validators.source_module_boundary import (
     _export_digest_inventory,
@@ -1115,6 +1115,14 @@ def _negative_rows(payloads: dict[str, object], key: str) -> list[dict[str, Any]
     return rows
 
 
+@verified
+def _missing_public_trace_refactor_provenance(protocol, verification_mode) -> bool:
+    return (
+        protocol.get("body_import_status") != "extension_of_existing_public_refactor_landed"
+        or verification_mode != "extension_of_existing_public_refactor"
+    )
+
+
 def validate_projection_protocol(
     payload: object,
     *,
@@ -1174,9 +1182,7 @@ def validate_projection_protocol(
         len(source_refs) < 5
         or "mcp_tool_authority_replay_compound" not in source_pattern_ids
         or len(projection_receipts) < 2
-        or protocol.get("body_import_status")
-        != "extension_of_existing_public_refactor_landed"
-        or verification_mode != "extension_of_existing_public_refactor"
+        or _missing_public_trace_refactor_provenance(protocol, verification_mode)
         or len(target_refs) < 2
         or len(target_symbols) < 2
         or len(public_runtime_refs) < 2
@@ -1221,6 +1227,11 @@ def validate_projection_protocol(
     }
 
 
+@verified
+def _tool_policy_denies_authority(declaration) -> bool:
+    return declaration is False
+
+
 def validate_tool_policy(payload: object) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.mcp_tool_authority_replay.validate_tool_policy` into
@@ -1260,7 +1271,7 @@ def validate_tool_policy(payload: object) -> dict[str, Any]:
         "provider_calls_authorized",
         "release_authorized",
     ):
-        if policy.get(field) is not False:
+        if not _tool_policy_denies_authority(policy.get(field)):
             findings.append(
                 _finding(
                     "MCP_TOOL_POLICY_AUTHORITY_OVERCLAIM",
@@ -1278,6 +1289,11 @@ def validate_tool_policy(payload: object) -> dict[str, Any]:
         "findings": findings,
         "observed_negative_cases": {},
     }
+
+
+@verified
+def _manifest_has_exact_tool_count(tools) -> bool:
+    return len(tools) == 3
 
 
 def validate_tool_manifest(payload: object) -> dict[str, Any]:
@@ -1316,7 +1332,11 @@ def validate_tool_manifest(payload: object) -> dict[str, Any]:
             }
         )
     positive_findings = [row for row in manifest_rows if row["reason_codes"]]
-    if len(tools) != 3 or not set(REQUIRED_TOOL_CLASSES).issubset(classes) or positive_findings:
+    if (
+        not _manifest_has_exact_tool_count(tools)
+        or not set(REQUIRED_TOOL_CLASSES).issubset(classes)
+        or positive_findings
+    ):
         findings.append(
             _finding(
                 "MCP_TOOL_MANIFEST_FLOOR_MISSING",

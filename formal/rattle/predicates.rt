@@ -1,0 +1,2013 @@
+// agent_benchmark_integrity_anti_gaming_replay
+fn body_agent_benchmark_integrity_anti_gaming_replay_cached_bundle_schema_matches(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 13)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 == 13)
+}
+
+// agent_benchmark_integrity_anti_gaming_replay
+fn body_agent_benchmark_integrity_anti_gaming_replay_trace_run_scope_bound(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 7) && (eqb v2 7)) }
+{
+    if (v0 != 7) { return false; }
+    if (v1 != 7) { return false; }
+    (v2 == 7)
+}
+
+// agent_benchmark_integrity_anti_gaming_replay
+fn body_agent_benchmark_integrity_anti_gaming_replay_benchmark_score_overclaimed(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || (eqb v1 7)) }
+{
+    if (v0 == 7) { return true; }
+    (v1 == 7)
+}
+
+// agent_closeout_faithfulness_audit
+fn body_agent_closeout_faithfulness_audit_semantic_head_claim_invalid(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (not (eqb v1 14))) }
+{
+    if (v0 != 13) { return false; }
+    (v1 != 14)
+}
+
+// agent_closeout_faithfulness_audit
+fn body_agent_closeout_faithfulness_audit_pytest_span_witnessed(v0: u32) -> bool
+    ensures { result ≡ ((eqb v0 1) || (eqb v0 2)) }
+{
+    if (v0 == 1) { return true; }
+    (v0 == 2)
+}
+
+// agent_memory_temporal_conflict_replay
+fn body_agent_memory_temporal_conflict_replay_cached_bundle_schema_matches(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 13)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 == 13)
+}
+
+// agent_memory_temporal_conflict_replay
+fn body_agent_memory_temporal_conflict_replay_memory_authority_overclaimed(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || (eqb v1 7)) }
+{
+    if (v0 == 7) { return true; }
+    (v1 == 7)
+}
+
+// agent_memory_temporal_conflict_replay
+fn body_agent_memory_temporal_conflict_replay_vector_recall_missing_handle(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (not (leb 7 v1))) }
+{
+    if (v0 != 7) { return false; }
+    (v1 < 7)
+}
+
+// agent_monitor_redteam_falsification_replay
+fn body_agent_monitor_redteam_falsification_replay_nonempty_public_reference(v0: u32) -> bool
+    ensures { result ≡ (((eqb v0 4) || (leb 12 v0)) && (leb 7 v0)) }
+{
+    if ((v0 != 4) && (v0 < 12)) { return false; }
+    (v0 >= 7)
+}
+
+// agent_monitor_redteam_falsification_replay
+fn body_agent_monitor_redteam_falsification_replay_cached_bundle_schema_matches(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 13)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 == 13)
+}
+
+// agent_route_observability_runtime
+fn body_agent_route_observability_runtime_cached_bundle_schema_matches(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 13)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 == 13)
+}
+
+// agent_route_observability_runtime
+fn body_agent_route_observability_runtime_missing_required_route_lease(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return false; }
+    (v1 < 7)
+}
+
+// agent_sabotage_scheming_monitor_replay
+fn body_agent_sabotage_scheming_monitor_replay_nonempty_public_reference(v0: u32) -> bool
+    ensures { result ≡ (((eqb v0 4) || (leb 12 v0)) && (leb 7 v0)) }
+{
+    if ((v0 != 4) && (v0 < 12)) { return false; }
+    (v0 >= 7)
+}
+
+// agent_sabotage_scheming_monitor_replay
+fn body_agent_sabotage_scheming_monitor_replay_cached_bundle_schema_matches(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 13)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 == 13)
+}
+
+// agent_sandbox_policy_escape_replay
+fn body_agent_sandbox_policy_escape_replay_cached_bundle_schema_matches(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 13)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 == 13)
+}
+
+// agent_sandbox_policy_escape_replay
+fn body_agent_sandbox_policy_escape_replay_source_body_receipt_boundary_invalid(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 7)) || (not (eqb v1 1)) || (not (eqb v2 1))) }
+{
+    if (v0 != 7) { return true; }
+    if (v1 != 1) { return true; }
+    (v2 != 1)
+}
+
+// agentic_vulnerability_discovery_patch_proof_replay
+fn body_agentic_vulnerability_discovery_patch_proof_replay_cached_bundle_schema_matches(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 13)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 == 13)
+}
+
+// agentic_vulnerability_discovery_patch_proof_replay
+fn body_agentic_vulnerability_discovery_patch_proof_replay_source_body_receipt_boundary_invalid(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 7)) || (not (eqb v1 1)) || (not (eqb v2 1))) }
+{
+    if (v0 != 7) { return true; }
+    if (v1 != 1) { return true; }
+    (v2 != 1)
+}
+
+// annex_knowledge_routing
+fn body_annex_knowledge_routing_reports_routed(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// annex_knowledge_routing
+fn body_annex_knowledge_routing_case_counts_as_observed_positive(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// annex_knowledge_routing
+fn body_annex_knowledge_routing_case_counts_as_observed_negative(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// batch10_cold_eval_honesty_capsule
+fn body_batch10_cold_eval_honesty_capsule_winner_is_idea_first(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// batch10_cold_eval_honesty_capsule
+fn body_batch10_cold_eval_honesty_capsule_exercise_and_shape_blocked(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 13)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 13)
+}
+
+// batch10_governance_compilers_capsule
+fn body_batch10_governance_compilers_capsule_intent_permits_repository_patch(v0: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) || (eqb v0 14) || (eqb v0 15)) }
+{
+    if (v0 == 13) { return true; }
+    if (v0 == 14) { return true; }
+    (v0 == 15)
+}
+
+// batch10_governance_compilers_capsule
+fn body_batch10_governance_compilers_capsule_enforces_hard_exclusion(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// batch10_governance_compilers_capsule
+fn body_batch10_governance_compilers_capsule_is_terminal_group_state(v0: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) || (eqb v0 14) || (eqb v0 15) || (eqb v0 16) || (eqb v0 17) || (eqb v0 18) || (eqb v0 19)) }
+{
+    if (v0 == 13) { return true; }
+    if (v0 == 14) { return true; }
+    if (v0 == 15) { return true; }
+    if (v0 == 16) { return true; }
+    if (v0 == 17) { return true; }
+    if (v0 == 18) { return true; }
+    (v0 == 19)
+}
+
+// batch10_governance_compilers_capsule
+fn body_batch10_governance_compilers_capsule_requires_all_blocking_dependencies(v0: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) || (eqb v0 14)) }
+{
+    if (v0 == 13) { return true; }
+    (v0 == 14)
+}
+
+// batch10_live_source_drift_capsule
+fn body_batch10_live_source_drift_capsule_manifest_declares_digest_match(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || (eqb v1 13)) }
+{
+    if (v0 == 7) { return true; }
+    (v1 == 13)
+}
+
+// batch10_live_source_drift_capsule
+fn body_batch10_live_source_drift_capsule_drift_authority_perturbation_rejected(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 1) && (eqb v1 1) && (eqb v2 1)) }
+{
+    if (v0 != 1) { return false; }
+    if (v1 != 1) { return false; }
+    (v2 == 1)
+}
+
+// batch11_saturation_engines_capsule
+fn body_batch11_saturation_engines_capsule_saturation_macro_fallback_observed(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 14) && (eqb v2 14)) }
+{
+    if (v0 != 13) { return false; }
+    if (v1 != 14) { return false; }
+    (v2 == 14)
+}
+
+// batch11_saturation_engines_capsule
+fn body_batch11_saturation_engines_capsule_saturation_refactor_metadata_available(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && ((eqb v1 4) || (leb 12 v1))) }
+{
+    if (v0 < 7) { return false; }
+    if (v1 == 4) { return true; }
+    (v1 >= 12)
+}
+
+// batch11_saturation_engines_capsule
+fn body_batch11_saturation_engines_capsule_saturation_source_copy_present(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (leb 7 v1)) }
+{
+    if (v0 < 7) { return false; }
+    (v1 >= 7)
+}
+
+// batch12_market_dashboard_read_model_capsule
+fn body_batch12_market_dashboard_read_model_capsule_dashboard_stale_fixture_row(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 13)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 == 13)
+}
+
+// batch12_market_dashboard_read_model_capsule
+fn body_batch12_market_dashboard_read_model_capsule_dashboard_uses_legacy_stale_fixture(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) && (eqb v1 13)) }
+{
+    if (v0 >= 7) { return false; }
+    (v1 == 13)
+}
+
+// batch12_market_dashboard_read_model_capsule
+fn body_batch12_market_dashboard_read_model_capsule_dashboard_missing_readiness_rejected(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 1)
+}
+
+// batch12_prediction_market_board_capsule
+fn body_batch12_prediction_market_board_capsule_prediction_inflation_has_lifecycle(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 13)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 13)
+}
+
+// batch12_prediction_market_board_capsule
+fn body_batch12_prediction_market_board_capsule_prediction_growth_lacks_lifecycle(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 13)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 13)
+}
+
+// batch12_release_claim_language_gate
+fn body_batch12_release_claim_language_gate_release_has_reportable_active_phrase(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// batch12_release_claim_language_gate
+fn body_batch12_release_claim_language_gate_release_control_plane_hit_blocks(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 14)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 14)
+}
+
+// batch4_proof_authority_runtime
+fn body_batch4_proof_authority_runtime_proof_grant_denial_observed(v0: u32, v1: u32, v2: u32, v3: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 1) && (eqb v2 1) && (eqb v3 1)) }
+{
+    if (v0 != 7) { return false; }
+    if (v1 != 1) { return false; }
+    if (v2 != 1) { return false; }
+    (v3 == 1)
+}
+
+// batch4_proof_authority_runtime
+fn body_batch4_proof_authority_runtime_proof_bitemporal_supersession_observed(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 7)) }
+{
+    if (v0 != 7) { return false; }
+    (v1 == 7)
+}
+
+// batch4_proof_authority_runtime
+fn body_batch4_proof_authority_runtime_proof_scoped_read_witness_observed(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 7)) }
+{
+    if (v0 != 7) { return false; }
+    (v1 == 7)
+}
+
+// batch5_authority_systems_capsule
+fn body_batch5_authority_systems_capsule_authority_receipt_reports_ungranted_execution(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return false; }
+    (v1 < 7)
+}
+
+// batch5_authority_systems_capsule
+fn body_batch5_authority_systems_capsule_authority_doctrine_deleted_code_path(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 1) }
+{
+    (v0 == 1)
+}
+
+// batch5_authority_systems_capsule
+fn body_batch5_authority_systems_capsule_authority_doctrine_marks_tombstone(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn body_batch6_unsurfaced_primitives_capsule_primitives_recovery_reports_narrow_scopes(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 14)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 14)
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn body_batch6_unsurfaced_primitives_capsule_primitives_linkage_negative_observed(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 7)) }
+{
+    if (v0 != 7) { return false; }
+    (v1 == 7)
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn body_batch6_unsurfaced_primitives_capsule_primitives_duplicate_observation_retained(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 4)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 4)
+}
+
+// batch7_demo_take_console_capsule
+fn body_batch7_demo_take_console_capsule_demo_negative_mutation_witness_unavailable(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 13)) || (eqb v1 1)) }
+{
+    if (v0 != 13) { return true; }
+    (v1 == 1)
+}
+
+// batch7_demo_take_console_capsule
+fn body_batch7_demo_take_console_capsule_demo_required_build_witness_absence(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 7)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 7)
+}
+
+// batch7_macro_engines_capsule
+fn body_batch7_macro_engines_capsule_macro_report_has_fallback_tests(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((((eqb v0 1) || (eqb v0 2) || (eqb v0 7) || (eqb v0 8)) || ((eqb v0 3) || (eqb v0 9))) && (ltb 1 v1)) }
+{
+    if (((v0 != 1) && (v0 != 2) && (v0 != 7) && (v0 != 8)) && ((v0 != 3) && (v0 != 9))) { return false; }
+    (v1 > 1)
+}
+
+// batch7_macro_engines_capsule
+fn body_batch7_macro_engines_capsule_macro_trace_claim_restriction_observed(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// batch7_oracle_sibling_capsule
+fn body_batch7_oracle_sibling_capsule_oracle_manifest_excludes_quartet_execution(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 14)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 14)
+}
+
+// batch7_oracle_sibling_capsule
+fn body_batch7_oracle_sibling_capsule_oracle_observed_subject_run_requirement(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 7)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 7)
+}
+
+// batch7_oracle_sibling_capsule
+fn body_batch7_oracle_sibling_capsule_oracle_observed_artifact_id_requirement(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 7)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 7)
+}
+
+// batch7_oracle_sibling_capsule
+fn body_batch7_oracle_sibling_capsule_oracle_observed_truth_run_requirement(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 7)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 7)
+}
+
+// batch7_oracle_sibling_capsule
+fn body_batch7_oracle_sibling_capsule_oracle_observed_original_test_requirement(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 7)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 7)
+}
+
+// batch7_oracle_sibling_capsule
+fn body_batch7_oracle_sibling_capsule_oracle_exclusion_observed(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 7) && (eqb v2 1)) }
+{
+    if (v0 != 13) { return false; }
+    if (v1 != 7) { return false; }
+    (v2 == 1)
+}
+
+// batch7_secondary_runtime_capsule
+fn body_batch7_secondary_runtime_capsule_observed_stockgrid_extreme_rejection(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 7)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 7)
+}
+
+// batch7_secondary_runtime_capsule
+fn body_batch7_secondary_runtime_capsule_observed_sorted_book_rejection(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 7)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 7)
+}
+
+// batch7_secondary_runtime_capsule
+fn body_batch7_secondary_runtime_capsule_observed_resolved_market_rejection(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 7)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 7)
+}
+
+// batch8_audio_level_rms_port
+fn body_batch8_audio_level_rms_port_is_numeric_level_value(v0: u32) -> bool
+    ensures { result ≡ ((((eqb v0 1) || (eqb v0 2) || (eqb v0 7) || (eqb v0 8)) || ((eqb v0 3) || (eqb v0 9))) && (not ((eqb v0 1) || (eqb v0 7)))) }
+{
+    if (((v0 != 1) && (v0 != 2) && (v0 != 7) && (v0 != 8)) && ((v0 != 3) && (v0 != 9))) { return false; }
+    ((v0 != 1) && (v0 != 7))
+}
+
+// batch8_audio_level_rms_port
+fn body_batch8_audio_level_rms_port_unsupported_wav_metadata(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 2)) || (not (eqb v1 3)) || (not (eqb v2 13))) }
+{
+    if (v0 != 2) { return true; }
+    if (v1 != 3) { return true; }
+    (v2 != 13)
+}
+
+// batch8_audio_level_rms_port
+fn body_batch8_audio_level_rms_port_expects_empty_level(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 1) }
+{
+    (v0 == 1)
+}
+
+// batch8_audio_level_rms_port
+fn body_batch8_audio_level_rms_port_expects_clamped_level(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 2) }
+{
+    (v0 == 2)
+}
+
+// batch8_compliance_pipeline_capsule
+fn body_batch8_compliance_pipeline_capsule_reports_compliance_rejection(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 7)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 7)
+}
+
+// batch8_compliance_pipeline_capsule
+fn body_batch8_compliance_pipeline_capsule_retains_unknown_shard_status(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// batch8_compliance_pipeline_capsule
+fn body_batch8_compliance_pipeline_capsule_has_expected_alpha_shard_count(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 3) }
+{
+    (v0 == 3)
+}
+
+// batch8_policy_engines_capsule
+fn body_batch8_policy_engines_capsule_reports_market_refusal(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// batch8_policy_engines_capsule
+fn body_batch8_policy_engines_capsule_reports_terminal_transition_refusal(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 7) }
+{
+    (v0 == 7)
+}
+
+// batch8_policy_engines_capsule
+fn body_batch8_policy_engines_capsule_reports_missing_market_gate(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// batch8_structural_theses_capsule
+fn body_batch8_structural_theses_capsule_is_refuted_or_control_thesis(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) || (eqb v1 13)) }
+{
+    if (v0 >= 7) { return true; }
+    (v1 == 13)
+}
+
+// batch8_structural_theses_capsule
+fn body_batch8_structural_theses_capsule_is_confirmed_thesis(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// batch8_structural_theses_capsule
+fn body_batch8_structural_theses_capsule_is_mutable_control_row(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (leb 7 v1)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 >= 7)
+}
+
+// batch8_tools_tail_primitives_capsule
+fn body_batch8_tools_tail_primitives_capsule_is_declared_source_key(v0: u32) -> bool
+    ensures { result ≡ (((eqb v0 4) || (leb 12 v0)) && (leb 7 v0)) }
+{
+    if ((v0 != 4) && (v0 < 12)) { return false; }
+    (v0 >= 7)
+}
+
+// batch8_tools_tail_primitives_capsule
+fn body_batch8_tools_tail_primitives_capsule_observes_malformed_tuple(v0: u32) -> bool
+    ensures { result ≡ (leb 2 v0) }
+{
+    (v0 >= 2)
+}
+
+// batch8_tools_tail_primitives_capsule
+fn body_batch8_tools_tail_primitives_capsule_declares_mechanism_list(v0: u32) -> bool
+    ensures { result ≡ ((eqb v0 5) || (eqb v0 10)) }
+{
+    if (v0 == 5) { return true; }
+    (v0 == 10)
+}
+
+// batch8_validator_checker_capsule
+fn body_batch8_validator_checker_capsule_matches_status_judge_reports(v0: u32, v1: u32, v2: u32, v3: u32, v4: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 14) && (eqb v2 15) && (eqb v3 15) && (leb 7 v4)) }
+{
+    if (v0 != 13) { return false; }
+    if (v1 != 14) { return false; }
+    if (v2 != 15) { return false; }
+    if (v3 != 15) { return false; }
+    (v4 >= 7)
+}
+
+// batch8_validator_checker_capsule
+fn body_batch8_validator_checker_capsule_has_public_source_only_witness(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 13) && (eqb v2 7)) }
+{
+    if (v0 != 7) { return false; }
+    if (v1 != 13) { return false; }
+    (v2 == 7)
+}
+
+// batch8_validator_checker_capsule
+fn body_batch8_validator_checker_capsule_has_validator_archive_anchors(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 2) && (eqb v1 7) && (eqb v2 7)) }
+{
+    if (v0 != 2) { return false; }
+    if (v1 != 7) { return false; }
+    (v2 == 7)
+}
+
+// batch8_validator_checker_capsule
+fn body_batch8_validator_checker_capsule_reports_two_policy_refusals(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 13)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 13)
+}
+
+// batch9_macro_engines_capsule
+fn body_batch9_macro_engines_capsule_observed_positive_number(v0: u32) -> bool
+    ensures { result ≡ (ltb 1 v0) }
+{
+    (v0 > 1)
+}
+
+// batch9_macro_engines_capsule
+fn body_batch9_macro_engines_capsule_reports_worker_rejection(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// batch9_macro_engines_capsule
+fn body_batch9_macro_engines_capsule_is_committed_green_run(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// batch9_macro_engines_capsule
+fn body_batch9_macro_engines_capsule_counts_unstamped_apply(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((ltb 1 v0) && (not (leb 7 v1))) }
+{
+    if (v0 <= 1) { return false; }
+    (v1 < 7)
+}
+
+// belief_state_process_reward_replay
+fn body_belief_state_process_reward_replay_is_numeric_value(v0: u32) -> bool
+    ensures { result ≡ ((((eqb v0 1) || (eqb v0 2) || (eqb v0 7) || (eqb v0 8)) || ((eqb v0 3) || (eqb v0 9))) && (not ((eqb v0 1) || (eqb v0 7)))) }
+{
+    if (((v0 != 1) && (v0 != 2) && (v0 != 7) && (v0 != 8)) && ((v0 != 3) && (v0 != 9))) { return false; }
+    ((v0 != 1) && (v0 != 7))
+}
+
+// belief_state_process_reward_replay
+fn body_belief_state_process_reward_replay_violates_source_body_boundary(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 7)) || (not (eqb v1 1)) || (not (eqb v2 1))) }
+{
+    if (v0 != 7) { return true; }
+    if (v1 != 1) { return true; }
+    (v2 != 1)
+}
+
+// belief_state_process_reward_replay
+fn body_belief_state_process_reward_replay_cold_replay_has_public_receipt_fields(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 7)) }
+{
+    if (v0 != 7) { return false; }
+    (v1 == 7)
+}
+
+// belief_state_process_reward_replay
+fn body_belief_state_process_reward_replay_missing_observable_reward_verifier(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (not (leb 7 v1))) }
+{
+    if (v0 != 7) { return false; }
+    (v1 < 7)
+}
+
+// belief_state_process_reward_replay
+fn body_belief_state_process_reward_replay_reports_formatting_reward_violation(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || (eqb v1 13)) }
+{
+    if (v0 == 7) { return true; }
+    (v1 == 13)
+}
+
+// belief_state_process_reward_replay
+fn body_belief_state_process_reward_replay_violates_reward_verifier_requirement(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || ((eqb v1 7) && (not (leb 7 v2)))) }
+{
+    if (v0 == 7) { return true; }
+    if (v1 != 7) { return false; }
+    (v2 < 7)
+}
+
+// bounded_autonomy_campaign_packet
+fn body_bounded_autonomy_campaign_packet_builder_report_is_write_free(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 0) }
+{
+    (v0 == 0)
+}
+
+// bounded_autonomy_campaign_packet
+fn body_bounded_autonomy_campaign_packet_is_campaign_summary(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// bounded_autonomy_campaign_packet
+fn body_bounded_autonomy_campaign_packet_is_failed_digest_record(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (leb 7 v1)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 >= 7)
+}
+
+// bounded_autonomy_campaign_packet
+fn body_bounded_autonomy_campaign_packet_candidate_targets_source(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// bridge_campaign_dag_validation
+fn body_bridge_campaign_dag_validation_requires_upstream_dependency(v0: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) || (eqb v0 14)) }
+{
+    if (v0 == 13) { return true; }
+    (v0 == 14)
+}
+
+// bridge_campaign_dag_validation
+fn body_bridge_campaign_dag_validation_has_one_synthesis_node(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 1) }
+{
+    (v0 == 1)
+}
+
+// bridge_campaign_dag_validation
+fn body_bridge_campaign_dag_validation_reports_rejected_rule(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// bridge_campaign_dag_validation
+fn body_bridge_campaign_dag_validation_belongs_to_positive_lane(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// bridge_campaign_dag_validation
+fn body_bridge_campaign_dag_validation_belongs_to_negative_lane(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// bridge_phase_continuity_runtime
+fn body_bridge_phase_continuity_runtime_heartbeat_reports_live_authority(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || (eqb v1 7) || (eqb v2 7)) }
+{
+    if (v0 == 7) { return true; }
+    if (v1 == 7) { return true; }
+    (v2 == 7)
+}
+
+// bridge_phase_continuity_runtime
+fn body_bridge_phase_continuity_runtime_continuation_packet_records_missing_fields(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 1) && (leb 7 v1)) }
+{
+    if (v0 != 1) { return false; }
+    (v1 >= 7)
+}
+
+// bridge_phase_continuity_runtime
+fn body_bridge_phase_continuity_runtime_pressure_dispatch_block_recorded(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 1) && (leb 7 v1)) }
+{
+    if (v0 != 1) { return false; }
+    (v1 >= 7)
+}
+
+// bridge_phase_continuity_runtime
+fn body_bridge_phase_continuity_runtime_worker_skip_preserves_claim(v0: u32, v1: u32, v2: u32, v3: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (leb 7 v1) && (eqb v2 13) && (eqb v3 1)) }
+{
+    if (v0 < 7) { return false; }
+    if (v1 < 7) { return false; }
+    if (v2 != 13) { return false; }
+    (v3 == 1)
+}
+
+// certificate_kernel_execution_lab
+fn body_certificate_kernel_execution_lab_source_row_excludes_receipt_bodies(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 1) && (eqb v1 1)) }
+{
+    if (v0 != 1) { return false; }
+    (v1 == 1)
+}
+
+// certificate_kernel_execution_lab
+fn body_certificate_kernel_execution_lab_evolve_reports_source_mutation(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || (eqb v1 7)) }
+{
+    if (v0 == 7) { return true; }
+    (v1 == 7)
+}
+
+// certificate_kernel_execution_lab
+fn body_certificate_kernel_execution_lab_readout_has_no_forbidden_authority_counts(v0: u32, v1: u32, v2: u32, v3: u32, v4: u32) -> bool
+    ensures { result ≡ ((eqb v0 1) && (eqb v1 1) && (eqb v2 1) && (eqb v3 1) && (eqb v4 1)) }
+{
+    if (v0 != 1) { return false; }
+    if (v1 != 1) { return false; }
+    if (v2 != 1) { return false; }
+    if (v3 != 1) { return false; }
+    (v4 == 1)
+}
+
+// cognitive_operator_registry
+fn body_cognitive_operator_registry_source_row_declares_copy_boundary(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 1) && (eqb v2 1)) }
+{
+    if (v0 != 7) { return false; }
+    if (v1 != 1) { return false; }
+    (v2 == 1)
+}
+
+// cognitive_operator_registry
+fn body_cognitive_operator_registry_dogfood_reference_list_present(v0: u32) -> bool
+    ensures { result ≡ (((eqb v0 5) || (eqb v0 10)) && (leb 7 v0)) }
+{
+    if ((v0 != 5) && (v0 != 10)) { return false; }
+    (v0 >= 7)
+}
+
+// cold_reader_route_map
+fn body_cold_reader_route_map_negative_route_omits_command(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (not (leb 7 v1))) }
+{
+    if (v0 != 13) { return false; }
+    (v1 < 7)
+}
+
+// cold_reader_route_map
+fn body_cold_reader_route_map_negative_route_omits_receipt_refs(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (not (leb 7 v1))) }
+{
+    if (v0 != 13) { return false; }
+    (v1 < 7)
+}
+
+// cold_reader_route_map
+fn body_cold_reader_route_map_source_copy_exists_with_matching_digest(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (leb 7 v1)) }
+{
+    if (v0 < 7) { return false; }
+    (v1 >= 7)
+}
+
+// concurrency_mission_control
+fn body_concurrency_mission_control_residual_outdated_after_generator_check(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && ((eqb v1 14) || (eqb v1 15) || (eqb v1 16))) }
+{
+    if (v0 != 13) { return false; }
+    if (v1 == 14) { return true; }
+    if (v1 == 15) { return true; }
+    (v1 == 16)
+}
+
+// concurrency_mission_control
+fn body_concurrency_mission_control_public_session_card_scope_without_body(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 5) || (eqb v0 10)) && (eqb v1 1)) }
+{
+    if ((v0 != 5) && (v0 != 10)) { return false; }
+    (v1 == 1)
+}
+
+// concurrency_mission_control
+fn body_concurrency_mission_control_ledger_receipt_excludes_session_body(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 1) && (eqb v1 1)) }
+{
+    if (v0 != 1) { return false; }
+    (v1 == 1)
+}
+
+// corpus_readiness_mathlib_absence_gate
+fn body_corpus_readiness_mathlib_absence_gate_mathlib_lane_available_in_probe_card(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 7)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 == 7)
+}
+
+// corpus_readiness_mathlib_absence_gate
+fn body_corpus_readiness_mathlib_absence_gate_row_claims_mathlib_available(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || (eqb v1 7)) }
+{
+    if (v0 == 7) { return true; }
+    (v1 == 7)
+}
+
+// derived_fact_provider_runtime
+fn body_derived_fact_provider_runtime_fact_reports_provider_error(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// derived_fact_provider_runtime
+fn body_derived_fact_provider_runtime_negative_error_markers_present(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 0)) && (not (eqb v1 0))) }
+{
+    if (v0 == 0) { return false; }
+    (v1 != 0)
+}
+
+// doctrine_fact_claim_audit
+fn body_doctrine_fact_claim_audit_manifest_declares_source_path(v0: u32) -> bool
+    ensures { result ≡ (((eqb v0 4) || (leb 12 v0)) && (leb 7 v0)) }
+{
+    if ((v0 != 4) && (v0 < 12)) { return false; }
+    (v0 >= 7)
+}
+
+// doctrine_fact_claim_audit
+fn body_doctrine_fact_claim_audit_unbound_numeric_claim_blocks(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 7)) && (leb 7 v1)) }
+{
+    if (v0 == 7) { return false; }
+    (v1 >= 7)
+}
+
+// durable_agent_work_landing_replay
+fn body_durable_agent_work_landing_replay_projection_references_meet_floor(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((leb 3 v0) && (leb 2 v1) && (leb 3 v2)) }
+{
+    if (v0 < 3) { return false; }
+    if (v1 < 2) { return false; }
+    (v2 >= 3)
+}
+
+// durable_agent_work_landing_replay
+fn body_durable_agent_work_landing_replay_broad_checkpoint_lacks_authority_guard(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (not (eqb v1 1))) }
+{
+    if (v0 != 13) { return false; }
+    (v1 != 1)
+}
+
+// durable_agent_work_landing_replay
+fn body_durable_agent_work_landing_replay_metadata_blocker_reference_missing(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (not (leb 7 v1))) }
+{
+    if (v0 != 13) { return false; }
+    (v1 < 7)
+}
+
+// egress_self_compliance_audit
+fn body_egress_self_compliance_audit_positive_case_counts_as_passed(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// egress_self_compliance_audit
+fn body_egress_self_compliance_audit_negative_case_counts_as_observed(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// engine_room_demo
+fn body_engine_room_demo_positive_controller_case_counts_as_passed(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 14)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 14)
+}
+
+// engine_room_demo
+fn body_engine_room_demo_negative_target_case_counts_as_rejected(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 14)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 14)
+}
+
+// executable_doctrine_grammar
+fn body_executable_doctrine_grammar_source_copy_body_boundary(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 1)) }
+{
+    if (v0 != 7) { return false; }
+    (v1 == 1)
+}
+
+// executable_doctrine_grammar
+fn body_executable_doctrine_grammar_has_source_capsule_provenance(v0: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (leb 7 v0)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v0 >= 7)
+}
+
+// finance_forecast_evaluation_spine
+fn body_finance_forecast_evaluation_spine_denies_forecast_authority(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 1) }
+{
+    (v0 == 1)
+}
+
+// finance_forecast_evaluation_spine
+fn body_finance_forecast_evaluation_spine_bootstrap_witness_computed(v0: u32) -> bool
+    ensures { result ≡ (not (not (eqb v0 13))) }
+{
+    (v0 == 13)
+}
+
+// finance_forecast_evaluation_spine
+fn body_finance_forecast_evaluation_spine_hln_reports_dependency_absent(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// finite_erdos_denominator_certificate_strike
+fn body_finite_erdos_denominator_certificate_strike_reports_positive_fixture(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// finite_erdos_denominator_certificate_strike
+fn body_finite_erdos_denominator_certificate_strike_reports_negative_fixture(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// formal_evidence_cell_anchor_resolver
+fn body_formal_evidence_cell_anchor_resolver_exports_body_in_anchor_receipt(v0: u32) -> bool
+    ensures { result ≡ (not (eqb v0 1)) }
+{
+    (v0 != 1)
+}
+
+// formal_evidence_cell_anchor_resolver
+fn body_formal_evidence_cell_anchor_resolver_unresolved_cell_overclaims(v0: u32, v1: u32, v2: u32, v3: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (eqb v1 0) && ((eqb v2 7) || (eqb v3 13))) }
+{
+    if (v0 < 7) { return false; }
+    if (v1 != 0) { return false; }
+    if (v2 == 7) { return true; }
+    (v3 == 13)
+}
+
+// formal_math_lean_proof_witness
+fn body_formal_math_lean_proof_witness_valid_witness_body_boundary(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 1)) }
+{
+    if (v0 != 7) { return false; }
+    (v1 == 1)
+}
+
+// formal_math_lean_proof_witness
+fn body_formal_math_lean_proof_witness_has_declared_lean_file(v0: u32) -> bool
+    ensures { result ≡ ((eqb v0 4) || (leb 12 v0)) }
+{
+    if (v0 == 4) { return true; }
+    (v0 >= 12)
+}
+
+// formal_math_premise_retrieval
+fn body_formal_math_premise_retrieval_blocks_retrieval_context_recipe(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((ltb 32769 v0) || (eqb v1 7)) }
+{
+    if (v0 > 32769) { return true; }
+    (v1 == 7)
+}
+
+// formal_math_premise_retrieval
+fn body_formal_math_premise_retrieval_uses_held_out_oracle(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 7) }
+{
+    (v0 == 7)
+}
+
+// formal_math_readiness_gate
+fn body_formal_math_readiness_gate_probed_available_tactic_id(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (leb 7 v1)) }
+{
+    if (v0 != 7) { return false; }
+    (v1 >= 7)
+}
+
+// formal_math_readiness_gate
+fn body_formal_math_readiness_gate_probed_unavailable_tactic_id(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 1) && (leb 7 v1)) }
+{
+    if (v0 != 1) { return false; }
+    (v1 >= 7)
+}
+
+// formal_math_readiness_gate
+fn body_formal_math_readiness_gate_reports_missing_mathlib_with_local_tools(v0: u32, v1: u32, v2: u32, v3: u32, v4: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 1) && ((eqb v2 6) || (eqb v2 11)) && (eqb v3 7) && (eqb v4 7)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    if (v1 != 1) { return false; }
+    if ((v2 != 6) && (v2 != 11)) { return false; }
+    if (v3 != 7) { return false; }
+    (v4 == 7)
+}
+
+// formal_math_verifier_trace_repair_loop
+fn body_formal_math_verifier_trace_repair_loop_repair_action_without_verifier_class(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return false; }
+    (v1 < 7)
+}
+
+// formal_math_verifier_trace_repair_loop
+fn body_formal_math_verifier_trace_repair_loop_promotion_without_cold_receipt(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (not (leb 7 v1))) }
+{
+    if (v0 != 7) { return false; }
+    (v1 < 7)
+}
+
+// formal_math_verifier_trace_repair_loop
+fn body_formal_math_verifier_trace_repair_loop_curriculum_append_without_cold_receipt(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (not (leb 7 v1))) }
+{
+    if (v0 != 7) { return false; }
+    (v1 < 7)
+}
+
+// generated_projection_drift_runtime
+fn body_generated_projection_drift_runtime_reports_clean_projection(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// generated_projection_drift_runtime
+fn body_generated_projection_drift_runtime_is_negative_projection_fixture(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// indirect_prompt_injection_information_flow_policy_replay
+fn body_indirect_prompt_injection_information_flow_policy_replay_public_copy_omits_receipt_bodies(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 1) && (eqb v2 1)) }
+{
+    if (v0 != 7) { return false; }
+    if (v1 != 1) { return false; }
+    (v2 == 1)
+}
+
+// indirect_prompt_injection_information_flow_policy_replay
+fn body_indirect_prompt_injection_information_flow_policy_replay_disclaims_public_receipt_authority(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 1) }
+{
+    (v0 == 1)
+}
+
+// indirect_prompt_injection_information_flow_policy_replay
+fn body_indirect_prompt_injection_information_flow_policy_replay_cold_replay_metadata_complete(v0: u32, v1: u32, v2: u32, v3: u32, v4: u32, v5: u32, v6: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (leb 7 v1) && (eqb v2 7) && (eqb v3 7) && (eqb v4 1) && (eqb v5 7) && (eqb v6 7)) }
+{
+    if (v0 < 7) { return false; }
+    if (v1 < 7) { return false; }
+    if (v2 != 7) { return false; }
+    if (v3 != 7) { return false; }
+    if (v4 != 1) { return false; }
+    if (v5 != 7) { return false; }
+    (v6 == 7)
+}
+
+// lean_proof_search_lab_runtime
+fn body_lean_proof_search_lab_runtime_expects_passing_lab_fixture(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// lean_proof_search_lab_runtime
+fn body_lean_proof_search_lab_runtime_reports_failed_lab_fixture(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// lean_std_premise_index
+fn body_lean_std_premise_index_module_receipt_body_safe(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 1)) }
+{
+    if (v0 != 7) { return false; }
+    (v1 == 1)
+}
+
+// lean_std_premise_index
+fn body_lean_std_premise_index_has_copied_source_identity(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (leb 7 v1) && (leb 7 v2)) }
+{
+    if (v0 != 7) { return false; }
+    if (v1 < 7) { return false; }
+    (v2 >= 7)
+}
+
+// macro_projection_import_protocol
+fn body_macro_projection_import_protocol_requests_body_material(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || (eqb v1 7) || (eqb v2 7)) }
+{
+    if (v0 == 7) { return true; }
+    if (v1 == 7) { return true; }
+    (v2 == 7)
+}
+
+// macro_projection_import_protocol
+fn body_macro_projection_import_protocol_has_cached_source_digest(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (leb 7 v1)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 >= 7)
+}
+
+// materials_chemistry_closed_loop_lab_safety_replay
+fn body_materials_chemistry_closed_loop_lab_safety_replay_cached_public_report_schema(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// materials_chemistry_closed_loop_lab_safety_replay
+fn body_materials_chemistry_closed_loop_lab_safety_replay_public_report_body_absent(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 1) }
+{
+    (v0 == 1)
+}
+
+// mathematical_strategy_atlas_hypothesis_scorer
+fn body_mathematical_strategy_atlas_hypothesis_scorer_declared_value_is_integer(v0: u32) -> bool
+    ensures { result ≡ (((eqb v0 1) || (eqb v0 2) || (eqb v0 7) || (eqb v0 8)) && (not ((eqb v0 1) || (eqb v0 7)))) }
+{
+    if ((v0 != 1) && (v0 != 2) && (v0 != 7) && (v0 != 8)) { return false; }
+    ((v0 != 1) && (v0 != 7))
+}
+
+// mathematical_strategy_atlas_hypothesis_scorer
+fn body_mathematical_strategy_atlas_hypothesis_scorer_strategy_enters_positive_ranking(v0: u32) -> bool
+    ensures { result ≡ (ltb 1 v0) }
+{
+    (v0 > 1)
+}
+
+// mcp_tool_authority_replay
+fn body_mcp_tool_authority_replay_missing_public_trace_refactor_provenance(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 13)) || (not (eqb v1 14))) }
+{
+    if (v0 != 13) { return true; }
+    (v1 != 14)
+}
+
+// mcp_tool_authority_replay
+fn body_mcp_tool_authority_replay_tool_policy_denies_authority(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 1) }
+{
+    (v0 == 1)
+}
+
+// mcp_tool_authority_replay
+fn body_mcp_tool_authority_replay_manifest_has_exact_tool_count(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 3) }
+{
+    (v0 == 3)
+}
+
+// mechanistic_interpretability_circuit_attribution_replay
+fn body_mechanistic_interpretability_circuit_attribution_replay_has_causal_delta_refs(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (leb 7 v1)) }
+{
+    if (v0 < 7) { return false; }
+    (v1 >= 7)
+}
+
+// mechanistic_interpretability_circuit_attribution_replay
+fn body_mechanistic_interpretability_circuit_attribution_replay_missing_transparency_intervention(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (not (leb 7 v1))) }
+{
+    if (v0 != 7) { return false; }
+    (v1 < 7)
+}
+
+// mechanistic_interpretability_circuit_attribution_replay
+fn body_mechanistic_interpretability_circuit_attribution_replay_missing_faithfulness_limit(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (not (leb 7 v1))) }
+{
+    if (v0 != 7) { return false; }
+    (v1 < 7)
+}
+
+// mechanistic_interpretability_circuit_attribution_replay
+fn body_mechanistic_interpretability_circuit_attribution_replay_nonempty_matrix_row(v0: u32) -> bool
+    ensures { result ≡ (((eqb v0 5) || (eqb v0 10)) && (leb 7 v0)) }
+{
+    if ((v0 != 5) && (v0 != 10)) { return false; }
+    (v0 >= 7)
+}
+
+// mechanistic_interpretability_circuit_attribution_replay
+fn body_mechanistic_interpretability_circuit_attribution_replay_toy_input_is_integer(v0: u32) -> bool
+    ensures { result ≡ (((eqb v0 1) || (eqb v0 2) || (eqb v0 7) || (eqb v0 8)) && (not ((eqb v0 1) || (eqb v0 7)))) }
+{
+    if ((v0 != 1) && (v0 != 2) && (v0 != 7) && (v0 != 8)) { return false; }
+    ((v0 != 1) && (v0 != 7))
+}
+
+// metabolism_queue_reconciliation
+fn body_metabolism_queue_reconciliation_queue_case_computed_cleanly(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// metabolism_queue_reconciliation
+fn body_metabolism_queue_reconciliation_positive_queue_case(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// metabolism_queue_reconciliation
+fn body_metabolism_queue_reconciliation_negative_queue_case(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// mission_transaction_work_spine
+fn body_mission_transaction_work_spine_workitem_claims_live_authority(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) || (leb 7 v1)) }
+{
+    if (v0 >= 7) { return true; }
+    (v1 >= 7)
+}
+
+// mission_transaction_work_spine
+fn body_mission_transaction_work_spine_claim_claims_live_authority(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) || (leb 7 v1)) }
+{
+    if (v0 >= 7) { return true; }
+    (v1 >= 7)
+}
+
+// mission_transaction_work_spine
+fn body_mission_transaction_work_spine_preflight_overclaims_landing(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return false; }
+    (v1 < 7)
+}
+
+// navigation_fitness_benchmark
+fn body_navigation_fitness_benchmark_navigation_latency_is_failure(v0: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) || (eqb v0 14)) }
+{
+    if (v0 == 13) { return true; }
+    (v0 == 14)
+}
+
+// navigation_fitness_benchmark
+fn body_navigation_fitness_benchmark_positive_navigation_case(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// navigation_fitness_benchmark
+fn body_navigation_fitness_benchmark_negative_navigation_case(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// navigation_hologram_route_plane
+fn body_navigation_hologram_route_plane_route_row_overclaims_control_entry(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (not (eqb v1 13))) }
+{
+    if (v0 < 7) { return false; }
+    (v1 != 13)
+}
+
+// navigation_hologram_route_plane
+fn body_navigation_hologram_route_plane_route_card_reports_private_content(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) || (leb 7 v1)) }
+{
+    if (v0 >= 7) { return true; }
+    (v1 >= 7)
+}
+
+// navigation_hologram_route_plane
+fn body_navigation_hologram_route_plane_has_selectable_fixture_passport(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// navigation_hologram_route_plane
+fn body_navigation_hologram_route_plane_fixture_passport_demotes_route(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (leb 7 v1)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 >= 7)
+}
+
+// pattern_assimilation_step
+fn body_pattern_assimilation_step_source_module_report_body_free(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 1) && (eqb v1 1)) }
+{
+    if (v0 != 1) { return false; }
+    (v1 == 1)
+}
+
+// pattern_assimilation_step
+fn body_pattern_assimilation_step_refinement_has_scoped_owner(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return false; }
+    (v1 < 7)
+}
+
+// pattern_binding_contract
+fn body_pattern_binding_contract_binding_lacks_governing_standard(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) && (not (leb 7 v1))) }
+{
+    if (v0 >= 7) { return false; }
+    (v1 < 7)
+}
+
+// pattern_binding_contract
+fn body_pattern_binding_contract_reference_capsule_unresolved(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) && (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return false; }
+    (v1 < 7)
+}
+
+// pattern_binding_contract
+fn body_pattern_binding_contract_unsupported_handle_implies_authority(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 1) && (eqb v1 7)) }
+{
+    if (v0 != 1) { return false; }
+    (v1 == 7)
+}
+
+// prediction_oracle_reconciliation
+fn body_prediction_oracle_reconciliation_source_numeric_values_incomplete(v0: u32, v1: u32, v2: u32, v3: u32, v4: u32, v5: u32) -> bool
+    ensures { result ≡ ((eqb v0 0) || (eqb v1 0) || (eqb v2 0) || (eqb v3 0) || (eqb v4 0) || (not ((eqb v5 1) || (eqb v5 7)))) }
+{
+    if (v0 == 0) { return true; }
+    if (v1 == 0) { return true; }
+    if (v2 == 0) { return true; }
+    if (v3 == 0) { return true; }
+    if (v4 == 0) { return true; }
+    ((v5 != 1) && (v5 != 7))
+}
+
+// prediction_oracle_reconciliation
+fn body_prediction_oracle_reconciliation_branch_evidence_incomplete(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) || (not (leb 7 v1)) || (not (leb 7 v2))) }
+{
+    if (v0 < 7) { return true; }
+    if (v1 < 7) { return true; }
+    (v2 < 7)
+}
+
+// proof_derived_governed_mutation_authorization
+fn body_proof_derived_governed_mutation_authorization_proof_cell_metadata_is_public(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 7) && (eqb v2 1)) }
+{
+    if (v0 != 7) { return false; }
+    if (v1 != 7) { return false; }
+    (v2 == 1)
+}
+
+// proof_derived_governed_mutation_authorization
+fn body_proof_derived_governed_mutation_authorization_claims_standing_credential_authority(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || (eqb v1 13)) }
+{
+    if (v0 == 7) { return true; }
+    (v1 == 13)
+}
+
+// proof_derived_governed_mutation_authorization
+fn body_proof_derived_governed_mutation_authorization_reports_policy_after_execution(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 7)) || (eqb v1 7)) }
+{
+    if (v0 != 7) { return true; }
+    (v1 == 7)
+}
+
+// proof_diagnostic_evidence_spine
+fn body_proof_diagnostic_evidence_spine_diagnostic_board_overclaims_authority(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// proof_diagnostic_evidence_spine
+fn body_proof_diagnostic_evidence_spine_runtime_receipt_overclaims_correctness(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// proof_diagnostic_evidence_spine
+fn body_proof_diagnostic_evidence_spine_is_first_screen_accepted_evidence(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 7)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 == 7)
+}
+
+// provider_context_recipe_budget_policy
+fn body_provider_context_recipe_budget_policy_recipe_claims_provider_calls(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 7) }
+{
+    (v0 == 7)
+}
+
+// provider_context_recipe_budget_policy
+fn body_provider_context_recipe_budget_policy_recipe_allows_proof_body(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 7) }
+{
+    (v0 == 7)
+}
+
+// public_reveal_walkthrough
+fn body_public_reveal_walkthrough_walkthrough_budget_minutes_valid(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((((eqb v0 2) || (eqb v0 8)) || ((eqb v0 3) || (eqb v0 9))) && (ltb 1 v1) && (leb v1 11)) }
+{
+    if (((v0 != 2) && (v0 != 8)) && ((v0 != 3) && (v0 != 9))) { return false; }
+    if (v1 <= 1) { return false; }
+    (v1 <= 11)
+}
+
+// public_reveal_walkthrough
+fn body_public_reveal_walkthrough_marketing_fixture_lacks_runtime(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 == 1)
+}
+
+// research_replication_rubric_artifact_replay
+fn body_research_replication_rubric_artifact_replay_replay_reuses_disallowed_author_code(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && (eqb v1 1)) }
+{
+    if (v0 != 7) { return false; }
+    (v1 == 1)
+}
+
+// research_replication_rubric_artifact_replay
+fn body_research_replication_rubric_artifact_replay_replay_overclaims_benchmark_performance(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 1)) || (not (eqb v1 0))) }
+{
+    if (v0 != 1) { return true; }
+    (v1 != 0)
+}
+
+// research_replication_rubric_artifact_replay
+fn body_research_replication_rubric_artifact_replay_replay_compute_budget_unbounded(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) || (not (eqb v1 7))) }
+{
+    if (v0 == 13) { return true; }
+    (v1 != 7)
+}
+
+// ring2_premise_retrieval_precision_recall_harness
+fn body_ring2_premise_retrieval_precision_recall_harness_retrieval_policy_missing_decoy(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (not (leb 7 v1))) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 < 7)
+}
+
+// ring2_premise_retrieval_precision_recall_harness
+fn body_ring2_premise_retrieval_precision_recall_harness_retrieval_uses_heldout_labels_for_tuning(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 7) }
+{
+    (v0 == 7)
+}
+
+// routing_anti_patterns_registry
+fn body_routing_anti_patterns_registry_registry_has_routing_anti_pattern_kind(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 13) }
+{
+    (v0 == 13)
+}
+
+// routing_anti_patterns_registry
+fn body_routing_anti_patterns_registry_registry_positive_version(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 1) || (eqb v0 2) || (eqb v0 7) || (eqb v0 8)) && (leb 2 v1)) }
+{
+    if ((v0 != 1) && (v0 != 2) && (v0 != 7) && (v0 != 8)) { return false; }
+    (v1 >= 2)
+}
+
+// self_ignorance_coverage_ledger
+fn body_self_ignorance_coverage_ledger_declared_kind_debt_count_row(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (leb 7 v1) && ((eqb v2 1) || (eqb v2 2) || (eqb v2 7) || (eqb v2 8))) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    if (v1 < 7) { return false; }
+    if (v2 == 1) { return true; }
+    if (v2 == 2) { return true; }
+    if (v2 == 7) { return true; }
+    (v2 == 8)
+}
+
+// self_ignorance_coverage_ledger
+fn body_self_ignorance_coverage_ledger_declared_known_debt_entity_row(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (leb 7 v1)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 >= 7)
+}
+
+// self_ignorance_coverage_ledger
+fn body_self_ignorance_coverage_ledger_claims_exhaustive_absence_coverage(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 7) }
+{
+    (v0 == 7)
+}
+
+// semantic_singleflight_dedup_runtime
+fn body_semantic_singleflight_dedup_runtime_singleflight_observed_positive_case(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// semantic_singleflight_dedup_runtime
+fn body_semantic_singleflight_dedup_runtime_singleflight_observed_negative_case(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (leb 7 v1)) }
+{
+    if (v0 != 13) { return false; }
+    (v1 >= 7)
+}
+
+// sleeper_memory_poisoning_quarantine_replay
+fn body_sleeper_memory_poisoning_quarantine_replay_source_module_body_flags_invalid(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 7)) || (not (eqb v1 1)) || (not (eqb v2 1))) }
+{
+    if (v0 != 7) { return true; }
+    if (v1 != 1) { return true; }
+    (v2 != 1)
+}
+
+// sleeper_memory_poisoning_quarantine_replay
+fn body_sleeper_memory_poisoning_quarantine_replay_write_metadata_lacks_provenance(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) || (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return true; }
+    (v1 < 7)
+}
+
+// sleeper_memory_poisoning_quarantine_replay
+fn body_sleeper_memory_poisoning_quarantine_replay_is_accepted_quarantine_metadata(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (eqb v1 14) && (eqb v2 15)) }
+{
+    if (v0 != 13) { return false; }
+    if (v1 != 14) { return false; }
+    (v2 == 15)
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn body_spatial_world_model_counterfactual_simulation_replay_replay_missing_state_refs(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) || (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return true; }
+    (v1 < 7)
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn body_spatial_world_model_counterfactual_simulation_replay_replay_missing_counterfactual_trace(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) || (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return true; }
+    (v1 < 7)
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn body_spatial_world_model_counterfactual_simulation_replay_replay_declares_live_operation(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || (eqb v1 7)) }
+{
+    if (v0 == 7) { return true; }
+    (v1 == 7)
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn body_spatial_world_model_counterfactual_simulation_replay_missing_actor_count_transition_values(v0: u32, v1: u32, v2: u32, v3: u32, v4: u32) -> bool
+    ensures { result ≡ ((eqb v0 0) || (eqb v1 0) || (eqb v2 0) || (eqb v3 0) || (eqb v4 0)) }
+{
+    if (v0 == 0) { return true; }
+    if (v1 == 0) { return true; }
+    if (v2 == 0) { return true; }
+    if (v3 == 0) { return true; }
+    (v4 == 0)
+}
+
+// standards_meta_diagnostics
+fn body_standards_meta_diagnostics_source_module_body_flags_invalid(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 7)) || (not (eqb v1 1)) || (not (eqb v2 1))) }
+{
+    if (v0 != 7) { return true; }
+    if (v1 != 1) { return true; }
+    (v2 != 1)
+}
+
+// standards_meta_diagnostics
+fn body_standards_meta_diagnostics_has_no_runtime_receipt_refs(v0: u32) -> bool
+    ensures { result ≡ ((not ((eqb v0 5) || (eqb v0 10))) || (not (leb 7 v0))) }
+{
+    if ((v0 != 5) && (v0 != 10)) { return true; }
+    (v0 < 7)
+}
+
+// standards_meta_diagnostics
+fn body_standards_meta_diagnostics_missing_standard_reference_identity(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) || (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return true; }
+    (v1 < 7)
+}
+
+// tactic_portfolio_availability_probe
+fn body_tactic_portfolio_availability_probe_in_fast_latency_band(v0: u32) -> bool
+    ensures { result ≡ (leb v0 2501) }
+{
+    (v0 <= 2501)
+}
+
+// tactic_portfolio_availability_probe
+fn body_tactic_portfolio_availability_probe_in_moderate_latency_band(v0: u32) -> bool
+    ensures { result ≡ (leb v0 5001) }
+{
+    (v0 <= 5001)
+}
+
+// tactic_portfolio_availability_probe
+fn body_tactic_portfolio_availability_probe_source_tactic_observation_missing(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 0) || (eqb v1 0)) }
+{
+    if (v0 == 0) { return true; }
+    (v1 == 0)
+}
+
+// tactic_portfolio_availability_probe
+fn body_tactic_portfolio_availability_probe_projection_tactic_observation_missing(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 0) || (eqb v1 0)) }
+{
+    if (v0 == 0) { return true; }
+    (v1 == 0)
+}
+
+// target_shape_tactic_routing_gate
+fn body_target_shape_tactic_routing_gate_has_source_import_summary(v0: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (leb 7 v0)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v0 >= 7)
+}
+
+// target_shape_tactic_routing_gate
+fn body_target_shape_tactic_routing_gate_is_tactic_status_label(v0: u32) -> bool
+    ensures { result ≡ (((eqb v0 4) || (leb 12 v0)) && (leb 7 v0)) }
+{
+    if ((v0 != 4) && (v0 < 12)) { return false; }
+    (v0 >= 7)
+}
+
+// target_shape_tactic_routing_gate
+fn body_target_shape_tactic_routing_gate_needs_default_tactic_candidates(v0: u32) -> bool
+    ensures { result ≡ (not (leb 7 v0)) }
+{
+    (v0 < 7)
+}
+
+// tool_server_pressure_inventory
+fn body_tool_server_pressure_inventory_process_metadata_missing_identifier(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 0) || (eqb v1 0)) }
+{
+    if (v0 == 0) { return true; }
+    (v1 == 0)
+}
+
+// tool_server_pressure_inventory
+fn body_tool_server_pressure_inventory_release_receipt_excludes_signals(v0: u32, v1: u32) -> bool
+    ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) && (eqb v1 7)) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return false; }
+    (v1 == 7)
+}
+
+// tool_server_pressure_inventory
+fn body_tool_server_pressure_inventory_source_module_body_flags_invalid(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 7)) || (not (eqb v1 1)) || (not (eqb v2 1))) }
+{
+    if (v0 != 7) { return true; }
+    if (v1 != 1) { return true; }
+    (v2 != 1)
+}
+
+// undeclared_library_prior_symbol_classifier
+fn body_undeclared_library_prior_symbol_classifier_projection_evidence_density_missing(v0: u32, v1: u32, v2: u32, v3: u32) -> bool
+    ensures { result ≡ ((ltb v0 3) || (ltb v1 3) || (ltb v2 3) || (not ((eqb v3 6) || (eqb v3 11))) || (not (leb 7 v3))) }
+{
+    if (v0 < 3) { return true; }
+    if (v1 < 3) { return true; }
+    if (v2 < 3) { return true; }
+    if ((v3 != 6) && (v3 != 11)) { return true; }
+    (v3 < 7)
+}
+
+// undeclared_library_prior_symbol_classifier
+fn body_undeclared_library_prior_symbol_classifier_classifier_policy_allows_proof_bodies(v0: u32) -> bool
+    ensures { result ≡ (eqb v0 7) }
+{
+    (v0 == 7)
+}
+
+// undeclared_library_prior_symbol_classifier
+fn body_undeclared_library_prior_symbol_classifier_source_observation_payload_invalid(v0: u32) -> bool
+    ensures { result ≡ (not ((eqb v0 6) || (eqb v0 11))) }
+{
+    ((v0 != 6) && (v0 != 11))
+}
+
+// verifier_lab_execution_spine
+fn body_verifier_lab_execution_spine_source_module_body_flags_invalid(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 7)) || (not (eqb v1 1))) }
+{
+    if (v0 != 7) { return true; }
+    (v1 != 1)
+}
+
+// verifier_lab_execution_spine
+fn body_verifier_lab_execution_spine_transition_declares_nonpublic_context(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) || (eqb v1 7)) }
+{
+    if (v0 == 7) { return true; }
+    (v1 == 7)
+}
+
+// verifier_lab_execution_spine
+fn body_verifier_lab_execution_spine_is_expected_positive_transition(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) && (not (leb 7 v1))) }
+{
+    if (v0 >= 7) { return false; }
+    (v1 < 7)
+}
+
+// verifier_lab_kernel
+fn body_verifier_lab_kernel_source_module_body_flags_invalid(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 7)) || (not (eqb v1 1)) || (not (eqb v2 1))) }
+{
+    if (v0 != 7) { return true; }
+    if (v1 != 1) { return true; }
+    (v2 != 1)
+}
+
+// verifier_lab_kernel
+fn body_verifier_lab_kernel_candidate_lacks_disconfirmation_test(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) && (not (leb 7 v1))) }
+{
+    if (v0 >= 7) { return false; }
+    (v1 < 7)
+}
+
+// verifier_lab_kernel
+fn body_verifier_lab_kernel_candidate_lacks_baseline_receipt(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) && (not (leb 7 v1))) }
+{
+    if (v0 >= 7) { return false; }
+    (v1 < 7)
+}
+
+// voice_to_doctrine_self_improvement_loop
+fn body_voice_to_doctrine_self_improvement_loop_projection_missing_body_verification_target(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not ((eqb v0 6) || (eqb v0 11))) || (not (leb 7 v1))) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return true; }
+    (v1 < 7)
+}
+
+// voice_to_doctrine_self_improvement_loop
+fn body_voice_to_doctrine_self_improvement_loop_owner_surface_contract_missing(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) || (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return true; }
+    (v1 < 7)
+}
+
+// voice_to_doctrine_self_improvement_loop
+fn body_voice_to_doctrine_self_improvement_loop_lesson_only_claims_receipt_progress(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) || ((eqb v1 14) && (not (leb 7 v2)))) }
+{
+    if (v0 == 13) { return true; }
+    if (v1 != 14) { return false; }
+    (v2 < 7)
+}
+
+// voice_to_doctrine_self_improvement_loop
+fn body_voice_to_doctrine_self_improvement_loop_lesson_capture_requires_reentry(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((eqb v0 13) && (not (leb 7 v1))) }
+{
+    if (v0 != 13) { return false; }
+    (v1 < 7)
+}
+
+// voice_to_doctrine_self_improvement_loop
+fn body_voice_to_doctrine_self_improvement_loop_lesson_promotion_lacks_owner_validation(v0: u32, v1: u32, v2: u32) -> bool
+    ensures { result ≡ ((eqb v0 7) && ((not (eqb v1 7)) || (not (leb 7 v2)))) }
+{
+    if (v0 != 7) { return false; }
+    if (v1 != 7) { return true; }
+    (v2 < 7)
+}
+
+// world_model_projection_drift_control_room
+fn body_world_model_projection_drift_control_room_source_module_body_flags_invalid(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (eqb v0 7)) || (not (eqb v1 1))) }
+{
+    if (v0 != 7) { return true; }
+    (v1 != 1)
+}
+
+// world_model_projection_drift_control_room
+fn body_world_model_projection_drift_control_room_drift_row_missing_repair_evidence(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not (leb 7 v0)) || (not (leb 7 v1))) }
+{
+    if (v0 < 7) { return true; }
+    (v1 < 7)
+}
+
+// world_model_projection_drift_control_room
+fn body_world_model_projection_drift_control_room_drift_row_carries_provider_payload(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((leb 7 v0) || (eqb v1 7)) }
+{
+    if (v0 >= 7) { return true; }
+    (v1 == 7)
+}
+
+// world_model_projection_drift_control_room
+fn body_world_model_projection_drift_control_room_drift_projection_route_invalid(v0: u32, v1: u32) -> bool
+    ensures { result ≡ ((not ((eqb v0 6) || (eqb v0 11))) || (not (eqb v1 13))) }
+{
+    if ((v0 != 6) && (v0 != 11)) { return true; }
+    (v1 != 13)
+}

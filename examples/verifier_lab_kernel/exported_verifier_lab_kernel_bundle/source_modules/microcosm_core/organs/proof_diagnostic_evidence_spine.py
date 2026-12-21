@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -2097,6 +2097,16 @@ def validate_required_receipt_fields(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _diagnostic_board_overclaims_authority(kind, payload) -> bool:
+    return kind == "diagnostic_board" and bool(payload.get("claims_source_authority"))
+
+
+@verified
+def _runtime_receipt_overclaims_correctness(kind, payload) -> bool:
+    return kind == "runtime_overclaim" and bool(payload.get("claims_runtime_correctness"))
+
+
 def validate_authority_ceiling(payload: object, *, kind: str) -> dict[str, Any]:
     """
     Serialize
@@ -2117,7 +2127,7 @@ def validate_authority_ceiling(payload: object, *, kind: str) -> dict[str, Any]:
 
     subject_id = str(payload.get("receipt_id") or payload.get("board_id") or payload.get("check_id") or kind)
     case_id = str(payload.get("expected_negative_case_id") or "")
-    if kind == "diagnostic_board" and payload.get("claims_source_authority"):
+    if _diagnostic_board_overclaims_authority(kind, payload):
         case_id = case_id or "diagnostic_board_claims_source_authority"
         _record(
             findings,
@@ -2128,7 +2138,7 @@ def validate_authority_ceiling(payload: object, *, kind: str) -> dict[str, Any]:
             subject_id=subject_id,
             subject_kind="diagnostic_board",
         )
-    if kind == "runtime_overclaim" and payload.get("claims_runtime_correctness"):
+    if _runtime_receipt_overclaims_correctness(kind, payload):
         case_id = case_id or "passing_check_overclaims_runtime_correctness"
         _record(
             findings,
@@ -3050,6 +3060,11 @@ def run_evidence_bundle(
     return result
 
 
+@verified
+def _is_first_screen_accepted_evidence(row) -> bool:
+    return isinstance(row, dict) and row.get("evaluator_signal") is True
+
+
 def _first_screen_card(result: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.proof_diagnostic_evidence_spine._first_screen_card`
@@ -3063,7 +3078,7 @@ def _first_screen_card(result: dict[str, Any]) -> dict[str, Any]:
     accepted_row_ids = sorted(
         str(row.get("row_id"))
         for row in proof_rows
-        if isinstance(row, dict) and row.get("evaluator_signal") is True
+        if _is_first_screen_accepted_evidence(row)
     )
     rejected_row_ids = sorted(
         str(row.get("row_id"))

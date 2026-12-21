@@ -30,7 +30,7 @@ from microcosm_core.organs._crown_jewel_common import (
     run_crown_jewel_organ,
     validate_source_manifest,
 )
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "batch10_governance_compilers_capsule"
@@ -337,6 +337,17 @@ def classify_latest_user_intent(message: str | None) -> str:
     return "general_task"
 
 
+@verified
+def _intent_permits_repository_patch(intent: str) -> bool:
+    return (
+        intent in (
+            "implement_system_patches",
+            "mutate_pattern_ledger",
+            "continue_interrupted_run",
+        )
+    )
+
+
 def latest_intent_gate(message: str | None, requested_route: str | None = None) -> dict[str, Any]:
     """
     Serialize
@@ -360,9 +371,7 @@ def latest_intent_gate(message: str | None, requested_route: str | None = None) 
     return {
         "status": "blocked" if prohibit else "clear",
         "latest_intent": intent,
-        "repo_patch_allowed": intent
-        in {"implement_system_patches", "mutate_pattern_ledger", "continue_interrupted_run"}
-        and not diagnostic,
+        "repo_patch_allowed": _intent_permits_repository_patch(intent) and not diagnostic,
         "prohibit_file_writes": prohibit,
         "route_requests_pattern_ledger_mutation": route_requests_ledger,
     }
@@ -870,6 +879,11 @@ def _path_matches_selector(path_text: str, selector: str) -> bool:
     return fnmatch.fnmatch(path_text, selector)
 
 
+@verified
+def _enforces_hard_exclusion(spec: Mapping[str, Any]) -> bool:
+    return spec.get("enforcement") == "hard"
+
+
 def _hard_exclude_selectors(exclude: Mapping[str, Any]) -> list[tuple[str, str]]:
     """
     Return hard exclude selectors for the organs batch10 governance compilers capsule flow.
@@ -879,7 +893,7 @@ def _hard_exclude_selectors(exclude: Mapping[str, Any]) -> list[tuple[str, str]]
     """
     selectors: list[tuple[str, str]] = []
     for name, spec in exclude.items():
-        if isinstance(spec, Mapping) and spec.get("enforcement") == "hard":
+        if isinstance(spec, Mapping) and _enforces_hard_exclusion(spec):
             selectors.extend((str(name), selector) for selector in _selector_list(spec))
     return selectors
 
@@ -1159,6 +1173,21 @@ def _resolve_group_state(group: Mapping[str, Any]) -> str:
     return "pending"
 
 
+@verified
+def _is_terminal_group_state(state: str) -> bool:
+    return (
+        state in (
+            "success", "quality_error", "error", "aborted", "blocked",
+            "skipped_no_dump", "skipped_missing_dump",
+        )
+    )
+
+
+@verified
+def _requires_all_blocking_dependencies(role: str) -> bool:
+    return role in ("synthesis", "evaluation")
+
+
 def _resolve_blocked_groups(groups: list[dict[str, Any]]) -> int:
     """
     Produce the resolve blocked groups value used by
@@ -1168,11 +1197,10 @@ def _resolve_blocked_groups(groups: list[dict[str, Any]]) -> int:
     `get`.
     """
     blocking = {"error", "aborted", "blocked"}
-    terminal = {"success", "quality_error", "error", "aborted", "blocked", "skipped_no_dump", "skipped_missing_dump"}
     label_to_state = {str(g.get("label") or "").strip(): _resolve_group_state(g) for g in groups}
     count = 0
     for group in groups:
-        if _resolve_group_state(group) in terminal:
+        if _is_terminal_group_state(_resolve_group_state(group)):
             continue
         deps = [str(dep).strip() for dep in group.get("depends_on") or [] if str(dep).strip()]
         states = [label_to_state.get(dep, "pending") for dep in deps]
@@ -1180,7 +1208,7 @@ def _resolve_blocked_groups(groups: list[dict[str, Any]]) -> int:
         if decide(
             "governance_group_blocks_from_dependencies",
             bool(deps),
-            role in {"synthesis", "evaluation"},
+            _requires_all_blocking_dependencies(role),
             all(state in blocking for state in states),
             any(state in blocking for state in states),
         ):

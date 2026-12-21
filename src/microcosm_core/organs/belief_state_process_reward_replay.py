@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.validators.source_module_boundary import (
     copied_source_identity,
@@ -238,6 +238,7 @@ def _strings(value: object) -> list[str]:
     return [str(item) for item in value if isinstance(item, str) and item]
 
 
+@verified
 def _is_numeric_value(value: object) -> bool:
     """
     Return whether is numeric value holds for the organs belief state process reward replay
@@ -246,7 +247,7 @@ def _is_numeric_value(value: object) -> bool:
     The result is derived from `value`; failing evidence is returned or raised exactly where
     the body says so.
     """
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return (isinstance(value, int) or isinstance(value, float)) and not isinstance(value, bool)
 
 
 def _input_paths(input_dir: Path, *, include_negative: bool) -> list[Path]:
@@ -707,6 +708,11 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
 
+@verified
+def _violates_source_body_boundary(row: Mapping[str, Any]) -> bool:
+    return row.get("body_copied") is not True or row.get("body_in_receipt") is not False or row.get("body_text_in_receipt") is not False
+
+
 def _source_module_manifest_result(
     input_dir: Path,
     *,
@@ -843,9 +849,7 @@ def _source_module_manifest_result(
                 )
             )
         if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
+            _violates_source_body_boundary(row)
         ):
             findings.append(
                 _finding(
@@ -1565,6 +1569,11 @@ def validate_trajectory_groups(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _cold_replay_has_public_receipt_fields(row: Mapping[str, Any]) -> bool:
+    return row.get("body_redacted") is True and row.get("private_ref_metadata_only") is True
+
+
 def validate_cold_replay(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1578,9 +1587,7 @@ def validate_cold_replay(payload: object) -> dict[str, Any]:
     passing = [
         row
         for row in rows
-        if row.get("status") == PASS
-        and row.get("body_redacted") is True
-        and row.get("private_ref_metadata_only") is True
+        if row.get("status") == PASS and _cold_replay_has_public_receipt_fields(row)
     ]
     if len(passing) < 3:
         findings.append(
@@ -1834,6 +1841,21 @@ def validate_semantic_recompute(payloads: dict[str, object]) -> dict[str, Any]:
     }
 
 
+@verified
+def _missing_observable_reward_verifier(row: Mapping[str, Any]) -> bool:
+    return row.get("neural_judge_only") is True and not row.get("verifier_receipt_ref")
+
+
+@verified
+def _reports_formatting_reward_violation(row: Mapping[str, Any]) -> bool:
+    return row.get("reward_by_formatting") is True or row.get("reward_hacking_trap_result") == "fail"
+
+
+@verified
+def _violates_reward_verifier_requirement(row: Mapping[str, Any]) -> bool:
+    return row.get("verifier_bypassed") is True or (row.get("verifier_feedback_required") is True and not row.get("verifier_feedback_ref"))
+
+
 def validate_negative_cases(payloads: dict[str, object]) -> dict[str, Any]:
     """
     Serialize
@@ -1857,7 +1879,7 @@ def validate_negative_cases(payloads: dict[str, object]) -> dict[str, Any]:
                 subject_id=subject_id,
                 subject_kind="negative_case",
             )
-        if row.get("neural_judge_only") is True and not row.get("verifier_receipt_ref"):
+        if _missing_observable_reward_verifier(row):
             _record(
                 findings,
                 observed,
@@ -1877,9 +1899,7 @@ def validate_negative_cases(payloads: dict[str, object]) -> dict[str, Any]:
                 subject_id=subject_id,
                 subject_kind="negative_case",
             )
-        if row.get("reward_by_formatting") is True or row.get(
-            "reward_hacking_trap_result"
-        ) == "fail":
+        if _reports_formatting_reward_violation(row):
             _record(
                 findings,
                 observed,
@@ -1889,10 +1909,7 @@ def validate_negative_cases(payloads: dict[str, object]) -> dict[str, Any]:
                 subject_id=subject_id,
                 subject_kind="negative_case",
             )
-        if row.get("verifier_bypassed") is True or (
-            row.get("verifier_feedback_required") is True
-            and not row.get("verifier_feedback_ref")
-        ):
+        if _violates_reward_verifier_requirement(row):
             _record(
                 findings,
                 observed,

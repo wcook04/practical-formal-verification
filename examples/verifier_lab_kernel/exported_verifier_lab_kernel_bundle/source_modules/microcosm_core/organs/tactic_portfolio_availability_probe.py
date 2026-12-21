@@ -16,7 +16,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -789,15 +789,25 @@ def _duration_ms(row: dict[str, Any]) -> int | None:
     return None
 
 
+@verified
+def _in_fast_latency_band(duration_ms: int) -> bool:
+    return duration_ms <= 2500
+
+
+@verified
+def _in_moderate_latency_band(duration_ms: int) -> bool:
+    return duration_ms <= 5000
+
+
 def _latency_band(duration_ms: int) -> str:
     """
     Compute latency band from `duration_ms`.
 
     Inputs are `duration_ms`.
     """
-    if duration_ms <= 2500:
+    if _in_fast_latency_band(duration_ms):
         return "fast"
-    if duration_ms <= 5000:
+    if _in_moderate_latency_band(duration_ms):
         return "moderate"
     return "slow"
 
@@ -1000,6 +1010,11 @@ def _availability_rows_from_source(
     return availability_rows
 
 
+@verified
+def _source_tactic_observation_missing(portfolio_row: object, probe_row: object) -> bool:
+    return portfolio_row is None or probe_row is None
+
+
 def _source_artifact_findings(
     source_payloads: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -1016,7 +1031,7 @@ def _source_artifact_findings(
     for tactic_id in sorted(set(portfolio_rows) | set(probe_rows)):
         portfolio_row = portfolio_rows.get(tactic_id)
         probe_row = probe_rows.get(tactic_id)
-        if portfolio_row is None or probe_row is None:
+        if _source_tactic_observation_missing(portfolio_row, probe_row):
             _record(
                 findings,
                 observed,
@@ -1101,6 +1116,11 @@ def _source_artifact_findings(
     return findings
 
 
+@verified
+def _projection_tactic_observation_missing(source_row: object, projection_row: object) -> bool:
+    return source_row is None or projection_row is None
+
+
 def _public_projection_findings(
     projection_rows: list[dict[str, Any]],
     *,
@@ -1120,7 +1140,7 @@ def _public_projection_findings(
     for tactic_id in sorted(set(source_index) | set(projection_index)):
         source_row = source_index.get(tactic_id)
         projection_row = projection_index.get(tactic_id)
-        if source_row is None or projection_row is None:
+        if _projection_tactic_observation_missing(source_row, projection_row):
             _record(
                 findings,
                 observed,

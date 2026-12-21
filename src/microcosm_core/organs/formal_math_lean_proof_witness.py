@@ -30,7 +30,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import normalize_public_receipt_paths, utc_now, write_json_atomic
 from microcosm_core.schemas import read_json_strict
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "formal_math_lean_proof_witness"
@@ -475,6 +475,11 @@ def _dedupe_paths(paths: list[Path]) -> list[Path]:
     return deduped
 
 
+@verified
+def _valid_witness_body_boundary(row: dict[str, Any]) -> bool:
+    return row.get("body_copied") is True and row.get("body_in_receipt") is False
+
+
 def validate_source_module_imports(
     input_dir: str | Path,
     *,
@@ -598,7 +603,7 @@ def validate_source_module_imports(
                     subject_kind="source_module",
                 )
             )
-        if row.get("body_copied") is not True or row.get("body_in_receipt") is not False:
+        if not _valid_witness_body_boundary(row):
             findings.append(
                 _finding(
                     "LEAN_WITNESS_SOURCE_MODULE_BODY_BOUNDARY_INVALID",
@@ -1170,6 +1175,11 @@ def _standalone_exported_lake_build(manifest_result: dict[str, Any]) -> dict[str
     }
 
 
+@verified
+def _has_declared_lean_file(row: dict[str, Any]) -> bool:
+    return isinstance(row.get("lean_file"), str)
+
+
 def _validate_manifest(payload: dict[str, Any], *, public_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.formal_math_lean_proof_witness._validate_manifest` into
@@ -1206,7 +1216,7 @@ def _validate_manifest(payload: dict[str, Any], *, public_root: Path) -> dict[st
         {
             str(row.get("lean_file"))
             for row in positive_rows
-            if isinstance(row.get("lean_file"), str)
+            if _has_declared_lean_file(row)
         }
     )
     source_refs = _strings(payload.get("source_refs"))

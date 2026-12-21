@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs.macro_projection_import_protocol import (
     VERIFIED_LIGHT_EDIT_SOURCE_TO_TARGET_RELATIONS,
@@ -894,6 +894,11 @@ def _source_module_result(
     }
 
 
+@verified
+def _projection_missing_body_verification_target(verification: object) -> bool:
+    return not isinstance(verification, dict) or not verification.get("target_ref")
+
+
 def validate_projection_protocol(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -918,7 +923,7 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
             subject_kind="projection_protocol",
         )
     verification = protocol.get("body_import_verification", {})
-    if not isinstance(verification, dict) or not verification.get("target_ref"):
+    if _projection_missing_body_verification_target(verification):
         _record(
             findings,
             observed,
@@ -982,6 +987,11 @@ def validate_policy(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _owner_surface_contract_missing(row: dict[str, Any]) -> bool:
+    return not row.get("public_ref") or not row.get("mutation_authority")
+
+
 def validate_owner_surfaces(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1008,7 +1018,7 @@ def validate_owner_surfaces(payload: object) -> dict[str, Any]:
             )
             continue
         owner_map[owner_id] = row
-        if not row.get("public_ref") or not row.get("mutation_authority"):
+        if _owner_surface_contract_missing(row):
             _record(
                 findings,
                 observed,
@@ -1026,6 +1036,27 @@ def validate_owner_surfaces(payload: object) -> dict[str, Any]:
         },
         "owner_map": owner_map,
     }
+
+
+@verified
+def _lesson_only_claims_receipt_progress(row: dict[str, Any], status: str) -> bool:
+    return (
+        row.get("owner_action") == "append_receipt_only"
+        or (status == "refined_existing_surface" and not row.get("changed_surface_ref"))
+    )
+
+
+@verified
+def _lesson_capture_requires_reentry(row: dict[str, Any], status: str) -> bool:
+    return status == "workitem_captured" and not row.get("reentry_condition")
+
+
+@verified
+def _lesson_promotion_lacks_owner_validation(row: dict[str, Any]) -> bool:
+    return (
+        row.get("global_promotion_requested") is True
+        and (row.get("owner_surface_validated") is not True or not row.get("validation_ref"))
+    )
 
 
 def validate_lessons(
@@ -1063,21 +1094,15 @@ def validate_lessons(
         owner_known = owner_id in owner_map
         status = str(row.get("status") or "")
         status_known = status in VALID_OUTCOMES
-        receipt_only_progress = row.get("owner_action") == "append_receipt_only" or (
-            status == "refined_existing_surface" and not row.get("changed_surface_ref")
-        )
-        capture_without_reentry = (
-            status == "workitem_captured" and not row.get("reentry_condition")
-        )
+        receipt_only_progress = _lesson_only_claims_receipt_progress(row, status)
+        capture_without_reentry = _lesson_capture_requires_reentry(row, status)
         null_pass_without_stewardship = decide(
             "flag_null_pass_without_stewardship",
             status == "nothing_to_refine",
             row.get("stewardship_checked") is True,
             row.get("next_best_lane_checked") is True,
         )
-        global_promotion_without_validation = row.get("global_promotion_requested") is True and (
-            row.get("owner_surface_validated") is not True or not row.get("validation_ref")
-        )
+        global_promotion_without_validation = _lesson_promotion_lacks_owner_validation(row)
         if missing:
             _record(
                 findings,

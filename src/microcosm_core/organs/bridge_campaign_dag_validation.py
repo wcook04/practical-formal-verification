@@ -19,7 +19,7 @@ from typing import Any, Mapping, Sequence
 from microcosm_core.engine_room.bridge_campaign_dag import validate_campaign
 from microcosm_core.receipts import utc_now, write_json_atomic
 
-from plectis.rattle import decide
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "bridge_campaign_dag_validation"
@@ -112,6 +112,11 @@ def _fixture_cases(input_path: str | Path) -> list[tuple[Path, Mapping[str, Any]
     return rows
 
 
+@verified
+def _reports_rejected_rule(decision: Mapping[str, Any]) -> bool:
+    return decision.get("outcome") == "reject"
+
+
 def _reject_codes(result_dict: Mapping[str, Any]) -> list[str]:
     """
     Return reject codes for the organs bridge campaign DAG validation flow.
@@ -122,7 +127,7 @@ def _reject_codes(result_dict: Mapping[str, Any]) -> list[str]:
     return [
         str(decision.get("rule_id"))
         for decision in decisions
-        if isinstance(decision, Mapping) and decision.get("outcome") == "reject"
+        if isinstance(decision, Mapping) and _reports_rejected_rule(decision)
     ]
 
 
@@ -173,6 +178,16 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+@verified
+def _belongs_to_positive_lane(case_type: str) -> bool:
+    return case_type == "positive"
+
+
+@verified
+def _belongs_to_negative_lane(case_type: str) -> bool:
+    return case_type == "negative"
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.bridge_campaign_dag_validation.build_result` into the
@@ -183,8 +198,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     cases = [case for _path, case in _fixture_cases(input_path)]
     rows = [_evaluate_case(case) for case in cases]
 
-    positive_rows = [row for row in rows if row["case_type"] == "positive"]
-    negative_rows = [row for row in rows if row["case_type"] == "negative"]
+    positive_rows = [row for row in rows if _belongs_to_positive_lane(row["case_type"])]
+    negative_rows = [row for row in rows if _belongs_to_negative_lane(row["case_type"])]
     positive_pass = all(row["observed_ok"] for row in positive_rows)
     negative_observed = all(row["observed_ok"] for row in negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
