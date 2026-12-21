@@ -18,7 +18,9 @@ from playwright.async_api import async_playwright
 READ = """() => {
   const words = (s) => document.querySelector(s)?.textContent.trim() ?? null;
   const edge = document.documentElement.scrollWidth - innerWidth;
-  return { live: Boolean(document.querySelector('.ins-coding .ins-code')), result: words('.ins-result__value'),
+  const past = edge > 0 ? [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5) : [];
+  const wide = past.slice(-1).map((e) => `${e.tagName.toLowerCase()}.${e.getAttribute('class') ?? ''} "${e.textContent.trim().slice(0, 40)}"`).join();
+  return { wide, live: Boolean(document.querySelector('.ins-coding .ins-code')), result: words('.ins-result__value'),
     rules: [...document.querySelectorAll('.ins-rule__state')].map((e) => e.textContent), clauses: document.querySelectorAll('.ins-rule').length,
     picture: document.querySelector('.pic__fill')?.getBoundingClientRect().height ?? 0, edge };
 }"""
@@ -29,16 +31,16 @@ async def main(argv=None):
     parser.add_argument("--base", default="http://127.0.0.1:8767")
     parser.add_argument("--pages", type=int, default=6, help="pages open at once")
     parser.add_argument("--width", type=int, default=390)
+    parser.add_argument("--parts", type=int, default=4, help="fresh pages for each part of the list, one part after another")
     parser.add_argument("--only", default="", help="names that contain this text")
     args = parser.parse_args(argv)
     texts = json.load(urllib.request.urlopen(f"{args.base}/api/v1/rattle/texts", timeout=120))["data"]["contracts"]
     names = [n for n in texts if args.only in n]
-    faults, still, started = [], [], time.time()
+    faults, still, busy, started = [], [], [], time.time()
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         queue = asyncio.Queue()
-        for name in names:
-            queue.put_nowait(name)
+        again = set()
 
         async def work():
             context = await browser.new_context(viewport={"width": args.width, "height": 844}, color_scheme="dark")
@@ -49,8 +51,9 @@ async def main(argv=None):
             while not queue.empty():
                 name = queue.get_nowait()
                 errors.clear()
-                if queue.qsize() % 50 == 0:
-                    print(f"  {queue.qsize()} to go after {time.time() - started:.0f} s, {len(faults)} faults", file=sys.stderr, flush=True)
+                found = len(faults)
+                if queue.qsize() % 73 == 0:
+                    print(f"  {queue.qsize()} to go in this part after {time.time() - started:.0f} s, {len(faults)} faults", file=sys.stderr, flush=True)
                 try:
                     if first:
                         await page.goto(f"{args.base}/contracts/{name}", wait_until="load", timeout=90000)
@@ -79,15 +82,26 @@ async def main(argv=None):
                         if set(got["rules"]) != {"holds"} or not got["clauses"]:
                             faults.append(f"{name}: rules {got['rules']}")
                     if got["edge"] > 0:
-                        faults.append(f"{name}: {got['edge']} px wider than the window")
+                        faults.append(f"{name}: {got['edge']} px wider than the window: {got['wide']}")
                 except Exception as error:  # noqa: BLE001 - a page that fails is the finding
                     faults.append(f"{name}: {str(error).splitlines()[0]}")
                 faults.extend(f"{name}: console: {e[:200]}" for e in errors)
+                # A server under load answers 502, or nothing; the page is opened once more before that counts.
+                if any(word in e for e in errors for word in ("502", "503", "CONNECTION_REFUSED")) and name not in again:
+                    del faults[found:]
+                    again.add(name)
+                    busy.append(name)
+                    first = True
+                    queue.put_nowait(name)
             await context.close()
 
-        await asyncio.gather(*(work() for _ in range(args.pages)))
+        size = -(-len(names) // args.parts)
+        for at in range(0, len(names), size or 1):
+            for name in names[at:at + size]:
+                queue.put_nowait(name)
+            await asyncio.gather(*(work() for _ in range(args.pages)))
         await browser.close()
-    print(f"{len(names)} contract pages in {time.time() - started:.0f} s; {len(still)} without a running function; {len(faults)} faults")
+    print(f"{len(names)} contract pages in {time.time() - started:.0f} s; {len(still)} without a running function; {len(busy)} opened twice because the server was busy; {len(faults)} faults")
     for line in faults[:60] + [f"no running function: {n}" for n in still[:20]]:
         print("  " + line)
     return 1 if faults or still else 0

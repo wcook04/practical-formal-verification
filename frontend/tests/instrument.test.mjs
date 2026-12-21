@@ -7,7 +7,7 @@ import { breaksAt, mutants } from '../src/rattle-mutants.js';
 import { compileBody, compileRules, wrongAt } from '../src/instrument-check.js';
 import { freeOf, heldFor, windowFor } from '../src/pictures-window.js';
 import { ruleModel } from '../src/thumb-layout.js';
-import { caseAt, clauseHere, domainWords, inputWords, linesOf, ruleWords, show, textOf, traceOf } from '../src/instrument-words.js';
+import { answerWords, caseAt, clauseHere, domainWords, inputWords, linesOf, ruleWords, show, textOf, traceOf } from '../src/instrument-words.js';
 
 const section = JSON.parse(readFileSync(new URL('../../receipts/code_lens/code_lens_join_index_v0.json', import.meta.url), 'utf8')).rattle;
 const rules = [...Object.values(section.components), ...section.shared].flatMap((o) => o.rules).map((r) => ({ ...r, ...section.rule_details[r.name] }));
@@ -113,4 +113,25 @@ test('the picture opens on a stretch that holds the input in the table, whicheve
     }
   }
   assert.ok(drawn > 90 && moved > 100 && more > 50, `${drawn} ${moved} ${more}`);
+});
+
+test('the answer under the question is the recorded result, for every worked example', () => {
+  let turned = 0;
+  for (const r of rules) {
+    const c = parsed.get(r.name);
+    examplesOf(r).forEach((given, i) => {
+      const run = runContract(c, given), a = answerWords(c, given, run, { question: 'How many?' }), want = r.cases[i].at(-1);
+      const said = a.on.map((w) => w.code ?? w).join('');
+      if (typeof want === 'boolean') assert.equal(a.value, want ? 'Yes' : 'No', r.name);
+      else assert.equal(a.value.replace(/,| minutes?/g, ''), String(want), r.name);
+      assert.equal(a.first, typeof want === 'boolean');
+      assert.doesNotMatch(said, /\b(undefined|null|NaN)\b/, said);
+      assert.ok(said.length > 3, `${r.name}: ${said}`);
+      if (/, and the other/.test(said)) turned += 1;
+    });
+  }
+  assert.ok(turned > 50, String(turned));
+  const clock = parsed.get('affinity_clock_distance'), on = (given) => { const a = answerWords(clock, given, runContract(clock, given)); return `${a.on.join('')}: ${a.value}`; };
+  assert.equal(on({ a: 1350, b: 75 }), '22:30 and 01:15: 165 minutes');
+  assert.equal(on({ a: 1440, b: 75 }), 'minute 1,440, past the end of the day, and 01:15: 0 minutes');
 });

@@ -9,7 +9,7 @@
 import { numberField, playerBar, truthSwitch } from './controls.js';
 import { h, put } from './dom.js';
 import { closePop, openPopover, term } from './glossary.js';
-import { caseAt, clauseHere, linesOf, long, num, ruleWords, show, stopsAt, textOf, traceOf, unreached } from './instrument-words.js';
+import { answerWords, caseAt, clauseHere, linesOf, long, num, ruleWords, show, stopsAt, textOf, traceOf, unreached } from './instrument-words.js';
 import { EASE, makePlayer, reduced, tween } from './motion.js';
 import { inputPicture } from './pictures.js';
 import { checkClauses, domainOf, parseContract, runContract, tokensOf } from './rattle-eval.js';
@@ -42,7 +42,7 @@ function paintOf(tokens, i, inputs) {
  *   meanings    name -> { plain, note(value) }: what each input stands for
  * Returns the parts for the page to place, and destroy().
  */
-export function instrument({ contract, start = 1, examples, kind, meanings = new Map(), codeHead = null, codeFoot = null, helpers = '' }) {
+export function instrument({ contract, start = 1, examples, kind, meanings = new Map(), question = '', codeHead = null, codeFoot = null, helpers = '' }) {
   const names = new Set(contract.inputs.map((x) => x.name));
   const sets = examples.map((e) => e.inputs);
   const swaps = mutants(contract);
@@ -56,8 +56,9 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
 
   /** The example to open on: one that is accepted, or gives a number, by the longest way through. */
   function opening() {
+    const zeros = (i) => Object.values(sets[i]).filter((v) => v === 0).length;
     const runs = sets.map((s, i) => ({ i, r: runContract(contract, s) }));
-    runs.sort((a, b) => Number(Boolean(b.r.result)) - Number(Boolean(a.r.result)) || b.r.steps.length - a.r.steps.length || a.i - b.i);
+    runs.sort((a, b) => Number(Boolean(b.r.result)) - Number(Boolean(a.r.result)) || b.r.steps.length - a.r.steps.length || zeros(a.i) - zeros(b.i) || a.i - b.i);
     return { ...(sets[runs[0]?.i] ?? Object.fromEntries(contract.inputs.map((x) => [x.name, x.type === 'bool' ? false : 0]))) };
   }
 
@@ -97,6 +98,16 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     h('table', { class: 'ct-inputs ins-table' }, h('thead', { class: 'sr-only' }, h('tr', {}, h('th', { scope: 'col' }, 'Input'), h('th', { scope: 'col' }, 'Value'))), h('tbody', {}, rowsEl), h('tfoot', {}, resultRow)));
   const loads = examples.length ? h('div', { class: 'ins-examples' }, h('p', { class: 'ins-examples__head' }, h('b', {}, `Worked example${examples.length === 1 ? '' : 's'}`), chipWords), chipBox) : null;
 
+  /* The answer ------------------------------------------------------------------- */
+  // Under the page's question: what the function gives on the inputs in the table.
+  const answer = h('p', { class: 'ctp-answer' });
+  const says = new Map([...meanings].filter(([, m]) => m.says).map(([name, m]) => [name, m.says]));
+  function drawAnswer() {
+    const a = answerWords(contract, given, run, { says, question });
+    const value = h('b', { class: 'ctp-answer__value' }, a.value), on = a.on.map((w) => (w.code ? h('code', {}, w.code) : w));
+    put(answer, change ? h('span', { class: 'ctp-answer__changed' }, 'With the changed symbol: ') : null, a.first ? [value, on.some((w) => typeof w === 'string' && w.startsWith(' is ')) ? ': ' : ', with ', on] : [on, ': ', value]);
+  }
+
   /* One symbol changed ------------------------------------------------------------ */
   const changeBody = h('div', { class: 'ins-change__body', 'aria-live': 'polite' });
   const changing = swaps.length ? h('section', { id: 's-change', class: 'ins-change', 'aria-label': 'Change one symbol' }, changeBody) : null;
@@ -133,7 +144,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     lineEls.push(h('div', { class: `dafny__line ins-line${inBody ? ' ins-line--body' : ''}${ruleAt.has(n) ? ' ins-line--rule' : ''}`, 'data-line': n, style: `--in:${indent}ch` }, mark, h('span', { class: 'dafny__no' }, String(start + n)), text, value));
   });
   if (symbols[0]) symbols[0].tabIndex = 0;
-  const editor = h('div', { class: 'dafny ins-code', style: `--code-w:${Math.min(width + 2, 62)}ch;--no:${String(start + texts.length - 1).length + 2}ch`, onkeydown: (e) => {
+  const editor = h('div', { class: 'dafny ins-code', style: `--code-w:${Math.min(width + 2, 76)}ch;--no:${String(start + texts.length - 1).length + 2}ch`, onkeydown: (e) => {
     const i = symbols.indexOf(e.target);
     const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (i < 0 || !by) return;
@@ -197,6 +208,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     drawCode();
     player.recount(trace.length + 1, trace.length);
     drawRules();
+    drawAnswer();
   }
   const swapAt = (at) => (change && at > change.at ? at + (change.to.length - change.from.length) : at);
   /** How many characters fit beside a line of the function. */
@@ -434,6 +446,6 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
   // The element that holds the parts: values fly across it from one to another.
   let root = h('div'), roomed = 0;
   work(); countChips(); drawChange();
-  return { attach(el) { root = el; new ResizeObserver(() => { if (roomBeside() !== roomed) { roomed = roomBeside(); drawCode(); showStep(player.state.at); } }).observe(editor); }, inputs, code, rules, inWords, loads, picture: picture.el, set, get given() { return given; }, get result() { return run.result; }, resultAt: (i) => runContract(contract, sets[i]).result,
+  return { attach(el) { root = el; new ResizeObserver(() => { if (roomBeside() !== roomed) { roomed = roomBeside(); drawCode(); showStep(player.state.at); } }).observe(editor); }, answer, inputs, code, rules, inWords, loads, picture: picture.el, set, get given() { return given; }, get result() { return run.result; }, resultAt: (i) => runContract(contract, sets[i]).result,
     destroy() { asked += 1; player.destroy(); picture.destroy(); worker?.terminate(); flights.forEach((f) => { f.run.cancel(); f.el.remove(); }); closePop(); } };
 }

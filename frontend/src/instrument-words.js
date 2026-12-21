@@ -10,7 +10,7 @@
 // a b` becomes "a if c, otherwise b". tests/instrument.test.mjs reads every
 // clause of all 877 contracts through it.
 
-import { U32_MAX } from './rattle-eval.js';
+import { U32_MAX, runContract } from './rattle-eval.js';
 
 export const num = (n) => Number(n).toLocaleString('en-GB');
 export const show = (v) => (typeof v === 'number' ? num(v) : v === undefined ? 'no answer' : String(v));
@@ -297,4 +297,34 @@ export function long(n) {
 
 /** An input set as "a = 0, b = 720". */
 export const inputWords = (contract, inputs) => contract.inputs.map((x) => `${x.name} = ${show(inputs[x.name])}`).join(', ');
+
+/** Units, for the contracts whose recorded claim names them. */
+const minute = (v) => (v < 1440 ? `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}` : `minute ${num(v)}, past the end of the day,`);
+const UNITS = { affinity_clock_distance: { input: minute, result: (v) => `${num(v)} minute${v === 1 ? '' : 's'}` } };
+
+/**
+ * The answer to the page's question on one set of inputs:
+ * { value, on, first }. `on` is what the answer is for, as words and code;
+ * `first` is true where the answer opens the line (Yes or No).
+ *   says    name -> (value) => words for an input that stands for a Python value
+ *   run     the run on these inputs, from runContract
+ */
+export function answerWords(contract, inputs, run, { says = new Map(), question = '' } = {}) {
+  const units = UNITS[contract.name];
+  const one = (x) => says.get(x.name)?.(inputs[x.name]) ?? [{ code: x.name }, ` = ${show(inputs[x.name])}`];
+  const join = (list) => list.flatMap((words, i) => (i ? [i === list.length - 1 ? ' and ' : ', ', ...words] : words));
+  const yes = typeof run.result === 'boolean';
+  const value = run.problem ? 'no result' : yes ? (run.result ? 'Yes' : 'No') : units ? units.result(run.result) : /^(What|Which)\b/.test(question) ? `result ${num(run.result)}` : num(run.result);
+  if (units) return { value, first: false, on: join(contract.inputs.map((x) => [units.input(inputs[x.name])])) };
+  // Only the inputs this run read had a part in the answer.
+  const read = new Set();
+  for (const e of run.seen?.keys() ?? []) if (e.op === 'name') read.add(e.name);
+  const used = contract.inputs.filter((x) => read.has(x.name));
+  if (used.length <= 4) return { value, first: yes, on: join((used.length ? used : contract.inputs).map(one)) };
+  // With more, the last one read is named when changing it alone turns the answer.
+  const last = yes && [...read].at(-1), x = contract.inputs.find((k) => k.name === last);
+  const other = x && (x.type === 'bool' ? [!inputs[last]] : [0, 1, 7, 13, U32_MAX, inputs[last] + 1, inputs[last] - 1].filter((v) => v >= 0 && v <= U32_MAX));
+  const turns = !run.result && other?.some((v) => runContract(contract, { ...inputs, [last]: v }).result === !run.result);
+  return { value, first: yes, on: turns ? [...one(x), `, and the other ${num(contract.inputs.length - 1)} inputs as in the table`] : [`the ${num(contract.inputs.length)} inputs in the table`] };
+}
 export { U32_MAX };

@@ -682,6 +682,8 @@ def contract_instrument(page, base, check) -> None:
     page.locator(".ins-chip").nth(4).click()
     check("choosing a worked example runs it: 23:59 and 00:01 are 2 minutes apart",
           text(".ins-result__value") == "2" and page.locator(".ins-rule__state").all_inner_texts() == ["holds"] * 3, text(".ins-result"))
+    check("the answer under the headline is the instrument's, in the units the claim names",
+          text(".ctp-answer") == "23:59 and 00:01: 2 minutes", text(".ctp-answer"))
     ran = page.evaluate("[...document.querySelectorAll('.ins-line--body')].filter((e) => e.classList.contains('is-ran')).length")
     check("the lines that ran are marked and the others are not", 0 < ran < page.locator(".ins-line--body").count(), str(ran))
     faint = page.evaluate("""() => {
@@ -702,7 +704,8 @@ def contract_instrument(page, base, check) -> None:
     check("every line of the function is readable, whether it ran or not", not faint, "; ".join(faint[:5]))
     page.locator("#s-inputs input").first.fill("1440")
     page.keyboard.press("Enter")
-    check("typing an input runs the function at once", text(".ins-result__value") == "0", text(".ins-result__value"))
+    check("typing an input runs the function at once, and the answer under the headline follows",
+          text(".ins-result__value") == "0" and text(".ctp-answer").endswith("0 minutes"), text(".ctp-answer"))
     page.locator(".pic__stage").focus()
     page.keyboard.press("ArrowLeft")
     page.wait_for_timeout(700)
@@ -733,6 +736,11 @@ def contract_instrument(page, base, check) -> None:
     page.locator(".ins-back").click()
 
     served = page.evaluate("async (u) => (await (await fetch(u)).json()).data", f"{base}/api/v1/rattle/rules/affinity_clock_distance")
+    if served.get("question"):
+        check("the headline is the question the function answers, and the recorded claim stands unchanged beside its rules",
+              text("h1") == served["question"] and text("#s-claim .ctp-claim") == served["claim"], text("h1"))
+    else:
+        check("without a question the recorded claim is the headline", text("h1") == served["claim"], text("h1"))
     if (served.get("generated_python") or {}).get("text"):
         check("the call in the component and the Python version that runs stand side by side",
               'decide("affinity_clock_distance", a, b)' in text("#s-guards .is-call") and page.locator("#s-guards .ins-pane").count() == 2

@@ -12,10 +12,10 @@ import { sourceHref } from '../evidence.js';
 import { term } from '../glossary.js';
 import { instrument } from '../instrument.js';
 import { callerOf, pythonBlock } from '../instrument-source.js';
-import { num } from '../instrument-words.js';
+import { num, show } from '../instrument-words.js';
 import { parseContract } from '../rattle-eval.js';
 import {
-  PROOF_REACH, RATTLE_MISSING, backWords, casesCaption, categoryWord, claimGlosses, hostId, kindOne, kindPlain, loadRattle, predicateSources, pythonCasesCaption, pythonToRattle, rowId, safeBack, sourceCode, sourceOf,
+  PROOF_REACH, RATTLE_MISSING, backWords, casesCaption, categoryWord, claimGlosses, hostId, kindOne, loadRattle, predicateSources, pythonCasesCaption, pythonToRattle, rowId, safeBack, sourceCode, sourceOf,
 } from '../rattle.js';
 import { backPill, categoryKey, codeBlock, codeList, codeName, examplesTable, inputOrder, inputsTable, pairedExamplesTable } from './contractparts.js';
 import { failure } from './component.js';
@@ -49,7 +49,7 @@ export async function mountContract(root, { id: name, url, signal }) {
   const back = from
     ? backPill(from, backWords(from, owner?.title || 'the component'))
     : backPill(ownerHref, owner?.title || 'its owner');
-  document.title = `${rule.name} · Rattle contract · Practical formal verification`;
+  document.title = `${rule.question || rule.name} · Rattle contract · Practical formal verification`;
 
   const isComponent = owner?.type === 'component';
   const ownerLink = isComponent
@@ -60,14 +60,21 @@ export async function mountContract(root, { id: name, url, signal }) {
   const cases = Array.isArray(rule.cases) ? rule.cases : [];
   const model = modelOf(rule, { order, cases, sources, source });
 
-  const claim = rule.claim || rule.name;
+  // The question the function answers is the headline, and its answer for the
+  // inputs in the table stands under it. Without one the recorded claim leads.
+  const claim = rule.claim || rule.name, question = rule.question || null;
   const glosses = claimGlosses(rule.claim);
   const top = h('div', { class: 'ctp-top' }, back,
     h('p', { class: `pg-kicker ctp-kind kind--${rule.kind}` }, contractGlyph(rule.kind), kindOne(rule.kind), h('span', { class: 'ctp-by' }, 'proved in ', term('rattle'))),
     h('p', { class: 'ctp-name' }, codeName(rule.name, 'ctp-name__code'), copyButton(rule.name, 'Copy name')));
   const header = h('header', { class: 'ctp-head' },
-    h('h1', { class: `page-title ctp-claim${claim.length > 190 ? ` ctp-claim--long${claim.length > 250 ? ' ctp-claim--longest' : ''}` : ''}` }, claim),
-    glosses.length ? h('p', { class: 'ct-gloss' }, glosses.join(' ')) : null);
+    question ? h('h1', { class: 'page-title ctp-question' }, question)
+      : h('h1', { class: `page-title ctp-claim${claim.length > 190 ? ` ctp-claim--long${claim.length > 250 ? ' ctp-claim--longest' : ''}` : ''}` }, claim),
+    model.live?.answer ?? null,
+    !question && glosses.length ? h('p', { class: 'ct-gloss' }, glosses.join(' ')) : null);
+  const recorded = question ? h('section', { id: 's-claim', class: 'ins-claim', 'aria-labelledby': 'h-claim' },
+    h('h2', { id: 'h-claim', class: 'ins-h' }, 'The rule as recorded'),
+    h('p', { class: 'ctp-claim' }, claim), glosses.length ? h('p', { class: 'ct-gloss' }, glosses.join(' ')) : null) : null;
 
   const reach = h('section', { id: 's-reach', class: 'ctp-reach', 'aria-labelledby': 'h-reach' },
     h('h2', { id: 'h-reach', class: 'ins-h' }, 'What the proof covers'),
@@ -89,8 +96,8 @@ export async function mountContract(root, { id: name, url, signal }) {
   }
   // Three columns side by side. The parts that follow go one by one to the
   // foot of the shortest column, so that none is left standing empty.
-  const cols = live ? [h('div', { class: 'ins-col ins-pic' }, live.picture), h('div', { class: 'ins-col ins-state' }, live.inputs, live.rules), h('div', { class: 'ins-col ins-codecol' }, live.code)]
-    : [h('div', { class: 'ins-col ins-codecol' }, model.still), h('div', { class: 'ins-col ins-state' }, h('section', { id: 's-inputs' }, h('h2', { class: 'ins-h' }, `Inputs (${order.length})`), inputsTable(rule, { sources: rule.kind === 'predicates' ? sources : undefined })))];
+  const cols = live ? [h('div', { class: 'ins-col ins-pic' }, live.picture), h('div', { class: 'ins-col ins-state' }, live.inputs, recorded, live.rules), h('div', { class: 'ins-col ins-codecol' }, live.code)]
+    : [h('div', { class: 'ins-col ins-codecol' }, model.still), h('div', { class: 'ins-col ins-state' }, recorded, h('section', { id: 's-inputs' }, h('h2', { class: 'ins-h' }, `Inputs (${order.length})`), inputsTable(rule, { sources: rule.kind === 'predicates' ? sources : undefined })))];
   const bench = h('div', { class: `ins kind--${rule.kind}${live ? '' : ' ins--still'}` }, cols);
   const parts = [[live?.inWords, 420], [python, 420], ...(small ? [[examples, 180 + 110 * order.length]] : []), [key, 0], [reach, 0]].filter(([el]) => el);
   live?.attach(bench);
@@ -147,12 +154,12 @@ function modelOf(rule, { order, cases, sources, source }) {
     if (supplied) return [name, { plain: supplied[i] === name ? null : supplier(supplied[i]) }];
     const s = sources?.[i];
     if (!s) return [name, {}];
-    const what = supplier(sourceCode(s));
-    if (s.mode === 'category') return [name, { plain: what, note: (v) => categoryWord(v) ?? 'no such category' }];
-    if (s.mode === 'rank') return [name, { plain: what, note: (v) => (v ? `the integer ${num(v - 1)}` : 'a negative number') }];
-    return [name, { plain: ['the length of ', what], note: null }];
+    const what = supplier(sourceCode(s)), code = sourceCode(s);
+    if (s.mode === 'category') return [name, { plain: what, note: (v) => categoryWord(v) ?? 'no such category', says: (v) => [{ code }, ` is ${categoryWord(v) ?? `number ${num(v)}, no such category`}`] }];
+    if (s.mode === 'rank') return [name, { plain: what, note: (v) => (v ? `the integer ${num(v - 1)}` : 'a negative number'), says: (v) => [{ code }, v ? ` is ${num(v - 1)}` : ' is negative'] }];
+    return [name, { plain: ['the length of ', what], note: null, says: (v) => ['the length of ', { code }, ` is ${show(v)}`] }];
   }));
-  const live = instrument({ contract, start, examples, kind: rule.kind, meanings, codeHead: head, codeFoot: foot, helpers });
+  const live = instrument({ contract, start, examples, kind: rule.kind, meanings, question: rule.question || '', codeHead: head, codeFoot: foot, helpers });
   return { live, contract, examples };
 }
 

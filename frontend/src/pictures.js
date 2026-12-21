@@ -469,11 +469,15 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
     dots.replaceChildren();
     const at = new Map();
     const held = Object.entries(heldNow());
+    const told = model.plane && examples.some((e) => contract.inputs.every((x) => e[x.name] === given[x.name])) ? point(model.place(given), 10) : null;
     for (const e of examples) {
       if (!held.every(([n, v]) => e[n] === v)) continue;
       const p = model.place(e);
       if (!p.inside) continue;
-      const q = point(p, 5.5), key = `${Math.round(q.x)},${Math.round(q.y)}`;
+      // The example in the table stands in the middle of its box, also at an edge.
+      const here = told && contract.inputs.every((x) => e[x.name] === given[x.name]);
+      const q = point(p, here ? 10 : 5.5), key = `${Math.round(q.x)},${Math.round(q.y)}`;
+      if (told && !here && Math.hypot(q.x - told.x, q.y - told.y) < 9) continue;
       if (at.has(key)) at.get(key).n += 1; else at.set(key, { ...q, n: 1, room: Math.min((p.box.x1 - p.box.x0) * box.w, (p.box.y1 - p.box.y0) * box.h) });
     }
     const least = Math.min(...[...at.values()].map((q) => q.room || Infinity));
