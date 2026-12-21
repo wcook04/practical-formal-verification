@@ -160,13 +160,13 @@ function spread(cells, weights) {
 function makeScale(type, lo, hi) {
   if (type === 'ends') {
     // The first few whole numbers, a break, and the last few.
-    const n = hi, unit = 1 / (2 * n + 1), high = U32_MAX - n + 1;
+    const n = hi, unit = 1 / (2 * n + 0.25), high = U32_MAX - n + 1;
     const values = Array.from({ length: 2 * n }, (_, i) => (i < n ? i : high + i - n));
-    const start = (i) => (i < n ? i : i + 1) * unit;
-    return { type, lo: 0, hi: U32_MAX, values, words: `0 to ${n - 1} and ${count(high)} to ${count(U32_MAX)}`,
-      gap: [n * unit, (n + 1) * unit], cell: (i) => [start(i), start(i) + unit],
-      pos: (v) => (v < n ? (v + 0.5) * unit : v >= high ? (n + 1.5 + v - high) * unit : null),
-      value: (t) => { const i = Math.min(2 * n, Math.floor(t / unit)); return i < n ? i : i === n ? null : high + i - n - 1; } };
+    const start = (i) => (i < n ? i : i + 0.25) * unit;
+    return { type, lo: 0, hi: U32_MAX, values, unit, words: `0 to ${n - 1} and ${count(high)} to ${count(U32_MAX)}`,
+      gap: [n * unit, (n + 0.25) * unit], cell: (i) => [start(i), start(i) + unit],
+      pos: (v) => (v < n ? (v + 0.5) * unit : v >= high ? (n + 0.75 + v - high) * unit : null),
+      value: (t) => (t < n * unit ? Math.floor(t / unit) : t < (n + 0.25) * unit ? null : Math.min(U32_MAX, high + Math.floor(t / unit - n - 0.25))) };
   }
   // One stretch, evenly: every whole number its own cell when there are few.
   const n = hi - lo + 1;
@@ -421,7 +421,7 @@ export function ruleModel(contract, { held: fixed = {}, also = [], window = null
 const within = (c, v) => (c.from === c.to ? 0.5 : 0.12 + 0.76 * (Math.log2(1 + v - c.from) / Math.log2(1 + c.to - c.from)));
 const valueWithin = (c, t) => Math.min(c.to, Math.round(c.from + 2 ** (Math.max(0, Math.min(1, (t - 0.12) / 0.76)) * Math.log2(1 + c.to - c.from)) - 1));
 /** On the broken axis a result between the two ends stands in the break. */
-const endsHeight = (scale, v) => { const p = scale.pos(v); return p === null ? (v > U32_MAX ? 1 : scale.gap[1]) : p + 0.5 / (2 * (scale.values.length / 2) + 1); };
+const endsHeight = (scale, v) => { const p = scale.pos(v); return p === null ? (v > U32_MAX ? 1 : scale.gap[1]) : p + scale.unit / 2; };
 
 const trues = (m) => m.results.reduce((n, v) => n + v, 0);
 const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];

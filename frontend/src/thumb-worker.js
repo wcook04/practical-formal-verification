@@ -1,5 +1,6 @@
 // Draws rule pictures off the page's own thread. Messages in: `add` (texts),
-// `draw` (one picture), `compare` (which pictures are the same). See thumbs.js.
+// `draw` (one picture), `sheet` (many of one size), `compare` (which pictures
+// are the same). It says `ready` once it can take them. See thumbs.js.
 
 import { createStudio } from './thumb-studio.js';
 
@@ -19,10 +20,11 @@ self.addEventListener('message', async ({ data }) => {
   if (data.type === 'add') { studio.add(data.texts); return; }
   if (data.type === 'compare') { compare(studio.names(), {}); return; }
   try {
-    const { px } = data;
-    const bitmap = await createImageBitmap(new ImageData(studio.draw(data), px, px));
-    self.postMessage({ type: 'draw', id: data.id, bitmap }, [bitmap]);
+    const { W, H, bytes } = data.type === 'sheet' ? studio.sheet(data) : { W: data.w, H: data.h, bytes: studio.draw(data) };
+    const bitmap = await createImageBitmap(new ImageData(bytes, W, H));
+    self.postMessage({ type: data.type, id: data.id, bitmap }, [bitmap]);
   } catch (error) {
-    self.postMessage({ type: 'draw', id: data.id, problem: String(error?.message ?? error) });
+    self.postMessage({ type: data.type, id: data.id, problem: String(error?.message ?? error) });
   }
 });
+self.postMessage({ type: 'ready' });

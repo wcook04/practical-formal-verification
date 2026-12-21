@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { U32_MAX, edgeValues, parseContract, runContract } from '../src/rattle-eval.js';
 import { compile, ruleModel } from '../src/thumb-layout.js';
-import { rasterize } from '../src/thumb-raster.js';
+import { KIND_INKS, contrast, threadPitch, weaveInks, weavePicture } from '../src/thumb-weave.js';
 import { createStudio, normalText } from '../src/thumb-studio.js';
 
 const root = new URL('../../', import.meta.url);
@@ -107,27 +107,74 @@ test('an input can be held, a second function drawn on the same grid, a stretch 
   assert.equal(near.place({ a: 740, b: 9 }).inside, true);
 });
 
-test('both answers show at 24 pixels, and different rules look different', () => {
-  const ground = '248,240,226', seen = new Set();
+/** Whether both answers appear: pixels nearer the light threads, and pixels nearer the coloured ones. */
+function bothThreads(bytes, palette) {
+  const { no, yes } = weaveInks(palette);
+  const from = (i, c) => Math.hypot(bytes[i] - c[0], bytes[i + 1] - c[1], bytes[i + 2] - c[2]);
+  let light = 0, coloured = 0;
+  for (let i = 0; i < bytes.length; i += 4) if (from(i, yes[0]) < from(i, no[0])) light += 1; else coloured += 1;
+  return light > 0 && coloured > 0;
+}
+
+test('both answers show in a cell 14 by 18 pixels, and different rules look different', () => {
+  const seen = new Set();
   for (const name of names) {
     const m = studio.model(name);
-    const px = rasterize(m, 24, LIGHT);
-    assert.equal(px.length, 24 * 24 * 4);
-    const colours = new Set();
-    for (let i = 0; i < px.length; i += 4) { assert.equal(px[i + 3], 255); colours.add(`${px[i]},${px[i + 1]},${px[i + 2]}`); }
-    colours.delete(ground);
-    if (m.exact && m.type === 'bool') assert.ok(colours.has('176,74,16') && colours.size > 1, `${name} shows only one answer`);
+    const px = weavePicture(m, { w: 14, h: 18, palette: LIGHT });
+    assert.equal(px.length, 14 * 18 * 4);
+    for (let i = 3; i < px.length; i += 4) assert.equal(px[i], 255);
+    if (m.exact && m.type === 'bool') assert.ok(bothThreads(px, LIGHT), `${name} shows only one answer`);
     seen.add(studio.print(name));
   }
-  assert.ok(seen.size >= 270, `${seen.size} different pictures`);
+  assert.ok(seen.size >= 270 && seen.size < 877, `${seen.size} different pictures`);
+});
+
+test('one stretch of yes stays one stretch at any size', () => {
+  const one = (text) => ruleModel(parseContract(text, ''));
+  const range = one('// json\nfn f(n: u32) -> bool\n    ensures { result ≡ (leb 9 n && leb n 13) }\n{\n    n >= 9 && n <= 13\n}');
+  const lone = one('// json\nfn f(a: u32, b: u32, c: u32) -> bool\n    ensures { result ≡ (eqb a 7 && eqb b 7 && eqb c 7) }\n{\n    if a != 7 { return false; }\n    if b != 7 { return false; }\n    c == 7\n}');
+  const { no, yes } = weaveInks(LIGHT), light = (b, i) => Math.hypot(b[i] - yes[0][0], b[i + 1] - yes[0][1], b[i + 2] - yes[0][2]) < Math.hypot(b[i] - no[0][0], b[i + 1] - no[0][1], b[i + 2] - no[0][2]);
+  for (const m of [range, lone]) for (const w of [8, 11, 14, 22, 30, 44, 48, 96]) {
+    const b = weavePicture(m, { w, palette: LIGHT });
+    let starts = 0;
+    for (let y = 0; y < w; y += 1) {
+      let row = 0;
+      for (let x = 0; x < w; x += 1) if (light(b, (y * w + x) * 4) && !(x && light(b, (y * w + x - 1) * 4))) row += 1;
+      starts = Math.max(starts, row);
+    }
+    assert.equal(starts, 1, `${w} pixels wide`);
+  }
+});
+
+test('a light thread stands out from the coloured ones in both themes', () => {
+  for (const [theme, ground, ink] of [['dark', [28, 21, 38], [242, 230, 212]], ['light', [248, 240, 226], [25, 21, 32]]]) {
+    for (const [kind, colour] of Object.entries(KIND_INKS[theme])) {
+      const inks = weaveInks({ ground, ink, kind: colour });
+      assert.ok(contrast(inks.yes[0], inks.no[0]) >= 2, `${kind}, ${theme}: light on coloured`);
+      assert.ok(contrast(inks.no[0], ground) >= 3, `${kind}, ${theme}: coloured on the page`);
+      assert.equal(inks.ramp.length, 6);
+      assert.deepEqual(inks.ramp[0], inks.no);
+      assert.deepEqual(inks.ramp[5], inks.yes);
+    }
+  }
+  assert.ok(threadPitch(20) < threadPitch(50) && threadPitch(50) < threadPitch(400));
 });
 
 test('worked examples are drawn from the served rows', () => {
   const m = studio.model('affinity_clock_distance');
-  const plain = rasterize(m, 96, LIGHT), dotted = rasterize(m, 96, LIGHT, { examples: studio.examples('affinity_clock_distance') });
+  const plain = weavePicture(m, { w: 96, palette: LIGHT }), dotted = weavePicture(m, { w: 96, palette: LIGHT, examples: studio.examples('affinity_clock_distance') });
   assert.notDeepEqual(plain, dotted);
   assert.deepEqual(normalText('x', { text: 'a', helpers: ['h'], input_order: ['n'], cases: [{ arguments: [3], result: 4 }] }, { h: 'b' }),
     { name: 'x', text: 'a', helpers: 'b', kind: undefined, order: ['n'], cases: [[3]] });
+});
+
+test('the atlas holds the same pixels as one picture drawn alone', () => {
+  const palette = LIGHT, palettes = { other: palette };
+  const pick = names.slice(0, 5);
+  const { W, H, bytes } = studio.sheet({ names: pick, w: 20, h: 26, unit: 1, palettes, across: 3 });
+  assert.deepEqual([W, H], [63, 54]);
+  const alone = studio.draw({ name: pick[4], w: 20, h: 26, unit: 1, palette, dots: false });
+  for (let y = 0; y < 26; y += 1) assert.deepEqual(bytes.slice(((27 + y) * 63 + 21) * 4, ((27 + y) * 63 + 41) * 4), alone.slice(y * 80, (y + 1) * 80));
 });
 
 test('every picture has one plain sentence', () => {
