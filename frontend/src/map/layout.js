@@ -60,7 +60,7 @@ R.limit1 = R.limit0 + R.limitH;
 R.track0 = R.limit1 + R.trackGap0;
 // A wider gap where one group of rings (Rattle, Dafny, runs and records)
 // gives way to the next.
-R.groupGap = 4;
+R.groupGap = 7;
 const GROUP_BREAKS = TRACKS.map((t, i) => TRACKS.slice(1, i + 1).filter((u, j) => u.group !== TRACKS[j].group).length);
 R.trackOuter = R.track0 + TRACKS.length * (R.trackH + R.trackGap) - R.trackGap + GROUP_BREAKS[TRACKS.length - 1] * R.groupGap;
 R.scale = R.trackOuter + 4;

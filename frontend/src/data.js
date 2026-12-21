@@ -7,7 +7,7 @@
 // indexes may have no cores or explorer extension; those parts stay empty.
 
 import { ApiError, apiPath, getEnvelope } from './api.js';
-import { BACKING_OF, DOCTRINE_KINDS, FAMILY_ORDER, KIND_ORDER, TRACKS } from './evidence.js';
+import { BACKING_OF, DOCTRINE_KINDS, FAMILY_ORDER, KIND_ORDER, TRACKS, british } from './evidence.js';
 
 /** Load the overview. One request, so no revision can be mixed. */
 export async function loadOverview({ signal, fetchImpl } = {}) {
@@ -214,9 +214,9 @@ export function build(data, revision) {
       || kernels.find((k) => k.componentIds.includes(s.organ_id)) || null;
     const c = {
       id: s.organ_id,
-      title: s.title || s.organ_id,
-      summary: s.summary || '',
-      plain: s.plain_availability === 'available' && typeof s.plain === 'string' ? s.plain : null,
+      title: british(s.title || s.organ_id),
+      summary: british(s.summary || ''),
+      plain: s.plain_availability === 'available' && typeof s.plain === 'string' ? british(s.plain) : null,
       plainAvailability: s.plain_availability || 'unrecorded',
       family,
       familyKnown: FAMILY_ORDER.includes(family),
@@ -366,8 +366,8 @@ function rulesOf(doctrine, edges, components, byId) {
     const rule = {
       id: n.id,
       kind: n.kind,
-      title: n.title || n.id,
-      plain: n.plain || '',
+      title: british(n.title || n.id),
+      plain: british(n.plain || ''),
       sourceRef: n.source_ref || '',
       // The card names the rule, so the section's own heading is dropped.
       statement: String(n.statement || '').replace(/^#{1,4} [^\n]*\n+/, '').trim(),

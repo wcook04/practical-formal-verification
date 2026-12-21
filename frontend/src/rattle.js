@@ -266,8 +266,17 @@ export function valueWords(value) {
  */
 export function safeBack(value) {
   if (typeof value !== 'string' || value.length > 600) return null;
+  // The map, with the reader's choice: /#o=comp%3A<id> (or host:, kernel:).
+  if (/^\/(\?[^#\s]*)?(#o=[A-Za-z0-9_~.%:-]+)?$/.test(value)) return value;
   if (!/^\/(components\/[a-z][a-z0-9_]*|contracts|catalogue)(\?[^#\s]*)?(#[A-Za-z0-9_~.-]*)?$/.test(value)) return null;
   return value;
+}
+/** The words a back pill uses for where the reader came from. */
+export function backWords(from, fallback = 'where you were') {
+  if (/^\/(\?|#|$)/.test(from)) return 'the map';
+  if (from.startsWith('/catalogue')) return 'all components';
+  if (from.startsWith('/contracts')) return 'all contracts';
+  return fallback;
 }
 
 /** The anchor id of a contract's row on a component page or the list. */
@@ -361,8 +370,8 @@ export function allContracts(rows, rattle) {
 // Two state sentences from evidence.js give a speaking role to things that
 // cannot speak; the pages this module serves show them reworded.
 const REWORD = new Map([
-  ['Nobody has recorded a check that the written rules say the right thing.', 'Nobody has recorded a check that the written rules are the right rules.'],
-  ['So it cannot say the two still match.', 'So we cannot tell whether the two still match.'],
+  ['Nobody has recorded a check that the written rules say the right thing.', 'No review of the written specification against what the component is meant to do is recorded.'],
+  ['So it cannot say the two still match.', 'Whether the two still match is unknown.'],
 ]);
 export const reworded = (text) => (typeof text === 'string' && REWORD.has(text) ? REWORD.get(text) : text);
 

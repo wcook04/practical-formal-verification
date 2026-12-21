@@ -246,10 +246,11 @@ test('a proof dial has one bounded footprint, its count of crosses, and ×M past
   assert.equal(crossSpan(1, 9), crossSpan(1, 2), 'more than four broken copies are written ×M, the width of two crosses');
 });
 
-test('every ring has a short wedge name for the key wedge', async () => {
+test('every ring has one name, used for every place a ring is named', async () => {
   const { TRACKS } = await import('../src/evidence.js');
-  assert.deepEqual(TRACKS.map((t) => t.wedge), ['Rattle contracts', 'Both backends', 'Dafny proof', 'Broken caught', 'Matches proof', 'Calls Dafny code', 'Lean run', 'Rerun set up', 'Past runs', 'Whole claim']);
-  for (const t of TRACKS) assert.ok(t.wedge.length <= 16);
+  assert.deepEqual(TRACKS.map((t) => t.name), ['Runs Rattle-proved contracts', 'Replayed on both Rattle backends', 'Has a Dafny-proved computation', 'Broken Dafny copies rejected', 'Running code matches the Dafny proof', 'Calls Dafny-proved code', 'Lean run saved', 'Rerun set up', 'Past runs saved', 'Whole claim checked']);
+  for (const t of TRACKS) assert.ok(t.short === t.name && t.lay === t.name && t.title === t.name && t.wedge === t.name);
+  assert.ok(!TRACKS.some((t) => /^Proved in/.test(t.name)), 'no ring reads as the component being proved');
   assert.deepEqual([...new Set(TRACKS.map((t) => t.group))], ['rattle', 'dafny', 'runs'], 'three groups, Rattle first');
 });
 
@@ -302,4 +303,18 @@ test('the shared hosts stand above the cores, clear of every dial', () => {
   assert.ok(placed[0].x0 < placed[1].x0, 'tallest first');
   for (const p of placed) assert.ok(p.y1 < -R.cores, 'above the cores');
   assert.deepEqual(hostLayout([]), []);
+});
+
+test('no view replaces children natively, so a null child can never print "null"', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const dir = new URL('../src/views/', import.meta.url);
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.js'));
+  const offenders = [];
+  for (const f of files) {
+    const text = await readFile(new URL(f, dir), 'utf8');
+    text.split('\n').forEach((line, i) => { if (/\.replaceChildren\(/.test(line)) offenders.push(`${f}:${i + 1}`); });
+  }
+  assert.deepEqual(offenders, [], 'use put() from dom.js, which skips null children');
+  const dom = await readFile(new URL('../src/dom.js', import.meta.url), 'utf8');
+  assert.match(dom, /export function put\(el, \.\.\.children\) \{ return append\(clear\(el\), children\); \}/);
 });

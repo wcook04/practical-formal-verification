@@ -4,7 +4,7 @@
 // paper's repair played through. Everything is set as text from the
 // index's bounded, hash-bound excerpts; nothing is fetched from source.
 
-import { h } from '../dom.js';
+import { h, put } from '../dom.js';
 import { count, dayWords, fileWords, identifierWords, sourceHref } from '../evidence.js';
 
 const KEYWORDS = new Set(('predicate function method lemma requires ensures invariant decreases var if then else while '
@@ -173,7 +173,7 @@ export function ownershipFigure(example, source) {
       chips.forEach((chip, j) => chip.classList.toggle('is-picked', j === pick));
       const code = rule === 'previous' ? order.previous_decision : order.repaired_decision;
       decisions.push(code);
-      decision.replaceChildren(h('span', { class: `own__code${code === 'stale_release' ? ' is-unsafe' : ''}` }, code), ' ', decisionWords(code));
+      put(decision, h('span', { class: `own__code${code === 'stale_release' ? ' is-unsafe' : ''}` }, code), ' ', decisionWords(code));
     }
     const same = decisions.every((d) => d === decisions[0]);
     verdict.textContent = same

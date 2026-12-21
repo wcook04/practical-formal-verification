@@ -5,12 +5,12 @@
 // contracts, the contracts themselves and what it leaves open.
 
 import { ApiError, apiPath, getEnvelope } from '../api.js';
-import { contractGlyph, h } from '../dom.js';
+import { contractGlyph, h, put } from '../dom.js';
 import { count, familyName, setLabels } from '../evidence.js';
 import {
   ALL_KINDS, RATTLE_INTRO, RATTLE_MISSING, allContracts, kindOne, contractHref, hostId, kindCount, kindPlain, kindTitle, loadRattle, overviewRows, rowId,
 } from '../rattle.js';
-import { contractGroups, figures, flowList, offRunTag } from './contractparts.js';
+import { codeName, contractGroups, figures, flowList, offRunTag } from './contractparts.js';
 import { failure } from './component.js';
 
 const PAGE = 50;
@@ -55,7 +55,7 @@ export async function mountContracts(root, { url, signal }) {
     }
   } catch (error) {
     if (signal?.aborted) return () => {};
-    page.replaceChildren(failure(error, 'contracts'));
+    put(page, failure(error, 'contracts'));
     return () => {};
   }
   if (signal?.aborted) return () => {};
@@ -63,7 +63,7 @@ export async function mountContracts(root, { url, signal }) {
   const rattle = rattleEnv?.data || rows.rattle;
   const trail = h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' }, h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', {}, 'Contracts'));
   if (!rattle) {
-    page.replaceChildren(trail, h('h1', { class: 'page-title' }, 'Contracts'), h('p', { class: 'state' }, RATTLE_MISSING));
+    put(page, trail, h('h1', { class: 'page-title' }, 'Contracts'), h('p', { class: 'state' }, RATTLE_MISSING));
     return () => {};
   }
   const all = allContracts(rows, rattle);
@@ -88,10 +88,10 @@ export async function mountContracts(root, { url, signal }) {
     const back = `/contracts${queryOf(state)}`;
     return h('li', { class: 'row', id: rowId(c.name) }, h('a', { href: contractHref(c.name, `${back}#${rowId(c.name)}`), 'data-route': '' },
       contractGlyph(c.kind),
-      h('span', { class: 'row__title' }, c.claim || h('code', { class: 'ct-list__name' }, c.name)),
+      h('span', { class: 'row__title' }, c.claim || codeName(c.name, 'ct-list__name')),
       h('span', { class: 'row__sub' },
-        c.symbol ? [h('code', {}, c.symbol), ' · '] : null,
-        c.claim ? [h('code', {}, c.name), ' · '] : null,
+        c.symbol ? [codeName(c.symbol), ' · '] : null,
+        c.claim ? [codeName(c.name), ' · '] : null,
         `${kindOne(c.kind)} · ${c.owner.type === 'shared' ? 'shared code: ' : ''}${c.ownerTitle}`,
         offRunTag(c))));
   }
@@ -111,7 +111,7 @@ export async function mountContracts(root, { url, signal }) {
       h('option', { value: '' }, 'All components and shared code'),
       h('optgroup', { label: 'Shared code' }, (rattle.shared || []).map((s) => h('option', { value: s.host_id, selected: state.owner === s.host_id || null }, `${s.label || s.host_id} (${s.contracts})`))),
       h('optgroup', { label: 'Components' }, owners.map((o) => h('option', { value: o.id, selected: state.owner === o.id || null }, `${o.title} (${o.rattle?.contracts ?? 0})`))));
-    facets.replaceChildren(
+    put(facets, 
       h('div', { class: 'facet', role: 'group', 'aria-label': 'Kind' }, h('h3', {}, 'Kind'),
         h('p', { class: 'small muted facet__note' }, `One kind at a time. Counts include the ${t.shared_contracts ?? 0} contracts in shared code.`),
         h('div', { class: 'facet__choices' }, ALL_KINDS.filter((k) => all.some((c) => c.kind === k)).map((k) => chip('kind', k, kindTitle(k), kindBase.filter((c) => c.kind === k).length, contractGlyph(k))))),
@@ -129,9 +129,9 @@ export async function mountContracts(root, { url, signal }) {
       const at = hits.findIndex((c) => rowId(c.name) === anchor);
       if (at >= shown) shown = Math.ceil((at + 1) / PAGE) * PAGE;
     }
-    list.replaceChildren(...hits.slice(0, shown).map(listRow));
+    put(list, ...hits.slice(0, shown).map(listRow));
     status.textContent = hits.length ? `${count(hits.length, 'contract')} ${hits.length === 1 ? 'matches' : 'match'}; showing ${Math.min(shown, hits.length)}.` : 'No contract matches.';
-    more.replaceChildren();
+    put(more, );
     if (hits.length > shown) more.append(h('button', { type: 'button', class: 'btn', onclick: () => { shown += PAGE; renderList(); } }, `Show ${Math.min(PAGE, hits.length - shown)} more`));
     if (!hits.length) more.append(h('div', { class: 'state' }, 'Nothing in this snapshot matches. ', h('button', { type: 'button', class: 'textbtn', onclick: reset }, 'Reset search and filters')));
     const parts = [];
@@ -164,7 +164,7 @@ export async function mountContracts(root, { url, signal }) {
     h('dd', {}, kindPlain(k.id) ? `${kindPlain(k.id).replace(/^./, (s) => s.toUpperCase())}.` : (k.description || '')))));
 
   const hosts = (rattle.shared || []).map((s) => hostBlock(s, rows.source, state.owner === s.host_id));
-  page.replaceChildren(...[
+  put(page, [
     trail,
     h('header', { class: 'ctl-head' },
       h('h1', { class: 'page-title' }, 'Contracts'),

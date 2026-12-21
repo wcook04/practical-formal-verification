@@ -121,10 +121,12 @@ test('choosing never zooms; a preview never moves the camera or restarts the cho
   const told = [];
   const f = fixture(t, false, { skipReveal: true, onHover: (o, info) => told.push([o && o.key, info]) });
   for (let now = 0; now <= 400; now += 16) f.tick(now);
-  const before = JSON.stringify(f.map.view());
+  const k0 = f.map.view().k;
   f.map.select('rule:AX-1');
   for (let now = 416; now <= 1800; now += 16) f.tick(now);
   assert.equal(f.pending(), 0, 'the choice settles');
+  assert.equal(f.map.view().k, k0, 'choosing never zooms');
+  const before = JSON.stringify(f.map.view());
   f.map.hoverKey('comp:a');
   assert.equal(told.length, 1, 'a panel row preview is told like a pointer one');
   assert.equal(told[0][0], 'comp:a');

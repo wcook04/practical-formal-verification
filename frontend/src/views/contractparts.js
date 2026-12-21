@@ -176,8 +176,8 @@ export function contractRow(rule, { source = null, back = null, open = false } =
       h('span', { class: 'ct-row__head' },
         h('span', { class: 'ct-row__claim' }, rule.claim || h('code', {}, rule.name)),
         h('span', { class: 'ct-row__meta' },
-          rule.symbol ? h('code', { class: 'ct-row__symbol' }, rule.symbol) : null,
-          rule.claim ? h('code', { class: 'ct-row__name' }, rule.name) : null,
+          rule.symbol ? codeName(rule.symbol, 'ct-row__symbol') : null,
+          rule.claim ? codeName(rule.name, 'ct-row__name') : null,
           offRunTag(rule))),
       h('span', { class: 'sr-only' }, `, ${kindTitle(rule.kind)}`)),
     body);
@@ -225,6 +225,12 @@ export function notProvedBlock(r, extra = []) {
 }
 
 /** The visible way back: a pill to the exact place the reader came from. */
+/** A machine name in code type that breaks only after an underscore. */
+export function codeName(text, cls = '') {
+  const parts = String(text ?? '').split(/(?<=_)/);
+  return h('code', { class: `ct-wbr${cls ? ` ${cls}` : ''}` }, parts.flatMap((p, i) => (i ? [h('wbr'), p] : [p])));
+}
+
 export function backPill(href, label) {
   return h('a', { class: 'back-pill', href, 'data-route': '' }, h('span', { 'aria-hidden': 'true' }, '← '), `Back to ${label}`);
 }

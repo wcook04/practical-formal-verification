@@ -13,6 +13,7 @@ FAIL and the run writes report.json and screenshots to --out.
 
 import argparse
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -376,7 +377,7 @@ def main(argv=None):
         page.wait_for_selector(".overview .guide__name")
         check("the overview states the page's purpose once, then reads the map from the centre out",
               page.locator(".overview h1").is_visible()
-              and page.locator(".guide__name").all_text_contents() == ["Proved in Dafny", "Shared contracts", "Components", "Proved contracts", "Functions with a contract", "10 rings", "Citations", "Rules"]
+              and page.locator(".guide__name").all_text_contents() == ["Proved in Dafny", "Shared contracts", "Components", "Proved contracts", "Functions with a contract", "10 rings", "Citations", "Principles"]
               and page.locator(".ring-key .ring-row").count() == 10)
         check("the unfiltered map does not request a hidden catalogue",
               not any("/api/v1/components?" in url for url in map_requests))
@@ -396,8 +397,43 @@ def main(argv=None):
         check("the newcomer example selects a real component",
               page.locator(".card-title").inner_text() == "Benchmark integrity replay"
               and "comp%3Aagent_benchmark_integrity_anti_gaming_replay" in page.url)
+        # A contract opened from the map leads back to the map, to the same choice.
+        try:
+            page.wait_for_selector('.component-card a[href^="/contracts/"]', state="attached", timeout=20000)
+        except Exception:
+            pass
+        back_from = page.evaluate("""async () => {
+          const card = document.querySelector('.component-card');
+          const link = card && card.querySelector('a[href^="/contracts/"]');
+          return link ? link.getAttribute('href') : null;
+        }""")
+        if back_from:
+            page.goto(f"{base}{back_from}", wait_until="load")
+            page.wait_for_selector(".back-pill", timeout=20000)
+            pill = page.locator(".back-pill").first
+            check("a contract opened from the map leads back to the map and the same choice",
+                  pill.inner_text().strip().endswith("Back to the map")
+                  and pill.get_attribute("href") == "/#o=comp%3Aagent_benchmark_integrity_anti_gaming_replay")
+            pill.click()
+            page.wait_for_selector(".card-title", timeout=20000)
+            check("following it reopens the map with that component chosen",
+                  page.locator(".card-title").inner_text() == "Benchmark integrity replay")
+        else:
+            check("a contract opened from the map leads back to the map and the same choice", False)
         page.keyboard.press("Escape")
         page.wait_for_selector("[data-start-example]")
+        # A search that matches contracts says so and links to the contracts list.
+        page.locator("#map-find").fill("cache")
+        try:
+            page.wait_for_selector(".contract-hint a", timeout=20000)
+            hint = page.locator(".contract-hint").inner_text()
+            href = page.locator(".contract-hint a").get_attribute("href")
+        except Exception:
+            hint, href = "", ""
+        check("a map search that matches contracts names how many and links to them",
+              bool(re.search(r"\d+ contracts? match", hint)) and href == "/contracts?q=cache", hint)
+        page.goto(f"{base}/", wait_until="load")
+        page.wait_for_selector("[data-start-example]", timeout=20000)
         map_requests.clear()
         page.wait_for_timeout(2600)
         box = page.locator("canvas").bounding_box()

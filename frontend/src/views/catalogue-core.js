@@ -5,7 +5,7 @@
 // stale cursor restarts the list once before asking the reader to retry.
 
 import { ApiError, Collection, apiPath, getEnvelope, latestOnly, withQuery } from '../api.js';
-import { backingGlyph, clear, h } from '../dom.js';
+import { backingGlyph, clear, h, put } from '../dom.js';
 import { BACKING_OF, classWords, count, familyName, setLabels } from '../evidence.js';
 
 export const FACETS = ['family', 'evidence_class', 'truth_accounting_bucket', 'real_substrate_disposition'];
@@ -190,7 +190,7 @@ export function createCatalogue(host, { pageSize = 25, row, onMatches, onReset, 
     }
   }
 
-  return { load, refreshLabels, destroy() { destroyed = true; run.abort(); matchRun.abort(); host.replaceChildren(); } };
+  return { load, refreshLabels, destroy() { destroyed = true; run.abort(); matchRun.abort(); put(host, ); } };
 }
 
 /** Metadata's advertised filter values with their counts. */

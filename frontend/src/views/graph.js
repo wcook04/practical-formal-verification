@@ -6,7 +6,7 @@
 
 import { apiPath, getEnvelope, latestOnly, withQuery } from '../api.js';
 import { at } from '../base.js';
-import { backingGlyph, h, svg } from '../dom.js';
+import { backingGlyph, h, put, svg } from '../dom.js';
 import { BACKING_OF } from '../evidence.js';
 import { failure } from './component.js';
 
@@ -67,7 +67,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
   });
 
   async function load() {
-    out.replaceChildren(h('p', { class: 'muted', role: 'status' }, 'Loading…'));
+    put(out, h('p', { class: 'muted', role: 'status' }, 'Loading…'));
     let env;
     try {
       env = await run((signal) => getEnvelope(withQuery(apiPath('graph'), params), { signal }));
@@ -79,11 +79,11 @@ export async function mountGraph(root, { url, navigate, signal }) {
         box.querySelector('h1').textContent = 'The API could not use these settings';
         box.append(h('button', { type: 'button', class: 'btn', onclick: () => navigate(withQuery('/graph', { type: params.type, id: params.id }), { replace: true }) }, 'Reset the settings'));
       }
-      out.replaceChildren(box);
+      put(out, box);
       return;
     }
     if (signal?.aborted) return;
-    out.replaceChildren(render(env.data, env.revision));
+    put(out, render(env.data, env.revision));
   }
 
   function render(g, revision) {

@@ -6,13 +6,13 @@
 
 import { ApiError, apiPath, getEnvelope, withQuery } from '../api.js';
 import { getModel } from '../data.js';
-import { backingGlyph, h, keyGlyph, ringSwatch, ruleGlyph } from '../dom.js';
+import { backingGlyph, h, keyGlyph, put, ringSwatch, ruleGlyph } from '../dom.js';
 import {
   TRACKS, classDescription, classWords, count, dayWords, familyName, proofShortName, ruleKindWords, setLabels, stateWords,
 } from '../evidence.js';
 import { renderGuide } from '../markdown.js';
 import { runsStrip } from './proofparts.js';
-import { PROOF_DOMAIN, RATTLE_INTRO, RATTLE_MISSING, leadLine, reworded, safeBack } from '../rattle.js';
+import { PROOF_DOMAIN, RATTLE_INTRO, RATTLE_MISSING, backWords, leadLine, reworded, safeBack } from '../rattle.js';
 import { backPill, contractGroups, figures, flowList, notProvedBlock } from './contractparts.js';
 
 const INK_CLASS = { ran: 'ink-ran', stated: 'ink-stated', saved: 'ink-saved', unknown: 'ink-unknown' };
@@ -37,7 +37,7 @@ export async function mountComponent(root, { id, url, signal }) {
     detail = envelope.data;
   } catch (error) {
     if (signal?.aborted) return () => {};
-    page.replaceChildren(failure(error, id));
+    put(page, failure(error, id));
     return () => {};
   }
   if (signal?.aborted) return () => {};
@@ -139,7 +139,7 @@ export async function mountComponent(root, { id, url, signal }) {
     h('p', { class: 'page-lede cp-lede' }, c.summary || c.plain),
     r ? figures([
       { label: 'Proved contracts', value: String(r.contracts ?? 0), note: 'checked by Rattle', tone: 'proved' },
-      { label: 'Computed values', value: String(by.values || 0), note: r.postconditions ? `${count(r.postconditions, 'postcondition')}` : 'none in this component' },
+      { label: 'Computed values', value: String(by.values || 0), note: r.postconditions ? `${count(r.postconditions, 'proved property', 'proved properties')}` : 'none in this component' },
       r.function_bodies != null ? { label: 'Python functions with a contract', value: `${r.bodies_with_contract ?? 0} of ${r.function_bodies}`, note: 'the rest run unproved' } : null,
       kernel ? { label: 'Proved in Dafny', value: '1', note: 'computation it calls' } : null,
       { label: 'Proved end to end', value: 'No', note: 'the component as a whole', tone: 'limit' },
@@ -147,9 +147,9 @@ export async function mountComponent(root, { id, url, signal }) {
 
   page.className = 'page page--wide cp';
   const from = safeBack(url?.searchParams.get('from'));
-  page.replaceChildren(
+  put(page, 
     h('div', { class: 'ctp-top' },
-      from ? backPill(from, from.startsWith('/catalogue') ? 'all components' : 'where you were') : null,
+      from ? backPill(from, backWords(from)) : null,
       h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' },
         h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'),
         h('a', { href: '/catalogue', 'data-route': '' }, 'Components'), h('span', { 'aria-hidden': 'true' }, '/'),

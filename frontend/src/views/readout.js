@@ -64,9 +64,9 @@ function componentReadout(model, c) {
     lines.push({ ink: 'doctrine', mark: 'Lines to its rules', text: `the ${count(rules.length, 'rule')} its record lists: ${count(axioms.length, 'axiom')} (basic ${axioms.length === 1 ? 'assumption' : 'assumptions'}) and ${count(principles.length, 'principle')} (working ${principles.length === 1 ? 'rule' : 'rules'}).` });
     const cited = new Set(rules.map((r) => r.id));
     const basis = [...new Set(principles.flatMap((r) => r.restsOn))].filter((id) => !cited.has(id));
-    if (basis.length) lines.push({ ink: 'doctrine-soft', mark: 'Fainter', text: `${list(basis)}, ${basis.length === 1 ? 'an axiom' : 'axioms'} those principles rest on; its record does not list ${basis.length === 1 ? 'it' : 'them'} itself.` });
+    if (basis.length) lines.push({ ink: 'doctrine-soft', mark: 'Fainter', text: `${list(basis)}, ${basis.length === 1 ? 'an axiom' : 'axioms'} those principles follow from; its record does not list ${basis.length === 1 ? 'it' : 'them'} itself.` });
   } else if (model.rules.length) {
-    lines.push({ ink: 'absent', mark: 'No lines to rules', text: 'its record lists no rule.' });
+    lines.push({ ink: 'absent', mark: 'No citation lines', text: 'its record cites no principle, axiom or failure mode.' });
   }
   const witnessFor = model.rules.filter((r) => r.witnesses.includes(c.id)).map((r) => r.id);
   if (witnessFor.length) lines.push({ ink: 'doctrine', mark: 'Witness', text: `the routing registry names it, by hand, as a witness for ${list(witnessFor)}.` });
@@ -84,8 +84,8 @@ function ruleReadout(model, r) {
   }
   if (r.kind === 'principle') {
     lines.push(r.restsOn.length
-      ? { ink: 'doctrine', mark: 'Lines out', text: `to ${list(r.restsOn)}, the ${r.restsOn.length === 1 ? 'axiom' : 'axioms'} (basic ${r.restsOn.length === 1 ? 'assumption' : 'assumptions'}) it rests on.` }
-      : { ink: 'absent', mark: 'No lines out', text: 'it rests on no recorded axiom.' });
+      ? { ink: 'doctrine', mark: 'Lines out', text: `to ${list(r.restsOn)}, the ${r.restsOn.length === 1 ? 'axiom' : 'axioms'} (basic ${r.restsOn.length === 1 ? 'assumption' : 'assumptions'}) it follows from.` }
+      : { ink: 'absent', mark: 'No lines out', text: 'it follows from no recorded axiom.' });
   }
   if (r.kind === 'anti_principle') {
     lines.push({ ink: 'threat', mark: 'Dashed lines in', text: `to ${list(r.threatens)}, the ${r.threatens.length === 1 ? 'axiom' : 'axioms'} it would break.` });
@@ -93,7 +93,7 @@ function ruleReadout(model, r) {
     lines.push(e
       ? { ink: 'threat', mark: 'Dashed marks', text: `the ${e} of ${total} components exposed through ${r.threatens.length === 1 ? 'that axiom' : 'those axioms'}: each one’s record cites an axiom it would break. The other ${total - e} are dimmed. Point at one to draw the citation that exposes it.` }
       : { ink: 'absent', mark: 'No exposed columns', text: `no component’s record cites ${list(r.threatens)}.` });
-    lines.push({ ink: 'absent', mark: 'Not cited', text: 'records cite axioms and principles, never failure modes.' });
+    lines.push({ ink: 'absent', mark: 'Not cited', text: 'records cite axioms and principles only. No record cites a failure mode.' });
   }
   if (r.kind === 'axiom') {
     if (r.witnesses.length) {
@@ -101,7 +101,7 @@ function ruleReadout(model, r) {
       const uncited = r.witnesses.filter((id) => !cites.has(id)).length;
       lines.push({ ink: 'doctrine', mark: r.witnesses.length === 1 ? 'Thicker line' : 'Thicker lines', text: `${r.witnesses.length === 1 ? 'the component' : `the ${r.witnesses.length} components`} its routing names by hand as computing part of it${uncited ? `; dashed where that component does not list it (${uncited})` : ''}.` });
     }
-    lines.push({ ink: 'doctrine', mark: 'Also lit', text: `${count(r.principles.length, 'principle')} resting on it and ${count(r.failures.length, 'failure mode')} that would break it, each joined by a line.` });
+    lines.push({ ink: 'doctrine', mark: 'Also lit', text: `${count(r.principles.length, 'principle')} built on it and ${count(r.failures.length, 'failure mode')} that would break it, each joined by a line.` });
     if (r.obligations.length) {
       const by = (ink) => r.obligations.filter((ob) => obligationWords(ob.computed)[1] === ink).length;
       const parts = [[by('stated'), 'bound to witnesses that exist'], [by('debt'), 'carrying declared layer debt'], [by('blocked'), 'blocked'], [by('unknown'), 'not computed']].filter(([n]) => n);
@@ -160,7 +160,7 @@ export function relation(model, hovered, chosen, info) {
   if (hovered.type === 'rule' && chosen.type === 'rule') {
     const a = hovered.rule, b = chosen.rule;
     for (const [p, q] of [[a, b], [b, a]]) {
-      if (p.restsOn.includes(q.id)) return `${p.id} rests on ${q.id}.`;
+      if (p.restsOn.includes(q.id)) return `${p.id} follows from ${q.id}.`;
       if (p.threatens.includes(q.id)) return `${p.id} threatens ${q.id}.`;
     }
     const bm = new Set(membersOf(b));
@@ -219,7 +219,7 @@ export function preview(model, o, chosen = null, info = undefined) {
       ? [`Threatens ${r.threatens.join(', ') || 'no recorded axiom'}`, `${r.exposed.size} of ${total} components exposed through ${r.threatens.length === 1 ? 'it' : 'them'}`]
       : [`${n} of ${total} components cite it`];
     if (r.kind === 'principle' && r.restsOn.length) counts.push(`Rests on ${r.restsOn.join(', ')}`);
-    if (r.kind === 'axiom') counts.push(`${count(r.principles.length, 'principle')} rest on it`);
+    if (r.kind === 'axiom') counts.push(`${count(r.principles.length, 'principle')} built on it`);
     return { kind: `${ruleKindWords(r.kind)} · ${r.id}`, name: r.title, relation: rel, purpose: r.reader?.plain || r.plain || '', counts };
   }
   if (o.type === 'host') {
@@ -258,7 +258,7 @@ export function placement(model, o) {
     if (!comp) return 'No component uses it, so it is drawn below the centre.';
     return `On the line from the centre to ${comp.title}${o.depth ? `, ${o.depth === 1 ? 'one step' : `${o.depth} steps`} further in so it does not touch a neighbour’s dial` : ''}.`;
   }
-  if (o.type === 'host') return 'Above the centre, with the other shared contracts: they belong to the shared code every component runs, not to one component.';
+  if (o.type === 'host') return 'Above the centre, with the other shared contracts. They belong to the shared code every component runs, and no single component owns them.';
   if (o.type === 'core') {
     return o.core.id === 'replay_admission'
       ? 'At the centre, where every component’s rerun route leads.'
@@ -271,7 +271,7 @@ export function placement(model, o) {
     const orbit = r.kind === 'principle' ? 'On the inner circle' : 'On the outer circle';
     if (!ties.length) return `${orbit}, near the components that list it.`;
     const where = ties.length === 1 ? (r.kind === 'principle' ? 'just inside' : 'just outside') : 'between';
-    return `${orbit}, ${where} ${and(ties)}, the ${ties.length === 1 ? 'axiom' : 'axioms'} it ${r.kind === 'principle' ? 'rests on' : 'would break'}.`;
+    return `${orbit}, ${where} ${and(ties)}, the ${ties.length === 1 ? 'axiom' : 'axioms'} it ${r.kind === 'principle' ? 'follows from' : 'would break'}.`;
   }
   return '';
 }

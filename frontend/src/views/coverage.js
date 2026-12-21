@@ -4,7 +4,7 @@
 // own count out of every component; the rows overlap and are never added.
 
 import { getModel } from '../data.js';
-import { backingGlyph, filmsBlock, h, ringStyle, ringSwatch } from '../dom.js';
+import { backingGlyph, filmsBlock, h, put, putIf, ringStyle, ringSwatch } from '../dom.js';
 import { BACKING_ORDER, CLASS_OF_BACKING, FAMILY_ORDER, KIND_ORDER, PROVED_WORDS, TRACK_GROUPS, TRACKS, classDescription, classWords, count, familyName, kindLabel, setLabels } from '../evidence.js';
 import { failure } from './component.js';
 
@@ -19,7 +19,7 @@ export async function mountCoverage(root, { signal } = {}) {
     setLabels(model.filters);
   } catch (error) {
     if (signal?.aborted) return () => {};
-    page.replaceChildren(failure(error, 'coverage'));
+    put(page, failure(error, 'coverage'));
     return () => {};
   }
   if (signal?.aborted) return () => {};
@@ -30,7 +30,7 @@ export async function mountCoverage(root, { signal } = {}) {
     .sort((a, b) => BACKING_ORDER.indexOf(a.backing) - BACKING_ORDER.indexOf(b.backing) || a.title.localeCompare(b.title))]));
   const total = model.components.length;
 
-  const GROUP_NAMES = { rattle: 'Proved in Rattle', dafny: 'Proved in Dafny', runs: 'Runs and records' };
+  const GROUP_NAMES = Object.fromEntries(TRACK_GROUPS.map((g) => [g.id, g.name]));
   const rows = [];
   let lastGroup = null;
   TRACKS.forEach((track) => {
@@ -86,7 +86,7 @@ export async function mountCoverage(root, { signal } = {}) {
         h('td', { class: 'num' }, String(n)));
     })));
 
-  page.replaceChildren(...[
+  put(page, [
     h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' }, h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', {}, 'Coverage')),
     // The intro and the films share one band, films to the right on a wide
     // screen and under the intro on a phone, so the first ring group starts

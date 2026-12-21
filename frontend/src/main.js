@@ -78,10 +78,12 @@ async function render() {
     if (r.name !== 'map') revealHash(url.hash);
   } catch (error) {
     if (mine !== renderRun || controller.signal.aborted) return;
+    // The reader gets a plain message; the console keeps the real error.
+    console.error('The page could not be drawn:', error);
     controller.abort();
     clear(main).append(h('div', { class: 'page', role: 'alert' },
-      h('h1', { class: 'page-title' }, 'This page could not be loaded'),
-      h('p', { class: 'page-lede' }, 'The page code is unavailable. Reload to try again.'),
+      h('h1', { class: 'page-title' }, 'This page could not be drawn'),
+      h('p', { class: 'page-lede' }, 'Something went wrong while drawing it. Reload to try again.'),
       h('button', { type: 'button', class: 'btn', onclick: () => window.location.reload() }, 'Reload')));
   }
 }

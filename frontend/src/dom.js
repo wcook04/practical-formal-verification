@@ -78,7 +78,7 @@ export function keyGlyph(kind) {
 // The doctrine's three marks (system-map.js DOCTRINE_GLYPHS): an axiom a
 // ringed dot, a principle a diamond, a failure mode a cross.
 const RULE_MARKS = {
-  axiom: () => [svg('circle', { cx: 6, cy: 6, r: 4.6, fill: 'none', 'stroke-width': 1.5 }), svg('circle', { cx: 6, cy: 6, r: 1.9 })],
+  axiom: () => [svg('circle', { cx: 6, cy: 6, r: 5, fill: 'none', 'stroke-width': 1 }), svg('circle', { cx: 6, cy: 6, r: 3.2 })],
   principle: () => [svg('path', { d: 'M6 1.3L10.7 6L6 10.7L1.3 6Z', fill: 'none', 'stroke-width': 1.6 })],
   anti_principle: () => [svg('path', { d: 'M2.4 2.4L9.6 9.6M9.6 2.4L2.4 9.6', fill: 'none', 'stroke-width': 1.8, 'stroke-linecap': 'round' })],
 };
@@ -89,6 +89,11 @@ export function ruleGlyph(kind, extraClass = '') {
 }
 
 export function clear(el) { while (el.firstChild) el.firstChild.remove(); return el; }
+
+/** Replace an element's children, skipping null, undefined and false and
+ * flattening arrays. Native replaceChildren would print "null" for them. */
+export function put(el, ...children) { return append(clear(el), children); }
+export function putIf(el, ...children) { return el ? put(el, ...children) : null; }
 
 /** The CSS that gives an element a coverage ring's own colour (tokens.css --ring-*). */
 export const ringStyle = (track) => (track.ink === 'unknown' ? '' : `--ink-fill: var(--ring-${track.id})`);

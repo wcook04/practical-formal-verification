@@ -7,12 +7,12 @@
 
 import { apiPath, getEnvelope, withQuery } from '../api.js';
 import { getModel } from '../data.js';
-import { contractGlyph, h, keyGlyph } from '../dom.js';
+import { contractGlyph, h, keyGlyph, put } from '../dom.js';
 import { callerWords, count, fileWords, moduleWords, proofShortName, setLabels, sourceHref, stateWords } from '../evidence.js';
 import { chainFigure, followSections } from './chain.js';
 import { failure } from './component.js';
 import { loadWriteup } from '../markdown.js';
-import { reworded, safeBack } from '../rattle.js';
+import { backWords, reworded, safeBack } from '../rattle.js';
 import { backPill } from './contractparts.js';
 import { ownershipFigure, specificationParts, variantsPart } from './proofparts.js';
 
@@ -25,7 +25,7 @@ export async function mountProof(root, { id, url, signal }) {
     setLabels(model.filters);
   } catch (error) {
     if (signal?.aborted) return () => {};
-    page.replaceChildren(failure(error, id));
+    put(page, failure(error, id));
     return () => {};
   }
   if (signal?.aborted) return () => {};
@@ -36,7 +36,7 @@ export async function mountProof(root, { id, url, signal }) {
     const box = failure({ kind: 'not_found' }, id);
     box.querySelector('h1').textContent = 'No proof with this ID';
     box.querySelector('.page-lede').textContent = `There is no proved computation with the ID “${id}”.`;
-    page.replaceChildren(box);
+    put(page, box);
     return () => {};
   }
   const name = kernel ? proofShortName(kernel) : core.id === 'replay_admission' ? 'Replay admission' : moduleWords(core.id);
@@ -87,7 +87,7 @@ export async function mountProof(root, { id, url, signal }) {
     h('div', { class: 'limit' }, h('span', { class: 'limit__label' }, 'What the proof leaves out'), p.limits || 'No limit is written down.'),
     rattleLine));
   const holder = h('div', {}, h('p', { class: 'muted small' }, 'Loading the write-up…'));
-  loadWriteup(core ? 'core' : 'proof', core ? core.id : p.id, model.links, { signal }).then((el) => { if (!signal?.aborted) holder.replaceChildren(el); });
+  loadWriteup(core ? 'core' : 'proof', core ? core.id : p.id, model.links, { signal }).then((el) => { if (!signal?.aborted) put(holder, el); });
   body.append(section('writeup', 'The write-up', holder));
   if (model.ownership && model.ownership.proof_id === id) {
     body.append(section('repair', 'Why the rules had to change',
@@ -147,9 +147,9 @@ export async function mountProof(root, { id, url, signal }) {
   ];
   const figure = chainFigure(steps, { label: `How ${name} is checked` });
   const from = safeBack(url?.searchParams.get('from'));
-  const back = from ? backPill(from, component && from.startsWith(`/components/${encodeURIComponent(component.id)}`) ? component.title : 'where you were')
+  const back = from ? backPill(from, component && from.startsWith(`/components/${encodeURIComponent(component.id)}`) ? component.title : backWords(from))
     : component ? backPill(`/components/${encodeURIComponent(component.id)}#s-contract`, component.title) : null;
-  page.replaceChildren(
+  put(page, 
     h('div', { class: 'ctp-top' }, back,
       h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' },
         h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'),

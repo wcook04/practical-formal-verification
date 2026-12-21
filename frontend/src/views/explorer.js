@@ -8,7 +8,7 @@
 import { ApiError, apiPath, getEnvelope, withQuery } from '../api.js';
 import { STATIC_EXPORT } from '../base.js';
 import { getModel } from '../data.js';
-import { announce, backingGlyph, clear, copyButton, dialGlyph, filmsBlock, h, keyGlyph, ringStyle, ringSwatch, ruleGlyph, svg } from '../dom.js';
+import { announce, backingGlyph, clear, copyButton, dialGlyph, filmsBlock, h, put, putIf, keyGlyph, ringStyle, ringSwatch, ruleGlyph, svg } from '../dom.js';
 import {
   BACKING_ORDER, CITATION_WORDS, CLASS_OF_BACKING, DOCTRINE_KINDS, EXPOSURE_WORDS, FAMILY_ORDER, KIND_ORDER, PROVED_WORDS, TRACK_GROUPS, TRACKS, callerWords, contractWords, inputTypeWords, kindLabel, kindPlain, classDescription, classWords, count, dayWords, familyName, moduleWords,
   obligationWords, proofShortName, ruleKindPlain, ruleKindWords, setLabels, sourceHref, stateWords, supportWords, CORE_NAMES, flowerWords, ordinal, ringState,
@@ -18,6 +18,10 @@ import { wireExplorer } from '../frame.js';
 import { createMap } from '../map/engine.js';
 import { arrange } from '../map/layout.js';
 import { FACETS, FACET_TITLES, componentRow, createCatalogue, filterSentence, readQuery, writeQuery } from './catalogue-core.js';
+import { select as selectContracts } from './contracts.js';
+import { allContracts, contractHref } from '../rattle.js';
+// The way back to the map with this choice: the ?from= value pages read.
+const mapBack = (key) => `/#o=${encodeURIComponent(key)}`;
 import { ownershipFigure, runsStrip, specificationParts, variantsPart } from './proofparts.js';
 import { openExplainer } from './explain.js';
 import { kindCounts, placement, preview, readout, sharedKindCounts } from './readout.js';
@@ -70,17 +74,20 @@ export async function mountExplorer(root, { url, navigate, signal }) {
   // named where they stand.
   const kindKeys = new Map();
   const kindKeyRow = h('span', { class: 'explorer__kinds', role: 'group', 'aria-label': 'Contract kinds' });
+  // Shown while the declared connections are drawn, with their count.
+  const wiringKey = h('span', { class: 'key', hidden: true }, keyGlyph('wiring'), h('span', { 'data-wiring-count': '' }, 'Declared connections'));
   const legend = h('div', { class: 'explorer__legend', 'aria-label': 'Key' },
     kindKeyRow,
     h('span', { class: 'key' }, keyGlyph('kernel'), 'Proved in Dafny'),
     h('span', { class: 'key' }, keyGlyph('thread'), 'Calls Dafny code'),
     h('span', { class: 'key' }, keyGlyph('spoke'), 'Rerun path'),
-    h('span', { class: 'key', title: 'A mark’s shape says how the component is backed' }, backingGlyph('computes', 'mark'), 'Component'),
+    h('span', { class: 'key', title: 'Five shapes, one per component kind; the Key lists them' }, backingGlyph('computes', 'mark'), backingGlyph('bounded', 'mark'), 'Component (shape: its kind)'),
     h('span', { class: 'key' }, h('span', { class: 'swatch is-empty', 'aria-hidden': 'true' }), 'Not recorded'),
     h('span', { class: 'key' }, h('span', { class: 'swatch ink-unknown', 'aria-hidden': 'true' }), 'Unknown'),
-    h('span', { class: 'key key--rules', 'data-halo-key': '', title: 'Principle, axiom and failure mode' }, ruleGlyph('principle'), ruleGlyph('axiom'), ruleGlyph('anti_principle'), 'Rules'),
-    h('span', { class: 'key', 'data-halo-key': '', title: 'A rule the component’s own record cites' }, keyGlyph('cites'), 'Citation'));
-  const wiringBtn = h('button', { type: 'button', class: 'explorer-tool', 'aria-pressed': 'false', title: 'Show every declared connection between components' }, 'Wiring');
+    h('span', { class: 'key key--rules', 'data-halo-key': '', title: 'Principle, axiom and failure mode' }, ruleGlyph('principle'), ruleGlyph('axiom'), ruleGlyph('anti_principle'), 'Principle, axiom, failure mode'),
+    h('span', { class: 'key', 'data-halo-key': '', title: 'A principle, axiom or failure mode the component’s own record cites' }, keyGlyph('cites'), 'Citation'),
+    wiringKey);
+  const wiringBtn = h('button', { type: 'button', class: 'explorer-tool', 'aria-pressed': 'false', title: 'Show every connection declared in the source code between components' }, 'Declared connections');
   const tools = h('div', { class: 'explorer__tools' },
     h('button', { type: 'button', class: 'explorer-tool', 'data-explorer-panel-toggle': '' }, h('span', { 'data-explorer-panel-label': '' }, 'Hide panel')),
     wiringBtn,
@@ -121,13 +128,18 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     ringKeyChip.setAttribute('aria-expanded', String(open));
     ringKeyChip.textContent = open ? 'Close ring key' : 'Ring key';
   });
-  const stage = h('div', { class: 'explorer__stage' }, canvas, ringKey, tools, legend, status);
+  // On a phone the four figures and the limit stand above the map, so they
+  // are read without opening the details.
+  const phoneStrip = h('div', { class: 'explorer__strip', 'aria-label': 'What is proved' });
+  // The ring key and the tools share one row on a phone; elsewhere the row
+  // has no box of its own (display: contents) and each stands on the map.
+  const stage = h('div', { class: 'explorer__stage' }, phoneStrip, canvas, h('div', { class: 'explorer__controls' }, ringKey, tools), legend, status);
 
   const state = readQuery(url);
   const search = h('input', { type: 'search', id: 'map-find', placeholder: 'Search the components…', value: state.q, maxlength: '160', autocomplete: 'off', spellcheck: 'false' });
   const tabOverview = h('button', { type: 'button', class: 'tab', 'aria-pressed': 'true' }, 'Overview');
   const tabIndex = h('button', { type: 'button', class: 'tab', 'aria-pressed': 'false' }, 'Components');
-  const tabDoctrine = h('button', { type: 'button', class: 'tab', 'aria-pressed': 'false' }, 'Rules');
+  const tabDoctrine = h('button', { type: 'button', class: 'tab', 'aria-pressed': 'false' }, 'Principles');
   const utilFilters = h('button', { type: 'button', class: 'util', 'aria-pressed': 'false' }, 'Filters');
   const utilKey = h('button', { type: 'button', class: 'util', 'aria-pressed': 'false' }, 'Key');
   const filteredText = h('span', {});
@@ -165,8 +177,8 @@ export async function mountExplorer(root, { url, navigate, signal }) {
   let panelView = 'overview';
   // The view a card was opened from, so letting go returns there.
   let cameFrom = 'overview';
-  const VIEW_TITLES = { overview: 'the overview', index: 'all components', doctrine: 'the rules', filters: 'the filters' };
-  const VIEW_SHORT = { overview: 'Overview', index: 'Components', doctrine: 'Rules', filters: 'Filters' };
+  const VIEW_TITLES = { overview: 'the overview', index: 'all components', doctrine: 'the principles', filters: 'the filters' };
+  const VIEW_SHORT = { overview: 'Overview', index: 'Components', doctrine: 'Principles', filters: 'Filters' };
   let destroyed = false;
   let peekTimer = 0, peekKey = null, dismissedKey = null, indexHeading = null;
   let cardRun = 0;
@@ -206,7 +218,8 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     kindKeys.set(id, [...kindKeys.get(id).filter((el) => el.isConnected), btn]);
     return btn;
   }
-  const indexHost = h('div', {});
+  const indexHost = h('div', { class: 'explorer-index' });
+  let contractHint = null;
   const catalogue = createCatalogue(indexHost, {
     row: (item) => componentRow(item, {
       onPick: (it) => map && map.select(`comp:${it.organ_id}`),
@@ -227,6 +240,8 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     if (!map) return;
     const on = map.showWiring(wiringBtn.getAttribute('aria-pressed') !== 'true');
     wiringBtn.setAttribute('aria-pressed', String(on));
+    wiringKey.hidden = !on;
+    put(wiringKey.querySelector('[data-wiring-count]'), `${nf(model.totals.wires)} declared connections between components`);
     announce(on ? `Showing all ${model.totals.wires} declared connections` : 'Connections hidden');
   });
 
@@ -322,6 +337,28 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     const n = currentMatches.size;
     const q = state.q.trim();
     indexHeading.textContent = `${count(n, 'component')} ${n === 1 ? 'matches' : 'match'} ${q ? `‘${q}’` : 'these filters'}${q && FACETS.some((f) => state[f]) ? ' and the filters' : ''} · of ${total}`;
+    syncContractHint(q);
+  }
+  // The same words also searched in the proved contracts' names, claims and
+  // Python functions (/api/v1/rattle rule_index, fetched once, on the first
+  // search): "12 contracts match 'cache'", linked to the contracts list.
+  let contractRowsAll = null, hintRun = 0;
+  async function syncContractHint(q) {
+    if (!contractHint) return;
+    const run = ++hintRun;
+    if (!q || !model?.rattle) { put(contractHint); return; }
+    try {
+      if (!contractRowsAll) {
+        const data = await rattleDetail();
+        const rows = { byId: new Map(model.components.map((c) => [c.id, { title: c.title, family: c.family }])) };
+        contractRowsAll = allContracts(rows, data);
+      }
+      if (run !== hintRun || destroyed) return;
+      const n = selectContracts(contractRowsAll, { q }).length;
+      put(contractHint, n ? [`${count(n, 'contract')} ${n === 1 ? 'matches' : 'match'} ‘${q}’ · `, h('a', { href: `/contracts?${new URLSearchParams({ q })}`, 'data-route': '' }, n === 1 ? 'Open it in the contracts list' : 'List them')] : null);
+    } catch {
+      if (run === hintRun) put(contractHint);
+    }
   }
 
   /* ---- Panel views -------------------------------------------------------- */
@@ -339,8 +376,9 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     if (which === 'overview') body.append(overviewView());
     if (which === 'index') {
       indexHeading = h('h2', { class: 'section-title search-count figures' });
+      contractHint = h('p', { class: 'contract-hint small figures', 'aria-live': 'polite' });
       syncIndexHeading();
-      body.append(indexHeading, indexHost);
+      body.append(indexHeading, contractHint, indexHost);
       if (model && !catalogueLoaded) { catalogueLoaded = true; catalogue.load(state); }
     }
     if (which === 'doctrine') body.append(doctrineView());
@@ -413,7 +451,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
         strip(track, order)));
         rows.append(row);
       });
-      wrap.append(h('h3', { class: 'ring-group__name' }, { rattle: 'Rattle', dafny: 'Dafny', runs: 'Runs and records' }[g.id]), rows);
+      wrap.append(h('h3', { class: 'ring-group__name' }, g.name), rows);
     }
     return wrap;
   }
@@ -444,8 +482,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       h('span', { class: 'family-row__name' }, familyName(fam)),
       h('span', { class: 'family-row__count figures' }, rt ? `${members.length} · ${nf(contracts)}` : String(members.length)),
       h('span', { class: 'family-row__tally' }, rt ? `${count(members.length, 'component')}, ${count(contracts, 'proved contract')}${formal ? `, ${formal} with Dafny` : ''}` : formal ? `${formal} with a proved computation` : 'None with a proved computation'),
-      rt ? h('span', { class: 'family-row__stacks', 'aria-hidden': 'true' }, members.map((c) => stackGlyph(c.rattle?.rules.map((r) => r.kind) || [], { cell: 1.6, width: 4, max: 20 })))
-        : h('span', { class: 'family-row__marks', 'aria-hidden': 'true' }, members.map((c) => backingGlyph(c.backing, c.kernelId ? 'mark--proved' : 'mark'))))));
+      )));
     }
     const computations = h('ul', { class: 'rows' });
     for (const core of model.cores) {
@@ -470,15 +507,16 @@ export async function mountExplorer(root, { url, navigate, signal }) {
           figure(nf(tt.values), `computed values: ${nf(tt.values - sharedValues)} in components, ${nf(sharedValues)} shared`),
           figure(nf(tt.components_proved_end_to_end ?? 0), 'components proved end to end', 'limit')),
         h('ul', { class: 'overview__lines' },
-          h('li', {}, 'Each contract states what one function in a component must return. Rattle proves it.'),
-          h('li', {}, PROVED_WORDS.domain),
+          h('li', {}, `A component is one of ${t.components} Python programs in the Plectis toolkit.`),
+          h('li', {}, 'Rattle and Dafny are provers: programs that check a stated rule holds for every allowed input, where a test checks only the inputs it tries.'),
+          h('li', {}, 'Each contract states what one function must return. Rattle proves it for every value of the function’s Boolean and unsigned 32-bit inputs.'),
           h('li', {}, `${nf(tt.values)} computed values: ${nf(tt.values - sharedValues)} in components, ${nf(sharedValues)} in shared code, with ${nf(tt.value_postconditions)} proved properties.`),
           h('li', { class: 'overview__limit' }, PROVED_WORDS.limit)));
     } else {
       wrap.append(h('p', { class: 'overview__lead' }, `Plectis is a toolkit of ${t.components} software mechanisms for AI research and engineering. The dials are computations proved in Dafny; the rings are recorded evidence.`),
         h('p', { class: 'note', 'data-rattle-missing': '' }, 'This index has no Rattle records, so the map shows the Dafny proofs and the recorded evidence only.'));
     }
-    wrap.append(filmsBlock('films--panel'), layersGuide());
+    wrap.append(layersGuide(), filmsBlock('films--panel'));
     if (rt) {
       wrap.append(h('div', { class: 'section-head' }, h('h2', { class: 'section-title' }, 'Kinds of contract'), h('span', { class: 'section-aside' }, 'Click to light one on the map')),
         h('div', { class: 'kind-keys' }, KIND_ORDER.map((id) => kindButton(id, { cls: 'kind-row', withPlain: true }))));
@@ -493,8 +531,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
         rt && example.rattle ? stackGlyph(example.rattle.rules.map((r) => r.kind), { cell: 2, width: 8 }) : backingGlyph(example.backing, example.kernelId ? 'mark--proved' : 'mark'),
         h('span', { class: 'row__title' }, `Start with ${example.title}`),
         h('span', { class: 'row__sub' }, example.rattle ? `Its ${count(example.rattle.contracts, 'proved contract')}, one row each.` : 'Read what it does, and what is proved about it.'))))) : null,
-      h('h2', { class: 'section-title' }, 'Families'),
-      famRows);
+      fold('Families', `${families.length}`, famRows));
     if (rt && rt.shared.length) {
       const list = h('ul', { class: 'rows' });
       for (const host of [...rt.shared].sort((a, b) => b.contracts - a.contracts)) {
@@ -504,14 +541,18 @@ export async function mountExplorer(root, { url, navigate, signal }) {
           h('span', { class: 'row__title' }, host.label),
           h('span', { class: 'row__sub figures' }, `${count(host.contracts, 'contract')} · ${sharedKindCounts(model, host.byKind)}`))));
       }
-      wrap.append(h('h2', { class: 'section-title' }, `The ${nf(rt.totals.shared_contracts)} shared contracts`),
-        h('p', { class: 'small muted' }, 'Proved contracts in shared code that belongs to no single component, by the code that calls them. They have kinds of their own, so the map draws them in one ink.'),
-        list);
+      wrap.append(fold('Shared contracts', nf(rt.totals.shared_contracts),
+        h('p', { class: 'small muted' }, 'Proved contracts in shared code that no single component owns, listed by the code that calls them. They have kinds of their own, so they are drawn in one ink.'),
+        list));
     }
-    wrap.append(h('h2', { class: 'section-title' }, `The ${t.kernels + t.cores} computations proved in Dafny`),
+    wrap.append(fold('Computations proved in Dafny', `${t.kernels + t.cores}`,
       h('p', { class: 'small muted' }, `Four are at the centre and belong to the toolkit itself; the other ${t.kernels} are inside components, each joined to its component by a stem.`),
-      computations);
+      computations));
     return wrap;
+  }
+  // A list folded behind its heading and count, so the overview stays short.
+  function fold(title, n, ...content) {
+    return h('details', { class: 'fold' }, h('summary', { class: 'fold__head' }, h('span', { class: 'section-title' }, title), h('span', { class: 'fold__n figures' }, n)), ...content);
   }
 
   // The picture read from the centre out, one row per layer, each with the
@@ -532,19 +573,19 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     }
     rows.push([h('span', { class: 'guide__rings' }, TRACKS.slice(0, 6).map((tr) => ringSwatch(tr, tr.ink === 'unknown' ? 'unknown' : 'has'))), `${TRACKS.length} rings`, 'Recorded evidence, one cell per component. Rattle, then Dafny, then runs and records.']);
     if (t.rules) {
-      rows.push([keyGlyph('cites'), 'Citations', `A tick per component, longer the more rules its record cites.`],
-        [h('span', { class: 'guide__rules' }, ruleGlyph('principle'), ruleGlyph('axiom'), ruleGlyph('anti_principle')), 'Rules', `${t.principles} principles, ${t.axioms} axioms and ${t.failures} failure modes.`]);
+      rows.push([keyGlyph('cites'), 'Citations', `A tick per component, longer the more principles, axioms and failure modes its record cites.`],
+        [h('span', { class: 'guide__rules' }, ruleGlyph('principle'), ruleGlyph('axiom'), ruleGlyph('anti_principle')), 'Principles', `${t.principles} principles, ${t.axioms} axioms and ${t.failures} failure modes.`]);
     }
     return h('div', { class: 'guide' },
       h('h2', { class: 'section-title guide__title' }, 'From the centre of the map outward'),
       h('ol', { class: 'guide__rows' }, rows.map(([mark, name, words]) => h('li', { class: 'guide__row' },
         h('span', { class: 'guide__mark' }, mark), h('span', { class: 'guide__name' }, name), h('span', { class: 'guide__words' }, words)))),
-      t.rules ? h('button', { type: 'button', class: 'textbtn', onclick: () => showView('doctrine') }, 'List the rules') : null);
+      t.rules ? h('button', { type: 'button', class: 'textbtn', onclick: () => showView('doctrine') }, 'List the principles') : null);
   }
 
   function filtersView() {
     const wrap = h('div', {}, h('h2', { class: 'section-title' }, 'Filters'),
-      h('p', { class: 'small muted' }, 'Pick one value per filter. Filters combine with each other and with the search. Each number counts all the components, not only those shown.'));
+      h('p', { class: 'small muted' }, `Pick one value per filter. Filters combine with each other and with the search. Each number counts all ${model?.totals.components ?? ''} components.`));
     const data = model?.filters;
     if (!data) { wrap.append(h('p', { class: 'muted' }, 'Loading the filter values…')); return wrap; }
     for (const f of FACETS) {
@@ -588,7 +629,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
   function ruleTies(r) {
     if (r.kind === 'principle') return r.restsOn.length ? `Rests on ${r.restsOn.join(', ')}` : 'Rests on no recorded axiom';
     if (r.kind === 'anti_principle') return r.threatens.length ? `Threatens ${r.threatens.join(', ')}` : 'Tied to no recorded axiom';
-    const ties = `${count(r.principles.length, 'principle')} rest on it, ${count(r.failures.length, 'failure mode')} threaten it`;
+    const ties = `${count(r.principles.length, 'principle')} built on it, ${count(r.failures.length, 'failure mode')} threaten it`;
     return r.support ? `${ties} · support: ${supportWords(r.support.verdict)[2].toLowerCase()}` : ties;
   }
   function ruleRow(r, order) {
@@ -610,8 +651,8 @@ export async function mountExplorer(root, { url, navigate, signal }) {
   function doctrineView() {
     if (!model) return h('p', { class: 'muted' }, 'Loading…');
     if (!model.rules.length) {
-      return h('div', {}, h('h2', { class: 'section-title' }, 'Rules'),
-        h('p', { class: 'muted' }, 'This snapshot has no written rules. Rebuild the component index from this repository to include them.'));
+      return h('div', {}, h('h2', { class: 'section-title' }, 'Principles'),
+        h('p', { class: 'muted' }, 'This snapshot has no principles, axioms or failure modes. Rebuild the component index from this repository to include them.'));
     }
     const t = model.totals;
     const order = ringOrder();
@@ -621,12 +662,12 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     return h('div', {},
       h('div', { class: 'ledger' },
         h('div', { class: 'ledger__item' }, h('span', { class: 'ledger__n ink-doctrine-text' }, String(t.axioms)), h('span', { class: 'ledger__l' }, 'axioms (basic assumptions)')),
-        h('div', { class: 'ledger__item' }, h('span', { class: 'ledger__n ink-doctrine-text' }, String(t.principles)), h('span', { class: 'ledger__l' }, 'principles resting on them')),
+        h('div', { class: 'ledger__item' }, h('span', { class: 'ledger__n ink-doctrine-text' }, String(t.principles)), h('span', { class: 'ledger__l' }, 'principles built on them')),
         h('div', { class: 'ledger__item' }, h('span', { class: 'ledger__n ink-threat-text' }, String(t.failures)), h('span', { class: 'ledger__l' }, 'failure modes that would break them')),
         h('div', { class: 'ledger__item' }, h('span', { class: 'ledger__n' }, String(t.citations)), h('span', { class: 'ledger__l' }, `citations from ${count(model.components.filter((c) => c.ruleIds?.length).length, 'component')}`))),
-      h('p', { class: 'small muted' }, 'Axioms are the basic assumptions, principles the working rules that follow from them, failure modes the known ways of breaking them. A strip shows which components list a rule.'),
+      h('p', { class: 'small muted' }, 'Axioms are the basic assumptions, principles the working guides that follow from them, failure modes the known ways of breaking them. A strip shows which components list a rule.'),
       ...part('axiom', `The ${t.axioms} axioms`, 'On the middle circle. The arcs around each axiom are its obligations, coloured by what the support checker found when this snapshot was built.'),
-      ...part('principle', `The ${t.principles} principles`, 'On the inner circle. Each rests on one or more axioms and is joined to them by a line.'),
+      ...part('principle', `The ${t.principles} principles`, 'On the inner circle. Each follows from one or more axioms and is joined to them by a line.'),
       ...part('anti_principle', `The ${t.failures} failure modes`, 'On the outer circle. Each names a way of breaking the axioms it is joined to by a dashed line. Components do not cite failure modes.'));
   }
 
@@ -700,7 +741,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       }))) : null);
     if (r.kind === 'principle') card.append(chipRow('Rests on', r.restsOn) || h('p', { class: 'small muted' }, 'Rests on no recorded axiom.'));
     if (r.kind === 'anti_principle') card.append(chipRow('Would break', r.threatens));
-    if (r.kind === 'axiom') card.append(chipRow('Resting on it', r.principles), chipRow('Would be broken by', r.failures));
+    if (r.kind === 'axiom') card.append(chipRow('Principles built on it', r.principles), chipRow('Would be broken by', r.failures));
 
     // Citers by family: n of the family's m, each expanding to its citers
     // (for a failure mode, the components exposed through its axioms).
@@ -752,7 +793,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     }
     if (rd?.counterexample) card.append(h('h3', { class: 'section-title' }, 'What breaking it looks like'), h('p', { class: 'rule-counter' }, rd.counterexample));
     if (rd?.misread) card.append(h('h3', { class: 'section-title' }, 'Easy to misread'), h('p', { class: 'small' }, rd.misread));
-    if (!rd) card.append(h('p', { class: 'note' }, 'This index carries no reader wording for the rules, so their own text is shown. Rebuild it from this repository for the plain version.'));
+    if (!rd) card.append(h('p', { class: 'note' }, 'This index carries no reader wording for the principles, so their own text is shown. Rebuild it from this repository for the plain version.'));
 
     // What else this snapshot records about it.
     const facts = h('ol', { class: 'stations' });
@@ -781,7 +822,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
         h('p', { class: 'note' }, 'Its formal clause split into checkable parts, each drawn as an arc around its mark, in the colour of what the support checker found when the snapshot was built. None of these states is a pass.'), list);
     }
     if (r.kind === 'axiom') {
-      if (r.principles.length) card.append(h('h3', { class: 'section-title' }, `Principles resting on it (${r.principles.length})`), ruleRows(r.principles, (p) => plainSub(p)));
+      if (r.principles.length) card.append(h('h3', { class: 'section-title' }, `Principles built on it (${r.principles.length})`), ruleRows(r.principles, (p) => plainSub(p)));
       if (r.failures.length) card.append(h('h3', { class: 'section-title' }, `Failure modes that would break it (${r.failures.length})`), ruleRows(r.failures, (p) => plainSub(p)));
       if (r.witnesses.length) {
         const cites = new Set(r.citedBy);
@@ -811,7 +852,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       if (mine !== cardRun || destroyed || envelope.revision !== model.revision) return;
       const detail = envelope.data || {};
       const basis = [...new Set((detail.citations || []).map((c) => c.basis).filter(Boolean))];
-      if (basis.includes('authored_atlas_row')) card.querySelector('[data-cite-note]')?.replaceChildren('Each is read from that component’s row in core/organ_atlas.json.');
+      if (basis.includes('authored_atlas_row')) putIf(card.querySelector('[data-cite-note]'), 'Each is read from that component’s row in core/organ_atlas.json.');
     } catch {
       // An older backend has no doctrine route; the snapshot's overview stands.
     }
@@ -906,7 +947,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       proof: k ? `${proofShortName(k)}, proved in Dafny.` : '',
       variants: k ? `${count(k.mutants.length, 'broken copy', 'broken copies')} rejected by the prover.` : '',
       bound: k ? 'Fingerprints matched when this snapshot was made.' : '',
-      caller: k ? 'A link written in its code, not a record of a run.' : '',
+      caller: k ? 'A link written in its code. No run is recorded.' : '',
       lean: 'About the example mathematics, not this component’s code.',
       replay: 'Set up is not the same as passed.',
       saved: kept.length ? (dated.length ? `Latest ${dayWords(dated[dated.length - 1])}. Not rerun against today’s code.` : 'Dates not saved. Not rerun against today’s code.') : '',
@@ -952,26 +993,27 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       const byName = new Map((detail?.rattle?.rules || []).map((r) => [r.name, r]));
       for (const [rule, row, fn, body] of rowEls) {
         const r = byName.get(rule.name);
-        if (!r) { body.replaceChildren(h('p', { class: 'note' }, 'Its claim is not in this component’s details.')); continue; }
+        if (!r) { put(body, h('p', { class: 'note' }, 'Its claim is not in this component’s details.')); continue; }
         fn.textContent = r.symbol ? `${r.symbol}()` : '';
         const inputs = Object.entries(r.inputs || {});
         const order = r.input_order || inputs.map(([n]) => n);
-        body.replaceChildren(
+        put(body, 
           h('p', { class: 'contract__claim' }, r.claim || 'No claim is written down.'),
           inputs.length ? h('p', { class: 'contract__inputs small' }, h('span', { class: 'contract__label' }, 'Inputs '),
             order.map((n, j) => h('span', { class: 'contract__input' }, j ? ', ' : '', h('code', {}, n), ` ${inputTypeWords(r.inputs[n])}`))) : null,
           r.postconditions?.length ? h('p', { class: 'contract__inputs small' }, h('span', { class: 'contract__label' }, 'Proved properties '), `${r.postconditions.length}`) : null,
           r.outside ? h('div', { class: 'limit limit--small' }, h('span', { class: 'limit__label' }, 'Left to Python'), r.outside) : null,
           h('p', { class: 'contract__links' },
-            h('a', { href: `/contracts/${encodeURIComponent(r.name)}?from=${encodeURIComponent(`comp:${c.id}`)}`, 'data-route': '' }, 'Read the contract'),
-            h('a', { href: `/components/${encodeURIComponent(c.id)}`, 'data-route': '' }, 'Open the component page')));
+            h('a', { href: contractHref(r.name, mapBack(`comp:${c.id}`)), 'data-route': '' }, 'Read the contract'),
+            h('a', { href: `/components/${encodeURIComponent(c.id)}?${new URLSearchParams({ from: mapBack(`comp:${c.id}`) })}`, 'data-route': '' }, 'Open the component page')));
       }
     };
     componentDetail(c.id).then(fill).catch(() => {
-      for (const [, , , body] of rowEls) body.replaceChildren(h('p', { class: 'note' }, 'The claim could not be loaded.'));
+      for (const [, , , body] of rowEls) put(body, h('p', { class: 'note' }, 'The claim could not be loaded.'));
     });
     if (open) {
       const hit = rowEls.find(([rule]) => rule.name === open.name);
+      // Scroll so the opened row shows; the card's name stays pinned above it.
       if (hit) { hit[1].open = true; requestAnimationFrame(() => hit[1].scrollIntoView({ block: 'nearest' })); }
     }
     return h('section', { class: 'component-rattle', 'aria-label': 'Proved in Rattle' },
@@ -991,7 +1033,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     let guide, guideReady = false, guideRendered = false;
     const showGuide = () => {
       if (!fullWriteup.open || !guideReady || guideRendered || mine !== cardRun || destroyed) return;
-      fullWriteup.querySelector('[data-writeup]').replaceChildren(renderGuide(guide, model.links, { skipPlain: !!c.plain }));
+      put(fullWriteup.querySelector('[data-writeup]'), renderGuide(guide, model.links, { skipPlain: !!c.plain }));
       guideRendered = true;
     };
     fullWriteup.addEventListener('toggle', showGuide);
@@ -1000,11 +1042,12 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       contextLine(familyName(c.family)),
       h('h2', { class: 'card-title' }, c.title),
       h('p', { class: 'card-plain component-summary' }, c.summary || c.plain || 'No description is recorded.'),
+      classDescription('evidence_class', c.evidenceClass) ? h('p', { class: 'small muted card-kind-gloss' }, h('strong', {}, `${classWords('evidence_class', c.evidenceClass)}. `), classDescription('evidence_class', c.evidenceClass)) : null,
       c.rattle ? contractSection(c, opts.contract) : null,
       limitBlock('What it covers', 'Loading…', { 'data-limit': '' }),
       h('div', { class: 'section-head' }, h('h3', { class: 'section-title' }, 'Checks recorded for it'), h('span', { class: 'section-aside' }, 'From the component out')),
       column,
-      h('p', { class: 'note' }, '“Not recorded” means absent from this snapshot, not a failed check.'));
+      h('p', { class: 'note' }, '“Not recorded” means the snapshot has no record. Nothing failed.'));
     if (c.kernelId) {
       const k = model.kernelById.get(c.kernelId);
       card.append(h('section', { class: 'component-proof', 'aria-label': 'Proved part' },
@@ -1019,7 +1062,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     const cites = c.ruleIds || [];
     const witnessFor = model.rules.filter((r) => r.witnesses.includes(c.id)).map((r) => r.id);
     if (cites.length || witnessFor.length) {
-      card.append(h('h3', { class: 'section-title' }, `Rules its record cites (${cites.length})`),
+      card.append(h('h3', { class: 'section-title' }, `Principles its record cites (${cites.length})`),
         h('p', { class: 'note' }, `${CITATION_WORDS} Point at one to draw its line on the map.`),
         ruleRows(cites, (r) => plainSub(r)));
       if (witnessFor.length) {
@@ -1050,7 +1093,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
         if (other) list.append(row(other, `Declared connection · ${familyName(other.family)}`));
       }
       card.append(h('h3', { class: 'section-title' }, `Connections (${wired.length + imports.length})`),
-        h('p', { class: 'note' }, 'Declared in the source code. They say these components are meant to work together, not that one has called the other.'), list);
+        h('p', { class: 'note' }, 'Declared in the source code. A declared connection is no record of one calling the other.'), list);
     }
     card.append(h('h3', { class: 'section-title' }, `Past runs (${c.receipts.length})`),
       runsStrip(c.receipts, model.source),
@@ -1067,8 +1110,8 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       detail = await componentDetail(c.id);
     } catch (error) {
       if (mine !== cardRun || destroyed) return;
-      card.querySelector('[data-limit]').replaceChildren(h('span', { class: 'limit__label' }, 'What it covers'), `This component’s details could not be loaded: ${error.message}`);
-      card.querySelector('[data-writeup]').replaceChildren(h('p', { class: 'note' }, 'The write-up could not be loaded with this component.'));
+      put(card.querySelector('[data-limit]'), h('span', { class: 'limit__label' }, 'What it covers'), `This component’s details could not be loaded: ${error.message}`);
+      put(card.querySelector('[data-writeup]'), h('p', { class: 'note' }, 'The write-up could not be loaded with this component.'));
       return;
     }
     if (mine !== cardRun || destroyed) return;
@@ -1077,8 +1120,8 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     showGuide();
     const claim = detail.claim || {};
     const facets = claim.card?.assurance_facets || {};
-    card.querySelector('[data-limit]').replaceChildren(h('span', { class: 'limit__label' }, 'What it covers'), claim.claim_ceiling_restated || claim.claim_ceiling || 'No limit is written down.');
-    column.replaceChildren(columnFacts(c, facets));
+    put(card.querySelector('[data-limit]'), h('span', { class: 'limit__label' }, 'What it covers'), claim.claim_ceiling_restated || claim.claim_ceiling || 'No limit is written down.');
+    put(column, columnFacts(c, facets));
   }
 
   function proofFacts(p) {
@@ -1095,9 +1138,9 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     const gen = k.generatedRefs.length;
     const [bindText] = stateWords('proof_binding', k.binding);
     return h('ol', { class: 'stations chain' },
-      station(keyGlyph('kernel'), 'Written rules', `The Dafny specification the prover checked the computation against${k.specificationRefs.length ? `, in ${count(k.specificationRefs.length, 'file')}` : ''}.`),
+      station(keyGlyph('kernel'), 'Written specification', `The Dafny specification the prover checked the computation against${k.specificationRefs.length ? `, in ${count(k.specificationRefs.length, 'file')}` : ''}.`),
       station(keyGlyph('generated'), 'Generated Python', `${gen ? `${count(gen, 'file')} that Dafny produced from the proved code. ` : 'The code Dafny produced from the proved code. '}${bindText}`, gen ? 'has' : 'empty'),
-      station(keyGlyph('caller'), 'Caller', comp ? 'The component’s own code calls the generated computation directly; a link in the code, not a record of a run.' : 'No caller is recorded.', comp ? 'has' : 'empty'),
+      station(keyGlyph('caller'), 'Caller', comp ? 'The component’s own code calls the generated computation directly. This is a link written in the code; no run is recorded.' : 'No caller is recorded.', comp ? 'has' : 'empty'),
       comp ? h('li', { class: 'station station--has' }, backingGlyph(comp.backing, 'mark--proved'),
         h('p', { class: 'station__text' }, h('b', {}, 'Component. '), h('button', { type: 'button', class: 'card-context__go', onclick: () => map.select(`comp:${comp.id}`) }, comp.title), '. The rest of it is outside this proof.'))
         : station(keyGlyph('absent'), 'Component', 'It is used by no component.', 'empty'));
@@ -1114,14 +1157,14 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       h('div', { class: 'promise' }, h('span', { class: 'promise__label' }, 'The statement proved'), h('p', { class: 'promise__text' }, k.statement || 'No statement is recorded.')),
       proofCounts(k),
       limitBlock('What the proof leaves out', k.limits || 'No limit is written down.'),
-      h('h3', { class: 'section-title' }, 'From written rules to the component'),
+      h('h3', { class: 'section-title' }, 'From written specification to the component'),
       chainStations(k, comp),
       h('div', { class: 'actions' },
         focusButton(o),
         h('a', { class: 'btn btn--ink', href: `/proofs/${encodeURIComponent(k.id)}`, 'data-route': '' }, 'Open the proof page')),
       isOwnership ? h('div', {}, h('h3', { class: 'section-title' }, 'Why the rule had to change'), ownershipFigure(model.ownership, model.source)) : null,
       h('details', { class: 'fullwriteup tech' }, h('summary', {}, 'Technical detail'),
-        h('h4', {}, 'The written rules, in Dafny'), specificationParts(k, model.source),
+        h('h4', {}, 'The written specification, in Dafny'), specificationParts(k, model.source),
         h('h4', {}, 'Broken copies the prover rejected'), variantsPart(k, model.source),
         h('h4', {}, 'What is checked, and what is not'), proofFacts(k),
         h('h4', {}, 'What it takes in'), h('p', { class: 'small' }, k.inputModel || 'Not recorded.'),
@@ -1137,7 +1180,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     const total = model.totals.components;
     const wrap = h('div', { class: 'kernel-card' },
       cardHead([keyGlyph('kernel'), centre ? 'The replay checker, proved in Dafny' : 'Proved in Dafny, in the toolkit']),
-      contextLine(centre ? 'At the centre of the map' : 'Part of the toolkit itself, not of any one component'),
+      contextLine(centre ? 'At the centre of the map' : 'Part of the toolkit itself. No single component owns it.'),
       h('h2', { class: 'card-title' }, CORE_NAMES[c.id]?.[0] || moduleWords(c.id)),
       h('p', { class: 'card-plain' }, `It ${CORE_NAMES[c.id]?.[1] || 'is part of the toolkit'}, and the toolkit calls it directly.`),
       proofCounts(c));
@@ -1180,7 +1223,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     body.scrollTop = 0;
     const run = ++cardRun;
     loadWriteup('core', c.id, model.links, { signal }).then((el) => {
-      if (run === cardRun && !destroyed) wrap.querySelector('[data-writeup]').replaceChildren(h('h4', {}, 'Its write-up'), el);
+      if (run === cardRun && !destroyed) put(wrap.querySelector('[data-writeup]'), h('h4', {}, 'Its write-up'), el);
     });
   }
 
@@ -1213,15 +1256,15 @@ export async function mountExplorer(root, { url, navigate, signal }) {
         const sk = model.rattle.sharedKinds.find((k) => k.id === r.kind);
         el.querySelector('.contract__head').append(h('span', { class: 'contract__fn contract__fn--shared' }, h('span', { class: 'contract__kind' }, sk?.label || r.kind), r.symbol ? ` · ${r.symbol}()` : ''));
         const inputs = Object.entries(r.inputs || {});
-        el.querySelector('.contract__body').replaceChildren(
+        put(el.querySelector('.contract__body'), 
           h('p', { class: 'contract__claim' }, r.claim || 'No claim is written down.'),
           inputs.length ? h('p', { class: 'contract__inputs small' }, h('span', { class: 'contract__label' }, 'Inputs '), inputs.map(([n, ty], j) => h('span', {}, j ? ', ' : '', h('code', {}, n), ` ${inputTypeWords(ty)}`))) : null,
           r.outside ? h('div', { class: 'limit limit--small' }, h('span', { class: 'limit__label' }, 'Left to Python'), r.outside) : null,
-          h('p', { class: 'contract__links' }, h('a', { href: `/contracts/${encodeURIComponent(r.name)}?from=${encodeURIComponent(o.key)}`, 'data-route': '' }, 'Read the contract')));
+          h('p', { class: 'contract__links' }, h('a', { href: contractHref(r.name, mapBack(o.key)), 'data-route': '' }, 'Read the contract')));
       }
     } catch {
       if (mine !== cardRun || destroyed) return;
-      for (const el of wrap.querySelectorAll('.contract__body')) el.replaceChildren(h('p', { class: 'note' }, 'The claim could not be loaded.'));
+      for (const el of wrap.querySelectorAll('.contract__body')) put(el, h('p', { class: 'note' }, 'The claim could not be loaded.'));
     }
   }
 
@@ -1259,7 +1302,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     syncFiltered();
   } catch (error) {
     if (destroyed) return () => {};
-    status.replaceChildren(errorBlock(error, () => navigate(window.location.href, { replace: true })));
+    put(status, errorBlock(error, () => navigate(window.location.href, { replace: true })));
     foot.textContent = '';
     return dispose;
   }
@@ -1287,7 +1330,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       if (destroyed) return;
       if (!key) { hideDock(); return; }
       peekKey = key;
-      dock.replaceChildren(dockCard(o, info));
+      put(dock, dockCard(o, info));
       dock.classList.add('is-on');
     }, key ? 60 : 300);
   }
@@ -1310,7 +1353,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     const claim = h('p', { class: 'dock__purpose' }, '…');
     componentDetail(o.comp.id).then((d) => {
       const r = (d?.rattle?.rules || []).find((x) => x.name === rule.name);
-      fn.replaceChildren(...(r?.symbol ? ['Guards ', h('code', {}, `${r.symbol}()`), ' in Python'] : []));
+      put(fn, ...(r?.symbol ? ['Guards ', h('code', {}, `${r.symbol}()`), ' in Python'] : []));
       claim.textContent = r?.claim || '';
     }).catch(() => { claim.textContent = ''; });
     return h('div', { class: 'dock__inner' },
@@ -1361,8 +1404,17 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     const n = t.ink === 'unknown' ? null : model.components.filter((c) => c.checks[t.id]).length;
     ringCounts.get(t.id).textContent = n === null ? 'unknown' : `${n} of ${model.totals.components}`;
   }
-  if (model.rattle) kindKeyRow.replaceChildren(...KIND_ORDER.map((id) => kindButton(id)));
-  else kindKeyRow.replaceChildren(h('span', { class: 'key key--missing' }, 'Rattle records missing from this index'));
+  if (model.rattle) {
+    const tt = model.rattle.totals;
+    putIf(phoneStrip,
+      h('div', { class: 'strip-figures' },
+        [[nf(tt.contracts), 'contracts proved in Rattle'], [`${tt.components ?? model.totals.components} of ${model.totals.components}`, 'components run them'],
+          [nf(tt.values), 'computed values'], [nf(tt.components_proved_end_to_end ?? 0), 'proved end to end']]
+          .map(([n, l], i) => h('div', { class: `strip-figure${i === 3 ? ' strip-figure--limit' : ''}` }, h('span', { class: 'strip-figure__n figures' }, n), h('span', { class: 'strip-figure__l' }, l)))),
+      h('p', { class: 'strip-limit' }, PROVED_WORDS.limit));
+  }
+  if (model.rattle) put(kindKeyRow, ...KIND_ORDER.map((id) => kindButton(id)));
+  else put(kindKeyRow, h('span', { class: 'key key--missing' }, 'Rattle records missing from this index'));
   fitRingKey();
   map = createMap(canvas, model, {
     onHover: (o, info) => showPeek(o, info),

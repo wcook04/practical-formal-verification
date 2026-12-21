@@ -186,6 +186,8 @@ test('a component lead states the real counts of each kind', () => {
 test('the way back accepts only this explorer\'s own pages', () => {
   assert.equal(safeBack('/components/abc_1#c-x'), '/components/abc_1#c-x');
   assert.equal(safeBack('/contracts?q=held&kind=values#c-held'), '/contracts?q=held&kind=values#c-held');
+  assert.equal(safeBack('/#o=comp%3Aabc_1'), '/#o=comp%3Aabc_1', 'the map, with the reader\'s choice');
+  for (const bad of ['//evil.example', '/#o=<x>', '/#javascript:x']) assert.equal(safeBack(bad), null, bad);
   for (const bad of ['//evil.example/x', 'https://evil.example/', 'javascript:alert(1)', '/proofs/x', '/components/../x', '/contracts\n', null, 7]) {
     assert.equal(safeBack(bad), null, String(bad));
   }

@@ -5,10 +5,10 @@
 // returns to the exact row the reader came from, or to the owner's row.
 
 import { ApiError, apiPath, getEnvelope } from '../api.js';
-import { contractGlyph, h } from '../dom.js';
+import { contractGlyph, h, put } from '../dom.js';
 import { sourceHref } from '../evidence.js';
 import {
-  NOTATION, PROOF_DOMAIN, RATTLE_MISSING, casesCaption, claimGlosses, hostId, kindOne, kindPlain, loadRattle, pythonCasesCaption, rowId, safeBack, sourceOf,
+  NOTATION, PROOF_DOMAIN, RATTLE_MISSING, backWords, casesCaption, claimGlosses, hostId, kindOne, kindPlain, loadRattle, pythonCasesCaption, rowId, safeBack, sourceOf,
 } from '../rattle.js';
 import { backPill, codeBlock, codeList, examplesTable, figures, inputOrder, inputsTable, offRunTag, postconditionList } from './contractparts.js';
 import { failure } from './component.js';
@@ -29,7 +29,7 @@ export async function mountContract(root, { id: name, url, signal }) {
     }
   } catch (error) {
     if (signal?.aborted) return () => {};
-    page.replaceChildren(missing(error, name));
+    put(page, missing(error, name));
     return () => {};
   }
   if (signal?.aborted) return () => {};
@@ -39,7 +39,7 @@ export async function mountContract(root, { id: name, url, signal }) {
     : `/contracts?${new URLSearchParams({ owner: rule.owner?.id || '' })}#${hostId(rule.owner?.id || '')}`;
   const from = safeBack(url.searchParams.get('from'));
   const back = from
-    ? backPill(from, from.startsWith('/contracts') ? 'all contracts' : owner?.title || 'the component')
+    ? backPill(from, backWords(from, owner?.title || 'the component'))
     : backPill(ownerHref, owner?.title || 'its owner');
   document.title = `${rule.name} · Rattle contract · Practical formal verification`;
 
@@ -70,8 +70,8 @@ export async function mountContract(root, { id: name, url, signal }) {
         : rule.in_ordinary_replay === false ? h('p', { class: 'small' }, offRunTag(rule), ' It is not reached on the component\'s ordinary replay. In the Rattle records some calls run only on a cache hit, an alternate entry point or a negative fixture.') : null),
     section('inputs', 'Inputs', inputsTable(rule),
       h('p', { class: 'small muted' }, `It returns ${rule.result === 'bool' ? 'a Boolean (true or false)' : rule.result === 'u32' ? 'an unsigned 32-bit integer' : 'a value'}.`)),
-    rule.kind === 'values' ? section('post', `Postconditions (${(rule.postconditions || []).length})`,
-      h('p', { class: 'small muted' }, 'Each is a property of the result, named and then written out exactly as in the contract. Rattle proves every one for every input.',
+    rule.kind === 'values' ? section('post', `Proved properties (${(rule.postconditions || []).length})`,
+      h('p', { class: 'small muted' }, 'Each is a property of the result (a postcondition), named and then written out exactly as in the contract. Rattle proves every one for every input.',
         (rule.postconditions || []).includes('exact') ? ' The one named exact gives the result as an equation.' : ''),
       h('p', { class: 'small ct-notation' }, NOTATION),
       postconditionList(rule.postconditions, text?.text || '', rule.name),
@@ -103,7 +103,7 @@ export async function mountContract(root, { id: name, url, signal }) {
       h('p', { class: 'small muted ct-caption' }, pythonCasesCaption(rule)),
       examplesTable(rule.python_cases, rule.parameters || [], { resultLabel: 'Python returned', label: 'Python examples' })) : null);
 
-  page.replaceChildren(
+  put(page, 
     h('div', { class: 'ctp-top' }, back,
       h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' },
         h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'),
@@ -118,7 +118,7 @@ export async function mountContract(root, { id: name, url, signal }) {
       kindPlain(rule.kind) ? h('p', { class: 'small muted' }, `${kindOne(rule.kind)}: ${kindPlain(rule.kind)}.`) : null,
       figures([
         { label: 'Inputs', value: String(inputOrder(rule).length), note: inputTypes(rule) },
-        rule.kind === 'values' ? { label: 'Postconditions', value: String((rule.postconditions || []).length), note: 'properties proved of the result' } : null,
+        rule.kind === 'values' ? { label: 'Proved properties', value: String((rule.postconditions || []).length), note: 'of the result' } : null,
         { label: 'Worked examples', value: String(rule.case_count ?? rule.examples ?? caseCount), note: 'stored with the contract' },
         { label: 'Proved for every input', value: 'Yes', note: 'of the Rattle version of this function. The Python that calls it is not proved.' },
       ])),

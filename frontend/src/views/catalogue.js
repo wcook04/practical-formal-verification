@@ -1,7 +1,7 @@
 // The catalogue page: search and combined filters, the matching total and
 // further pages, all kept in the URL so a reload returns the same list.
 
-import { backingGlyph, contractGlyph, h } from '../dom.js';
+import { backingGlyph, contractGlyph, h, put } from '../dom.js';
 import { BACKING_OF, classWords, count } from '../evidence.js';
 import { KINDS, RATTLE_INTRO, kindTitle, overviewRows } from '../rattle.js';
 import { kindTally } from './contractparts.js';
@@ -80,7 +80,7 @@ export async function mountCatalogue(root, { url, signal }) {
   }
   function renderFacets() {
     if (!facets) return;
-    facetsHost.replaceChildren();
+    put(facetsHost, );
     for (const f of FACETS) {
       const values = facets.filters[f] || [];
       // A group with one value covers every component and narrows nothing.
@@ -117,7 +117,7 @@ export async function mountCatalogue(root, { url, signal }) {
     catalogue.refreshLabels();
   }).catch(() => {
     if (destroyed || signal?.aborted) return;
-    facetsHost.replaceChildren(h('p', { class: 'state state--error' }, 'The filter values could not be loaded; search still works.'));
+    put(facetsHost, h('p', { class: 'state state--error' }, 'The filter values could not be loaded; search still works.'));
   });
   overviewRows({ signal }).then((rows) => {
     if (destroyed || signal?.aborted) return;
@@ -125,7 +125,7 @@ export async function mountCatalogue(root, { url, signal }) {
     rattle = rows.rattle;
     if (rattle?.totals) {
       const t = rattle.totals;
-      tallyNote.replaceChildren(`Each row ends with its count of proved contracts, then the count of each kind: `,
+      put(tallyNote, `Each row ends with its count of proved contracts, then the count of each kind: `,
         ...KINDS.flatMap((k, i) => [i ? (i === KINDS.length - 1 ? ' and ' : ', ') : '', contractGlyph(k), ` ${kindTitle(k).toLowerCase()}`]),
         `. ${count(t.component_contracts ?? 0, 'contract')} in ${t.components ?? 0} components; none of the components is proved end to end.`);
     }
