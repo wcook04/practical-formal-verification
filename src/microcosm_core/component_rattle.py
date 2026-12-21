@@ -18,6 +18,8 @@ KIND_ORDER = COMPONENT_KINDS
 SHARED_KINDS = ("decisions", "protocol", "priority", "projection", "packing", "values")
 MAX_CONTRACT_TEXT_BYTES = 8 * 1024
 MAX_CASES = 64
+MAX_TEXT_CASES = 12
+MAX_TEXTS_BYTES = 900_000
 MAX_PYTHON_CASES = 32
 MAX_RULE_BYTES = 48 * 1024
 REPLAY_MODES = ("admitted_both_backends", "metadata_or_build_witness_only")
@@ -497,6 +499,17 @@ def rule_index(section):
             view["python_cases_note"] = notes[view.pop("python_cases_note_ref")]
         result[name] = view
     return result
+
+
+def texts(section):
+    """Every contract's text and first examples in one object, for a page that draws all the rules."""
+    contracts = {}
+    for name, view in rule_index(section).items():
+        contracts[name] = {
+            **{key: view[key] for key in ("input_order", "inputs", "result", "kind", "owner")},
+            "text": view["contract_text"]["text"], "helpers": [helper["name"] for helper in view["helpers"]],
+            "cases": view["cases"][:MAX_TEXT_CASES]}
+    return {"contracts": contracts, "helpers": {name: item["text"] for name, item in section["helpers"].items()}}
 
 
 def coverage_facets(section, denominator):

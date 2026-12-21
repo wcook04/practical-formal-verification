@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import copy
 
-CONTRACT_VERSION = "1.9.0"
+CONTRACT_VERSION = "1.10.0"
 API_SCHEMA = "plectis_component_http_v1"
 API_PREFIX = "/api/v1"
 MAX_PAGE_SIZE = 100
@@ -335,12 +335,22 @@ def openapi_document():
         "type": ["string", "integer"]}}, field=text, value_python=text)
     schemas["RattleRuleDetail"]["allOf"][1]["properties"].update(python_cases=_array(python_case),
                                                                      python_case_count=count, python_cases_note=text)
+    schemas["RattleTexts"] = _object(
+        contracts={"type": "object", "additionalProperties": _object(
+            text={**text, "description": "The contract's exact source text."},
+            helpers={**texts, "description": "Names of the Rattle functions the contract's body calls."},
+            input_order=texts, inputs=schemas["RattleRule"]["properties"]["inputs"],
+            result=schemas["RattleRule"]["properties"]["result"], kind=text,
+            owner=_object(type={"enum": ["component", "shared"]}, id=text),
+            cases={**_array(case), "maxItems": 12, "description": "The first 12 examples of the rule detail."})},
+        helpers={"type": "object", "additionalProperties": text,
+                 "description": "The exact source text of every called Rattle function, by name."})
     for name in ("Overview", "MapOverview"):
         schemas[name]["properties"]["rattle"] = _ref("RattleOverview")
     for name in ("OverviewComponent", "MapOverviewComponent"):
         schemas[name]["properties"]["rattle"] = _ref("RattleComponentSummary")
     schemas["Component"]["properties"]["rattle"] = _ref("RattleComponentDetail")
-    for name in ("Rattle", "RattleRuleDetail"):
+    for name in ("Rattle", "RattleTexts", "RattleRuleDetail"):
         schemas[name + "Response"] = _object(schema_version={"const": API_SCHEMA},
                                               snapshot_revision=_ref("SnapshotRevision"), data=_ref(name))
     for name in ("Doctrine", "DoctrineRuleDetail"):
@@ -391,6 +401,7 @@ def openapi_document():
         ("/doctrine/{rule_id}", "getDoctrineRule", "DoctrineRuleDetailResponse", [
             parameter("rule_id", {"type": "string", "pattern": "^(AX|P|AP)-[0-9]{1,3}$"}, required=True, location="path")]),
         ("/rattle", "rattle", "RattleResponse", []),
+        ("/rattle/texts", "rattleTexts", "RattleTextsResponse", []),
         ("/rattle/rules/{name}", "getRattleRule", "RattleRuleDetailResponse", [
             parameter("name", {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,159}$"}, required=True, location="path")]),
         ("/graph", "graph", "GraphResponse", [

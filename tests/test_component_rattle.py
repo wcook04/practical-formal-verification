@@ -273,6 +273,22 @@ def test_value_names_come_from_the_calling_module(raw, snapshot):
     assert data(snapshot, "/api/v1/rattle/rules/write_transition")["value_names"] == named["write_transition"]
 
 
+def test_texts_repeat_every_rule_detail_in_one_response(snapshot, schemas):
+    status, headers, body = call(snapshot, "/api/v1/rattle/texts")
+    assert status == 200 and headers["ETag"] and len(body) < component_rattle.MAX_TEXTS_BYTES + 300
+    validate(schemas, "RattleTextsResponse", json.loads(body))
+    texts = json.loads(body)["data"]
+    assert set(texts) == {"contracts", "helpers"} and len(texts["contracts"]) == 877 and len(texts["helpers"]) == 14
+    for name, row in texts["contracts"].items():
+        rule = json.loads(snapshot.rattle_rules[name])
+        assert row == {**{key: rule[key] for key in ("input_order", "inputs", "result", "kind", "owner")},
+                       "text": rule["contract_text"]["text"], "cases": rule["cases"][:12],
+                       "helpers": [helper["name"] for helper in rule["helpers"]]}
+        assert all(texts["helpers"][helper["name"]] == helper["text"] for helper in rule["helpers"])
+    assert call(snapshot, "/api/v1/rattle/texts", headers={"HTTP_IF_NONE_MATCH": headers["ETag"]})[0] == 304
+    assert call(snapshot, "/api/v1/rattle/texts", "x=1")[0] == 400
+
+
 def test_rule_detail_cases_are_bounded(snapshot):
     rule = data(snapshot, "/api/v1/rattle/rules/replay_producer")
     assert rule["case_count"] == 128 and len(rule["cases"]) == 64
@@ -349,6 +365,7 @@ def test_index_without_rattle_still_serves(raw):
     snapshot = api.ComponentSnapshot(index)
     assert "rattle" not in json.loads(snapshot.overview)["data"]
     assert call(snapshot, "/api/v1/rattle")[0] == 404
+    assert call(snapshot, "/api/v1/rattle/texts")[0] == 404
 
 
 def test_builder_reproduces_the_retained_section(raw):

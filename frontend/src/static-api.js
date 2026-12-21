@@ -208,7 +208,7 @@ export function createStaticApi(load) {
     if (path !== API_ROOT && !path.startsWith(`${API_ROOT}/`)) throw new Problem(404, 'not_found', 'unknown API route');
     const query = parameters(parsed.search);
     const rest = path.slice(API_ROOT.length + 1);
-    const fixed = { '': 'index', overview: 'overview', coverage: 'coverage', 'local-runs': 'local-runs', doctrine: 'doctrine', rattle: 'rattle' };
+    const fixed = { '': 'index', overview: 'overview', coverage: 'coverage', 'local-runs': 'local-runs', doctrine: 'doctrine', rattle: 'rattle', 'rattle/texts': 'rattle/texts' };
     if (rest in fixed) {
       let name = fixed[rest];
       if (rest === 'overview') {
@@ -220,7 +220,7 @@ export function createStaticApi(load) {
         allowed(query, []);
       }
       const body = await cached(`api/v1/${name}.json`);
-      if (!body && rest === 'rattle') throw new Problem(404, 'not_found', 'no Rattle records in this snapshot');
+      if (!body && (rest === 'rattle' || rest === 'rattle/texts')) throw new Problem(404, 'not_found', 'no Rattle records in this snapshot');
       if (!body) throw new Problem(404, 'not_found', 'unknown API route');
       return body;
     }

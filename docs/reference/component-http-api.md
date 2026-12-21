@@ -44,6 +44,7 @@ material; they do not permit reading those files through this service. Local
 | `/api/v1/doctrine` | All 49 doctrine rules (axioms, principles, failure modes) with citing components and related rule IDs; unpaged; no query parameters |
 | `/api/v1/doctrine/<rule_id>` | One rule (`AX-n`, `P-n` or `AP-n`): its source statement, axiom routing and support where present, and each component citation |
 | `/api/v1/rattle` | The 877 proved Rattle contracts: totals, kinds, the ten shared hosts with their full rules, limits and hashes; no query parameters |
+| `/api/v1/rattle/texts` | Every Rattle rule's text, inputs and first 12 examples in one response; no query parameters |
 | `/api/v1/rattle/rules/<name>` | One Rattle rule: its claim, what stays outside the proof, its owner, the rule's own text from its `.rt` file and its recorded examples |
 
 Component and claim IDs come from the existing component registry and join
@@ -317,7 +318,8 @@ full claim or its requirements.
 Contract version 1.7.0 adds the Rattle proof records; 1.8.0 adds the
 `fixture` form of a Python example; 1.9.0 adds `helpers`, `functions`,
 `functions_scope`, `checks`, `value_names`, `functions_calling_a_contract` and
-`functions_inventoried` (all below) and changes no existing field. Rattle proves contracts at
+`functions_inventoried`; 1.10.0 adds `/api/v1/rattle/texts`. All are described
+below, and no existing field changes. Rattle proves contracts at
 its intermediate representation (MIR) for every value of the declared Boolean
 and unsigned 32-bit inputs; Python supplies the observations. The backend calls
 877 of them: 824 component rules across all 88 components and 53 shared rules.
@@ -483,6 +485,12 @@ rule (`name`, `kind`, `owner_type`, `owner_id`, `symbol`, `claim`,
 `in_ordinary_replay`), components by ID and then shared hosts, for listing and
 search. It is not part of the overview.
 
+`/api/v1/rattle/texts` has `contracts`, keyed by rule name, and `helpers`, which
+maps the name of each called Rattle function to its text. Each contract has
+`text`, `helpers` (names), `input_order`, `inputs`, `result`, `kind`, `owner` and
+`cases` (the first 12 examples of the rule detail, in the same form). The
+encoded object is at most 900,000 bytes.
+
 `/api/v1/rattle` also has `checks`, which records what was run to test the
 contracts. Each row has `id`, `statement` (plain sentences), `facts` (the
 recorded values) and `sources` (each a file `ref` and the keys, functions or
@@ -507,7 +515,7 @@ builder reads every number from the named files.
 
 A
 malformed name returns `400 invalid_parameters`, an unknown one
-`404 unknown_id`. Both Rattle routes support HEAD, gzip and ETag.
+`404 unknown_id`. The Rattle routes support HEAD, gzip and ETag.
 
 `/api/v1/coverage` gains three component-presence facets in the existing metric
 shape: `rattle_contracts` (88 of 88, `record_count` 824), `rattle_values`

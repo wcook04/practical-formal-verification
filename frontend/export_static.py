@@ -136,6 +136,10 @@ def collect(explorer: Explorer, out: Path) -> dict:
         if rattle["snapshot_revision"] != revision:
             raise SystemExit("export: the snapshot changed during the export")
         write_json(out, "api/v1/rattle.json", rattle)
+        texts = explorer.json(api("rattle", "texts"))
+        if texts["snapshot_revision"] != revision:
+            raise SystemExit("export: the snapshot changed during the export")
+        write_json(out, "api/v1/rattle/texts.json", texts)
         for row in overview["data"]["components"]:
             rattle_names += (row.get("rattle") or {}).get("rule_names", [])
         for host in rattle["data"].get("shared", []):
@@ -266,6 +270,8 @@ def parity_cases(explorer: Explorer, facts: dict) -> list:
     case(api("doctrine", "bad"))
     case(api("coverage"))
     case(api("rattle"))
+    case(api("rattle", "texts"))
+    case(api("rattle", "texts", x="1"))
     for name in facts["rattle_rules"]:
         case(api("rattle", "rules", name))
     case(api("rattle", "rules", "no_such_contract"))

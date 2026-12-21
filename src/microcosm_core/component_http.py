@@ -296,11 +296,14 @@ class ComponentSnapshot:
                 view["rattle"] = component_rattle.component_detail(rattle, identity)
             self.rattle = _json(component_rattle.listing(rattle))
             self.rattle_rules = {name: _json(row) for name, row in component_rattle.rule_index(rattle).items()}
+            self.rattle_texts = _json(component_rattle.texts(rattle))
+            if len(self.rattle_texts) > component_rattle.MAX_TEXTS_BYTES:
+                raise ValueError("Rattle texts exceed their response limit")
             for name, encoded in self.rattle_rules.items():
                 if len(encoded) > component_rattle.MAX_RULE_BYTES:
                     raise ValueError("Rattle rule view exceeds its response limit: " + name)
         else:
-            self.rattle, self.rattle_rules = None, {}
+            self.rattle, self.rattle_texts, self.rattle_rules = None, None, {}
         self.components, self.summaries = {}, {}
         for row in summaries:
             identity = row["organ_id"]
@@ -592,6 +595,11 @@ def _dispatch(snapshot, path, query):
         if snapshot.rattle is None:
             raise APIError(404, "not_found", "no Rattle records in this snapshot")
         return json.loads(snapshot.rattle)
+    if path == API_PREFIX + "/rattle/texts":
+        _allowed(query, {})
+        if snapshot.rattle_texts is None:
+            raise APIError(404, "not_found", "no Rattle records in this snapshot")
+        return json.loads(snapshot.rattle_texts)
     if path.startswith(API_PREFIX + "/rattle/rules/"):
         _allowed(query, {})
         identity = path.removeprefix(API_PREFIX + "/rattle/rules/")
