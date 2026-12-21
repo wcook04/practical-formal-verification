@@ -22,6 +22,254 @@ from playwright.sync_api import sync_playwright
 SCHEMA = "plectis_component_http_v1"
 
 
+def guide_checks(browser, base, check, out):
+    """How it works: drag, step, switch and read the page at three widths."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 790}, color_scheme="dark")
+    page = ctx.new_page()
+    errors, bad = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("response", lambda r: bad.append(r.url) if r.status >= 400 else None)
+    page.goto(f"{base}/guide", wait_until="load")
+    page.wait_for_selector(".gd-stage .gd-clock__number")
+    number = lambda: page.locator(".gd-stage .gd-clock__number").first.text_content()
+    check("the guide opens on the clock with the short way, 40 minutes", number() == "40", number())
+    fits = page.evaluate("() => [...document.querySelectorAll('.gd-title, .gd-stage__under, .gd-stage .gd-clock__knob')].every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })")
+    check("the guide's first screen holds the title, both hands and the proved statement", fits)
+    sig = page.locator(".gd-stage .gd-sig a")
+    check("the statement under the clock is the contract's own text and opens it",
+          "ensures bounded { result ≤ 720 }" in sig.text_content() and "/contracts/affinity_clock_distance" in sig.get_attribute("href"), sig.text_content())
+
+    # A hand by mouse, then by keyboard.
+    face = page.locator(".gd-stage .gd-clock").bounding_box()
+    cx, cy, r = face["x"] + face["width"] / 2, face["y"] + face["height"] / 2, face["width"] * 0.4
+    knob = page.locator(".gd-stage .gd-clock__hand--b .gd-clock__knob").bounding_box()
+    page.mouse.move(knob["x"] + knob["width"] / 2, knob["y"] + knob["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(cx, cy + r, steps=6)
+    page.mouse.up()
+    check("dragging the second hand to the foot of the clock sets noon",
+          page.locator(".gd-stage .gd-clock__hand--b").get_attribute("aria-valuetext") == "12:00" and number() == "700", number())
+    page.locator(".gd-stage .gd-clock__hand--a").focus()
+    page.keyboard.press("PageUp")
+    page.keyboard.press("ArrowLeft")
+    check("the arrow keys move a hand by a minute and Page Up by an hour", page.locator(".gd-stage .gd-clock__hand--a").get_attribute("aria-valuetext") == "01:19")
+
+    def to(step):
+        page.locator(f".gd-strip a[data-step={step}]").click()
+        page.wait_for_function("s => document.querySelector('.gd-strip a[aria-current]').dataset.step === s", arg=step)
+        page.wait_for_timeout(900)
+
+    # The square: a worked example, the broken corner, and both readings.
+    to("tests")
+    page.locator(".gd-ex tr[role=button]").nth(2).click()
+    check("pressing a worked example puts it on the clock and the square", number() == "719" and "worked example 3" in page.locator(".gd-says").first.text_content(), page.locator(".gd-says").first.text_content())
+    check("the page's address names the step", page.url.endswith("/guide#tests"), page.url)
+    to("mistake")
+    page.wait_for_selector(".gd-stage .gd-sq[data-painted]", timeout=60000)
+    page.wait_for_function("() => getComputedStyle(document.querySelector('.gd-stage .gd-sq')).getPropertyValue('--marks') === '1.000'", timeout=30000)
+    check("all nine worked examples pass on the changed function", "9 of 9" in page.locator(".gd-pass").text_content())
+    field = page.locator(".gd-stage .gd-sq__field").bounding_box()
+    page.mouse.click(field["x"] + field["width"] * 180.5 / 1440, field["y"] + field["height"] * (1 - 1200.5 / 1440))
+    says = page.locator(".gd-stage .gd-versus").inner_text().split()
+    check("a pair in the red corner reads right and wrong side by side", {"420", "right", "wrong"} <= set(says) and number() != "420", " ".join(says))
+    page.locator(".gd-stage .gd-sq__point").focus()
+    before = page.locator(".gd-stage .gd-sq__point").get_attribute("aria-valuetext")
+    page.keyboard.press("ArrowUp")
+    check("the point on the square moves by keyboard", page.locator(".gd-stage .gd-sq__point").get_attribute("aria-valuetext") != before)
+    here = page.evaluate("() => [scrollY, document.querySelector('.gd-stage .gd-sq__field').getBoundingClientRect().top]")
+    page.locator(".gd-version [role=radio]").first.click()
+    page.wait_for_timeout(1200)
+    check("the switch back to the function as written mends the corner without moving anything",
+          number() == "419" or number() == "420" or number() == "421", number())
+    check("nothing moves when the copy is switched", here == page.evaluate("() => [scrollY, document.querySelector('.gd-stage .gd-sq__field').getBoundingClientRect().top]"))
+    page.screenshot(path=str(out / "guide-mistake.png"))
+    to("rule")
+    page.locator(".gd-rule__head").nth(1).click()
+    check("pressing a rule shows it on the square", page.locator(".gd-rule.is-on").count() == 1 and "720" in page.locator(".gd-stage__title").text_content())
+    page.locator(".gd-version [role=radio]").nth(1).click()
+    check("the first rule reads false for the changed function at a wrong pair", "false" in page.locator(".gd-rule__verdict").first.text_content())
+
+    # One call, stepped through.
+    to("program")
+    tall = page.locator(".gd-path").bounding_box()["height"]
+    nexts = page.locator(".gd-path [aria-label^='On one']")
+    lit = set()
+    for _ in range(int(page.locator('.gd-path .playbar__count').text_content().split()[-1]) - 1):
+        nexts.click()
+        lit |= set(page.eval_on_selector_all(".gd-path .gd-code__row.is-on", "rows => rows.map(r => r.dataset.no)"))
+    check("stepping the call lights the component, the generated Python and the proved lines", {"399", "59", "1093", "470"} <= lit, ", ".join(sorted(lit)))
+    check("the figure keeps its height through the call", page.locator(".gd-path").bounding_box()["height"] == tall)
+    check("a band joins each proved line to its generated lines", page.locator(".gd-band").count() == 7)
+
+    # All 877.
+    to("many")
+    bars = [int(t) for t in page.locator(".gd-kind__bar b").all_text_contents()]
+    check("the kinds add up to 877", sum(bars) == 877, str(bars))
+    page.wait_for_selector(".gd-kind__rule")
+    page.locator(".gd-comps__plot").focus()
+    page.keyboard.press("End")
+    check("a component's count is read by keyboard", "6 contracts" in page.locator(".gd-comps__says").text_content(), page.locator(".gd-comps__says").text_content())
+    served = page.evaluate("""async () => {
+      const [{ LINES }, reply] = await Promise.all([import('/src/guide-figures.js'), fetch('/api/v1/programs').then(r => r.json())]);
+      const { files, programs, shared } = reply.data, own = new Set(programs.flatMap(p => p.files)), using = new Set();
+      for (const [file, line] of [...programs.flatMap(p => p.uses), ...shared.uses.filter(u => own.has(u[0]))]) using.add(`${file}:${line}`);
+      return [LINES.all === programs.flatMap(p => p.files).reduce((n, k) => n + files[k].lines, 0), LINES.using === using.size, using.size];
+    }""")
+    check("the guide's count of Python lines is the served one", served[0] and served[1], str(served))
+    check("the command carries the reader's pair", re.search(r'decide\("affinity_clock_distance", \d+, \d+\)', page.locator(".gd-cmd").first.text_content()) is not None)
+    page.goto(f"{base}/guide#term-mir", wait_until="load")
+    page.wait_for_selector("#term-mir")
+    page.wait_for_timeout(600)
+    top = page.locator("#term-mir").bounding_box()["y"]
+    check("a link to a word lands on it, below the header", 90 < top < 700, str(top))
+    check("the guide has no errors and no failed requests", not errors and not bad, "; ".join(errors + bad)[:300])
+    ctx.close()
+
+    for width, height in ((390, 844), (820, 1100), (2560, 1313)):
+        ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light", reduced_motion="reduce")
+        page = ctx.new_page()
+        page.goto(f"{base}/guide", wait_until="load")
+        page.wait_for_selector(".gd-stage .gd-clock__number")
+        page.wait_for_timeout(500)
+        over = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
+        check(f"the guide has no sideways scroll at {width}", over <= 0, str(over))
+        clash = page.evaluate("""() => [...document.querySelectorAll('.gd-inline')].filter(box => {
+          const next = box.nextElementSibling, r = box.getBoundingClientRect();
+          const low = Math.max(...[...box.querySelectorAll('.gd-stage > *')].filter(e => getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect().bottom));
+          return next && low > next.getBoundingClientRect().top + 1;
+        }).length""")
+        check(f"no figure of the guide covers the words after it at {width}", clash == 0, str(clash))
+        ctx.close()
+
+
+def list_checks(browser, base, check, out):
+    """The lists of contracts and components, and the coverage chart, used as a reader uses them."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, color_scheme="dark", reduced_motion="reduce")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+
+    # The figure: every contract once, whichever way it is sorted.
+    page.goto(f"{base}/contracts", wait_until="load")
+    page.wait_for_selector(".fld__head", timeout=60000)
+    page.wait_for_function("document.querySelector('.fld__xtitle').textContent.includes('different pictures')", timeout=60000)
+    for way in ("What the rule says", "Kind", "Family"):
+        page.locator(".fld").get_by_role("radio", name=way, exact=True).click()
+        page.wait_for_timeout(150)
+        heads = [int(t) for t in page.locator(".fld__headn").all_inner_texts()]
+        check(f"the contracts sorted by {way.lower()} add up to 877", sum(heads) == 877, str(heads))
+    page.locator(".fld").get_by_role("radio", name="What the rule says", exact=True).click()
+    tall = page.locator(".fld").bounding_box()["height"]
+    page.locator('.fld__head[data-id="any"]').click()
+    page.wait_for_timeout(200)
+    lit = int(page.locator('.fld__head[data-id="any"] .fld__headn').inner_text())
+    check("a heading of the figure filters the list and the address", "rule=any" in page.url
+          and page.locator(".lb-count").inner_text() == f"{lit} of 877 match" and page.locator('.fld__head[data-id="every"].is-empty').count() == 1, page.url)
+    check("the figure keeps its height while filtered", page.locator(".fld").bounding_box()["height"] == tall)
+    check("a pressed heading keeps the keyboard's place", page.evaluate("document.activeElement?.dataset?.id") == "any")
+    page.locator(".fld__plot").focus()
+    page.keyboard.press("ArrowRight")
+    first = page.locator(".fld__card .fld__cardname").inner_text()
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("ArrowRight")
+    second = page.locator(".fld__card .fld__cardname").inner_text()
+    check("arrow keys read one picture after another", first and second and first != second, f"{first}, {second}")
+    page.keyboard.press("Escape")
+    check("Escape lets go of the picture", page.locator(".fld__card").is_hidden())
+    page.keyboard.press("ArrowRight")
+    named = page.locator(".fld__card .fld__cardname").inner_text()
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".back-pill")
+    check("Enter opens the contract the card named", page.url.split("?")[0].endswith(f"/contracts/{named}"), page.url)
+    page.go_back()
+    page.wait_for_selector(".fld__head", timeout=60000)
+    check("Back returns to the filtered list", "rule=any" in page.url and page.locator(".lb-pick--rule.is-set").count() == 1)
+
+    # The pointer finds a picture and its link.
+    page.goto(f"{base}/contracts", wait_until="load")
+    page.wait_for_selector(".fld__head", timeout=60000)
+    page.wait_for_timeout(600)
+    plot = page.locator(".fld__plot").bounding_box()
+    page.mouse.move(plot["x"] + 12, plot["y"] + plot["height"] - 12)
+    page.wait_for_selector(".fld__card:not([hidden])")
+    named = page.locator(".fld__card .fld__cardname").inner_text()
+    check("the picture under the pointer is a link to the contract its card names", f"/contracts/{named}" in (page.locator(".fld__go").get_attribute("href") or ""))
+    page.screenshot(path=str(out / "contracts-card.png"))
+
+    # Show more, open a row far down, and come back to it.
+    before = page.locator(".ct-list .row").count()
+    page.locator(".ctl-more button").click()
+    after = page.locator(".ct-list .row").count()
+    focus = page.evaluate("[...document.querySelectorAll('.ct-list .row a')].indexOf(document.activeElement)")
+    check("more rows join the list and the keyboard goes to the first of them", after > before and focus == before, f"{before} then {after}, focus on row {focus + 1}")
+    opened = page.locator(".ct-list .row").nth(before + 20)
+    row_id = opened.get_attribute("id")
+    opened.locator("a").click()
+    page.wait_for_selector(".back-pill")
+    page.go_back()
+    page.wait_for_selector(f"#{row_id}")
+    page.wait_for_timeout(500)
+    top, bar = page.evaluate("id => [document.getElementById(id).getBoundingClientRect().top, document.querySelector('.lb').getBoundingClientRect().bottom]", row_id)
+    check("Back shows as many rows as before, with the opened one in view", page.locator(".ct-list .row").count() == after and bar - 1 <= top < 900, f"top {top}, bar {bar}")
+    page.goto(f"{base}/contracts#{row_id}", wait_until="load")
+    page.reload(wait_until="load")
+    page.wait_for_selector(f"#{row_id}")
+    page.wait_for_timeout(500)
+    top, bar = page.evaluate("id => [document.getElementById(id).getBoundingClientRect().top, document.querySelector('.lb').getBoundingClientRect().bottom]", row_id)
+    check("a link to a row lands on it, clear of the bar", bar - 1 <= top < 700, f"top {top}, bar {bar}")
+
+    page.fill("#ct-find", "zzzz")
+    page.wait_for_selector(".ctl-empty")
+    page.locator(".ctl-empty button").last.click()
+    check("an empty search says so and can be undone from there", page.locator(".lb-count").inner_text() == "877 contracts" and page.evaluate("document.activeElement.id") == "ct-find")
+
+    # Components: order, and the way back.
+    page.goto(f"{base}/catalogue", wait_until="load")
+    page.wait_for_selector(".cat-row")
+    page.locator(".lb-pick--sort button").click()
+    page.keyboard.press("m")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(200)
+    counts = [int(t) for t in page.locator(".cat-stack__n").all_inner_texts()]
+    check("the components sort by their contracts from the keyboard", "sort=contracts" in page.url and counts == sorted(counts, reverse=True), str(counts[:5]))
+
+    # The coverage chart: read, sort and open a column.
+    page.goto(f"{base}/coverage", wait_until="load")
+    page.wait_for_selector(".cov-col")
+    tall = page.locator(".covfig").bounding_box()["height"]
+    page.locator(".cov-plot").focus()
+    page.keyboard.press("ArrowRight")
+    title = page.locator(".cov-read__title strong").inner_text()
+    page.keyboard.press("ArrowDown")
+    says = page.locator(".cov-read__say").inner_text()
+    check("the chart is read by keyboard, a column and a row at a time", title and "Python functions" in says, f"{title}: {says}")
+    check("reading a column moves nothing", page.locator(".covfig").bounding_box()["height"] == tall)
+    page.locator(".covfig").get_by_role("radio", name="Contracts", exact=True).click()
+    order = page.evaluate("() => [...document.querySelectorAll('.cov-col')].map(c => [c.transform.baseVal[0].matrix.e, c.querySelectorAll('.cov-cell').length]).sort((a, b) => a[0] - b[0]).map(c => c[1])")
+    check("the columns sort by contracts, most first", order == sorted(order, reverse=True), str(order[:5]))
+    page.locator(".cov-plot").focus()
+    page.keyboard.press("ArrowRight")
+    title = page.locator(".cov-read__title strong").inner_text()
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".back-pill")
+    check("Enter opens the component the column stands for", page.locator("h1").inner_text().strip() == title, title)
+    check("the lists have no script errors", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+    for width, height in ((390, 844), (820, 1100), (2560, 1313)):
+        ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light", reduced_motion="reduce")
+        page = ctx.new_page()
+        for path, ready in (("contracts", ".fld__head"), ("catalogue", ".cat-row"), ("coverage", ".covtab")):
+            page.goto(f"{base}/{path}", wait_until="load")
+            page.wait_for_selector(ready, timeout=60000, state="attached")
+            page.wait_for_timeout(300)
+            over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+            check(f"/{path} has no sideways scroll at {width}", over <= 0, str(over))
+        ctx.close()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", default="http://127.0.0.1:8767")
@@ -47,8 +295,7 @@ def main(argv=None):
         # 1. A real search with several pages, combined filters and an empty result.
         page.goto(f"{base}/catalogue?q=check", wait_until="load")
         page.wait_for_selector(".rows .row")
-        # The catalogue reads the overview only for its contract tallies,
-        # after the list has drawn; it never loads the map's code.
+        # The list of components never loads the map's code.
         check("a catalogue visit loads no map code",
               not any("/src/map/" in url or "/src/views/explorer.js" in url for url in initial_requests))
         # Compact transport must preserve every model field and ordering.
@@ -76,46 +323,53 @@ def main(argv=None):
         check("unchanged API responses revalidate without downloading the body",
               cache_probe["same"] and cache_probe["transfer"] <= 1000
               and cache_probe["decoded"] > cache_probe["transfer"], str(cache_probe))
-        status = page.locator('[role="status"]').first.inner_text()
-        first = page.locator(".rows .row").count()
-        page.get_by_role("button", name="more").first.click()
-        page.wait_for_function("document.querySelectorAll('.rows .row').length > 25")
-        second = page.locator(".rows .row").count()
-        check("search pages append within one revision", first == 25 and second > first, f"{status!r}; {first} then {second} rows")
+        status = page.locator(".lb [role=status]").inner_text()
+        check("a component search shows every match at once and marks the word",
+              status == f"{page.locator('.cat-row').count()} of 88 match" and page.locator(".cat-row").count() > 25
+              and page.locator(".cat-row").count() == page.locator(".cat-row:has(mark.hit)").count(), status)
+        # The paged reader (catalogue-core.js), on a list of its own.
+        paged = page.evaluate("""async () => {
+          const { createCatalogue } = await import('/src/views/catalogue-core.js');
+          const host = document.createElement('div');
+          document.body.append(host);
+          const list = createCatalogue(host, { row: () => document.createElement('li') });
+          await list.load({ q: 'check' });
+          const first = host.querySelectorAll('.rows > li').length;
+          [...host.querySelectorAll('button')].find((b) => b.textContent.includes('more')).click();
+          for (let k = 0; k < 100 && host.querySelectorAll('.rows > li').length <= first; k += 1) await new Promise((r) => setTimeout(r, 100));
+          const second = host.querySelectorAll('.rows > li').length;
+          list.destroy(); host.remove();
+          return [first, second];
+        }""")
+        check("search pages append within one revision", paged[0] == 25 and paged[1] > 25, f"{paged[0]} then {paged[1]} rows")
         page.goto(f"{base}/catalogue?q=check&family=agent_reliability_and_safety&evidence_class=algorithmic_projection", wait_until="load")
         page.wait_for_selector(".rows .row")
-        combined = page.locator('[role="status"]').first.inner_text()
+        combined = page.locator(".lb [role=status]").inner_text()
         page.reload(wait_until="load")
         page.wait_for_selector(".rows .row")
-        check("combined filters survive reload", "match" in combined and page.locator('.chip[aria-pressed="true"]').count() == 2, combined)
+        check("combined filters survive reload", "match" in combined and page.locator(".lb-pick.is-set").count() == 2
+              and page.locator(".lb [role=status]").inner_text() == combined, combined)
         page.goto(f"{base}/catalogue?q=no-such-words-anywhere", wait_until="load")
-        page.wait_for_selector("text=No component matches.")
+        page.wait_for_selector("text=No component matches “no-such-words-anywhere”")
         check("an unmatched search is an empty page, not an error", page.locator(".state--error").count() == 0)
         page.screenshot(path=str(args.out / "catalogue-empty.png"))
 
-        # Late labels update already-visible content without a second list read.
+        # The names of families are the snapshot's own, on the list and the map.
         labels = ctx.new_page()
-        held_labels, label_requests = [], []
-        labels.route(f"{base}/api/v1", lambda route: held_labels.append(route))
+        label_requests = []
         labels.on("request", lambda request: label_requests.append(request.url))
-        labels.goto(f"{base}/catalogue?family=agent_reliability_and_safety", wait_until="load")
-        labels.wait_for_selector(".rows .row")
-        metadata = ctx.request.get(f"{base}/api/v1").json()
-        for family in metadata["data"]["component_filters"]["family"]:
-            if family["value"] == "agent_reliability_and_safety":
-                family["label"] = "Readable family from the API"
-        held_labels[0].fulfill(status=200, content_type="application/json", body=json.dumps(metadata))
-        labels.wait_for_function("document.querySelector('.row__sub')?.textContent.includes('Readable family from the API')")
-        check("late metadata refreshes visible catalogue labels without refetching",
-              "Readable family from the API" in labels.locator('p.cat-sentence[aria-live]').inner_text()
-              and sum("/api/v1/components?" in url for url in label_requests) == 1)
-        labels.unroute(f"{base}/api/v1")
         compact = ctx.request.get(f"{base}/api/v1/overview?view=map").json()
         for family in compact["data"]["explorer"]["component_filters"]["family"]:
             if family["value"] == "agent_reliability_and_safety":
                 family["label"] = "Readable family from the API"
         labels.route("**/api/v1/overview*", lambda route: route.fulfill(
             status=200, content_type="application/json", body=json.dumps(compact)))
+        labels.goto(f"{base}/catalogue?family=agent_reliability_and_safety", wait_until="load")
+        labels.wait_for_selector(".rows .row")
+        check("the list of components takes its family names from the snapshot, in one reading of it",
+              labels.locator(".cat-family__name").all_inner_texts() == ["Readable family from the API"]
+              and "Readable family from the API" in labels.locator(".lb-pick--family").inner_text()
+              and not any("/api/v1/components?" in url for url in label_requests))
         labels.goto(f"{base}/?family=agent_reliability_and_safety", wait_until="load")
         labels.wait_for_selector("[data-start-example]")
         check("the map refreshes its filter sentence from snapshot labels",
@@ -185,11 +439,21 @@ def main(argv=None):
                 route.continue_()
 
         page.route("**/api/v1/components?*", stale_cursor)
-        page.goto(f"{base}/catalogue?q=check", wait_until="load")
+        page.goto(f"{base}/catalogue", wait_until="load")
         page.wait_for_selector(".rows .row")
-        page.get_by_role("button", name="more").first.click()
-        page.wait_for_selector("text=started again from the first page")
-        check("a stale cursor restarts pagination once", page.locator(".rows .row").count() == 25)
+        restarted = page.evaluate("""async () => {
+          const { createCatalogue } = await import('/src/views/catalogue-core.js');
+          const host = document.createElement('div');
+          document.body.append(host);
+          const list = createCatalogue(host, { row: () => document.createElement('li') });
+          await list.load({ q: 'check' });
+          [...host.querySelectorAll('button')].find((b) => b.textContent.includes('more')).click();
+          for (let k = 0; k < 100 && !host.textContent.includes('started again from the first page'); k += 1) await new Promise((r) => setTimeout(r, 100));
+          const out = [host.textContent.includes('started again from the first page'), host.querySelectorAll('.rows > li').length];
+          list.destroy(); host.remove();
+          return out;
+        }""")
+        check("a stale cursor restarts pagination once", restarted == [True, 25], str(restarted))
         page.unroute("**/api/v1/components?*")
 
         # 4. Parts of a page from two snapshots are never combined (controlled revision).
@@ -224,24 +488,16 @@ def main(argv=None):
         page.screenshot(path=str(args.out / "guide-unrecorded.png"))
         page.unroute("**/api/v1/components/mcp_tool_authority_replay")
 
-        # 5. A slow earlier search cannot overwrite a later one (controlled delay).
-        def slow(route):
-            if "q=slow" in route.request.url:
-                page.wait_for_timeout(1500)
-            route.continue_()
-
-        page.route("**/api/v1/components?*", slow)
+        # 5. The list shows the last of two searches typed one after the other.
         page.goto(f"{base}/catalogue", wait_until="load")
         page.wait_for_selector(".rows .row")
         box = page.locator("#cat-find")
         box.fill("slow")
-        page.wait_for_timeout(300)
         box.fill("ownership")
-        page.wait_for_timeout(2200)
+        page.wait_for_function("document.querySelector('.lb [role=status]').textContent.includes('match')")
         titles = page.locator(".rows .row__title").all_inner_texts()
-        check("a superseded slow search is discarded", page.url.endswith("q=ownership") and len(titles) >= 1 and not any("slow" in t.lower() for t in titles),
-              f"{len(titles)} rows for 'ownership'")
-        page.unroute("**/api/v1/components?*")
+        check("a later search replaces an earlier one", page.url.endswith("q=ownership") and 1 <= len(titles) < 88
+              and all("ownership" in t.lower() for t in page.locator(".cat-row").all_inner_texts()), f"{len(titles)} rows for 'ownership'")
 
         # 5b. Map match requests must be superseded even by an empty reset.
         match_probes = page.evaluate("""async () => {
@@ -498,10 +754,11 @@ def main(argv=None):
         check("the key opens as a window that explains every ring and closes on Escape",
               rings == 10 and page.locator("dialog.explain[open]").count() == 0, f"{rings} rings explained")
         page.goto(f"{base}/coverage", wait_until="load")
-        page.wait_for_selector(".measure")
-        check("the coverage page lays the ten rings flat, then the contracts by family",
-              page.locator(".measure").count() == 10 and page.locator(".measure .sq").count() == 10 * 88
-              and page.locator(".kinds-table tbody tr").count() == 7)
+        page.wait_for_selector(".cov-col")
+        cells = page.evaluate("() => [...document.querySelectorAll('.cov-col')].map(c => c.querySelectorAll('.cov-cell').length)")
+        rows = [int(t.replace(",", "")) for t in page.locator(".covbar__n").all_inner_texts()]
+        check("the coverage chart has a column for each component and a cell for each contract, and the families add up to the same",
+              len(cells) == 88 and sum(cells) == 824 and len(rows) == 7 and sum(rows) == 824, f"{len(cells)} columns, {sum(cells)} cells, families {rows}")
 
         # A superseded mount cannot install a hidden map or replace the new page.
         navigation = page.evaluate("""async () => {
@@ -623,7 +880,7 @@ def main(argv=None):
         page.wait_for_selector(".ct-list .row")
         total = page.locator(".ctl-head .ct-figure__n").first.inner_text()
         check("the contracts page states the total", total == "877", total)
-        page.get_by_role("button", name="Computed values").click()
+        page.locator(".kk[data-kind=values]").click()
         page.fill("#ct-find", "total")
         page.wait_for_timeout(450)
         status = page.locator(".ctl-main [role=status]").inner_text()
@@ -632,25 +889,28 @@ def main(argv=None):
         page.reload(wait_until="load")
         page.wait_for_selector(".ct-list .row")
         check("a reload keeps the contracts search", page.input_value("#ct-find") == "total"
-              and page.locator('.chip[aria-pressed="true"]').count() == 1)
+              and page.locator(".lb-pick.is-set").count() == 1 and page.locator(".kk[aria-pressed=true]").get_attribute("data-kind") == "values")
         page.goto(f"{base}/contracts?q=token%20estimate", wait_until="load")
         page.wait_for_selector(".ct-list .row")
         check("contract search matches the words of a claim", page.locator("#c-recipe_round_up_token_groups").count() == 1,
               page.locator(".ctl-main [role=status]").inner_text())
-        order = page.evaluate("() => { const f = document.querySelector('#ct-owner'), r = document.querySelector('.ct-list .row a'); return !!(f.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }")
+        order = page.evaluate("() => { const f = document.querySelector('.lb-pick--owner button'), r = document.querySelector('.ct-list .row a'); return !!(f.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }")
         check("the filters come before the list in keyboard order", order)
         page.get_by_role("button", name="Reset search and filters").click()
-        page.select_option("#ct-owner", "crown")
+        page.locator(".lb-pick--owner button").click()
+        crown = page.get_by_role("option", name="Shared code:").first
+        crown.click()
         page.wait_for_timeout(200)
         names = page.locator(".ct-list .row").count()
-        check("the owner filter selects a shared host", "owner=crown" in page.url and names >= 1, f"{names}")
+        check("the component filter also selects a part of the shared code", "owner=" in page.url and page.locator(".ct-list .lg").count() == 1 and names >= 1, f"{page.url} {names}")
         page.goto(f"{base}/contracts?owner=crown", wait_until="load")
         page.wait_for_selector("#host-crown")
         check("a shared host's block opens when it is the chosen owner",
               page.evaluate("document.getElementById('host-crown').open"))
         page.goto(f"{base}/catalogue", wait_until="load")
-        page.wait_for_selector(".ct-tally")
-        check("catalogue rows show each component's contract tally", page.locator(".row .ct-tally").count() >= 20)
+        page.wait_for_selector(".cat-stack")
+        tallies = [int(t) for t in page.locator(".cat-row .cat-stack__n").all_inner_texts()]
+        check("each component's row counts its contracts, 824 in all", len(tallies) == 88 and sum(tallies) == 824, f"{len(tallies)} rows, {sum(tallies)} contracts")
         page.locator(".rows .row a").first.click()
         page.wait_for_selector(".back-pill")
         check("a component opened from the catalogue shows a way back to it", "Back to all components" in page.locator(".back-pill").inner_text())
@@ -686,7 +946,7 @@ def main(argv=None):
         for path in ("/components/agent_benchmark_integrity_anti_gaming_replay", "/contracts/benchmark_held_out_guard_total", "/contracts",
                      "/contracts/replay_producer", "/proofs/proof%3A%3Adafny%3A%3Asandbox_policy"):
             rp.goto(f"{base}{path}", wait_until="load")
-            rp.wait_for_selector("main dl.facts, .chain")
+            rp.wait_for_selector("main dl.facts, .chain, .ct-list .row")
             name = path.strip("/").replace("/", "-")
             rp.screenshot(path=str(args.out / f"phone-{name}.png"))
             check(f"{path} reflows at phone width", not rp.evaluate("document.documentElement.scrollWidth > window.innerWidth"))
@@ -725,6 +985,12 @@ def main(argv=None):
         check("a component page reflows at phone width", not mobile.evaluate("document.documentElement.scrollWidth > window.innerWidth"))
         mobile.screenshot(path=str(args.out / "phone-component.png"))
         phone.close()
+
+        # 10. The three lists, worked by mouse and keyboard.
+        list_checks(browser, base, check, args.out)
+
+        # 11. How it works, worked by hand.
+        guide_checks(browser, base, check, args.out)
 
         check("no script errors on any page", not errors, "; ".join(errors[:3]))
         browser.close()

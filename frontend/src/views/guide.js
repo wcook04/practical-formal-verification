@@ -13,7 +13,7 @@ import { term, termList, withTerms } from '../glossary.js';
 import { codePane, codeWords } from '../guide-code.js';
 import { hhmm, DAY } from '../guide-geometry.js';
 import { handMark } from '../guide-clock.js';
-import { EXAMPLE_NAMES, changeFigure, componentFigure, constantFigure, countRules, kindFigure } from '../guide-figures.js';
+import { EXAMPLE_NAMES, changeFigure, componentFigure, constantFigure, countRules, kindFigure, linesFigure } from '../guide-figures.js';
 import { makePath } from '../guide-path.js';
 import { INSIDE, START, makeLesson, makeStage } from '../guide-stage.js';
 import { reduced } from '../motion.js';
@@ -212,13 +212,14 @@ export async function mountGuide(root, { signal, navigate }) {
   // Step 7.
   const limit = (what, instead) => h('tr', {}, h('th', { scope: 'row' }, what), h('td', {}, instead));
   const limits = section('limits',
-    h('p', { class: 'gd-wide' }, 'The proof is about 877 small functions. Everything round them is ordinary software.'),
+    h('p', { class: 'gd-wide' }, 'The proofs are about 877 small functions. The programs around them are ordinary software.'), linesFigure(),
     h('table', { class: 'gd-limits' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Not proved'), h('th', { scope: 'col' }, 'What there is instead'))),
       h('tbody', {},
         limit('The Python around each call', withTerms('It reads files, works out the inputs and uses the answer. It is tested. Of 2,978 {function|Python functions}, 615 call a contract; none has its own body proved, and no component is proved {endtoend|from end to end}.')),
+        limit('Reading a value for a compiled predicate', withTerms('Before each of the 250 {predicate|compiled predicates}, a tested step turns the Python value into numbers. For a value it does not cover, such as a subclass or a not-a-number float, the original Python line runs and the contract is not used.')),
         limit('The generator', withTerms('It turns proved functions into Python. Its output is run on all 4,816 worked examples, and compared with the {backend|compiled library} on 46,568 inputs.')),
         limit('Rattle itself', withTerms('Its compiler, its checker and its library of logic are trusted. The proof is about {mir|the form Rattle’s compiler produces}, so the final machine code is trusted too.')),
-        limit('That a rule is the right rule', 'A rule asking for the long way round would be proved just as readily. People have to read the rules, which is why they are short.'))));
+        limit('That a rule is the right rule', 'A function and a rule that both took the long way round would be proved just as readily, so people have to read the rules. For the 250 compiled predicates, the function and its rule are written from the same Python line, so a mistake in that line is in both.'))));
 
   // Step 8.
   const repo = source?.repository || 'https://github.com/wcook04/practical-formal-verification', commit = source?.commit || 'main';

@@ -7,6 +7,9 @@ import { ONE_CHANGE } from './facts.js';
 import { contractHref, kindOne, overviewRows } from './rattle.js';
 import { codeWords } from './guide-code.js';
 
+/** Lines of Python in the 88 components, and those that use a contract, at the served revision. tests/acceptance.py counts both again from the API. */
+export const LINES = { all: 180643, using: 828 };
+
 const n = (x) => x.toLocaleString('en-GB');
 const FOUR = ['decisions', 'predicates', 'outcomes', 'values'];
 
@@ -97,6 +100,14 @@ export function changeFigure() {
     h('div', { class: 'gd-change__zoom', 'aria-hidden': 'true' }),
     h('div', { class: 'gd-change__bar gd-change__bar--near', 'aria-hidden': 'true' }, h('i', { class: 'is-broken' }), h('i', { class: 'is-same' })),
     h('div', { class: 'gd-change__low' }, h('p', {}, h('b', {}, n(c.passedButBroken)), ' of those still break a rule. The rule shows the mistake; the examples do not.'), h('p', {}, h('b', {}, n(c.noInputFound)), ' broke no rule on any input tried.')));
+}
+
+/** Every line of the components' Python as one bar, the lines that use a contract at its start. */
+export function linesFigure() {
+  return h('figure', { class: 'gd-lines', style: `--share:${(LINES.using / LINES.all) * 100}%` },
+    h('figcaption', { class: 'gd-figtitle' }, `${n(LINES.all)} lines of Python in the 88 components`),
+    h('div', { class: 'gd-lines__bar', 'aria-hidden': 'true' }, h('i', {})),
+    h('div', { class: 'gd-lines__say' }, h('p', {}, h('b', {}, n(LINES.using)), ' use a function proved in Rattle'), h('p', {}, h('b', {}, n(LINES.all - LINES.using)), ' do not')));
 }
 
 /** The functions replaced by a constant, and what Rattle did with them. */
