@@ -274,7 +274,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
   }
   function commitQuery() {
     const next = writeQuery(new URL(window.location.href), state);
-    history.replaceState(null, '', next.href);
+    history.replaceState(history.state, '', next.href);
     syncFiltered();
     catalogueLoaded = true;
     catalogue.load(state);
@@ -1294,7 +1294,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     cardRun += 1;
     hideDock();
     const hash = o ? `#o=${encodeURIComponent(o.key)}` : '';
-    history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
+    history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}${hash}`);
     if (!o) {
       explorer.dispatchEvent(new CustomEvent('explorer:released', { bubbles: true }));
       showView(panelView === 'card' ? cameFrom : panelView);

@@ -108,7 +108,7 @@ const STATES = {
     configured_not_run: ['A rerun is set up for it.', null],
   },
   requirements_review: {
-    unrecorded: ['No review of the written specification against what the component is meant to do is recorded.', null],
+    unrecorded: ['No one is recorded as having checked that the written rules say what the component should do.', null],
   },
   fresh_prover: {
     not_run_by_index: ['The prover has not been run for this page.', null],
@@ -119,10 +119,10 @@ const STATES = {
     not_recorded_by_index: ['Nothing has been rerun for this page.', null],
   },
   current_backend_binding: {
-    not_checked: ['This page did not compare today\'s code with the saved results.', 'Whether the two still match is unknown.'],
+    not_checked: ['This page did not check whether today\'s code still matches the saved results.', null],
   },
   proof_binding: {
-    current_hash_binding_pass: ['The proof and the code made from it matched their saved fingerprints when this snapshot was made.', 'Checked then, not now.'],
+    current_hash_binding_pass: ['The proof and the code made from it matched their saved SHA-256 hashes when this snapshot was made.', null],
   },
 };
 
@@ -192,40 +192,40 @@ export const TRACKS = [
     group: 'rattle', id: 'rattle', measure: 'rattle_contracts', ink: 'ran', name: 'Runs Rattle-proved contracts',
     line: 'Its own code calls contracts proved in Rattle.',
     checker: 'Rattle prover', when: 'saved result',
-    words: 'The component has functions whose contracts Rattle proves: each contract states what one function must return. Every component has at least one computed value among them, so one ring stands for both.',
-    means: 'Rattle is a prover. Each contract is a small piece of the component\'s logic, written as a function over Boolean and unsigned 32-bit inputs, with a claim it must meet. Rattle proved each claim for every value of those inputs, and the component\'s Python calls the proved function instead of its own copy of the logic.',
+    words: 'The component\'s Python calls functions whose contracts are proved in Rattle. Each contract states what one small function must return.',
+    means: 'Rattle is a program prover. Each contract is a small piece of the component\'s logic, written as a function over Boolean and unsigned 32-bit inputs, with a rule its result must follow. Rattle proved each rule for every value of those inputs. The component\'s Python then calls that function: by default a Python version generated from the proved source, which is tested against it.',
     filled: 'The component calls at least one proved contract. Every component does; its stack of cells, just outside its mark, shows how many and of which kind.',
     empty: 'No Rattle contract is recorded for this component in this snapshot.',
-    not: 'That the component is proved end to end. Python still reads the inputs, runs the loops and does the file and database work, and each contract covers only its own decision.',
+    not: 'That the component is proved end to end. Python still reads the inputs, runs the loops and does the file and database work, and each contract covers only its own function.',
     example: 'The benchmark integrity replay calls eight: two decisions, three compiled predicates, two outcome rules and one computed value.',
   },
   {
-    group: 'rattle', id: 'backends', measure: 'rattle_replay_both_backends', ink: 'ran', name: 'Replayed on both Rattle backends',
-    line: 'Its public replay was admitted on the native and the portable backend.',
+    group: 'rattle', id: 'backends', measure: 'rattle_replay_both_backends', ink: 'ran', name: 'Rerun with both Rattle versions',
+    line: 'A saved rerun was accepted with the compiled library and with the Python version.',
     checker: 'Replay checker', when: 'saved result',
-    words: 'Its public replay was admitted twice: once with the native Rattle library and once with the portable Python implementation.',
-    means: 'The proved contracts can run from a native library built by the Rattle verifier or from a portable Python version generated from the same functions. The component\'s public replay was run with each and admitted both times.',
-    filled: 'The replay was admitted with both backends. That result is saved.',
-    empty: 'The replay of this component was limited to its metadata or build witness, so it is not counted here.',
-    not: 'That the native library is proved. The proof is about the contracts; the build and the native execution are outside it.',
-    example: '84 of the 88 replays were admitted on both backends; four runners were limited to metadata or build-witness checks.',
+    words: 'A saved rerun of the component was accepted twice: once with the compiled Rattle library, once with the Python version of the same functions.',
+    means: 'Python can call the proved functions in two forms: a library compiled from the proved source, or a Python version generated from the same source. The component was rerun on its stored inputs with each form, and the replay checker accepted the result both times.',
+    filled: 'Both reruns were accepted. That result is saved; nothing is rerun when you open this page.',
+    empty: 'For this component the rerun covered only its recorded details or its build, so it is not counted here.',
+    not: 'That the compiled library or the generated Python is proved. The proof is about the Rattle functions; these two forms are compared with them by tests.',
+    example: '84 of the 88 components were accepted with both forms. The other four were limited to checks of recorded details or of a build.',
   },
   {
     group: 'dafny', id: 'proof', measure: 'retained_proof_metadata', ink: 'ran', name: 'Has a Dafny-proved computation',
     line: 'One small computation inside it is proved in Dafny.',
     checker: 'Dafny prover', when: 'saved result',
     words: 'A small computation inside the component is proved to follow its written rules.',
-    means: 'Inside the component, one small piece of code makes a decision. Someone wrote down the rules that decision must follow, in a precise language called Dafny, and a program called a prover checked mathematically that the code follows those rules for every possible input. A test checks only the inputs it tries.',
+    means: 'One computation inside the component is written in Dafny, a programming language with its own prover, together with the rules its result must follow. The prover checked that the code follows those rules for every input the rules allow. A test checks only the inputs it tries.',
     filled: 'The component contains a proved piece like this, and the proof passed when it was last run. That result is saved.',
     empty: 'No proof of this kind is recorded for the component in this snapshot. Other rings may still show other checks.',
-    not: 'That the whole component is correct. Only that one decision is proved, and only against the rules as written: a wrong rule would still be proved.',
+    not: 'That the whole component is correct. Only that one computation is proved, and only against the rules as written: code can meet a wrong rule.',
     example: 'In the ownership component, the rule that a live claim on a file always beats a stale one is proved.',
   },
   {
     group: 'dafny', id: 'variants', measure: 'source_linked_mutation_controls', ink: 'ran', name: 'Broken Dafny copies rejected',
     line: 'Copies with one deliberate mistake were rejected by the prover.',
     checker: 'Dafny prover', when: 'saved result',
-    words: 'Copies of that computation with one deliberate mistake were rejected by the prover, so the rules really do constrain the code.',
+    words: 'Copies of that computation with one deliberate mistake were rejected by the prover, so the rules rule out those particular mistakes.',
     means: 'A proof is only useful if the rules are strict enough to catch mistakes. To test that, copies of the proved code were made, each with one deliberate mistake, and the prover was run on them.',
     filled: 'Every broken copy tried was rejected by the prover, as it should be. That result is saved.',
     empty: 'No result from trying broken copies is recorded for this component in this snapshot.',
@@ -233,20 +233,20 @@ export const TRACKS = [
     example: 'For the ownership component, one broken copy went back to the old rule of picking the first claim; the prover rejected it.',
   },
   {
-    group: 'dafny', id: 'bound', measure: 'index_time_hash_bindings', ink: 'ran', name: 'Running code matches the Dafny proof',
-    line: "The running code matched the proved code's fingerprint.",
-    checker: 'SHA-256 fingerprints', when: 'when the snapshot was made',
-    words: 'The code that runs is the code the proof was about: their fingerprints matched.',
-    means: 'The prover checks Dafny code, but the system runs Python. Dafny turns the proved code into Python automatically. This check compares digital fingerprints (SHA-256 hashes) of the proof and of the Python made from it with the fingerprints saved when the proof passed, to confirm that the code that runs is exactly the code that was proved.',
-    filled: 'The fingerprints matched when this snapshot of the project was made.',
-    empty: 'No matching proof and running-code fingerprints are recorded for this component in this snapshot.',
-    not: 'That the code still matches now. It was checked when the snapshot was made, and an edit made afterwards would not show here.',
-    example: 'The ownership component\'s five generated Python files all matched their saved fingerprints.',
+    group: 'dafny', id: 'bound', measure: 'index_time_hash_bindings', ink: 'ran', name: 'Saved code matches the Dafny proof',
+    line: 'The Python generated from the proof matched its saved SHA-256 hash.',
+    checker: 'SHA-256 hashes', when: 'when the snapshot was made',
+    words: 'When this snapshot was made, the Dafny source and the Python generated from it matched the SHA-256 hashes saved with the proof.',
+    means: 'The prover checks Dafny code, but the system runs Python. Dafny\'s compiler turns the proved code into Python. A SHA-256 hash is a 64-digit fingerprint of a file: change one character and it changes. This check compares the hashes of the Dafny source and of the generated Python with those saved when the proof passed, so an edit to either would show.',
+    filled: 'The hashes matched when this snapshot of the project was made.',
+    empty: 'No matching pair of hashes is recorded for this component in this snapshot.',
+    not: 'That Dafny\'s compiler is proved, or that the files still match today. They were compared when the snapshot was made.',
+    example: 'The ownership component\'s five generated Python files all matched their saved hashes.',
   },
   {
     group: 'dafny', id: 'caller', measure: 'generated_runtime_bindings', ink: 'ran', name: 'Calls Dafny-proved code',
     line: 'Its own code calls the proved computation directly.',
-    checker: 'Link in the source', when: 'declared',
+    checker: 'The call written in the code', when: 'read from the source',
     words: "The component's own code calls the proved computation directly.",
     means: 'Proved code only helps if the component actually uses it. This ring shows that the component\'s own code calls the proved computation, rather than a hand-written copy of the same decision.',
     filled: 'The source code records a direct call from the component to the proved computation.',
@@ -268,13 +268,13 @@ export const TRACKS = [
   {
     group: 'runs', id: 'replay', measure: 'configured_replay_routes', ink: 'stated', name: 'Rerun set up',
     line: 'A rerun is configured for it.',
-    checker: 'Replay checker', when: 'set up',
-    words: 'Everything needed to rerun the component is declared, and the replay checker at the centre would judge the rerun.',
-    means: 'Any component can be run again from scratch to see whether it still gives the same result. Its inputs, the command and what to compare are written down. A separate proved computation, the replay checker at the centre of the map, computes whether a rerun of everything is accepted.',
+    checker: 'The rerun configuration', when: 'no run implied',
+    words: 'The inputs, the command and what to compare are written down, so the component can be rerun and the result checked.',
+    means: 'Any component can be run again from scratch to see whether it still gives the same result. Its inputs, the command and what to compare are written down. A proved function, the replay checker, then decides whether a rerun of all 88 components is accepted.',
     filled: 'A rerun is set up for this component. Every component has one.',
     empty: 'No rerun is set up.',
     not: 'That anything has been rerun. Set up is not the same as passed.',
-    example: 'Every spoke on the map is one component\'s rerun, leading to the replay checker.',
+    example: 'On the map, each spoke is one component\'s rerun, leading to the replay checker at the centre.',
   },
   {
     group: 'runs', id: 'saved', measure: 'available_authority_artifacts', ink: 'saved', name: 'Past runs saved',
@@ -306,10 +306,10 @@ export const TRACKS = [
 // words used until they arrive, or for an index whose rows carry no label.
 export const KIND_ORDER = ['decisions', 'predicates', 'outcomes', 'values'];
 export const CONTRACT_KIND_WORDS = {
-  decisions: { label: 'Decisions', one: 'decision', plain: 'A yes-or-no answer the component acts on.' },
-  predicates: { label: 'Predicates', one: 'predicate', plain: 'A Python helper\u2019s Boolean body, compiled and proved equal to the contract.' },
-  outcomes: { label: 'Outcomes', one: 'outcome', plain: 'Whether one stage succeeds: a source admitted, a cache reused, a report accepted.' },
-  values: { label: 'Values', one: 'computed value', plain: 'A number, proved against an exact equation and named postconditions.' },
+  decisions: { label: 'Decisions', one: 'decision', plain: 'One yes-or-no or which-one choice the component acts on, written by hand.' },
+  predicates: { label: 'Compiled predicates', one: 'compiled predicate', plain: 'A true-or-false test in the component\u2019s Python, translated into Rattle automatically and proved equal to its rule.' },
+  outcomes: { label: 'Outcome rules', one: 'outcome rule', plain: 'How one stage ends: a check passes, a source is accepted, a saved result is reused.' },
+  values: { label: 'Computed values', one: 'computed value', plain: 'A number, given by an exact formula and usually further proved facts.' },
 };
 /** The words for a contract kind: the API's label when it has one. */
 export function kindLabel(model, id) {
@@ -341,7 +341,7 @@ export function contractWords(name, componentId = '') {
   return british(s.replace(/_/g, ' '));
 }
 export const PROVED_WORDS = {
-  domain: 'Proved for every value of the function’s Boolean and unsigned 32-bit inputs.',
+  domain: 'Proved for every combination of the contract’s Boolean and unsigned 32-bit inputs.',
   limit: 'No component is proved end to end: Python still reads the inputs, runs the loops and does the file and database work.',
 };
 

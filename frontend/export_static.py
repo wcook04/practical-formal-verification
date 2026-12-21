@@ -303,7 +303,7 @@ def page_html(shell: str, route: str, stamp: str) -> str:
 
 def write_pages(out: Path, facts: dict, stamp: str) -> int:
     shell = (HERE / "index.html").read_text(encoding="utf-8")
-    routes = ["", "catalogue", "coverage", "graph", "contracts"]
+    routes = ["", "guide", "catalogue", "coverage", "graph", "contracts"]
     routes += [f"contracts/{name}" for name in facts["rattle_rules"]]
     routes += [f"components/{i}" for i in facts["components"]]
     # Proof pages are addressed by kernel proof IDs, core IDs and core proof IDs.

@@ -176,11 +176,11 @@ import {
 
 test('a component lead states the real counts of each kind', () => {
   const summary = { contracts: 8, by_kind: { decisions: 2, predicates: 3, outcomes: 2, values: 1 } };
-  assert.equal(leadLine(summary), '8 proved contracts check functions in this component: 2 decisions, 3 compiled predicates, 2 outcome rules and 1 computed value.');
-  assert.equal(leadLine({ contracts: 1, by_kind: { values: 1 } }), '1 proved contract checks a function in this component: 1 computed value.');
+  assert.equal(leadLine(summary), '8 proved contracts are called in this component: 2 decisions, 3 compiled predicates, 2 outcome rules and 1 computed value.');
+  assert.equal(leadLine({ contracts: 1, by_kind: { values: 1 } }), '1 proved contract is called in this component: 1 computed value.');
   assert.equal(kindCount('predicates', 1), '1 compiled predicate');
-  assert.match(replayWords('metadata_or_build_witness_only'), /not rerun on the Rattle versions; only its metadata and build/);
-  assert.match(replayWords('admitted_both_backends'), /both Rattle backends/);
+  assert.match(replayWords('metadata_or_build_witness_only'), /not rerun with either version of the Rattle functions; only its recorded details and build/);
+  assert.match(replayWords('admitted_both_backends'), /compiled Rattle library, once with the Python version/);
 });
 
 test('the way back accepts only this explorer\'s own pages', () => {

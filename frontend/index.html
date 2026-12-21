@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Practical formal verification · Plectis</title>
-  <meta name="description" content="A map of the Plectis system: which of its computations and Python functions are proved, by a computer, to follow written rules, how the proved code reaches the parts that use it, and what nothing has checked yet.">
+  <meta name="description" content="877 small functions, each proved to follow a written rule for every input it can be given, and the 88 components whose Python calls them. Change an input or one symbol and see what the rule says.">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f0e2">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1526">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -21,7 +21,12 @@
   <link rel="preload" href="/assets/fonts/plectis-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/tokens.css">
   <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/assets/controls.css">
   <link rel="stylesheet" href="/assets/contracts.css">
+  <link rel="stylesheet" href="/assets/instrument.css">
+  <link rel="stylesheet" href="/assets/lists.css">
+  <link rel="stylesheet" href="/assets/component.css">
+  <link rel="stylesheet" href="/assets/guide.css">
   <link rel="stylesheet" href="/assets/map.css">
   <link rel="modulepreload" href="/src/dom.js">
   <script type="module" src="/src/main.js"></script>
@@ -37,6 +42,7 @@
       </span>
       <nav class="topbar__links" aria-label="Primary">
         <a href="/" data-route data-nav="map">Map</a>
+        <a href="/guide" data-route data-nav="guide">How it works</a>
         <a href="/catalogue" data-route data-nav="catalogue">Components</a>
         <a href="/contracts" data-route data-nav="contracts">Contracts</a>
         <a href="/coverage" data-route data-nav="coverage">Coverage</a>

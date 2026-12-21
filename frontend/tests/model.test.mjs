@@ -248,7 +248,7 @@ test('a proof dial has one bounded footprint, its count of crosses, and ×M past
 
 test('every ring has one name, used for every place a ring is named', async () => {
   const { TRACKS } = await import('../src/evidence.js');
-  assert.deepEqual(TRACKS.map((t) => t.name), ['Runs Rattle-proved contracts', 'Replayed on both Rattle backends', 'Has a Dafny-proved computation', 'Broken Dafny copies rejected', 'Running code matches the Dafny proof', 'Calls Dafny-proved code', 'Lean run saved', 'Rerun set up', 'Past runs saved', 'Whole claim checked']);
+  assert.deepEqual(TRACKS.map((t) => t.name), ['Runs Rattle-proved contracts', 'Rerun with both Rattle versions', 'Has a Dafny-proved computation', 'Broken Dafny copies rejected', 'Saved code matches the Dafny proof', 'Calls Dafny-proved code', 'Lean run saved', 'Rerun set up', 'Past runs saved', 'Whole claim checked']);
   for (const t of TRACKS) assert.ok(t.short === t.name && t.lay === t.name && t.title === t.name && t.wedge === t.name);
   assert.ok(!TRACKS.some((t) => /^Proved in/.test(t.name)), 'no ring reads as the component being proved');
   assert.deepEqual([...new Set(TRACKS.map((t) => t.group))], ['rattle', 'dafny', 'runs'], 'three groups, Rattle first');

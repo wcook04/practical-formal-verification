@@ -71,7 +71,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
     for (const key of ['depth', 'direction', 'edge_kind', 'max_edges']) params[key] = String(form.get(key) || '');
     const n = Math.max(1, Math.min(limits.graph_edges, Number(params.max_edges) || 100));
     params.max_edges = String(n);
-    history.replaceState(null, '', at(withQuery('/graph', from ? { ...params, from } : params)));
+    history.replaceState(history.state, '', at(withQuery('/graph', from ? { ...params, from } : params)));
     load();
   });
 

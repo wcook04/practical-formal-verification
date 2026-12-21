@@ -567,7 +567,7 @@ def main(argv=None):
         page.wait_for_selector("#s-rattle .ct-row")
         lead = page.locator("#s-rattle .ct-lead").inner_text()
         check("a component page leads its Rattle section with the real counts",
-              lead.startswith("8 proved contracts check functions in this component: 2 decisions, 3 compiled predicates"), lead)
+              lead.startswith("8 proved contracts are called in this component: 2 decisions, 3 compiled predicates"), lead)
         first_row = page.locator("#s-rattle .ct-row > summary").first
         check("a closed contract row leads with what it checks, then its Python function and name in code",
               first_row.locator(".ct-row__claim").inner_text().strip()[:1].isupper()

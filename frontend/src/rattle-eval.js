@@ -37,6 +37,8 @@ function lex(text) {
   }
   return tokens;
 }
+/** The text's symbols, each with its line and its place in the text. */
+export const tokensOf = lex;
 
 class Parser {
   constructor(text) { this.text = text; this.tokens = lex(text); this.i = 0; }

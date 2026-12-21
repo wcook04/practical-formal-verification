@@ -158,7 +158,7 @@ export async function mountContracts(root, { url, signal }) {
   }
 
   function commit() {
-    history.replaceState(null, '', writeState(new URL(window.location.href), state).href);
+    history.replaceState(history.state, '', writeState(new URL(window.location.href), state).href);
     renderFacets();
     renderList();
   }

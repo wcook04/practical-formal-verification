@@ -1426,7 +1426,11 @@ main .dafny .tok-o { color: var(--vs-op); font-weight: 400; }
 @media (max-width: 600px) {
   .topbar__links { flex: 1 1 100%; flex-wrap: nowrap; gap: 0 14px; margin-left: 0; }
   .topbar__links a { font-size: 0.875rem; }
-  .topbar__links .theme-toggle { margin-left: auto; }
+  /* The switch sits beside the name, so five links share the second line. */
+  .topbar__inner { position: relative; }
+  .topbar .fam-lockup { padding-right: 56px; }
+  .topbar__links { justify-content: space-between; }
+  .topbar__links .theme-toggle { position: absolute; top: 0.55rem; right: 16px; }
 }
 .pg-side dl.facts:not(.facts--stack) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @container (min-width: 1500px) { .pg-cols--3 .pg-cols { grid-template-columns: minmax(0, 1fr); } }
@@ -1643,3 +1647,9 @@ a .gr-end__id { color: var(--accent); }
 .cov .kinds-table th { white-space: nowrap; }
 .cov .cov-classes .table td, .cov .cov-classes .table th { padding-left: 0; }
 .cov .cov-classes .cell-sub { font-size: var(--pg-small); }
+
+/* A loading line shows only when a page is slow: most draw before it does. */
+.route-loading, .page > p.muted[role="status"]:only-child { animation: late 1ms linear 260ms both; }
+@keyframes late { from { visibility: hidden; } to { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .route-loading, .page > p.muted[role="status"]:only-child { animation-delay: 260ms !important; } }
+main:focus { outline: none; }

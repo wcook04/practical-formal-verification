@@ -76,7 +76,7 @@ export async function mountCatalogue(root, { url, signal }) {
     sentence.textContent = s ? `Showing components ${s}.` : 'Showing every component.';
   }
   function commit() {
-    history.replaceState(null, '', writeQuery(new URL(window.location.href), state).href);
+    history.replaceState(history.state, '', writeQuery(new URL(window.location.href), state).href);
     updateSentence();
     catalogue.load(state);
     renderFacets();
