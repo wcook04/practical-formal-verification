@@ -581,3 +581,39 @@ main > .page .ctl-kindkey .ct-kinds { grid-template-columns: repeat(auto-fill, m
   .page.ctl .ctl-side { order: 7; margin-top: var(--sp-4); }
   .page.ctl > .ctl-hosts { order: 8; }
 }
+/* Narrow windows: inputs and worked examples as cards, so nothing needs sideways scrolling. */
+.ct-dual__narrow { display: none; }
+@media (max-width: 760px) {
+  .ct-dual__wide { display: none; }
+  .ct-dual__narrow { display: block; }
+}
+.ct-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.ct-cards + .ct-cards__more, .ct-cards__more > .ct-cards { margin-top: var(--sp-2); }
+.ct-card { border: 1px solid var(--rule); border-radius: 8px; background: var(--surface, var(--page)); padding: 12px 14px; min-width: 0; }
+.ct-card > p { margin: 0; }
+.ct-card > * + * { margin-top: 8px; }
+.ct-card__top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.ct-card__no { font-family: var(--font-sans); font-weight: 650; font-size: 0.9375rem; }
+.ct-card__name { font-family: var(--font-mono); font-weight: 650; overflow-wrap: anywhere; }
+.ct-card__type, .ct-card__ret { font-size: 0.875rem; color: var(--muted); }
+.ct-card__py { min-width: 0; }
+.ct-card__py .ct-pycode { display: block; white-space: pre-wrap; overflow-wrap: normal; word-break: normal; font-size: 0.8125rem; line-height: 1.5; padding: 6px 8px; border-radius: 6px; }
+.ct-card__py .ct-sub { display: block; margin-top: 2px; font-size: 0.8125rem; }
+.ct-card__sub { font-size: 0.8125rem; font-weight: 650; color: var(--muted); }
+.ct-card__ins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 0; }
+.ct-card__in { min-width: 0; }
+.ct-card__in dt { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: normal; word-break: normal; }
+.ct-card__in dt code { font-size: inherit; }
+.ct-card__in dd { margin: 0; font-size: 0.875rem; }
+.ct-card__in .ct-num { font-family: var(--font-mono); }
+.ct-card__in .ct-cat { color: var(--muted); font-size: 0.8125rem; }
+.ct-card__res { display: flex; align-items: baseline; gap: 6px; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 0.875rem; }
+.ct-card__reslabel { font-weight: 650; }
+.ct-card .ct-fixture { font-size: 0.8125rem; color: var(--muted); }
+.ct-cards__more > summary { cursor: pointer; display: inline-block; margin-top: var(--sp-2); padding: 8px 14px; border: 1px solid var(--rule); border-radius: 999px; font-weight: 650; font-size: 0.875rem; }
+.ct-cards__more[open] > summary { margin-bottom: 0; }
+@media (max-width: 760px) { .ct-inputlist { columns: 1 !important; } }
+.ct-card__in .ct-cat { display: block; }
+@media (max-width: 760px) { main .ctp-top .back-pill { max-width: 100%; white-space: normal; height: auto; line-height: 1.35; padding-top: 6px; padding-bottom: 6px; } }
+.ct-card__in dd, .ct-card__in .ct-cat { white-space: normal; overflow-wrap: break-word; }
+.ct-card__in .ct-word { margin-left: 0; margin-right: 0; }

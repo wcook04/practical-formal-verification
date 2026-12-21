@@ -184,7 +184,9 @@ function exampleBlocks(cases, order, options, alone) {
   if (!alone || cases.length <= per + 4 || order.length > 4) return examplesTable(cases, order, options);
   const blocks = [];
   for (let i = 0; i < cases.length; i += per) blocks.push(examplesTable(cases.slice(i, i + per), order, { ...options, start: i + 1, label: `${options.label}, ${i + 1} to ${Math.min(i + per, cases.length)}` }));
-  return h('div', { class: 'ctp-blocks' }, blocks);
+  // Narrow windows read one card list for every example, not one per block.
+  const narrow = examplesTable(cases, order, options).querySelector('.ct-dual__narrow');
+  return h('div', { class: 'ct-dual' }, h('div', { class: 'ct-dual__wide' }, h('div', { class: 'ctp-blocks' }, blocks)), narrow);
 }
 
 async function ownerOf(rule, options) {

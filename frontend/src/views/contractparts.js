@@ -84,7 +84,7 @@ export function inputsTable(rule, { sources = undefined } = {}) {
     return h('ul', { class: 'ct-inputlist', 'aria-label': 'Inputs' }, order.map((name) => h('li', {},
       codeName(name, 'ct-inputlist__name'), h('span', { class: 'ct-inputlist__type' }, typeWords(inputs[name]), ' ', h('code', { class: 'ct-type' }, String(inputs[name]))))));
   }
-  const table = h('div', { class: 'table-frame ct-scroll', tabindex: '0', role: 'region', 'aria-label': 'Inputs' }, h('table', { class: 'table ct-table ct-inputs' },
+  const wide = h('div', { class: 'table-frame ct-scroll', tabindex: '0', role: 'region', 'aria-label': 'Inputs' }, h('table', { class: 'table ct-table ct-inputs' },
     h('thead', {}, h('tr', {},
       h('th', { scope: 'col' }, 'Input', h('span', { class: 'th-code ct-th-code' }, 'Rattle name')),
       h('th', { scope: 'col' }, 'Type'),
@@ -93,6 +93,13 @@ export function inputsTable(rule, { sources = undefined } = {}) {
       h('td', { class: 'ct-in-name' }, h('code', {}, name)),
       h('td', {}, typeWords(inputs[name]), ' ', h('code', { class: 'ct-type' }, String(inputs[name]))),
       pyCell(i))))));
+  // On a narrow window each input is a card: name and type, then the Python value beneath.
+  const pyText = (i) => (supplied ? supplied[i] : from ? sourceCode(from[i]) : null);
+  const cards = h('ul', { class: 'ct-cards ct-incards', 'aria-label': 'Inputs' }, order.map((name, i) => h('li', { class: 'ct-card' },
+    h('p', { class: 'ct-card__top' }, h('code', { class: 'ct-card__name' }, name), h('span', { class: 'ct-card__type' }, typeWords(inputs[name]), ' ', h('code', { class: 'ct-type' }, String(inputs[name])))),
+    pyText(i) != null ? h('p', { class: 'ct-card__py' }, breakable(h('code', { class: 'ct-pycode' }, rattleLine(pyText(i), '', 'python')), CODE_BREAKS),
+      from && !supplied ? h('span', { class: 'ct-sub muted' }, MODE_WORDS[from[i].mode]) : null) : null)));
+  const table = dual(wide, cards);
   if (rule.kind !== 'predicates') return table;
   const notes = [];
   if (from?.some((s) => s.mode === 'category')) {
@@ -152,13 +159,49 @@ function rattleCell(v, source) {
     word ? h('span', { class: 'ct-sub ct-cat' }, word) : null);
 }
 
+/** Wide windows get the table, narrow ones the cards; CSS shows one. */
+function dual(wide, cards) {
+  return h('div', { class: 'ct-dual' }, h('div', { class: 'ct-dual__wide' }, wide), h('div', { class: 'ct-dual__narrow' }, cards));
+}
+
+/** Break points for Python in a narrow card: after an underscore, slash, comma, dot or opening bracket. */
+const CODE_BREAKS = /(?<=[_/,.([{])/;
+
+/** Cards after the first eight sit behind a "Show all" toggle. */
+function cardList(items, label) {
+  const list = (xs) => h('ol', { class: 'ct-cards', 'aria-label': label }, xs);
+  if (items.length <= 10) return list(items);
+  return [list(items.slice(0, 8)), h('details', { class: 'ct-cards__more' },
+    h('summary', {}, `Show all ${items.length}`), list(items.slice(8)))];
+}
+
+/** One example card's input list: name, the Rattle number and, for a category, its word. */
+function cardInputs(names, values, sources) {
+  return h('dl', { class: 'ct-card__ins' }, names.map((n, j) => {
+    const v = values[j];
+    const word = sources?.[j]?.mode === 'category' && typeof v === 'number' ? categoryWord(v) : null;
+    return h('div', { class: 'ct-card__in' }, h('dt', {}, codeName(n)),
+      h('dd', {}, typeof v === 'boolean' ? h('span', { class: `ct-word ct-word--${v}` }, valueWords(v)) : h('span', { class: 'ct-num figures' }, big(v)), word ? h('span', { class: 'ct-cat' }, word) : null));
+  }));
+}
+
+function cardPython(v, fixture) {
+  const text = fixture && typeof v === 'string' ? v : pyRepr(v);
+  return [h('p', { class: 'ct-card__py' }, breakable(h('code', { class: 'ct-pycode' }, rattleLine(text, '', 'python')), CODE_BREAKS)),
+    fixture ? h('p', { class: 'ct-fixture' }, 'From the negative fixture ', codeName(fixture.source, 'ct-fixture__path')) : null];
+}
+
+function cardResult(label, v) {
+  return h('p', { class: 'ct-card__res' }, h('span', { class: 'ct-card__reslabel' }, `${label}: `), typeof v === 'boolean' ? boolMark(v) : h('span', { class: 'ct-num figures' }, big(v)));
+}
+
 /** Lets code wrap only after an underscore, a slash or a comma, never mid-word. */
-function breakable(el) {
+function breakable(el, at = /(?<=[_/,])/) {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const texts = [];
   while (walker.nextNode()) texts.push(walker.currentNode);
   for (const t of texts) {
-    const parts = t.data.split(/(?<=[_/,])/);
+    const parts = t.data.split(at);
     if (parts.length < 2) continue;
     t.replaceWith(...parts.flatMap((p, i) => (i ? [document.createElement('wbr'), p] : [p])));
   }
@@ -200,7 +243,12 @@ export function examplesTable(cases, order = [], { resultLabel = 'Expected resul
   const colHead = (c, i) => (python ? head(cols.length === 1 ? 'Python argument' : `Argument ${i + 1}`, c, 'ct-arg')
     : src ? h('th', { scope: 'col', class: 'ct-arg num' }, h('span', { class: 'ct-th-words' }, sourceWords(src[i])), h('code', { class: 'th-code ct-th-code' }, c))
       : head(codeName(c, 'ct-th-field'), types[c] || null, `ct-arg${types[c] === 'bool' ? '' : ' num'}`));
-  return h('div', { class: 'table-frame ct-scroll', tabindex: '0', role: 'region', 'aria-label': label },
+  const valueAt = (r, c, j) => (positional ? (Array.isArray(r.args) ? r.args[j] : undefined) : r.args?.[c]);
+  const cards = cardList(rows.map((r, i) => h('li', { class: 'ct-card' },
+    h('p', { class: 'ct-card__top' }, h('span', { class: 'ct-card__no' }, `Example ${start + i}`), typeof r.expected === 'boolean' ? boolMark(r.expected) : null),
+    python ? cols.map((c, j) => cardPython(valueAt(r, c, j), r.fixture)) : cardInputs(cols, cols.map((c, j) => valueAt(r, c, j)), src),
+    cardResult(resultLabel, r.expected))), label);
+  return dual(h('div', { class: 'table-frame ct-scroll', tabindex: '0', role: 'region', 'aria-label': label },
     h('table', { class: `table ct-table ct-cases${python ? ' ct-cases--py' : ''}` },
       h('thead', {}, h('tr', {},
         h('th', { scope: 'col', class: 'num ct-no' }, h('span', { class: 'sr-only' }, 'Example number'), '#'),
@@ -212,7 +260,7 @@ export function examplesTable(cases, order = [], { resultLabel = 'Expected resul
           const v = positional ? (Array.isArray(r.args) ? r.args[j] : undefined) : r.args?.[c];
           return python ? pythonCell(v, r.fixture) : rattleCell(v, src?.[j]);
         }),
-        resultCell(r.expected))))));
+        resultCell(r.expected)))))), cards);
 }
 
 /**
@@ -227,7 +275,16 @@ export function pairedExamplesTable(rule, links, sources) {
   const params = rule.parameters || [];
   const firstUse = new Map();
   const identity = links.every((l, i) => l === i) && links.length === cases.length;
-  return h('div', { class: 'table-frame ct-scroll', tabindex: '0', role: 'region', 'aria-label': 'Python examples and the Rattle examples they become' },
+  const cards = cardList(py.map((pc, i) => {
+    const c = cases[links[i]] || {};
+    return h('li', { class: 'ct-card' },
+      h('p', { class: 'ct-card__top' }, h('span', { class: 'ct-card__no' }, `Example ${i + 1}`), h('span', { class: 'ct-card__ret' }, 'Python returned ', boolMark(pc.result))),
+      (pc.arguments || []).map((v) => cardPython(v, pc.fixture)),
+      h('p', { class: 'ct-card__sub' }, identity ? 'As Rattle inputs' : `As Rattle inputs (Rattle example ${links[i] + 1})`),
+      cardInputs(order, c.arguments || [], sources),
+      cardResult('Contract requires', c.result));
+  }), 'Python examples and the Rattle examples they become');
+  return dual(h('div', { class: 'table-frame ct-scroll', tabindex: '0', role: 'region', 'aria-label': 'Python examples and the Rattle examples they become' },
     h('table', { class: 'table ct-table ct-cases ct-paired' },
       h('thead', {},
         h('tr', { class: 'ct-group-row' },
@@ -252,7 +309,7 @@ export function pairedExamplesTable(rule, links, sources) {
           identity ? null : h('td', { class: 'num figures muted' }, String(links[i] + 1), again ? h('span', { class: 'ct-sub' }, `same as row ${firstUse.get(links[i]) + 1}`) : null),
           order.map((_, j) => rattleCell((c.arguments || [])[j], sources[j])),
           resultCell(c.result));
-      }))));
+      })))), cards);
 }
 
 /** The small mark for a contract off the component's ordinary run. */
