@@ -113,10 +113,10 @@ export async function mountComponent(root, { id, url, signal }) {
   const reading = h('div', { class: 'pg-cols pc-reading' },
     h('div', { class: 'pg-stack pc-reading__a' },
       c.plain ? section('plain', 'What it does', h('p', { class: 'pg-text pg-text--serif cp-plain' }, c.plain)) : null,
-      ceiling && !repeated ? section('claim', 'What it covers', h('p', { class: 'pg-text' }, ceiling)) : null),
+      ceiling && !repeated ? section('claim', 'What it covers', h('p', { class: 'pg-text' }, ceiling)) : null,
+      section('unchecked', 'What nobody has checked', h('ul', { class: 'pg-list' }, notChecked.map((t) => h('li', {}, t))))),
     h('div', { class: 'pg-stack pc-reading__b' }, section('writeup', 'In detail', writeup)),
     h('div', { class: 'pg-stack pc-reading__c' },
-      section('unchecked', 'What nobody has checked', h('ul', { class: 'pg-list' }, notChecked.map((t) => h('li', {}, t)))),
       doctrineSection(model, c),
       connectionsSection(model, c)));
 
