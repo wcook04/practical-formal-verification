@@ -2,8 +2,8 @@
 
 A messenger or a search engine reads the page's file and runs no script, so
 every exported page carries its own title, description and picture. The words
-come from the exported records under ``api/v1/``: a contract's claim, a
-program's summary, a proof's statement.
+come from the exported records under ``api/v1/``: the question a contract
+answers and its claim, what a program does, a proof's statement.
 """
 
 from __future__ import annotations
@@ -70,6 +70,9 @@ class Heads:
         self.out, self.file_id, self.site_url = out, file_id, site_url.rstrip("/") + "/"
         self._record = lru_cache(maxsize=8)(self._read_record)
         self.components = {row["organ_id"]: row for row in self._data("api/v1/components.json")["items"]}
+        texts = self.out / "api/v1/rattle/texts.json"
+        rows = self._data("api/v1/rattle/texts.json")["contracts"] if texts.is_file() else {}
+        self.questions = {name: row["question"] for name, row in rows.items() if row.get("question")}
 
     def _data(self, path: str) -> dict:
         return json.loads((self.out / path).read_text(encoding="utf-8"))["data"]
@@ -91,13 +94,17 @@ class Heads:
             return {"title": title, "description": description, "picture": self._picture(family)}
         if kind == "contracts":
             rule = self._record("rattle/rules", identity)
-            return {"title": f"{humanise(identity)}, proved for every input", "description": shorten(rule["claim"]),
+            asked, lead = rule.get("question"), ""
+            if asked:
+                lead = f"{identity} answers this, and is proved to follow its rule for every input. "
+            return {"title": asked or f"{humanise(identity)}, proved for every input",
+                    "description": lead + shorten(rule["claim"], DESCRIPTION_LIMIT - len(lead)),
                     "picture": self._picture("contracts", f"contracts/{identity}")}
         if kind == "components":
             row = self.components[identity]
             count = (self._record("components", identity).get("rattle") or {}).get("contracts")
-            tail = f" It uses {count} functions proved in Rattle." if count else ""
-            return {"title": row["title"], "description": shorten(row["summary"], DESCRIPTION_LIMIT - len(tail)) + tail,
+            tail = f" It calls {count} function{'s' * (count != 1)} proved in Rattle." if count else ""
+            return {"title": row["title"], "description": shorten(row.get("does") or row["summary"], DESCRIPTION_LIMIT - len(tail)) + tail,
                     "picture": self._picture("catalogue", f"components/{identity}")}
         if kind == "proofs":
             short = identity.split("::")[-1]

@@ -45,20 +45,26 @@ class Texts:
         used = (f'Used in the component {self._link(up, "components/" + owner["id"], self.heads.components[owner["id"]]["title"])}.'
                 if owner["type"] == "component" else "Used in code that several components share.")
         return [f"<p>{esc(rule['claim'])}</p>",
-                f"<p>Kind: {KIND_WORDS.get(rule['kind'], rule['kind'])}. The function and its rule, proved in Rattle for every "
+                f"<p>Function: <code>{esc(name)}</code>. Kind: {KIND_WORDS.get(rule['kind'], rule['kind'])}. The function and its rule, proved in Rattle for every "
                 f"input, from {self._source(text['source'], text['line_start'], text['line_end'])}:</p>",
                 f"<pre>{esc(text['text'])}</pre>",
                 f"<p>{rule['examples']} worked examples. {used} "
                 f'<a href="{up}api/v1/rattle/rules/{quote(self.file_id(name))}.json">The whole record (JSON)</a></p>']
 
+    def _asked(self, name: str) -> str:
+        """A contract in a list: its question and its name, or the name alone."""
+        asked = self.heads.questions.get(name)
+        return f"{asked} ({name})" if asked else page_heads.humanise(name)
+
     def _component(self, up: str, identity: str) -> list[str]:
         record = self.heads._record("components", identity)
         names = (record.get("rattle") or {}).get("rules") or []
         names = [row["name"] if isinstance(row, dict) else row for row in names]
-        out = [f"<p>{esc(self.heads.components[identity]['summary'])}</p>"]
+        row = self.heads.components[identity]
+        out = [f"<p>{esc(text)}</p>" for text in dict.fromkeys((row.get("does"), row["summary"])) if text]
         if names:
             out += [f"<h2>{len(names)} proved contracts are called in this component</h2>", "<ul>",
-                    *(f"<li>{self._link(up, 'contracts/' + name, page_heads.humanise(name))}</li>" for name in names), "</ul>"]
+                    *(f"<li>{self._link(up, 'contracts/' + name, self._asked(name))}</li>" for name in names), "</ul>"]
         return out + [f'<p><a href="{up}api/v1/components/{quote(self.file_id(identity))}.json">The whole record (JSON)</a></p>']
 
     def _proof(self, up: str, identity: str) -> list[str]:
@@ -90,7 +96,7 @@ class Texts:
         else:
             body = [f"<p>{esc(head['description'])}</p>"]
             if kind == "contracts":
-                body += self._list(up, kind, self.facts["rattle_rules"], page_heads.humanise)
+                body += self._list(up, kind, self.facts["rattle_rules"], self._asked)
             elif kind in ("catalogue", ""):
                 body += self._list(up, "components", self.facts["components"], lambda i: self.heads.components[i]["title"])
             if kind in ("coverage", ""):
@@ -132,8 +138,8 @@ Each file is `{{"schema_version", "snapshot_revision", "data"}}`. All files of o
 - [api/v1/overview.json]({site}api/v1/overview.json): every component with the names of its contracts (`components[].rattle.rule_names`), the Dafny proofs and the shared code.
 - [api/v1/rattle.json]({site}api/v1/rattle.json): totals, the prover's version, the results of its checks, and the contracts in shared code.
 - [api/v1/rattle/texts.json]({site}api/v1/rattle/texts.json): the source text of every contract in one file.
-- `api/v1/rattle/rules/<contract>.json`: one contract: the rule in words (`claim`), its Rattle source with file and lines (`contract_text`), the Python made from it (`generated_python`), the worked examples (`cases`) and what the proof does not cover (`outside`).
-- `api/v1/components/<component>.json`: one program: its summary, source files, contracts, checks and saved results.
+- `api/v1/rattle/rules/<contract>.json`: one contract: the question it answers, written for readers (`question`), the rule as recorded (`claim`), its Rattle source with file and lines (`contract_text`), the Python made from it (`generated_python`), the worked examples (`cases`) and what the proof does not cover (`outside`).
+- `api/v1/components/<component>.json`: one program: what it does in one sentence (`does`), its summary, source files, contracts, checks and saved results.
 - `api/v1/proofs/<proof>.json` and `api/v1/cores/<name>.json`: one Dafny computation: the statement, its inputs, what is trusted, and the exact clauses.
 - [api/v1/programs.json]({site}api/v1/programs.json) and `api/v1/programs/source/<module>.json`: the source text of the programs, by module.
 - [api/v1/coverage.json]({site}api/v1/coverage.json): what was proved, tested and rerun, and what was not.

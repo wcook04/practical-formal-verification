@@ -333,6 +333,8 @@ def test_a_shared_link_shows_the_page_s_own_title_words_and_picture(tmp_path):
     record("components", {"items": [{"organ_id": "one", "title": "Check \"one\" & two", "summary": "It checks one thing."}]})
     record("components/one", {"rattle": {"contracts": 8}})
     record("rattle/rules/clock_distance", {"claim": "The shorter way round. " + "A long second sentence follows here. " * 9})
+    record("rattle/rules/asked", {"claim": "The shorter way round. " + "A long second sentence follows here. " * 9,
+                                  "question": "How far apart are two times of day?"})
     record("proofs/proof~3a~3adafny~3a~3amcp_authority", {"modeled_contracts": [{"statement": "Each flag matches its rule."}]})
     record("cores/repair", {"statement": "The plan is the least one."})
     for name in ("assets/share/map.png", "share/contracts/clock_distance.png"):
@@ -347,8 +349,11 @@ def test_a_shared_link_shows_the_page_s_own_title_words_and_picture(tmp_path):
     assert 'property="og:image" content="https://wcook04.github.io/practical-formal-verification/explorer/share/contracts/clock_distance.png"' in contract
     words = re.search(r'property="og:description" content="([^"]*)"', contract)[1]
     assert words.startswith("The shorter way round.") and words.endswith(".") and len(words) <= heads_module.DESCRIPTION_LIMIT
+    asked = heads.of("contracts/asked")
+    assert asked["title"] == "How far apart are two times of day?" and len(asked["description"]) <= heads_module.DESCRIPTION_LIMIT
+    assert asked["description"].startswith("asked answers this, and is proved") and "The shorter way round." in asked["description"]
     component = heads.write(shell, "components/one")
-    assert "Check &quot;one&quot; &amp; two" in component and "It uses 8 functions proved in Rattle." in component
+    assert "Check &quot;one&quot; &amp; two" in component and "It calls 8 functions proved in Rattle." in component
     assert "explorer/assets/share/map.png" in component  # no picture of its own yet
     assert "MCP authority, proved in Dafny" in heads.write(shell, "proofs/proof::dafny::mcp_authority")
     assert heads.of("proofs/core::dafny::repair")["title"] == heads.of("proofs/repair")["title"] == "Repair planner, proved in Dafny"
@@ -398,7 +403,8 @@ def test_an_exported_page_holds_its_record_for_a_reader_without_scripts(tmp_path
         target = tmp_path / "api" / "v1" / f"{path}.json"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps({"data": data}), encoding="utf-8")
-    record("components", {"items": [{"organ_id": "one", "title": "Check one", "summary": "It checks one thing."}]})
+    record("components", {"items": [{"organ_id": "one", "title": "Check one", "summary": "It checks one thing.", "does": "Checks one thing."}]})
+    record("rattle/texts", {"contracts": {"clock_distance": {"question": "How far apart are two times of day?"}}})
     record("components/one", {"rattle": {"contracts": 1, "rules": [{"name": "clock_distance"}]}})
     record("rattle/rules/clock_distance", {
         "claim": "The shorter way round.", "kind": "values", "examples": 9, "owner": {"type": "component", "id": "one"},
@@ -416,7 +422,9 @@ def test_an_exported_page_holds_its_record_for_a_reader_without_scripts(tmp_path
     assert "practical-formal-verification/blob/main/formal/rattle/a.rt#L3-L8" in words
     assert 'href="../components/one"' in words and 'href="../api/v1/rattle/rules/clock_distance.json"' in words
     assert '<link rel="describedby" type="text/plain" href="../llms.txt">' in contract
-    assert 'href="../contracts/clock_distance"' in texts.of("components/one")
+    component = texts.of("components/one")
+    assert '<a href="../contracts/clock_distance">How far apart are two times of day? (clock_distance)</a>' in component
+    assert component.index("<p>Checks one thing.</p>") < component.index("<p>It checks one thing.</p>")
     proof = texts.of("proofs/proof::dafny::egress")
     assert "Limits: Lowercasing is trusted." in proof and "formal/E.dfy" in proof
     assert 'href="proofs/proof%3A%3Adafny%3A%3Aegress"' in texts.of("coverage")
