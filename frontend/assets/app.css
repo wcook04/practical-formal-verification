@@ -924,6 +924,14 @@ main .dafny .tok-o { color: var(--vs-op); font-weight: 400; }
   .topbar__links { justify-content: space-between; }
   .topbar__links .theme-toggle { position: absolute; top: 0.55rem; right: 16px; }
 }
+/* Six links on one line of a phone: the second keeps its first word, and a
+   screen reader still hears the whole name. */
+@media (max-width: 430px) {
+  .topbar__links { gap: 0 9px; }
+  .topbar__rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 374px) { .topbar__links a { font-size: 0.8125rem; } }
+@media (max-width: 339px) { .topbar__links { flex-wrap: wrap; justify-content: flex-start; gap: 0 14px; } }
 .pg-side dl.facts:not(.facts--stack) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @container (min-width: 1500px) { .pg-cols--3 .pg-cols { grid-template-columns: minmax(0, 1fr); } }
 .pg-cols > .pg-cols { max-width: none; gap: var(--sp-2) var(--pg-gap); }
