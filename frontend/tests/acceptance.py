@@ -46,8 +46,10 @@ def main(argv=None):
         # 1. A real search with several pages, combined filters and an empty result.
         page.goto(f"{base}/catalogue?q=check", wait_until="load")
         page.wait_for_selector(".rows .row")
-        check("a catalogue visit loads no map code or overview",
-              not any("/src/map/" in url or "/src/views/explorer.js" in url or "/api/v1/overview" in url for url in initial_requests))
+        # The catalogue reads the overview only for its contract tallies,
+        # after the list has drawn; it never loads the map's code.
+        check("a catalogue visit loads no map code",
+              not any("/src/map/" in url or "/src/views/explorer.js" in url for url in initial_requests))
         # Compact transport must preserve every model field and ordering.
         parity = page.evaluate("""async () => {
           const { build } = await import('/src/data.js');
@@ -148,7 +150,8 @@ def main(argv=None):
         page.wait_for_selector("#s-contract")
         page.wait_for_selector("#s-writeup .writeup")
         check("a component with a proved part opens directly, with its write-up",
-              page.get_by_role("link", name="Open the proof page").count() >= 1 and page.locator(".page-plain").inner_text().startswith("Changes an automated assistant"))
+              page.get_by_role("link", name="Open the Dafny proof page").count() >= 1 and page.locator(".cp-plain").inner_text().startswith("Changes an automated assistant")
+              and page.locator(".cp-lede").inner_text().strip() != "")
         writeup = page.locator("#s-writeup").inner_text()
         check("the write-up shows no file path or command", "src/" not in writeup and "PYTHONPATH" not in writeup and "--input" not in writeup)
         page.screenshot(path=str(args.out / "component-mcp.png"))
@@ -516,6 +519,101 @@ def main(argv=None):
         check("a delayed route import cannot mount after navigation",
               after_import == {"title": "Components", "maps": 0, "path": "/catalogue"}, str(after_import))
         import_context.close()
+
+        # 8b. The Rattle contracts: a component's section, a contract page
+        # opened from its row and from a direct link, the way back to the
+        # exact row, the contracts list with search and filters kept in the
+        # URL, an unknown name, keyboard use and phone width.
+        page.goto(f"{base}/components/agent_benchmark_integrity_anti_gaming_replay", wait_until="load")
+        page.wait_for_selector("#s-rattle .ct-row")
+        lead = page.locator("#s-rattle .ct-lead").inner_text()
+        check("a component page leads its Rattle section with the real counts",
+              lead.startswith("8 proved contracts guard this component: 2 decisions, 3 compiled predicates"), lead)
+        check("the component page names both provers",
+              page.locator("#h-rattle").inner_text() == "Proved in Rattle" and page.locator(".ct-figures").count() == 1)
+        row = "#c-benchmark_held_out_guard_total"
+        page.locator(f"{row} > summary").focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(150)
+        check("a contract row opens from the keyboard", page.evaluate(f"document.querySelector('{row}').open"))
+        page.locator(f"{row} a.btn").click()
+        page.wait_for_selector(".back-pill")
+        pill = page.locator(".back-pill").inner_text()
+        check("a contract page opened from a row shows a way back to that component",
+              "Back to Benchmark integrity replay" in pill and page.locator(".ctp-claim").inner_text().strip() != "", pill)
+        check("a contract page shows its Rattle text with line numbers and its examples",
+              page.locator(".ctp-excerpt .dafny__no").count() > 3 and page.locator(".ct-cases tbody tr").count() == 7)
+        page.locator(".back-pill").click()
+        page.wait_for_function(f"document.querySelector('{row}')?.open === true")
+        page.wait_for_timeout(200)
+        top = page.evaluate(f"document.querySelector('{row}').getBoundingClientRect().top")
+        check("the way back returns to the exact row, open and in view below the header",
+              page.url.endswith(row) and 40 < top < 400, f"{page.url} top={top}")
+        page.goto(f"{base}/contracts/benchmark_held_out_guard_total", wait_until="load")
+        page.wait_for_selector(".back-pill")
+        direct = page.locator(".back-pill").get_attribute("href")
+        check("a directly opened contract page returns to its owner's row",
+              direct.endswith("/components/agent_benchmark_integrity_anti_gaming_replay#c-benchmark_held_out_guard_total"), direct)
+        page.goto(f"{base}/contracts/no_such_contract", wait_until="load")
+        page.wait_for_selector("h1")
+        page.wait_for_function("document.querySelector('h1').textContent !== ''")
+        check("an unknown contract name says so", page.locator("h1").inner_text() == "No contract with this name")
+        page.goto(f"{base}/contracts/benchmark_held_out_guard_total?from=//evil.example/", wait_until="load")
+        page.wait_for_selector(".back-pill")
+        check("a way back to another site is refused",
+              "evil" not in (page.locator(".back-pill").get_attribute("href") or ""))
+        page.goto(f"{base}/contracts", wait_until="load")
+        page.wait_for_selector(".ct-list .row")
+        total = page.locator(".ctl-head .ct-figure__n").first.inner_text()
+        check("the contracts page states the total", total == "877", total)
+        page.get_by_role("button", name="Computed values").click()
+        page.fill("#ct-find", "total")
+        page.wait_for_timeout(450)
+        status = page.locator(".ctl-main [role=status]").inner_text()
+        check("contract search and kind filter combine and are kept in the URL",
+              "kind=values" in page.url and "q=total" in page.url and "match" in status, f"{page.url} {status}")
+        page.reload(wait_until="load")
+        page.wait_for_selector(".ct-list .row")
+        check("a reload keeps the contracts search", page.input_value("#ct-find") == "total"
+              and page.locator('.chip[aria-pressed="true"]').count() == 1)
+        page.get_by_role("button", name="Reset search and filters").click()
+        page.select_option("#ct-owner", "crown")
+        page.wait_for_timeout(200)
+        names = page.locator(".ct-list .row").count()
+        check("the owner filter selects a shared host", "owner=crown" in page.url and names >= 1, f"{names}")
+        page.goto(f"{base}/contracts?owner=crown", wait_until="load")
+        page.wait_for_selector("#host-crown")
+        check("a shared host's block opens when it is the chosen owner",
+              page.evaluate("document.getElementById('host-crown').open"))
+        page.goto(f"{base}/catalogue", wait_until="load")
+        page.wait_for_selector(".ct-tally")
+        check("catalogue rows show each component's contract tally", page.locator(".row .ct-tally").count() >= 20)
+
+        # An index from before the Rattle records still loads, and says so.
+        def without_rattle(route):
+            response = route.fetch()
+            body = response.json()
+            body["data"].pop("rattle", None)
+            route.fulfill(response=response, json=body)
+        old = browser.new_context(viewport={"width": 1440, "height": 900})
+        old_page = old.new_page()
+        old_page.route("**/api/v1/components/agent_benchmark_integrity_anti_gaming_replay", without_rattle)
+        old_page.goto(f"{base}/components/agent_benchmark_integrity_anti_gaming_replay", wait_until="load")
+        old_page.wait_for_selector("#s-rattle")
+        missing = old_page.locator("#s-rattle").inner_text()
+        check("an index without Rattle records says the records are missing", "carries no Rattle records" in missing, missing[:120])
+        old.close()
+
+        rattle_phone = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark", device_scale_factor=2)
+        rp = rattle_phone.new_page()
+        rp.on("pageerror", lambda e: errors.append(str(e)))
+        for path in ("/components/agent_benchmark_integrity_anti_gaming_replay", "/contracts/benchmark_held_out_guard_total", "/contracts"):
+            rp.goto(f"{base}{path}", wait_until="load")
+            rp.wait_for_selector(".ct-figures")
+            name = path.strip("/").replace("/", "-")
+            rp.screenshot(path=str(args.out / f"phone-{name}.png"))
+            check(f"{path} reflows at phone width", not rp.evaluate("document.documentElement.scrollWidth > window.innerWidth"))
+        rattle_phone.close()
 
         # 9. Narrow screens read without the drawing.
         phone = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="light", device_scale_factor=3)

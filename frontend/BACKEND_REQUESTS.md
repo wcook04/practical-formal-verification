@@ -94,7 +94,53 @@ Full guides remain on the existing detail routes. The frontend's HTTP/1.1 proxy
 allows browsers to revalidate API responses and reuse unchanged bodies; static
 code, styles and fonts also have ETags and bounded server-side caching.
 
+## Delivered in the fourth pass: the Rattle contracts
+
+Rattle, the second prover, now has its own records in the snapshot, and every
+page outside the map reads them:
+
+- `rattle` in both overview views: totals (877 contracts, 824 in components
+  and 53 shared; 111 computed values with 428 postconditions; 615 of 2,978
+  Python function bodies with a contract; 0 of 88 components proved end to
+  end; 84 of 88 public replays admitted on both backends), the four component
+  kinds with their counts, the proof domain, the authority ceiling and the
+  statement of what is not proved, the open items and each shared host.
+- Each overview component row's `rattle` summary (counts by kind, function
+  bodies, replay mode, rule names and kinds), used for the catalogue tally
+  and the contracts list.
+- Each component detail's `rattle` with its entry, its path through the
+  contracts (`flow`), its `open` items and every rule: symbol, Python source
+  and line, inputs in declared order with their types, claim, what is left
+  to Python, postcondition names and the shared arithmetic for computed
+  values, and the compiled Python expression for predicates. The component
+  page shows them as rows that open.
+- `GET /api/v1/rattle` and `GET /api/v1/rattle/rules/{name}`: one contract
+  with its owner, its own Rattle text (bounded, hash-bound, with source path
+  and line range) and its recorded examples. The contract page shows them;
+  the static export saves one answer per contract and checks each against the
+  server.
+
+An index built before these records still loads; the pages say the Rattle
+records are missing from that snapshot.
+
 ## Next pass
+
+### 1. Search contracts by function and claim
+
+The contracts list searches names and owners for the 824 component
+contracts, because the overview rows carry only `rule_names` and
+`rule_kinds`. Adding each rule's `symbol` and a bounded `claim` to the
+overview row (or to `GET /api/v1/rattle` as a flat list) would let the list
+search the Python function and what each contract proves, as it already does
+for the 53 shared ones.
+
+### 2. Contract tallies on the component list
+
+The catalogue reads the map overview after its list has drawn, only for each
+row's contract tally. The same summary on `GET /api/v1/components` items
+(`contracts` and `by_kind`) would remove that request, and a `rattle_kind`
+filter there would let the catalogue filter components by kind with the
+server's paging.
 
 ### 3. Excerpts for the four workflow cores
 

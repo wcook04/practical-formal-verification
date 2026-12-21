@@ -2,9 +2,15 @@
 
 A local browser client for the [component API](../docs/reference/component-http-api.md),
 built to the [frontend brief](../docs/guides/frontend-implementation.md). It
-shows which computations in Plectis are proved with Dafny, how the proved code
-reaches the components that call it, and every other check each component has,
-with each component's write-up in plain words. It runs nothing: the API has no
+shows what two provers have proved in Plectis and what they leave open. Rattle
+proves 877 contracts that run inside the backend: 824 across all 88
+components and 53 in the shared code they use. Each contract states what one
+Python function must return, proved for every value of its declared Boolean
+and unsigned 32-bit inputs at Rattle's intermediate representation; no
+component is proved end to end. Dafny proves 16 computations whose compiled
+code the toolkit calls. The explorer also shows how the proved code reaches
+the components, every other check each component has, and each component's
+write-up in plain words. It runs nothing: the API has no
 execution route, and declared commands are folded away as text to copy.
 
 ## Start it
@@ -48,15 +54,17 @@ writes the explorer as plain files for a host with no server, such as GitHub
 Pages. It starts the API and `serve.py` from this checkout on free loopback
 ports, saves every answer the explorer can request under `api/v1/` (metadata,
 the overview and its map view, coverage, every component, proof and core with
-its write-up, the doctrine and every rule, the full component list and the
-typed graph), and copies `assets/` and `src/`. In the copy, `src/static-api.js` answers the same API URLs from
+its write-up, the doctrine and every rule, the Rattle records and every Rattle
+contract, the full component list and the typed graph), and copies `assets/` and `src/`. In the copy, `src/static-api.js` answers the same API URLs from
 those files and works out search, filters, paging and graph neighbourhoods
 in the browser. The export fails, and writes nothing, unless those answers
 equal the server's for every graph node, every filter value, a set of
-searches at three page sizes, every doctrine rule, and the error cases.
+searches at three page sizes, every doctrine rule, the Rattle records and
+every Rattle contract, and the error cases.
 
 Each page has its own HTML file with relative paths (`catalogue.html`,
-`components/<id>.html`, `proofs/<id>.html`), so the copy works under any
+`components/<id>.html`, `proofs/<id>.html`, `contracts.html`,
+`contracts/<name>.html`), so the copy works under any
 subpath and a direct link opens the right page. `src/base.js` reads the mount
 point from its own URL. The snapshot revision on every page is the served
 index's digest, unchanged; the map's footer adds that it is a static copy and
@@ -86,15 +94,19 @@ copy of its `family.css` block, with the `--fam-*` names mapped in
 | Route | Screen |
 |---|---|
 | `/` | The map, drawn as an instrument whose layers each keep their own territory. Inside the ring: the replay checker and the three workflow cores at the centre, and each of the twelve component kernels as a proof dial (a red ring with one tick per passed proof check, the count written inside when it is large enough, a cross per rejected broken version) on a stem from the component that calls its generated code, along that component's own radius; dials keep a bounded size at every zoom and never overlap. Outside the ring: eight coverage rings, one per kind of check, one cell per component; then one citation tick per component; then the family names; then the doctrine's halo of 20 principles, 12 axioms and 17 failure modes; and a graduated rim. Choosing a rule marks exactly the components whose records cite it and draws a line to each when the lines fit their nested lanes, else traces one citer at a time as you point at it; choosing a component draws its lines up to its rules. A pointer arm swings through the centre to whatever is chosen. Hovering adds a comparison and never replaces the choice or moves the camera. Every label is placed by one planner (`src/map/labels.js`) that keeps text off marks, dials, lines and controls, with more names as you zoom. The panel opens with what the map is and how to read it, and the eight-ring key. A chosen item's card leads with its meaning, its exact count and its limit, and a preview of whatever you point at docks at the bottom of the panel, stating its relation to the choice. Escape dismisses the preview, then the choice, then returns to the overview. Selection is kept in `#o=`; search and filters in the query. |
-| `/catalogue` | Search and combined filters, the matching total and further pages, all kept in the URL. |
-| `/components/<organ_id>` | One component: its plain description, its limit, its proved part, the rendered write-up, past runs as dated marks, the principles it cites and its connections, beside its column of checks. |
-| `/proofs/<proof_id>` | One proved computation (a component kernel or a workflow core): what it promises, the ownership repair played through where it applies, the Dafny rules as retained text, the broken versions as changed lines, the compiled code and who calls it, and what is not checked. |
+| `/catalogue` | Search and combined filters, the matching total and further pages, all kept in the URL. Each row ends with the component's count of proved Rattle contracts and the count of each kind; the kinds link to the contracts list, filtered. |
+| `/components/<organ_id>` | One component: one sentence on what it does, then its headline figures (proved contracts, computed values, function bodies with a contract out of all its function bodies, proved end to end: no). "Proved in Rattle" lists its contracts by kind after its path through them; each row opens to the claim, the inputs and their types, the postconditions or compiled Python expression, what is left to Python and the source line, with a link to the contract page. One "Not proved here" block states the limit. Beside it: what it does in detail, its write-up, past runs, the principles it cites, its connections and its column of checks. Its Dafny part, where it has one, is titled "Proved in Dafny". |
+| `/contracts` | Every proved Rattle contract (877), with the totals; search by name or owner, filter by kind, family or owner (a component or a shared host), all kept in the URL. Each of the ten shared hosts has its own block: its path through its contracts, the contracts and what it leaves open. |
+| `/contracts/<name>` | One Rattle contract: what it proves, the Python function it guards and its owner, its inputs and their types, its postconditions stated exactly, the compiled Python expression for a predicate, the contract's own Rattle text with line numbers and SHA-256, its recorded examples, what is left to Python and how far the proof reaches. A "Back to ..." pill returns to the exact row the reader came from (`?from=`), or to the owner's row when the page was opened directly. |
+| `/proofs/<proof_id>` | One computation proved in Dafny (a component kernel or a workflow core): what Dafny proves, the ownership repair played through where it applies, the Dafny rules as retained text, the broken versions as changed lines, the compiled code and who calls it, and what is not checked. Where its component also has Rattle contracts, one line links to them. |
 | `/coverage` | The map's rings laid flat: one row of squares per kind of check, grouped by family. |
 | `/graph?type=&id=` | Related records within a bounded neighbourhood, drawn and listed, with truncation stated. |
 
 Every page shows its snapshot revision as a digest of the index, never as a
 commit or a proof. Facts the API keeps apart stay apart: there is no score and
-no "verified component" mark.
+no "verified component" mark. An index built before the Rattle records (API
+contract before 1.7.0) still loads; its pages say in plain words that the
+Rattle records are missing from that snapshot.
 
 ## Tests
 
@@ -122,7 +134,11 @@ cursor paging within one revision, parts that must share a revision);
 `src/data.js` builds the model from one `/api/v1/overview?view=map` response;
 `src/evidence.js` words every state and defines the coverage rings;
 `src/markdown.js` loads retained guide bodies from the API and renders them
-as text, never as HTML; `src/map/` draws
+as text, never as HTML; `src/rattle.js` words the Rattle records (kinds,
+leads, the way back) and reads them for the contract pages;
+`src/views/contractparts.js` draws a contract's row, code, tables and
+figures for every page that shows one; `assets/contracts.css` styles them
+from the existing tokens and the map's contract-kind colours; `src/map/` draws
 the map; `src/views/` holds the pages.
 
 `BACKEND_REQUESTS.md` lists what this pass needed from the API and could not

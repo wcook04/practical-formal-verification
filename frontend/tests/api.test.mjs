@@ -168,3 +168,48 @@ test('an aborted route cannot consume a transport that returns late', async () =
   finish(reply(200, envelope({ components: [] })));
   await assert.rejects(pending, (error) => error.kind === 'aborted');
 });
+
+// ---- The Rattle words and data helpers -----------------------------------
+import {
+  allContracts, contractHref, ensuresClause, exampleOf, indexRows, kindCount, leadLine, replayWords, safeBack, valueWords,
+} from '../src/rattle.js';
+
+test('a component lead states the real counts of each kind', () => {
+  const summary = { contracts: 8, by_kind: { decisions: 2, predicates: 3, outcomes: 2, values: 1 } };
+  assert.equal(leadLine(summary), '8 proved contracts guard this component: 2 decisions, 3 compiled predicates, 2 outcome rules and 1 computed value.');
+  assert.equal(leadLine({ contracts: 1, by_kind: { values: 1 } }), '1 proved contract guards this component: 1 computed value.');
+  assert.equal(kindCount('predicates', 1), '1 compiled predicate');
+  assert.match(replayWords('metadata_or_build_witness_only'), /metadata or build-witness/);
+  assert.match(replayWords('admitted_both_backends'), /both Rattle backends/);
+});
+
+test('the way back accepts only this explorer\'s own pages', () => {
+  assert.equal(safeBack('/components/abc_1#c-x'), '/components/abc_1#c-x');
+  assert.equal(safeBack('/contracts?q=held&kind=values#c-held'), '/contracts?q=held&kind=values#c-held');
+  for (const bad of ['//evil.example/x', 'https://evil.example/', 'javascript:alert(1)', '/proofs/x', '/components/../x', '/contracts\n', null, 7]) {
+    assert.equal(safeBack(bad), null, String(bad));
+  }
+  assert.equal(contractHref('a_b', '/components/c#c-a_b'), '/contracts/a_b?from=%2Fcomponents%2Fc%23c-a_b');
+});
+
+test('recorded examples, postconditions and values read as the records hold them', () => {
+  assert.deepEqual(exampleOf({ arguments: [0, 2], result: 2 }), { args: [0, 2], expected: 2 });
+  assert.deepEqual(exampleOf([{ a: true }, false]), { args: { a: true }, expected: false });
+  assert.equal(valueWords(true), 'true');
+  assert.equal(valueWords(false), 'false');
+  const text = 'fn f(a: u32) -> u32\n    ensures exact { result ≡ cond (a) {b} }\n    ensures bounds { a ≤ result }\n{\n}\n';
+  assert.equal(ensuresClause(text, 'bounds'), 'a ≤ result');
+  assert.equal(ensuresClause(text, 'exact'), 'result ≡ cond (a) {b}');
+  assert.equal(ensuresClause(text, 'missing'), null);
+});
+
+test('every contract is listed once with its owner, shared hosts included', () => {
+  const rows = indexRows({
+    components: [{ organ_id: 'c1', title: 'One', classification: { family: 'f' }, rattle: { rule_names: ['x', 'y'], rule_kinds: ['decisions', 'values'] } },
+      { organ_id: 'c2', title: 'Two', classification: { family: 'g' } }],
+    rattle: { totals: { contracts: 3 } },
+  }, 'r1');
+  const all = allContracts(rows, { shared: [{ host_id: 'crown', label: 'Component harness', rules: [{ name: 'z', kind: 'protocol', symbol: 's', claim: 'c' }] }] });
+  assert.deepEqual(all.map((c) => [c.name, c.kind, c.owner.type, c.owner.id]), [['x', 'decisions', 'component', 'c1'], ['y', 'values', 'component', 'c1'], ['z', 'protocol', 'shared', 'crown']]);
+  assert.equal(rows.byId.get('c2').rattle, null, 'an index without Rattle records leaves the field empty');
+});

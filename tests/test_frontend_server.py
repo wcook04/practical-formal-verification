@@ -70,13 +70,22 @@ def explorer(backend):
 
 
 def test_client_routes_load_the_app_shell(explorer):
-    for path in ("/", "/components/mcp_tool_authority_replay", "/proofs/proof%3A%3Adafny%3A%3Amcp_authority", "/coverage"):
+    for path in ("/", "/components/mcp_tool_authority_replay", "/proofs/proof%3A%3Adafny%3A%3Amcp_authority", "/coverage",
+                 "/contracts", "/contracts?kind=values&q=total", "/contracts/benchmark_held_out_guard_total",
+                 "/contracts/benchmark_held_out_guard_total?from=%2Fcomponents%2Fx%23c-y"):
         status, headers, body = explorer(path)
         assert status == 200
         assert headers["content-type"].startswith("text/html")
         assert b'src="/src/main.js"' in body
     status, headers, _ = explorer("/src/main.js")
     assert status == 200 and headers["content-type"].startswith("text/javascript")
+    for path in ("/src/views/contract.js", "/src/views/contracts.js", "/src/rattle.js"):
+        status, headers, _ = explorer(path)
+        assert status == 200 and headers["content-type"].startswith("text/javascript")
+    status, headers, body = explorer("/assets/contracts.css")
+    assert status == 200 and headers["content-type"].startswith("text/css") and b"--kind-values" in body
+    status, _, shell = explorer("/")
+    assert b'href="/assets/contracts.css"' in shell and b'href="/contracts"' in shell
 
 
 def test_only_files_below_frontend_are_served(explorer):
@@ -101,6 +110,8 @@ def test_api_requests_pass_through_unchanged(explorer, backend):
     assert status == 404 and json.loads(body)["error"]["code"] == "unknown_id"
     status, _, body = explorer("/api/v1/components?q=%20")
     assert status == 400 and json.loads(body)["error"]["code"] == "invalid_parameters"
+    status, _, body = explorer("/api/v1/rattle/rules/no_such_contract")
+    assert status == 404 and json.loads(body)["error"]["code"] == "unknown_id"
     status, headers, body = explorer("/api/v1/coverage", method="HEAD")
     assert status == 200 and body == b"" and headers["x-plectis-snapshot-revision"]
 

@@ -5,9 +5,9 @@
 // Everything comes from the overview's single snapshot, so the component, the
 // excerpts and the ownership repair can never come from different revisions.
 
-import { withQuery } from '../api.js';
+import { apiPath, getEnvelope, withQuery } from '../api.js';
 import { getModel } from '../data.js';
-import { h, keyGlyph } from '../dom.js';
+import { contractGlyph, h, keyGlyph } from '../dom.js';
 import { callerWords, count, fileWords, moduleWords, proofShortName, setLabels, sourceHref, stateWords } from '../evidence.js';
 import { chainFigure, followSections } from './chain.js';
 import { failure } from './component.js';
@@ -64,13 +64,26 @@ export async function mountProof(root, { id, signal }) {
   };
 
   const body = h('div', { class: 'reader__steps prose' });
-  body.append(section('statement', 'What is proved',
+  // The same component also runs contracts proved by the second prover,
+  // Rattle: one line to that section of its page, once its record is read.
+  const rattleLine = h('p', { class: 'rattle-link', hidden: true });
+  if (component) {
+    getEnvelope(apiPath('components', component.id), { signal }).then((env) => {
+      const r = env.data?.rattle;
+      if (signal?.aborted || !r?.contracts || env.revision !== model.revision) return;
+      rattleLine.hidden = false;
+      rattleLine.append(contractGlyph('decisions'), `${component.title} also runs ${count(r.contracts, 'contract')} proved in Rattle, the second prover. `,
+        h('a', { href: `/components/${encodeURIComponent(component.id)}#s-rattle`, 'data-route': '' }, 'Read them on its page'), '.');
+    }).catch(() => { /* the line is extra; the proof page stands without it */ });
+  }
+  body.append(section('statement', 'What Dafny proves',
     h('p', { class: 'statement' }, p.statement),
     kernel ? h('div', { class: 'split' },
       h('div', {}, h('h3', {}, 'What it takes in'), h('p', { class: 'small' }, kernel.inputModel)),
       h('div', {}, h('h3', {}, 'Assumptions'), h('p', { class: 'small' }, kernel.assumptions)))
       : h('div', {}, h('h3', {}, 'Assumptions'), h('p', { class: 'small' }, core.assumptions)),
-    h('div', { class: 'limit' }, h('span', { class: 'limit__label' }, 'What the proof leaves out'), p.limits || 'No limit is written down.')));
+    h('div', { class: 'limit' }, h('span', { class: 'limit__label' }, 'What the proof leaves out'), p.limits || 'No limit is written down.'),
+    rattleLine));
   const holder = h('div', {}, h('p', { class: 'muted small' }, 'Loading the write-up…'));
   loadWriteup(core ? 'core' : 'proof', core ? core.id : p.id, model.links, { signal }).then((el) => { if (!signal?.aborted) holder.replaceChildren(el); });
   body.append(section('writeup', 'The write-up', holder));
@@ -79,14 +92,14 @@ export async function mountProof(root, { id, signal }) {
       h('p', { class: 'small' }, 'This is the worked example from the paper. The old rule picked the first matching claim, so its advice depended on the order of the records. The fixed rules give a live claim priority whatever the order.'),
       ownershipFigure(model.ownership, source)));
   }
-  body.append(section('spec', 'The written rules, as proved',
+  body.append(section('spec', 'The written rules, as Dafny proved them',
     h('p', { class: 'small muted' }, 'The parts of the Dafny source that state the rules, prove them, and compute the answer, with their line numbers.'),
     specificationParts(p, source)));
-  body.append(section('verified', 'What the prover found',
+  body.append(section('verified', 'What Dafny found',
     h('ul', { class: 'facts' },
       h('li', { class: 'fact' }, keyGlyph('task'), h('span', {}, `Dafny ${String(p.dafnyVersion).split('+')[0]} passed ${count(p.verifiedTasks || 0, 'proof check')}.`)),
       fact('proof_binding', p.binding, keyGlyph('generated')))));
-  body.append(section('variants', 'Broken versions it rejected', variantsPart(p, source)));
+  body.append(section('variants', 'Broken versions Dafny rejected', variantsPart(p, source)));
   const generatedLink = folder(p.generatedRefs);
   if (kernel) {
     const trusted = [kernel.adapterRef, ...kernel.trustedHostRefs].filter(Boolean);
@@ -121,10 +134,10 @@ export async function mountProof(root, { id, signal }) {
       kernel ? h('a', { class: 'btn', href: withQuery('/graph', { type: 'proof', id }), 'data-route': '' }, 'Related records') : null)));
 
   const steps = [
-    { id: 'statement', title: 'What is proved', note: 'what one computation must do', state: 'stated', ink: 'azure', shape: 'kernel' },
+    { id: 'statement', title: 'What Dafny proves', note: 'what one computation must do', state: 'stated', ink: 'azure', shape: 'kernel' },
     ...(model.ownership && model.ownership.proof_id === id ? [{ id: 'repair', title: 'The fix', note: 'why the rules changed', state: 'stated', ink: 'azure' }] : []),
     { id: 'spec', title: 'Written rules', note: count(p.excerpts?.length || 0, 'piece') + ' of Dafny', state: 'stated', ink: 'azure' },
-    { id: 'verified', title: 'Proved', note: `${count(p.verifiedTasks || 0, 'proof check')} passed`, state: 'recorded', ink: 'red' },
+    { id: 'verified', title: 'Proved in Dafny', note: `${count(p.verifiedTasks || 0, 'proof check')} passed`, state: 'recorded', ink: 'red' },
     { id: 'variants', title: 'Broken versions caught', note: count(p.mutants.length, 'deliberate mistake'), state: 'recorded', ink: 'red', shape: 'diamond' },
     { id: 'generated', title: 'Compiled and called', note: 'the proved code is the code that runs', state: 'recorded', ink: 'red', shape: 'square' },
     ...(core && core.admitted.length ? [{ id: 'routes', title: 'Reruns it judges', note: count(core.admitted.length, 'component'), state: 'configured', ink: 'azure' }] : []),

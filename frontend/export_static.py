@@ -4,7 +4,7 @@ The explorer normally reads ``plectis serve-components`` through ``serve.py``.
 This script starts both from this checkout on free loopback ports, requests
 every response the explorer can ask for (metadata, the overview, coverage,
 every component, proof and core, the full component list, the doctrine and every
-rule, and the typed graph), and writes them under ``api/v1/`` beside a copy
+rule, the Rattle records and every Rattle contract, and the typed graph), and writes them under ``api/v1/`` beside a copy
 of the frontend. Write-ups travel inside the component, core and proof records. In the copy, ``src/static-api.js`` answers the same API
 URLs from those files; it computes component search, filters and paging, and
 graph neighbourhoods, from the exported data.
@@ -127,6 +127,30 @@ def collect(explorer: Explorer, out: Path) -> dict:
     revision = meta["snapshot_revision"]
     write_json(out, "api/v1/index.json", meta)
     overview = explorer.json(api("overview"))
+    # The Rattle records: the overview object with each shared host's rules,
+    # and one answer per contract. An index built before them has neither.
+    rattle_names = []
+    status, body, _ = explorer.get(api("rattle"))
+    if status == 200:
+        rattle = json.loads(body)
+        if rattle["snapshot_revision"] != revision:
+            raise SystemExit("export: the snapshot changed during the export")
+        write_json(out, "api/v1/rattle.json", rattle)
+        for row in overview["data"]["components"]:
+            rattle_names += (row.get("rattle") or {}).get("rule_names", [])
+        for host in rattle["data"].get("shared", []):
+            rattle_names += [rule["name"] for rule in host.get("rules", [])]
+        if len(set(rattle_names)) != len(rattle_names):
+            raise SystemExit("export: two Rattle contracts share a name")
+        if "totals" in rattle["data"] and len(rattle_names) != rattle["data"]["totals"].get("contracts"):
+            raise SystemExit("export: the Rattle contract names do not match the stated total")
+        for name in rattle_names:
+            rule = explorer.json(api("rattle", "rules", name))
+            if rule["snapshot_revision"] != revision:
+                raise SystemExit("export: the snapshot changed during the export")
+            write_json(out, f"api/v1/rattle/rules/{file_id(name)}.json", rule)
+    elif status != 404:
+        raise SystemExit(f"export: /api/v1/rattle answered {status}")
     for name in ("overview", "overview-map", "coverage", "local-runs", "doctrine"):
         body = (overview if name == "overview" else explorer.json(api("overview", view="map")) if name == "overview-map"
                 else explorer.json(api(name)))
@@ -178,7 +202,7 @@ def collect(explorer: Explorer, out: Path) -> dict:
     return {"meta": meta, "revision": revision, "components": component_ids, "proofs": proof_ids,
             "cores": core_ids, "rules": rule_ids, "core_proofs": [c["proof_id"] for c in data.get("cores", []) if c.get("proof_id")],
             "nodes": [(kind, identity) for kind, identity, _ in graph["nodes"]], "edge_kinds": graph["edge_kinds"],
-            "guides": guides}
+            "guides": guides, "rattle_rules": rattle_names}
 
 
 def parity_cases(explorer: Explorer, facts: dict) -> list:
@@ -241,6 +265,13 @@ def parity_cases(explorer: Explorer, facts: dict) -> list:
     case(api("doctrine", "AX-999"))
     case(api("doctrine", "bad"))
     case(api("coverage"))
+    case(api("rattle"))
+    for name in facts["rattle_rules"]:
+        case(api("rattle", "rules", name))
+    case(api("rattle", "rules", "no_such_contract"))
+    case(api("rattle", "rules", "Bad-Name"))
+    case(api("rattle", "rules", "a" * 161))
+    case(api("rattle", "rules", facts["rattle_rules"][0] if facts["rattle_rules"] else "x", x="1"))
     case(api())
     return cases
 
@@ -272,7 +303,8 @@ def page_html(shell: str, route: str, stamp: str) -> str:
 
 def write_pages(out: Path, facts: dict, stamp: str) -> int:
     shell = (HERE / "index.html").read_text(encoding="utf-8")
-    routes = ["", "catalogue", "coverage", "graph"]
+    routes = ["", "catalogue", "coverage", "graph", "contracts"]
+    routes += [f"contracts/{name}" for name in facts["rattle_rules"]]
     routes += [f"components/{i}" for i in facts["components"]]
     # Proof pages are addressed by kernel proof IDs, core IDs and core proof IDs.
     # A host decodes the URL before looking for the file, so the file keeps the ID.

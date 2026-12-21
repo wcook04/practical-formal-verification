@@ -214,3 +214,26 @@ export function filmFigure(film) {
 export function filmsBlock(extraClass = '') {
   return h('div', { class: `films ${extraClass}`.trim() }, FILMS.map(filmFigure));
 }
+
+// The four kinds of Rattle contract, one 12-unit mark each, in the kind's
+// own colour (contracts.css .kind--<id>, from the --kind-* tokens): a
+// decision a diamond (a branch), a compiled predicate a square (a test that
+// is true or false), an outcome rule a ringed dot (where the report lands),
+// a computed value a triangle (a number produced).
+const KIND_MARKS = {
+  decisions: () => [svg('path', { d: 'M6 0.9L11.1 6L6 11.1L0.9 6Z' })],
+  predicates: () => [svg('rect', { x: 1.6, y: 1.6, width: 8.8, height: 8.8, rx: 1.2 })],
+  outcomes: () => [svg('circle', { cx: 6, cy: 6, r: 4.4, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 }), svg('circle', { cx: 6, cy: 6, r: 2 })],
+  values: () => [svg('path', { d: 'M6 1.2L11 10.6H1Z' })],
+  // The shared-only kinds share one outlined family of marks.
+  protocol: () => [svg('path', { d: 'M1.5 6h9M7.5 3l3 3-3 3', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 })],
+  priority: () => [svg('path', { d: 'M2 3h8M2 6h6M2 9h4', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 })],
+  projection: () => [svg('circle', { cx: 3, cy: 6, r: 1.8 }), svg('path', { d: 'M5 6h5', stroke: 'currentColor', 'stroke-width': 1.5 }), svg('rect', { x: 8.4, y: 4.2, width: 3, height: 3.6 })],
+  packing: () => [svg('rect', { x: 1.5, y: 1.5, width: 9, height: 9, rx: 1, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.2 }), svg('rect', { x: 3.2, y: 5.6, width: 5.6, height: 3.2 })],
+};
+export function contractGlyph(kind, extraClass = '') {
+  const known = Object.hasOwn(KIND_MARKS, kind);
+  const root = svg('svg', { class: `glyph kind-mark kind--${known ? kind : 'other'} ${extraClass}`.trim(), viewBox: '0 0 12 12', width: 12, height: 12, 'aria-hidden': 'true', focusable: 'false', fill: 'currentColor' });
+  root.append(...(known ? KIND_MARKS[kind]() : [svg('circle', { cx: 6, cy: 6, r: 2.4 })]));
+  return root;
+}

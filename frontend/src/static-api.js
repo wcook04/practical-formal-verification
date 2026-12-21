@@ -22,6 +22,7 @@ const ID_PATTERNS = {
   doctrine: /^(?:AX|P|AP)-[0-9]{1,3}$/,
 };
 const LABEL = /^[a-z][a-z0-9_]*$/;
+const RULE_NAME = /^[a-z][a-z0-9_]{0,159}$/;
 const MAX_PAGE_SIZE = 100;
 const MAX_GRAPH_DEPTH = 3;
 const MAX_GRAPH_EDGES = 500;
@@ -207,7 +208,7 @@ export function createStaticApi(load) {
     if (path !== API_ROOT && !path.startsWith(`${API_ROOT}/`)) throw new Problem(404, 'not_found', 'unknown API route');
     const query = parameters(parsed.search);
     const rest = path.slice(API_ROOT.length + 1);
-    const fixed = { '': 'index', overview: 'overview', coverage: 'coverage', 'local-runs': 'local-runs', doctrine: 'doctrine' };
+    const fixed = { '': 'index', overview: 'overview', coverage: 'coverage', 'local-runs': 'local-runs', doctrine: 'doctrine', rattle: 'rattle' };
     if (rest in fixed) {
       let name = fixed[rest];
       if (rest === 'overview') {
@@ -219,11 +220,22 @@ export function createStaticApi(load) {
         allowed(query, []);
       }
       const body = await cached(`api/v1/${name}.json`);
+      if (!body && rest === 'rattle') throw new Problem(404, 'not_found', 'no Rattle records in this snapshot');
       if (!body) throw new Problem(404, 'not_found', 'unknown API route');
       return body;
     }
     if (rest === 'graph') return envelope(await neighbourhood(query));
     if (rest === 'components') return envelope(await components(query));
+    // One Rattle contract: /rattle/rules/<name>, exported per name. The
+    // server reads the decoded path, so a name with a slash is malformed.
+    if (decodeURIComponent(rest).startsWith('rattle/rules/')) {
+      allowed(query, []);
+      const name = decodeURIComponent(rest).slice('rattle/rules/'.length);
+      if (!RULE_NAME.test(name)) bad('malformed resource ID');
+      const body = await cached(`api/v1/rattle/rules/${fileId(name)}.json`);
+      if (!body) throw new Problem(404, 'unknown_id', 'unknown resource ID');
+      return body;
+    }
     const parts = rest.split('/');
     if (parts.length === 2 && parts[0] in ID_PATTERNS) {
       allowed(query, []);
