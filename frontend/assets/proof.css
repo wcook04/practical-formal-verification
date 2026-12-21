@@ -16,10 +16,11 @@ main > .page.pf { padding-top: 14px; }
 .pf-id .copy { padding: 4px; font-size: 0.8125rem; }
 .pf-map { margin-left: auto; padding: 4px 0; }
 .pf-intro { margin-top: 10px; }
-main > .page .pf-intro .pf-claim { max-width: none; margin: 0; font-size: clamp(1.375rem, 1.1rem + 0.95vw, 2.25rem); line-height: 1.2; text-wrap: pretty; }
-main > .page .pf-intro .pf-claim--long { font-size: clamp(1.25rem, 1rem + 0.8vw, 2rem); line-height: 1.22; }
-main > .page .pf-intro .pf-claim--longest { font-size: clamp(1.125rem, 0.95rem + 0.5vw, 1.625rem); line-height: 1.28; }
-.pf-facts { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.1fr); gap: 0 28px; margin: 12px 0 0; padding: 8px 0 9px; border-block: 1px solid var(--rule-strong); font-size: 0.875rem; line-height: 1.4; }
+main > .page .pf-intro .pf-claim { max-width: none; margin: 0; font-size: clamp(1.375rem, 1.05rem + 0.85vw, 2.25rem); line-height: 1.2; text-wrap: pretty; }
+.pf-recorded { max-width: none; margin: 4px 0 0; color: var(--ink-soft); font-size: 0.875rem; line-height: 1.42; text-wrap: pretty; }
+.pf-recorded span { margin-right: 4px; color: var(--muted); }
+.pf-recorded span::after { content: ':'; }
+.pf-facts { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.1fr); gap: 0 28px; margin: 9px 0 0; padding: 6px 0 7px; border-block: 1px solid var(--rule-strong); font-size: 0.875rem; line-height: 1.4; }
 .pf-facts dt { color: var(--muted); font-size: 0.8125rem; }
 .pf-facts dd { margin: 0; color: var(--ink); }
 
@@ -94,14 +95,15 @@ main .dafny.pf-rule__code, main .dafny.pf-copy__code { padding: 2px 0; font-size
 .pf-pic { position: relative; margin-top: 8px; border: 1px solid var(--rule-strong); border-radius: var(--r-lg); background: var(--pf-ground); overflow: hidden; }
 .pf-pic[hidden] { display: none; }
 .is-broken .pf-pic { border-color: var(--pf-bad); }
-.pf-stage { position: relative; height: clamp(392px, calc(100svh - 402px), 900px); }
+.pf-stage { position: relative; height: clamp(380px, calc(100svh - 398px), 900px); }
+@container (max-width: 760px) { .pf-stage { height: 420px; } .pf-stage--information-flow { height: 600px; } }
 .pf-strip { display: none; }
 .is-broken .pf-strip { position: absolute; z-index: 3; inset: 0 0 auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 12px; border-bottom: 1px solid var(--pf-bad); background: color-mix(in oklab, var(--pf-bad) 18%, var(--page)); color: var(--ink); font-size: 0.875rem; line-height: 1.4; }
 .pf-strip .pf-run:first-of-type { margin-left: auto; }
 .pf-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 50px; padding: 6px 14px; border-top: 1px solid var(--rule-strong); background: var(--page); }
 .pf-says { margin: 0; min-height: 2.7em; display: flex; align-items: center; color: var(--ink); font-size: 0.9375rem; line-height: 1.38; }
 .pf-reset { flex: none; font-size: 0.875rem; min-height: 26px; }
-.pf-method .pf-code, .pf-pic > .pf-method .pf-code { border: 0; border-radius: 0; height: clamp(442px, calc(100svh - 351px), 950px); overflow: auto; }
+.pf-method .pf-code, .pf-pic > .pf-method .pf-code { border: 0; border-radius: 0; height: clamp(431px, calc(100svh - 347px), 951px); overflow: auto; }
 .pf-bench > .pf-method { margin-top: 8px; border: 1px solid var(--vs-line); border-radius: var(--r-md); overflow: hidden; }
 
 /* Below ------------------------------------------------------------------------- */
@@ -162,3 +164,111 @@ main .pf-src__file .pf-code { max-height: 74vh; border-radius: 0 0 var(--r-md) v
 .pf-rules--still .pf-mark { display: none; }
 .pf-rules--still .pf-rule__say { padding-left: 1px; }
 .pf-snip--def .dafny__line:last-child .dafny__text { padding-right: 12ch !important; }
+
+/* The drawings: shared marks ------------------------------------------------- */
+.pfx { display: block; width: 100%; height: 100%; touch-action: pan-y; user-select: none; }
+.pfx text { font-family: var(--font-sans); font-size: calc(13px * var(--k, 1)); fill: var(--ink); }
+.pfx-btn { cursor: pointer; outline: none; }
+.pfx-slide { cursor: ew-resize; outline: none; touch-action: none; }
+.pfx-hit, .fl-hit { fill: transparent; }
+.pfx .pfx-tick { fill: var(--muted); font-size: calc(12px * var(--k, 1)); font-variant-numeric: tabular-nums; }
+.pfx .pfx-axis, .pfx .rg-col { fill: var(--muted); font-size: calc(12.5px * var(--k, 1)); }
+.pfx-btn:focus-visible > rect:first-of-type, .pfx-slide:focus-visible > rect { stroke: var(--accent); stroke-width: 2.5; }
+
+/* Reachability */
+.rg-file > rect { fill: var(--page); stroke: var(--rule-control); stroke-width: 1.4; transition: fill var(--motion-state) var(--ease-out), stroke var(--motion-state) var(--ease-out); }
+.rg-file > text { text-anchor: middle; font-weight: 600; transition: fill var(--motion-state) var(--ease-out); pointer-events: none; }
+.rg-file:hover > rect { stroke: var(--ink); stroke-width: 2; }
+.rg-file.is-in > rect { fill: var(--ink); stroke: var(--ink); }
+.pfx .rg-file.is-in > text { fill: var(--page); }
+.rg-file.is-start > rect { stroke: var(--pf-set); stroke-width: 3; }
+.rg-file.is-start:not(.is-in) > rect { fill: color-mix(in oklab, var(--pf-set) 22%, var(--page)); }
+.rg-file.is-missed > rect { stroke: var(--pf-bad); stroke-width: 2.4; stroke-dasharray: 5 4; }
+.rg-file.is-from > rect { stroke: var(--pf-set); stroke-dasharray: 3 3; }
+.rg-round { opacity: 0; transition: opacity var(--motion-state) var(--ease-out); pointer-events: none; }
+.has-round .rg-round { opacity: 1; }
+.rg-round circle { fill: var(--page); stroke: var(--ink); stroke-width: 1.5; }
+.pfx .rg-file .rg-round text { font-size: 12px; font-weight: 700; text-anchor: middle; }
+.rg-line { fill: none; stroke: var(--pf-no); stroke-width: 1.6; transition: stroke var(--motion-state) var(--ease-out), stroke-width var(--motion-state) var(--ease-out); }
+.rg-hit { fill: none; stroke: transparent; stroke-width: 24; }
+.rg-wire:hover .rg-line { stroke-width: 3.2; }
+.rg-wire:focus-visible .rg-line { stroke: var(--accent); stroke-width: 4; }
+.rg-wire.is-lit .rg-line { stroke: var(--ink); stroke-width: 2.4; }
+.rg-wire.is-path .rg-line { stroke: var(--pf-set); stroke-width: 3.6; }
+.rg-wire.is-off .rg-line { stroke-dasharray: 2 6; stroke-width: 1.5; }
+.rg-tip { fill: var(--pf-no); } .rg-tip-lit { fill: var(--ink); } .rg-tip-off { fill: transparent; }
+.rg-divide { stroke: var(--rule-strong); }
+.rg-pull { fill: none; stroke: var(--pf-set); stroke-width: 2.5; stroke-dasharray: 5 4; pointer-events: none; }
+
+.pfx .rg-file text, .pfx .fl-step text, .pfx .fl-verdict text, .pfx .fl-flag text, .pfx .bp-knob text { font-size: 13px; }
+
+/* Budget packing */
+.bp-lane { fill: transparent; } .bp-lane.is-odd { fill: color-mix(in oklab, var(--ink) 3%, transparent); }
+.bp-tick { stroke: var(--rule-strong); } .bp-tick.is-zero { stroke: var(--rule-control); }
+.bp-drop { stroke: var(--rule-control); stroke-dasharray: 2 3; }
+.bp-bar { fill: transparent; stroke: var(--rule-control); stroke-width: 1.4; } .bp-bar.is-in { fill: var(--ink); stroke: var(--ink); }
+.bp-over { fill: color-mix(in oklab, var(--pf-bad) 22%, transparent); stroke: var(--pf-bad); stroke-width: 1.4; } .bp-over.is-in { fill: var(--pf-bad); }
+.pfx .bp-label, .pfx .bp-size { fill: var(--muted); font-size: calc(13.5px * var(--k, 1)); } .pfx .bp-label.is-in, .pfx .bp-size.is-in { fill: var(--ink); font-weight: 600; }
+.bp-size { font-variant-numeric: tabular-nums; pointer-events: none; }
+.bp-grip > rect:last-child { fill: var(--pf-set); stroke: var(--page); stroke-width: 1.5; } .bp-grip:hover > rect:last-child, .bp-grip.is-held > rect:last-child { stroke: var(--ink); }
+.bp-cap line { stroke: var(--pf-set); stroke-width: 2.5; } .bp-cap g:hover > line { stroke-width: 4; }
+.bp-knob rect { fill: var(--pf-set); } .pfx .bp-knob text { fill: var(--on-accent); font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* Information flow */
+.pfx { --fl-un: var(--m-ember); --fl-hid: var(--kind-outcomes); }
+.fl-step > rect { fill: var(--page); stroke: var(--rule-control); stroke-width: 1.4; }
+.fl-step:hover > rect { stroke: var(--ink); stroke-width: 2; }
+.fl-step.is-untrusted > rect { fill: color-mix(in oklab, var(--fl-un) 24%, var(--page)); stroke: var(--fl-un); }
+.fl-step.is-hidden > rect { stroke: var(--fl-hid); stroke-width: 2.4; }
+.fl-step.is-privileged > rect { rx: 0; stroke-width: 3; }
+.fl-step.is-missed > rect { stroke: var(--pf-bad); stroke-width: 2.4; stroke-dasharray: 5 4; }
+.fl-step text { text-anchor: middle; pointer-events: none; } .pfx .fl-name { font-weight: 650; } .pfx .fl-step .fl-sub { font-size: 12px; fill: var(--ink-soft); }
+.fl-line { fill: none; stroke: var(--pf-no); stroke-width: 2; }
+.is-untrusted > .fl-line { stroke: var(--fl-un); stroke-width: 3.4; } .is-hidden > .fl-line { stroke: var(--fl-hid); stroke-width: 3.4; }
+.fl-verdict rect { fill: var(--page); stroke: var(--ink); stroke-width: 1.4; } .fl-verdict text { text-anchor: middle; font-weight: 650; }
+.fl-verdict.is-block rect { fill: var(--pf-bad); stroke: var(--pf-bad); } .pfx .fl-verdict.is-block text { fill: var(--page); }
+.fl-verdict.is-review rect { stroke: var(--fl-un); stroke-width: 2; } .fl-verdict.is-warn rect { stroke-dasharray: 4 3; }
+.fl-verdict.is-wrong rect { stroke: var(--pf-bad); stroke-width: 3.5; }
+.fl-flag circle { fill: var(--page); stroke: var(--rule-control); stroke-width: 1.3; } .fl-flag path { fill: var(--faint); } .pfx .fl-flag text { text-anchor: middle; font-weight: 700; fill: var(--faint); }
+.fl-flag:hover circle, .fl-flag:focus-visible circle { stroke: var(--pf-set); stroke-width: 2.4; }
+.fl-flag.is-on circle { fill: var(--pf-set); stroke: var(--pf-set); } .fl-flag.is-on path { fill: var(--on-accent); } .pfx .fl-flag.is-on text { fill: var(--page); }
+.fl-flag--hidden.is-on circle { fill: var(--fl-hid); stroke: var(--fl-hid); }
+
+/* The panel's head: its title and the switch on one row, the hint under both */
+.pf-head--bench { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 14px; }
+.pf-head--bench .pf-hint { grid-column: 1 / -1; }
+.pf-code code { display: block; width: auto; min-width: 0; max-width: 100%; }
+.pf-below .pf-code code, .pf-code .dafny__line { width: auto; min-width: 0; }
+.pf-method .dafny__text, .pf-code .dafny__text { overflow-wrap: anywhere; }
+
+/* MCP authority: calls against rules */
+.mc { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.84375rem; }
+main .pf .mc th, main .pf .mc td { padding: 0 5px; border: 0; text-align: left; vertical-align: middle; font-weight: 400; background: none; }
+.mc thead td { width: 26%; }
+main .pf .mc thead th { height: 48px; font-weight: 650; color: var(--ink); line-height: 1.25; }
+.mc thead span { display: block; white-space: nowrap; }
+main .pf .mc tbody th { padding-left: 14px; color: var(--ink-soft); }
+.mc tbody tr:nth-child(odd) { background: color-mix(in oklab, var(--ink) 3%, transparent); }
+.mc-effect { padding: 1px 9px; min-height: 24px; border: 1px solid var(--pf-set); border-radius: var(--r-pill); background: none; color: var(--accent); font: 600 0.75rem/1.4 var(--font-sans); cursor: pointer; }
+.mc-effect.is-write { background: var(--pf-set); color: var(--on-accent); }
+.mc-cell { display: block; width: 100%; min-height: 24px; height: calc(100% - 3px); padding: 0 9px; border: 1px solid transparent; border-radius: 5px; background: none; color: var(--ink); font: 0.8125rem/1.3 var(--font-mono); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
+.mc-cell:hover { border-color: var(--pf-set); }
+.mc-cell:active { background: color-mix(in oklab, var(--pf-set) 24%, transparent); }
+.mc-cell.is-fault { background: var(--pf-bad); color: var(--page); font-weight: 700; }
+.mc-cell.is-wrong { border: 2px dashed var(--pf-bad); } .mc-cell.is-fault.is-wrong { border-color: var(--page); }
+.mc :is(.mc-cell, .mc-effect):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mc tfoot tr:first-child { border-top: 1px solid var(--rule-strong); }
+main .pf .mc tfoot th { padding-left: 14px; height: 28px; color: var(--ink-soft); } main .pf .mc tfoot td { padding-left: 15px; color: var(--ink); font-weight: 650; }
+main .pf .mc tfoot .is-bad, .mc-batch.is-bad b { color: var(--pf-bad); } main .pf .mc tfoot .mc-batch { font-weight: 400; color: var(--ink); } .mc-batch b { margin-right: 8px; font-weight: 700; }
+@container (max-width: 760px) { .mc { font-size: 0.75rem; } .mc thead td { width: 25%; } main .pf .mc th, main .pf .mc td { padding: 0 2px; } main .pf .mc tbody th, main .pf .mc tfoot th { padding-left: 7px; line-height: 1.2; } .mc thead span { white-space: normal; } .mc-cell { padding: 0 4px; font-size: 0.75rem; letter-spacing: -0.03em; } main .pf .mc tfoot td { padding-left: 7px; } .pf-stage--mcp-authority { height: 520px; } }
+
+/* Premise ranking */
+.pfx .pr-id { font-family: var(--font-mono); font-size: calc(12.5px * var(--k, 1)); } .pr-row.is-out .pr-id { fill: var(--faint); text-decoration: line-through; }
+.pfx .pr-head text { font-size: calc(12.5px * var(--k, 1)); font-weight: 600; } .pfx .pr-head:not(.pfx-btn) text { fill: var(--muted); font-weight: 400; } .pfx .pr-head.pfx-btn text { fill: var(--accent); } .pfx .pr-head.is-off text { fill: var(--faint); text-decoration: line-through; } .pr-head.pfx-btn:hover text { text-decoration: underline; }
+.pr-cell rect { fill: transparent; stroke: var(--rule-strong); } .pr-cell:hover rect { stroke: var(--pf-set); stroke-width: 2; } .pfx .pr-cell text { font-size: 12.5px; fill: var(--muted); }
+.pr-cell.is-hit rect { fill: var(--ink); stroke: var(--ink); } .pfx .pr-cell.is-hit text { fill: var(--page); font-weight: 700; }
+.pfx .pr-may.is-on text { fill: var(--ink); } .is-out .pr-cell.is-hit rect { fill: var(--pf-no); stroke: var(--pf-no); }
+.pfx .pr-score { font-size: calc(16px * var(--k, 1)); font-weight: 700; }
+.pr-wire { fill: none; stroke: var(--pf-no); stroke-width: 1.8; transition: opacity var(--motion-state) var(--ease-out); } .pr-wire.is-first { stroke: var(--ink); stroke-width: 3; } .pr-wire.is-bad { stroke: var(--pf-bad); stroke-width: 3; }
+.pr-spot { transition: opacity var(--motion-state) var(--ease-out); } .pr-spot rect { fill: var(--page); stroke: var(--rule-control); } .pr-spot.is-first rect { fill: var(--ink); stroke: var(--ink); } .pfx .pr-spot.is-first text { fill: var(--page); font-weight: 700; } .pr-spot.is-bad rect { fill: var(--pf-bad); stroke: var(--pf-bad); } .pfx .pr-spot.is-bad text { fill: var(--page); }
+.pfx .pr-place, .pfx .pr-pts { font-weight: 700; }

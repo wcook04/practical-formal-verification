@@ -76,11 +76,12 @@ export async function mountProof(root, { id, url, signal }) {
     h('span', { class: 'pf-id' }, codeName(fullId), copyButton(fullId, 'Copy ID')),
     h('a', { class: 'pf-map', href: `/#o=${encodeURIComponent(kernel ? `kernel:${p.id}` : `core:${p.id}`)}`, 'data-route': '' }, 'Show it on the map'));
 
-  const claim = h('h1', { class: `page-title pf-claim${p.statement.length > 190 ? ' pf-claim--longest' : p.statement.length > 150 ? ' pf-claim--long' : ''}` }, p.statement);
+  const claim = h('h1', { class: 'page-title pf-claim' }, words.title || p.statement);
+  const recorded = words.title ? h('p', { class: 'pf-recorded' }, h('span', {}, 'The claim as recorded'), ' ', p.statement) : null;
   const fact = (label, ...value) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
   const facts = h('dl', { class: 'pf-facts' },
     fact('Proved for', words.reach || p.inputModel),
-    fact('Dafny reported', `${count(p.verifiedTasks || 0, 'check')} passed, and ${['no broken copy', 'the one broken copy', 'both broken copies'][p.mutants.length] || `all ${p.mutants.length} broken copies`} rejected`),
+    fact('Dafny reported', `${count(p.verifiedTasks || 0, 'check')} passed, and ${['no broken copy', 'the one broken copy', 'both broken copies', 'all three broken copies'][p.mutants.length] || `all ${p.mutants.length} broken copies`} rejected`),
     fact(kernel ? 'Called by' : 'Used by', component ? h('a', { href: `/components/${encodeURIComponent(component.id)}`, 'data-route': '' }, component.title) : kernel ? 'no component' : `the system itself: it ${CORE_NAMES[p.id]?.[1] || 'uses it'}`),
     fact('Taken for granted', 'Dafny, its Python compiler, Python itself, and ', h('a', { href: '#s-trust', onclick: (e) => { e.preventDefault(); goTo('s-trust'); } }, 'the code that passes data in')));
 
@@ -150,7 +151,7 @@ export async function mountProof(root, { id, url, signal }) {
     } });
     const pic = h('div', { class: 'pf-pic' }, strip, stage, h('div', { class: 'pf-foot' }, says, reset));
     const code = h('div', { class: 'pf-pic', hidden: true });
-    put(bench, h('div', { class: 'pf-head' }, h('div', {}, h('h2', { id: 'h-bench' }, lab.title), h('p', { class: 'pf-hint' }, lab.hint)), view), pic, code);
+    put(bench, h('div', { class: 'pf-head pf-head--bench' }, h('h2', { id: 'h-bench' }, lab.title), view, h('p', { class: 'pf-hint' }, lab.hint)), pic, code);
     const set = (patch) => { input = { ...input, ...patch }; draw(); };
     const drawing = lab.mount(stage, { set, get input() { return input; } });
     stops.push(() => drawing.destroy?.());
@@ -214,7 +215,7 @@ export async function mountProof(root, { id, url, signal }) {
   stops.push(() => bar.destroy());
 
   page.className = 'page pf';
-  put(page, top, h('header', { class: 'pf-intro' }, claim, facts),
+  put(page, top, h('header', { class: 'pf-intro' }, claim, recorded, facts),
     h('div', { class: 'pf-first' }, bench, h('div', { class: 'pf-right' }, proved, broken)),
     bar.el,
     h('div', { class: 'pf-below' }, section('source', 'The Dafny source', src.el), section('route', 'From Dafny to the Python that runs', route), trust, admitted, section('writeup', 'Write-up', writeup), runs));

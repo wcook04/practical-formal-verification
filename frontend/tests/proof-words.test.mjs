@@ -75,3 +75,12 @@ test('a line comes back from its tokens unchanged, and a change is cut at words'
   assert.deepEqual(splitChange('      verdict := 0;', '      verdict := 1;'), ['      verdict := ', '0', '1', ';']);
   assert.equal(mistakes([{ line: 4, original: 'include "a"', mutated: 'include "b"' }, { line: 9, original: 'x', mutated: 'y' }]).length, 1);
 });
+
+test('every proof has a title of one or two short lines, in plain words', () => {
+  const titles = Object.values(PROOFS).map((p) => p.title);
+  assert.equal(new Set(titles).size, 16);
+  for (const t of titles) {
+    assert.ok(t.length <= 110 && t.endsWith('.'), t);
+    assert.doesNotMatch(t, /taint|\bcore\b|normali[sz]ed|specified|finite|promotion|—|·/i);
+  }
+});

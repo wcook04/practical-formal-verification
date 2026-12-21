@@ -4,6 +4,7 @@
 // the served source (proof-source.js), so a sentence with no clause behind it
 // is never shown. tests/proof-words.test.mjs checks every one against formal/.
 //
+// title  the strongest clause in plain words, and no more than the clauses say
 // key    names the rule for the calculation on the page (proof-labs)
 // say    the clause in one sentence
 // at     the clause's own lines
@@ -13,6 +14,7 @@ const at = (decl, from, n = 1) => ({ decl, from, n });
 
 export const PROOFS = {
   budget_packing: {
+    title: 'A section is included exactly when it fits in what is left of the budget.',
     reach: 'every finite list of section sizes and every whole-number budget',
     compute: 'Pack',
     rules: [
@@ -24,6 +26,7 @@ export const PROOFS = {
     broken: { FullBudgetPerItem: 'Compares each section with the whole budget and forgets the total so far.' },
   },
   dependency_reachability: {
+    title: 'The result is everything that depends on the start, directly or through others, and nothing else.',
     reach: 'every finite directed graph and every starting point',
     compute: 'Compute',
     rules: [
@@ -34,6 +37,7 @@ export const PROOFS = {
     broken: { OneHopMutant: 'Stops after the first round, so only direct dependents are returned.' },
   },
   information_flow: {
+    title: 'Untrusted text that reaches a privileged step unsanitised is always blocked.',
     reach: 'all 16 combinations of the four labels, and every finite graph of steps',
     compute: 'Decide',
     rules: [
@@ -48,6 +52,7 @@ export const PROOFS = {
     },
   },
   mcp_authority: {
+    title: 'A tool call passes exactly when it meets every condition for an allowed call.',
     reach: 'every possible call, whatever its flags and text, and every finite list of calls',
     compute: 'Faults',
     rules: [
@@ -62,6 +67,7 @@ export const PROOFS = {
     },
   },
   premise_ranking: {
+    title: 'The ranking holds every eligible candidate exactly once, highest score first.',
     reach: 'every finite list of candidates and every query',
     compute: 'Compute',
     rules: [
@@ -72,6 +78,7 @@ export const PROOFS = {
     broken: { SplitFilterMutant: 'Ranks candidates that are not eligible too.' },
   },
   egress_policy: {
+    title: 'A listed phrase raises a flag exactly when no phrase that permits it is found.',
     reach: 'every text, every phrase, and every list of phrase pairs',
     compute: 'EvaluatePolicy',
     rules: [
@@ -86,6 +93,7 @@ export const PROOFS = {
     },
   },
   sandbox_policy: {
+    title: 'An action is allowed only when all four of its labels are those of the one permitted write.',
     reach: 'every combination of four strings, whatever they are',
     compute: 'Decide',
     rules: [
@@ -97,6 +105,7 @@ export const PROOFS = {
     broken: { TrustGuardMutant: 'Allows the permitted write without checking who asked for it.' },
   },
   ownership_classification: {
+    title: 'A live claim on a generated file always gives the answer “protect the live owner”, in any order.',
     reach: 'every finite list of files and every finite list of claims, in any order',
     compute: 'Compute',
     rules: [
@@ -110,6 +119,7 @@ export const PROOFS = {
     },
   },
   evidence_diff: {
+    title: 'Every ID gets exactly one mark: in neither list, in the first, in the second, or in both.',
     reach: 'every two finite lists of IDs',
     compute: 'Compute',
     rules: [
@@ -120,6 +130,7 @@ export const PROOFS = {
     broken: { OverlapMutant: 'Marks an ID that is in both lists as the oracle’s only.' },
   },
   navigation_metrics: {
+    title: 'Both counts are exact, and the decision is the first problem in a fixed order, or a pass.',
     reach: 'every finite list of expected patterns and selected IDs, every setting of the flags, and all whole-number times',
     compute: 'Compute',
     rules: [
@@ -134,6 +145,7 @@ export const PROOFS = {
     },
   },
   tactic_selection: {
+    title: 'The first preference that is known, available and allowed is always the one chosen.',
     reach: 'every finite list of preferences and every finite list of candidates',
     compute: 'Select',
     rules: [
@@ -145,6 +157,7 @@ export const PROOFS = {
     broken: { UnprobedMutant: 'Accepts a preferred candidate without checking that it is known.' },
   },
   walkthrough_validation: {
+    title: 'A walkthrough that takes over ten minutes, or has a gap in any step, is never accepted.',
     reach: 'every finite walkthrough and every time given as a fraction of minutes',
     compute: 'Evaluate',
     rules: [
@@ -158,6 +171,7 @@ export const PROOFS = {
     },
   },
   repair: {
+    title: 'An accepted plan marks the changed steps and all that depend on them, and nothing more.',
     reach: 'every finite dependency graph, every set of changed inputs and every set of steps with outside effects',
     compute: 'CheckPlan',
     rules: [
@@ -169,6 +183,7 @@ export const PROOFS = {
     broken: { RepairPropagationMutant: 'Asks only that changed steps are marked, and lets the steps after them go.' },
   },
   replay_admission: {
+    title: 'The check passes only when every component has exactly one rerun that meets all its conditions.',
     reach: 'every registry of components and every list of reruns',
     compute: 'Check',
     rules: [
@@ -182,6 +197,7 @@ export const PROOFS = {
     },
   },
   compatibility: {
+    title: 'With an accepted pairing of states, the replacement gives the same outputs on every allowed input sequence.',
     reach: 'every two finite step-by-step models and every finite sequence of inputs',
     compute: 'MismatchFrom',
     rules: [
@@ -195,6 +211,7 @@ export const PROOFS = {
     },
   },
   views: {
+    title: 'Change only the private fields, and the public output of a checked report stays exactly the same.',
     reach: 'every report program that passes the check, and every two sets of inputs that agree on the public fields',
     compute: 'Checked',
     rules: [
