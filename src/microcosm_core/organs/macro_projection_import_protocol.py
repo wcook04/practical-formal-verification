@@ -21,6 +21,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Iterator
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     classify_public_safe_macro_import,
@@ -6583,11 +6585,12 @@ def _build_runtime_severance_board(
     ]
     findings.extend(dependency_preflight_gate.get("findings", []))
     runtime_dependency_status = PASS if not leaked_runtime_rows else "blocked"
-    status = (
-        PASS
-        if runtime_dependency_status == PASS and dependency_preflight_gate.get("status") == PASS
-        else "blocked"
+    severance_passed = decide(
+        "projection_severance_report_passes",
+        runtime_dependency_status == PASS,
+        dependency_preflight_gate.get("status") == PASS,
     )
+    status = PASS if severance_passed else "blocked"
     return {
         "schema_version": "macro_projection_runtime_severance_board_v1",
         "status": status,
@@ -7320,9 +7323,14 @@ def projection_bundle_cached_card(
     stale_input_count = sum(
         1 for row in input_refs if row["mtime_ns"] > receipt_stat.st_mtime_ns
     )
-    input_stale = not input_exists or stale_input_count > 0
     source_stale = newest_source > receipt_stat.st_mtime_ns
-    stale = input_stale or source_stale or source_digest_stale
+    stale = not decide(
+        "projection_cache_current",
+        input_exists,
+        min(stale_input_count, 0xFFFFFFFF),
+        source_stale,
+        source_digest_stale,
+    )
     input_status = (
         "missing_input"
         if not input_exists

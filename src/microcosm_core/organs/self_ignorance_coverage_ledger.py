@@ -18,6 +18,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.organs._crown_jewel_common import (
     PASS,
     CrownJewelSpec,
@@ -718,11 +720,12 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
             )
         expected_ids_by_kind[kind_id].update(expected_entity_ids)
         required_ids.update(expected_entity_ids)
-        if (
-            graph_supplied
-            and expected_ids_source_backed
-            and declared_expected_entity_ids
-            and declared_expected_entity_ids != graph_entity_ids
+        if decide(
+            "flags_atlas_expected_id_mismatch",
+            graph_supplied,
+            expected_ids_source_backed,
+            bool(declared_expected_entity_ids),
+            declared_expected_entity_ids == graph_entity_ids,
         ):
             expected_entity_id_mismatches[kind_id] = {
                 "expected_entity_ids_missing_from_graph": sorted(
@@ -750,7 +753,11 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                     "debt_basis": "live_kind_atlas_row_count_minus_system_atlas_materialized_entity_count",
                 }
             )
-            if debt_count:
+            if is_u32(live_count) and is_u32(materialized_count):
+                has_debt = decide("records_coverage_debt", live_count, materialized_count)
+            else:
+                has_debt = bool(debt_count)
+            if has_debt:
                 observed_debt_by_kind[kind_id] = debt_count
     if unsupported_expected_entity_ids:
         findings.append(

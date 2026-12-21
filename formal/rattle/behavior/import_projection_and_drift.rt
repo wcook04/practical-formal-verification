@@ -1,0 +1,180 @@
+// batch10_governance_compilers_capsule
+fn governance_intent_prohibits_writes(diagnostic: bool, ledger_route: bool, mutation_intent: bool) -> bool
+    ensures { result ≡ (diagnostic || (ledger_route && (not mutation_intent))) }
+{
+    if diagnostic { return true; }
+    ledger_route && !mutation_intent
+}
+
+// batch10_live_source_drift_capsule
+fn pass_live_drift_claim_ceiling(authority_flags_clear: bool, receipt_excludes_body: bool, exact_copy_only: bool) -> bool
+    ensures { result ≡ (authority_flags_clear && (receipt_excludes_body && exact_copy_only)) }
+{
+    if !authority_flags_clear || !receipt_excludes_body { return false; }
+    exact_copy_only
+}
+
+// batch11_saturation_engines_capsule
+fn enforcement_progressed(before_clean: bool, after_clean: bool, resolved_gaps: bool) -> bool
+    ensures { result ≡ (resolved_gaps || ((not before_clean) && after_clean)) }
+{
+    if resolved_gaps { return true; }
+    if before_clean { return false; }
+    after_clean
+}
+
+// batch12_release_claim_language_gate
+fn release_fixture_name_collision(active_doc_included: bool, names_equal: bool) -> bool
+    ensures { result ≡ (active_doc_included && names_equal) }
+{
+    if !active_doc_included { return false; }
+    names_equal
+}
+
+// batch5_authority_systems_capsule
+fn detect_settlement_source_move(prior_observation: bool, signatures_differ: bool) -> bool
+    ensures { result ≡ (prior_observation && signatures_differ) }
+{
+    if !prior_observation { return false; }
+    signatures_differ
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn pass_concurrency_path_witness(parent_child_overlap: bool, sibling_overlap: bool, normalized_path_present: bool) -> bool
+    ensures { result ≡ (parent_child_overlap && ((not sibling_overlap) && normalized_path_present)) }
+{
+    if sibling_overlap || !parent_child_overlap { return false; }
+    normalized_path_present
+}
+
+// batch7_demo_take_console_capsule
+fn pass_recording_state_model_witness(state_cases_present: bool, marker_time_keys: bool, public_boundary_keys: bool) -> bool
+    ensures { result ≡ (state_cases_present && (marker_time_keys && public_boundary_keys)) }
+{
+    if !state_cases_present || !marker_time_keys { return false; }
+    public_boundary_keys
+}
+
+// batch7_macro_engines_capsule
+fn pass_dag_governance_witness(expected_waves: bool, cycle_rejected: bool, impurity_flagged: bool) -> bool
+    ensures { result ≡ (expected_waves && (cycle_rejected && impurity_flagged)) }
+{
+    if !expected_waves || !cycle_rejected { return false; }
+    impurity_flagged
+}
+
+// batch7_oracle_sibling_capsule
+fn pass_oracle_test_witness(successful_exit: bool, passed_count: u32) -> bool
+    ensures { result ≡ (successful_exit && leb 7 passed_count) }
+{
+    if !successful_exit { return false; }
+    passed_count >= 7
+}
+
+// batch7_secondary_runtime_capsule
+fn accept_clob_exercise(best_prices_match: bool, spread_matches: bool, first_entry_trap_rejected: bool, imbalance_in_bounds: bool) -> bool
+    ensures { result ≡ (best_prices_match && spread_matches && first_entry_trap_rejected && imbalance_in_bounds) }
+{
+    if !best_prices_match { return false; }
+    if !spread_matches { return false; }
+    if !first_entry_trap_rejected { return false; }
+    imbalance_in_bounds
+}
+
+// batch8_audio_level_rms_port
+fn accept_wav_reference_metadata(has_case_id: bool, has_audio_reference: bool, wav_container: bool, int16_format: bool) -> bool
+    ensures { result ≡ (has_case_id && has_audio_reference && wav_container && int16_format) }
+{
+    if !has_case_id { return false; }
+    if !has_audio_reference { return false; }
+    if !wav_container { return false; }
+    int16_format
+}
+
+// batch8_compliance_pipeline_capsule
+fn accept_shard_pipeline_exercise(directive_preserved: bool, normalization_matches: bool, diversity_matches: bool, source_anchors_present: bool) -> bool
+    ensures { result ≡ (directive_preserved && normalization_matches && diversity_matches && source_anchors_present) }
+{
+    if !directive_preserved { return false; }
+    if !normalization_matches { return false; }
+    if !diversity_matches { return false; }
+    source_anchors_present
+}
+
+// batch8_policy_engines_capsule
+fn accept_dispatch_transition_exercise(candidate_move_legal: bool, completed_is_idempotent: bool, illegal_move_refused: bool, terminal_error_observed: bool) -> bool
+    ensures { result ≡ (candidate_move_legal && completed_is_idempotent && illegal_move_refused && terminal_error_observed) }
+{
+    if !candidate_move_legal { return false; }
+    if !completed_is_idempotent { return false; }
+    if !illegal_move_refused { return false; }
+    terminal_error_observed
+}
+
+// batch8_structural_theses_capsule
+fn accept_survivorship_rejection_witness(loser_missing: bool, control_missing: bool, survivorship_flagged: bool, expects_rejection: bool) -> bool
+    ensures { result ≡ (loser_missing && control_missing && survivorship_flagged && expects_rejection) }
+{
+    if !loser_missing { return false; }
+    if !control_missing { return false; }
+    if !survivorship_flagged { return false; }
+    expects_rejection
+}
+
+// batch8_tools_tail_primitives_capsule
+fn accept_json_patch_exercise(document_matches: bool, all_patches_mutated: bool, scalar_traversal_refused: bool) -> bool
+    ensures { result ≡ (document_matches && all_patches_mutated && scalar_traversal_refused) }
+{
+    if !document_matches { return false; }
+    if !all_patches_mutated { return false; }
+    scalar_traversal_refused
+}
+
+// batch9_macro_engines_capsule
+fn enqueue_unseen_mission_dependency(dependency_exists: bool, already_in_scope: bool) -> bool
+    ensures { result ≡ (dependency_exists && (not already_in_scope)) }
+{
+    if !dependency_exists { return false; }
+    !already_in_scope
+}
+
+// engine_room_demo
+fn engine_room_shared_integration_present(capsules_integrated: bool, composition_integrated: bool) -> bool
+    ensures { result ≡ (capsules_integrated || composition_integrated) }
+{
+    if capsules_integrated { return true; }
+    composition_integrated
+}
+
+// generated_projection_drift_runtime
+fn flag_projection_owner_drift(check_failed: bool, artifacts_missing: bool, sources_missing: bool, lineage_problem: bool) -> bool
+    ensures { result ≡ (check_failed || artifacts_missing || sources_missing || lineage_problem) }
+{
+    if lineage_problem { return true; }
+    if check_failed || artifacts_missing { return true; }
+    sources_missing
+}
+
+// macro_projection_import_protocol
+fn projection_severance_report_passes(runtime_refs_passed: bool, dependency_preflight_passed: bool) -> bool
+    ensures { result ≡ (runtime_refs_passed && dependency_preflight_passed) }
+{
+    if !runtime_refs_passed { return false; }
+    dependency_preflight_passed
+}
+
+// tool_server_pressure_inventory
+fn report_active_owner_budget_excess(count: u32, budget: u32) -> bool
+    ensures { result ≡ (ltb budget count) }
+{
+    if count <= budget { return false; }
+    true
+}
+
+// world_model_projection_drift_control_room
+fn accept_drift_receipt_ceiling(required: bool, restricted: bool) -> bool
+    ensures { result ≡ (required && restricted) }
+{
+    if !required { return false; }
+    restricted
+}

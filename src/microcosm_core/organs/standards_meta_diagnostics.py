@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.validators.source_module_boundary import (
     copied_source_identity,
     exported_copy_matches,
@@ -1270,9 +1272,11 @@ def _positive_findings(
                 "registry_used_by_organ",
             )
         )
-        if has_registry_projection and (
-            row.get("registry_standard_id") != expected_standard_id
-            or row.get("registry_path") != expected_standard_ref
+        if decide(
+            "flag_standard_registry_mismatch",
+            has_registry_projection,
+            row.get("registry_standard_id") == expected_standard_id,
+            row.get("registry_path") == expected_standard_ref,
         ):
             _record(
                 findings,
@@ -1313,7 +1317,11 @@ def _positive_findings(
                 subject_id=organ_id,
                 subject_kind="receipt_refs",
             )
-        if runtime is None or not runtime.get("cli_command") or not runtime.get("runtime_step"):
+        if runtime is None or not decide(
+            "has_runtime_command_and_step",
+            bool(runtime.get("cli_command")),
+            bool(runtime.get("runtime_step")),
+        ):
             _record(
                 findings,
                 observed,

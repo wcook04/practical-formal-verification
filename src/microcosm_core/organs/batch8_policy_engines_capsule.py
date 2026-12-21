@@ -18,6 +18,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -427,13 +429,15 @@ def _exercise_campaign_transition(
     except campaign.CampaignTransitionError as exc:
         illegal_refused = True
         illegal_message = str(exc)
+    passed = decide(
+        "accept_dispatch_transition_exercise",
+        bool(legal == "legal_transition"),
+        bool(idempotent == "already_target"),
+        illegal_refused,
+        "terminal" in illegal_message,
+    )
     return {
-        "status": "pass"
-        if legal == "legal_transition"
-        and idempotent == "already_target"
-        and illegal_refused
-        and "terminal" in illegal_message
-        else "blocked",
+        "status": "pass" if passed else "blocked",
         "engine_id": "campaign_dispatch_status_transition_adjudicator",
         "candidate_to_blocked": legal,
         "completed_to_completed": idempotent,

@@ -21,6 +21,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -794,15 +796,15 @@ def _pipeline_digest_and_shard_normalization(public_root: Path) -> dict[str, Any
                 "_extract_synthesis_json",
             )
         )
+        passed = decide(
+            "accept_shard_pipeline_exercise",
+            directive_preserved,
+            bool(changed and status_normalized and variant_preserved),
+            diversity_cap_applied,
+            copied_source_anchors,
+        )
         return {
-            "status": "pass"
-            if directive_preserved
-            and changed
-            and status_normalized
-            and variant_preserved
-            and diversity_cap_applied
-            and copied_source_anchors
-            else "blocked",
+            "status": "pass" if passed else "blocked",
             "engine_id": "pipeline_digest_and_shard_normalization",
             "digest_char_count": len(digest),
             "directive_preserved": directive_preserved,

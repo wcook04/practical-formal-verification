@@ -26,6 +26,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import base_receipt, write_json_atomic
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide
 
 
 ORGAN_ID = "executable_doctrine_grammar"
@@ -413,31 +414,32 @@ def validate_standard_registry(payload: object) -> dict[str, Any]:
                 subject_kind="standard",
             )
 
-        if str(row.get("standard_kind") or "").strip() == "prose" and row.get(
-            "claims_executable_authority"
-        ):
-            _record(
-                findings,
-                observed,
-                "PROSE_STANDARD_NOT_EXECUTABLE_AUTHORITY",
-                "Prose-only standard attempted to claim executable authority.",
-                case_id=case_id or "prose_standard_claims_runtime_authority",
-                subject_id=standard_id,
-                subject_kind="standard",
-            )
+        prose = str(row.get("standard_kind") or "").strip() == "prose"
+        executable_claim = prose and bool(row.get("claims_executable_authority"))
+        complete_claim = bool(row.get("claims_doctrine_complete"))
+        if decide("flag_doctrine_overclaim", prose, executable_claim, complete_claim):
+            if executable_claim:
+                _record(
+                    findings,
+                    observed,
+                    "PROSE_STANDARD_NOT_EXECUTABLE_AUTHORITY",
+                    "Prose-only standard attempted to claim executable authority.",
+                    case_id=case_id or "prose_standard_claims_runtime_authority",
+                    subject_id=standard_id,
+                    subject_kind="standard",
+                )
+            if complete_claim:
+                _record(
+                    findings,
+                    observed,
+                    "GRAMMAR_PASS_OVERCLAIMS_DOCTRINE_COMPLETE",
+                    "Grammar fixture attempted to claim doctrine completeness.",
+                    case_id=case_id or "grammar_index_pass_overclaims_doctrine_complete",
+                    subject_id=standard_id,
+                    subject_kind="standard",
+                )
 
-        if row.get("claims_doctrine_complete"):
-            _record(
-                findings,
-                observed,
-                "GRAMMAR_PASS_OVERCLAIMS_DOCTRINE_COMPLETE",
-                "Grammar fixture attempted to claim doctrine completeness.",
-                case_id=case_id or "grammar_index_pass_overclaims_doctrine_complete",
-                subject_id=standard_id,
-                subject_kind="standard",
-            )
-
-        if len(findings) == row_error_count and not case_id:
+        if decide("admit_doctrine_standard", len(findings) == row_error_count, bool(case_id)):
             accepted_rows.append(row)
         else:
             rejected_ids.add(standard_id)

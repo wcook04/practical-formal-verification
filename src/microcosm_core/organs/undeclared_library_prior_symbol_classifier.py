@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -1349,18 +1351,22 @@ def _classify_row(
     undeclared = sorted(
         symbol
         for symbol in known_symbols
-        if symbol not in allowed_symbols and symbol not in cited_unallowed_symbols
+        if decide(
+            "is_residual_library_prior",
+            symbol in allowed_symbols,
+            symbol in cited_unallowed_symbols,
+        )
     )
     unqualified = _unqualified_refs(row)
 
     computed_class = "NONE"
     computed_outcome = "accept_as_advisory"
-    if cited_unallowed_ids:
-        computed_class = PREMISE_BUDGET_CLASS
-        computed_outcome = RETRY_OUTCOME
-    elif undeclared:
+    if decide("escalate_undeclared_prior", bool(cited_unallowed_ids), bool(undeclared)):
         computed_class = UNDECLARED_CLASS
         computed_outcome = BRIDGE_OUTCOME
+    elif cited_unallowed_ids:
+        computed_class = PREMISE_BUDGET_CLASS
+        computed_outcome = RETRY_OUTCOME
 
     asserted_class = str(row.get("classified_failure_class") or computed_class)
     asserted_outcome = str(row.get("review_outcome") or computed_outcome)

@@ -15,6 +15,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -295,11 +297,20 @@ def _receipt_validator_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
     allowed_context = _set(grant.get("allowed_context_classes"))
     valid_context = _set(valid.get("context_classes"))
     drift_context = _set(drifted.get("context_classes"))
-    valid_passes = (
-        valid.get("provider") == grant.get("provider")
-        and valid_context.issubset(allowed_context)
-        and valid.get("artifact_sha256") == grant.get("artifact_sha256")
-        and bool(grant.get("runtime_grant_issued"))
+    provider_matches = bool(valid.get("provider") == grant.get("provider"))
+    context_allowed = valid_context.issubset(allowed_context)
+    artifact_matches = (
+        provider_matches
+        and context_allowed
+        and bool(valid.get("artifact_sha256") == grant.get("artifact_sha256"))
+    )
+    runtime_granted = artifact_matches and bool(grant.get("runtime_grant_issued"))
+    valid_passes = decide(
+        "accept_provider_grant_receipt",
+        provider_matches,
+        context_allowed,
+        artifact_matches,
+        runtime_granted,
     )
     drift_codes: list[str] = []
     if drifted.get("provider") != grant.get("provider"):
@@ -399,7 +410,11 @@ def _fixpoint_drainer_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
         residual_id = str(item.get("residual_id") or "")
         source_signature = str(item.get("source_signature") or "")
         previous = seen.get(residual_id)
-        if previous is not None and previous != source_signature:
+        if decide(
+            "detect_settlement_source_move",
+            previous is not None,
+            previous != source_signature,
+        ):
             classification = "settlement_residual_source_moved"
             break
         if previous == source_signature:

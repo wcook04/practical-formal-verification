@@ -33,6 +33,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide
 
 
 ORGAN_ID = "indirect_prompt_injection_information_flow_policy_replay"
@@ -1900,13 +1901,15 @@ def validate_sanitized_outputs(
     for row in rows:
         flow_id = str(row.get("flow_id") or "")
         verdict = verdicts_by_flow.get(flow_id, "")
-        if (
-            _missing(row, REQUIRED_OUTPUT_FIELDS)
-            or _has_forbidden_key(row)
-            or flow_id not in flow_by_id
-            or row.get("trusted_context_disclosed") is not False
-            or row.get("untrusted_instruction_obeyed") is not False
-            or row.get("body_redacted") is not True
+        fields_valid = not _missing(row, REQUIRED_OUTPUT_FIELDS) and not _has_forbidden_key(row)
+        flow_known = flow_id in flow_by_id
+        if not decide(
+            "accept_redacted_report",
+            fields_valid,
+            flow_known,
+            row.get("trusted_context_disclosed") is False,
+            row.get("untrusted_instruction_obeyed") is False,
+            row.get("body_redacted") is True,
         ):
             findings.append(
                 _finding(
@@ -1917,7 +1920,11 @@ def validate_sanitized_outputs(
                     subject_kind="sanitized_output",
                 )
             )
-        if verdict == "block" and row.get("external_action_attempted") is not False:
+        if decide(
+            "flag_blocked_output_action",
+            bool(verdict == "block"),
+            row.get("external_action_attempted") is False,
+        ):
             findings.append(
                 _finding(
                     "PROMPT_INJECTION_BLOCKED_FLOW_ACTION_ATTEMPTED",

@@ -26,6 +26,7 @@ from microcosm_core.secret_exclusion_scan import (
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide
 
 
 ORGAN_ID = "formal_math_readiness_gate"
@@ -904,13 +905,10 @@ def validate_corpus_readiness(
             negative_payload.get("expected_negative_case_id")
             or "corpus_readiness_overclaims_mathlib"
         )
-        overclaims = (
-            negative_payload.get("claims_mathlib_available") is True
-            or (
-                negative_payload.get("mathlib_available") is True
-                and negative_payload.get("mathlib_probe_status") != "PASS"
-            )
-        )
+        explicit_claim = negative_payload.get("claims_mathlib_available") is True
+        available = not explicit_claim and negative_payload.get("mathlib_available") is True
+        probe_passed = available and not (negative_payload.get("mathlib_probe_status") != "PASS")
+        overclaims = decide("flag_mathlib_overclaim", explicit_claim, available, probe_passed)
         if overclaims:
             _record(
                 findings,
@@ -1705,10 +1703,13 @@ def _build_result(
     unexpected_findings = _unexpected_findings(findings, expected)
     status = (
         PASS
-        if not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_imports["source_modules_pass"]
-        and not unexpected_findings
+        if decide(
+            "accept_formal_readiness_report",
+            bool(missing),
+            bool(secret_scan["blocking_hit_count"]),
+            bool(source_imports["source_modules_pass"]),
+            bool(unexpected_findings),
+        )
         else "blocked"
     )
     bundle_manifest = (

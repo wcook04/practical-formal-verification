@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -676,8 +678,14 @@ def _command_support(
     ]
     registration = _command_registration(command, cli_registration)
     text_supported = exact_supported or not missing_tokens
+    supported = decide(
+        "cold_route_command_supported",
+        registration["status"] == PASS,
+        exact_supported,
+        min(len(missing_tokens), 2**32 - 1),
+    )
     return {
-        "status": PASS if registration["status"] == PASS and text_supported else "blocked",
+        "status": PASS if supported else "blocked",
         "exact_command_supported": exact_supported,
         "material_tokens": material_tokens,
         "missing_material_tokens": missing_tokens,
@@ -712,8 +720,9 @@ def _mechanism_signal_support(
             }
         )
     blocked = [signal for signal in signal_rows if signal["status"] != PASS]
+    supported = decide("cold_route_mechanism_supported", bool(signals), bool(blocked))
     return {
-        "status": PASS if signals and not blocked else "blocked",
+        "status": PASS if supported else "blocked",
         "signal_count": len(signal_rows),
         "supported_signal_count": len(signal_rows) - len(blocked),
         "signals": signal_rows,

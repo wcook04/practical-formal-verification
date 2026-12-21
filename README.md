@@ -360,9 +360,10 @@ reads the descriptions; records under `core/` and `atlas/` supply the structure
 and claims. The [architecture guide](docs/maintainers/architecture.md) explains
 which record to edit.
 
-The [Rattle study](formal/rattle/README.md) checks one decision from each
-component. Run `make verify-rattle` with the documented toolchain to reproduce
-the proofs and compare selected decisions with the Python code.
+The [Rattle backend](formal/rattle/README.md) runs decisions in every
+component. `plectis.rattle.coverage()` lists the proved rules, their Python
+callers and their limits. Use `make verify-rattle` to reproduce the proofs
+or `make build-rattle` to verify and install the native Apple Silicon library.
 
 For the verified operations, start with `formal/`, `src/plectis/` and
 `examples/operations/`. The broader component catalogue, generated indexes and

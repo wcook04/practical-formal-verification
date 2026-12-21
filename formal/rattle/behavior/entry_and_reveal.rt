@@ -1,0 +1,16 @@
+// cold_reader_route_map
+fn cold_route_mechanism_supported(has_signals: bool, has_blocked_signal: bool) -> bool
+    ensures { result ≡ (has_signals && (not has_blocked_signal)) }
+{
+    if !has_signals { return false; }
+    !has_blocked_signal
+}
+
+// public_reveal_walkthrough
+fn meets_walkthrough_density(steps: u32, commands: u32, evidence: u32) -> bool
+    ensures { result ≡ (leb 5 steps && leb 4 commands && leb 4 evidence) }
+{
+    if steps < 5 { return false; }
+    if commands < 4 { return false; }
+    evidence >= 4
+}

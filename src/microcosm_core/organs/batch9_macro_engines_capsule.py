@@ -26,6 +26,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -1305,7 +1307,7 @@ def compile_mission_graph(
             node_id = queue.popleft()
             for dep in by_id.get(node_id, {}).get("dependencies", []) or []:
                 dep_id = str(dep)
-                if dep_id in by_id and dep_id not in scope:
+                if decide("enqueue_unseen_mission_dependency", dep_id in by_id, dep_id in scope):
                     scope.add(dep_id)
                     queue.append(dep_id)
     edges = [

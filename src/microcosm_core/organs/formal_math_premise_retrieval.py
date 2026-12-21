@@ -29,6 +29,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import StrictJsonError, read_json_strict
+from plectis.rattle import decide, is_u32
 
 
 ORGAN_ID = "formal_math_premise_retrieval"
@@ -643,27 +644,19 @@ def _validate_source_artifact(
     for public_row in public_rows:
         premise_id = str(public_row.get("premise_id") or "")
         source_row = source_by_id.get(premise_id)
-        if source_row is None:
+        signatures_agree = source_row is not None and not (
+            _public_premise_signature(public_row)
+            != _source_premise_signature(source_row, source_root=source_root)
+        )
+        if not decide("accept_premise_source_binding", source_row is not None, signatures_agree):
             findings.append(
                 _finding(
                     "FORMAL_RETRIEVAL_SOURCE_ARTIFACT_ROW_MISMATCH",
-                    "Public premise row must derive from an opened macro source row with the same premise_id.",
+                    "Public premise row must derive from an opened macro source row with the same premise_id."
+                    if source_row is None
+                    else "Public premise row must match the opened macro source artifact after public source-ref normalization.",
                     case_id="source_artifact",
-                    subject_id=premise_id or "missing_premise_id",
-                    subject_kind="source_artifact",
-                )
-            )
-            continue
-        if _public_premise_signature(public_row) != _source_premise_signature(
-            source_row,
-            source_root=source_root,
-        ):
-            findings.append(
-                _finding(
-                    "FORMAL_RETRIEVAL_SOURCE_ARTIFACT_ROW_MISMATCH",
-                    "Public premise row must match the opened macro source artifact after public source-ref normalization.",
-                    case_id="source_artifact",
-                    subject_id=premise_id,
+                    subject_id=(premise_id or "missing_premise_id") if source_row is None else premise_id,
                     subject_kind="source_artifact",
                 )
             )
@@ -1395,10 +1388,17 @@ def validate_retrieval_queries(
         top = ranked[:top_k]
         expected = set(_strings(query.get("expected_public_premise_ids")))
         retrieved = {str(row["premise_id"]) for row in top}
-        recall = len(expected & retrieved) / len(expected) if expected else None
+        expected_count = len(expected)
+        found_count = len(expected & retrieved)
+        recall = found_count / expected_count if expected_count else None
         if recall is not None:
             recall_scores.append(recall)
-        if expected and recall != 1.0:
+        missed = (
+            decide("report_premise_miss", expected_count, found_count)
+            if is_u32(expected_count)
+            else bool(expected) and recall != 1.0
+        )
+        if missed:
             findings.append(
                 _finding(
                     "FORMAL_RETRIEVAL_EXPECTED_PUBLIC_PREMISE_MISSED",

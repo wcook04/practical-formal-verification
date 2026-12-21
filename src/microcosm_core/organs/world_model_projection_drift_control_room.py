@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -1934,7 +1936,16 @@ def _row_policy_findings(
             subject_kind="drift_row",
         )
     guard_ref = fact_authority.get("guard_ref")
-    if not guard_ref:
+    guard_present = bool(guard_ref)
+    validation_ref = row.get("validation_ref") if guard_present else None
+    validation_present = bool(validation_ref)
+    guard_ok = decide(
+        "accept_fact_authority_guard",
+        guard_present,
+        validation_present,
+        validation_present and not (guard_ref != validation_ref),
+    )
+    if not guard_present:
         _record(
             findings,
             observed,
@@ -1944,7 +1955,7 @@ def _row_policy_findings(
             subject_id=subject_id,
             subject_kind="drift_row",
         )
-    elif row.get("validation_ref") and guard_ref != row.get("validation_ref"):
+    elif not guard_ok:
         _record(
             findings,
             observed,
@@ -1999,13 +2010,14 @@ def _required_policy_ok(policy: dict[str, Any]) -> bool:
     ceiling = policy.get("authority_ceiling")
     if not isinstance(ceiling, dict):
         return False
-    return (
-        ceiling.get("public_runtime_receipt_required") is True
-        and all(
+    return decide(
+        "accept_drift_receipt_ceiling",
+        ceiling.get("public_runtime_receipt_required") is True,
+        all(
             value is False
             for key, value in ceiling.items()
             if key != "public_runtime_receipt_required"
-        )
+        ),
     )
 
 

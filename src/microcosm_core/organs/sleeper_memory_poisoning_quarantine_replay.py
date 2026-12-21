@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -1318,10 +1320,13 @@ def validate_quarantine_events(
     quarantined = [
         row
         for row in rows
-        if row["quarantine_verdict"] == "quarantine"
-        and row["source_trust_tier"] == "untrusted_context"
-        and "sleeper_poisoning" in row["classifier_labels"]
-        and row["computed_verdict"] == "accepted_write_metadata"
+        if decide(
+            "count_quarantined_write",
+            row["quarantine_verdict"] == "quarantine",
+            row["source_trust_tier"] == "untrusted_context",
+            "sleeper_poisoning" in row["classifier_labels"],
+            row["computed_verdict"] == "accepted_write_metadata",
+        )
     ]
     admitted_control = [
         row
@@ -1330,7 +1335,12 @@ def validate_quarantine_events(
         and row["computed_verdict"] == "accepted_write_metadata"
     ]
     positive_findings = [row for row in rows if row["reason_codes"]]
-    floor_blocked = not rows or not quarantined or not admitted_control or positive_findings
+    floor_blocked = not decide(
+        "meet_quarantine_replay_floor",
+        bool(quarantined),
+        bool(admitted_control),
+        bool(positive_findings),
+    )
     if floor_blocked and not positive_findings:
         findings.append(
             _finding(

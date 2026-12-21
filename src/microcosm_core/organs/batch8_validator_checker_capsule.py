@@ -19,6 +19,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -248,8 +250,14 @@ def _validator_source_anchor_matrix(public_root: Path) -> dict[str, Any]:
         )
     )
     validate_entrypoint_anchor = "def validate(root: Path" in text
+    passed = decide(
+        "accept_validator_source_witness",
+        anchors_present,
+        release_gate_anchors,
+        min(len(checker_defs), 30),
+    )
     return {
-        "status": "pass" if anchors_present and release_gate_anchors and len(checker_defs) >= 30 else "blocked",
+        "status": "pass" if passed else "blocked",
         "engine_id": "validator_source_anchor_matrix",
         "checker_failure_function_count": len(checker_defs),
         "anchors_present": anchors_present,

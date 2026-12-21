@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urljoin, urlsplit
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -232,6 +234,12 @@ def _minute_range_within_budget(value: object, budget: int | float) -> bool:
         start, end = (float(piece) for piece in pieces)
     except ValueError:
         return False
+    if start.is_integer() and end.is_integer() and (
+        type(budget) is int or (type(budget) is float and budget.is_integer())
+    ):
+        start_minutes, end_minutes, budget_minutes = int(start), int(end), int(budget)
+        if is_u32(start_minutes) and is_u32(end_minutes) and is_u32(budget_minutes):
+            return decide("fits_walkthrough_interval", start_minutes, end_minutes, budget_minutes)
     return 0 <= start < end <= budget
 
 
@@ -1008,7 +1016,12 @@ def validate_walkthrough(payload: object, negative_payload: object | None = None
         None,
     )
     source_checkout_first_command = next(iter(source_checkout_command_refs), None)
-    if len(normalized_steps) < 5 or command_count < 4 or evidence_count < 4:
+    if not decide(
+        "meets_walkthrough_density",
+        min(len(normalized_steps), 0xFFFFFFFF),
+        min(command_count, 0xFFFFFFFF),
+        min(evidence_count, 0xFFFFFFFF),
+    ):
         findings.append(
             _finding(
                 "PUBLIC_REVEAL_DENSITY_FLOOR_MISSING",

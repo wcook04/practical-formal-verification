@@ -18,6 +18,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -1133,8 +1135,13 @@ def validate_summary_freshness(payload: object) -> dict[str, Any]:
     subject_id = "stale_summary_claims_current"
     if isinstance(payload, dict):
         subject_id = str(payload.get("summary_id") or subject_id)
-        is_stale = payload.get("source_coupling_status") not in ("pass", "current")
-        if payload.get("claims_current_source_authority") and is_stale:
+        coupling_status = payload.get("source_coupling_status")
+        coupling_passed = bool("pass" == coupling_status)
+        coupling_current = not coupling_passed and bool("current" == coupling_status)
+        if decide(
+            "route_summary_claim_is_stale",
+            bool(payload.get("claims_current_source_authority")), coupling_passed, coupling_current,
+        ):
             _record(
                 findings,
                 observed,
@@ -1390,8 +1397,21 @@ def validate_exported_affordance_passports(payload: object) -> dict[str, Any]:
     for row in rows:
         row_id = str(row.get("row_id") or "row")
         passport = row.get("affordance_passport")
-        passport_coverage[row_id] = isinstance(passport, dict)
-        if isinstance(passport, dict) and passport.get("anti_trigger_hit"):
+        has_passport = isinstance(passport, dict)
+        passport_coverage[row_id] = has_passport
+        anti_trigger_hit = has_passport and bool(passport.get("anti_trigger_hit"))
+        compatible = has_passport and not anti_trigger_hit and bool(
+            passport.get("compatibility") == "compatible"
+        )
+        safe_drilldown_value = passport.get("safe_drilldown") if compatible else None
+        if decide(
+            "select_route_passport", has_passport, anti_trigger_hit, compatible,
+            bool(safe_drilldown_value), bool(selected_row_id),
+        ):
+            selected_row_id = row_id
+            safe_drilldown = str(safe_drilldown_value)
+            continue
+        if anti_trigger_hit:
             anti_trigger_hits.append({"row_id": row_id, "body_in_receipt": False})
             demoted_rows.append(
                 {
@@ -1401,12 +1421,6 @@ def validate_exported_affordance_passports(payload: object) -> dict[str, Any]:
                 }
             )
             continue
-        if isinstance(passport, dict) and passport.get("compatibility") == "compatible":
-            safe_drilldown_value = passport.get("safe_drilldown")
-            if safe_drilldown_value and not selected_row_id:
-                selected_row_id = row_id
-                safe_drilldown = str(safe_drilldown_value)
-                continue
         demoted_rows.append(
             {
                 "row_id": row_id,

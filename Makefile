@@ -129,6 +129,8 @@ PUBLIC_TESTS += $(addprefix tests/test_proof_diagnostic_evidence_spine.py::, \
 PUBLIC_TESTS += tests/test_refresh_source_module_manifest.py
 PUBLIC_TESTS += $(filter-out tests/test_component_replays.py,$(wildcard tests/test_component_*.py))
 PUBLIC_TESTS += tests/test_legacy_kernel_checkers.py tests/test_rattle.py
+PUBLIC_TESTS += tests/test_rattle_behavior.py tests/test_rattle_codegen.py tests/test_rattle_replay.py tests/test_rattle_hosts.py
+PUBLIC_TESTS += tests/test_rattle_evidence.py tests/test_rattle_metadata.py
 PUBLIC_TESTS += tests/test_doctrine_source_projection.py
 PUBLIC_TESTS += tests/test_cognitive_operator_registry.py tests/test_proof_derived_governed_mutation_authorization.py
 PUBLIC_TESTS += tests/test_world_model_projection_drift_control_room.py
@@ -150,6 +152,7 @@ help:
 		"  make operations-test     test the portable operation APIs" \
 		"  make verify-operations   recheck proofs with DAFNY=/path/to/dafny" \
 		"  make verify-components   recheck component proofs with DAFNY=/path/to/dafny" \
+		"  make build-rattle        verify and install the local Apple Silicon library" \
 		"  make verify-rattle       recheck decision contracts with RATTLE_ROOT=/path/to/rattle" \
 		"  make install             create temp venv and install test extras" \
 		"  make test                run public entry and safety tests" \
@@ -262,7 +265,10 @@ verify-operations:
 verify-components:
 	@"$(PYTHON)" scripts/check/check_component_kernels.py --dafny "$(DAFNY)"
 
-.PHONY: verify-rattle
+.PHONY: verify-rattle build-rattle
+build-rattle:
+	@"$(PYTHON)" -B scripts/check/check_rattle.py --verify "$(RATTLE_ROOT)" --build
+
 verify-rattle:
 	@"$(PYTHON)" -B scripts/check/check_rattle.py --verify "$(RATTLE_ROOT)"
 

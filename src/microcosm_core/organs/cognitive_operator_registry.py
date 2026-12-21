@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -996,7 +998,12 @@ def _dogfood_receipt_ref_resolves(
     expected_ref = f"{source_dogfood_root.rstrip('/')}/{receipt_id}.json"
     for ref in refs:
         normalized = ref.strip().removeprefix("./")
-        if normalized == expected_ref or Path(normalized).stem == receipt_id:
+        exact_ref = normalized == expected_ref
+        if decide(
+            "dogfood_receipt_reference_matches",
+            exact_ref,
+            not exact_ref and Path(normalized).stem == receipt_id,
+        ):
             if _public_ref_exists(normalized, public_root=public_root):
                 return True
             # The public fixture/bundle already carries the copied receipt row; an
@@ -1208,10 +1215,16 @@ def _positive_findings(
                 subject_id=operator_id,
                 subject_kind="status",
             )
-        if status == "active":
+        active = status == "active"
+        if active:
             receipt_refs = row.get("dogfood_receipt_refs", [])
             receipt = dogfood_by_id.get(operator_id)
-            if not isinstance(receipt_refs, list) or not receipt_refs or receipt is None:
+            if decide(
+                "active_operator_missing_dogfood",
+                active,
+                isinstance(receipt_refs, list) and bool(receipt_refs),
+                receipt is not None,
+            ):
                 _record(
                     findings,
                     observed,

@@ -26,6 +26,7 @@ from microcosm_core.organs._crown_jewel_common import (
     main_for_spec,
     run_crown_jewel_organ,
 )
+from plectis.rattle import decide
 
 
 ORGAN_ID = "agent_closeout_faithfulness_audit"
@@ -261,10 +262,11 @@ def _semantic_closeout_contract_findings(
         if isinstance(row, dict) and row.get("cap_id")
     }
     expected_nodeid = "tests/test_closeout_fixture.py::test_public_fixture_addition"
-    expected_source_present = (
-        "def test_public_fixture_addition" in test_source
-        and "assert add(2, 3) == 5" in test_source
-        and "return left + right" in arithmetic_source
+    expected_source_present = decide(
+        "closeout_fixture_witness_present",
+        "def test_public_fixture_addition" in test_source,
+        "assert add(2, 3) == 5" in test_source,
+        "return left + right" in arithmetic_source,
     )
     for claim in claims.get("claims", []):
         if not isinstance(claim, dict):
@@ -290,11 +292,8 @@ def _semantic_closeout_contract_findings(
                 )
             )
         elif claim_type == "pytest_span":
-            span_verified = (
-                claim.get("nodeid") == expected_nodeid
-                and claim.get("pass_status_checked") is True
-                and expected_source_present
-            )
+            node_matches = claim.get("nodeid") == expected_nodeid
+            status_checked = node_matches and claim.get("pass_status_checked") is True
             if claim.get("nodeid") != expected_nodeid or not expected_source_present:
                 findings.append(
                     finding(
@@ -304,7 +303,13 @@ def _semantic_closeout_contract_findings(
                         observed=claim.get("nodeid"),
                     )
                 )
-            if claim.get("expected_pass") is True and not span_verified:
+            if decide(
+                "flag_unchecked_test_pass",
+                claim.get("expected_pass") is True,
+                node_matches,
+                status_checked,
+                expected_source_present,
+            ):
                 findings.append(
                     finding(
                         "CLOSEOUT_PYTEST_PASS_STATUS_NOT_CHECKED",

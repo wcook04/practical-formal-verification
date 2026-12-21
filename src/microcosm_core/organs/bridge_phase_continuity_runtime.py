@@ -15,6 +15,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -413,7 +415,12 @@ def _heartbeat_is_fresh(row: dict[str, Any]) -> bool:
     returned or raised exactly where the body says so.
     """
     age = _int_or_none(row.get("age_seconds"))
-    return str(row.get("status")) == "alive" and age is not None and age <= 60
+    alive = str(row.get("status")) == "alive"
+    if age is not None and not is_u32(age):
+        return alive and age <= 60
+    return decide(
+        "bridge_heartbeat_fresh", alive, age is not None, age if age is not None else 0
+    )
 
 
 def _heartbeat_is_stale(row: dict[str, Any]) -> bool:
@@ -425,7 +432,12 @@ def _heartbeat_is_stale(row: dict[str, Any]) -> bool:
     returned or raised exactly where the body says so.
     """
     age = _int_or_none(row.get("age_seconds"))
-    return str(row.get("status")) == "stale" or (age is not None and age > 300)
+    status_stale = str(row.get("status")) == "stale"
+    if age is not None and not is_u32(age):
+        return status_stale or age > 300
+    return decide(
+        "bridge_heartbeat_stale", status_stale, age is not None, age if age is not None else 0
+    )
 
 
 def _heartbeat_claims_resume_authority(row: dict[str, Any]) -> bool:

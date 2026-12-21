@@ -21,6 +21,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -570,7 +572,7 @@ def _write_gate_fixture(
     )
     if safe_name is None or active_name is None:
         return False
-    if active and safe_name == active_name:
+    if decide("release_fixture_name_collision", bool(active), safe_name == active_name):
         findings.append(
             finding(
                 "BATCH12_RELEASE_FIXTURE_DUPLICATE_DOC_NAME",
@@ -885,10 +887,17 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
         ),
         "not_release_authority": True,
     }
-    positive_boundary_clear = (
-        safe_gate.get("status") == "clear_boundary_only"
-        and bool(boundary_hits)
-        and not safe_gate.get("summary", {}).get("active_claim_blocker_count")
+    reports_boundary_only = safe_gate.get("status") == "clear_boundary_only"
+    has_active_blockers = bool(
+        reports_boundary_only
+        and boundary_hits
+        and safe_gate.get("summary", {}).get("active_claim_blocker_count")
+    )
+    positive_boundary_clear = decide(
+        "accept_release_boundary_witness",
+        bool(reports_boundary_only),
+        min(len(boundary_hits), 0xFFFFFFFF),
+        int(has_active_blockers),
     )
     first_screen_claim_rows = _first_screen_claim_rows(
         safe_gate=safe_gate,

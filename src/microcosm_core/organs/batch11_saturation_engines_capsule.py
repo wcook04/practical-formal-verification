@@ -23,6 +23,8 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     REAL_SUBSTRATE_DISPOSITION,
     CrownJewelSpec,
@@ -762,15 +764,23 @@ def _std_python_enforcement_delta(
     }
     before_clean = bool(before.get("is_compliant"))
     after_clean = bool(after.get("is_compliant"))
-    regressions = any(values for values in new_gaps.values()) or (before_clean and not after_clean)
-    progress = any(values for values in resolved_gaps.values()) or (not before_clean and after_clean)
+    regressed = decide(
+        "enforcement_regressed",
+        before_clean,
+        after_clean,
+        any(values for values in new_gaps.values()),
+    )
+    progress = decide(
+        "enforcement_progressed",
+        before_clean,
+        after_clean,
+        any(values for values in resolved_gaps.values()),
+    )
     status = "clean_stable"
-    if before_clean and not after_clean:
+    if regressed:
         status = "regressed"
     elif not before_clean and after_clean:
         status = "resolved"
-    elif regressions:
-        status = "regressed"
     elif progress:
         status = "improved"
     elif not before_clean:
@@ -782,7 +792,7 @@ def _std_python_enforcement_delta(
         "post_gap_count": _std_python_gap_count(after_sig),
         "new_gaps": new_gaps,
         "resolved_gaps": resolved_gaps,
-        "regressed": status == "regressed",
+        "regressed": regressed,
         "progress": progress,
     }
 

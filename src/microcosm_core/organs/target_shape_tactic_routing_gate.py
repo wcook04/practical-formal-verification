@@ -16,6 +16,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -556,32 +558,35 @@ def _decision_for_tactic(
 
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
-    if tactic_id not in known:
+    is_known = tactic_id in known
+    is_available = is_known and tactic_id in available
+    is_allowed = is_available and tactic_id in allowed
+    if decide("allow_target_shape_tactic", is_known, is_available, is_allowed):
+        return {
+            "tactic_id": tactic_id,
+            "decision": "allow",
+            "classifier": "TARGET_SHAPE_ADMISSIBLE",
+            "reason": "tactic is probed, available, and listed for this target shape",
+        }
+    if not is_known:
         return {
             "tactic_id": tactic_id,
             "decision": "reject",
             "classifier": "UNPROBED_TACTIC",
             "reason": "tactic is not present in the declared public probe portfolio",
         }
-    if tactic_id not in available:
+    if not is_available:
         return {
             "tactic_id": tactic_id,
             "decision": "reject",
             "classifier": "UNAVAILABLE_TACTIC",
             "reason": "tactic is known but unavailable in the declared environment",
         }
-    if tactic_id not in allowed:
-        return {
-            "tactic_id": tactic_id,
-            "decision": "reject",
-            "classifier": "TARGET_SHAPE_ADMISSIBILITY_REJECTED",
-            "reason": "tactic is available but not admissible for this target shape",
-        }
     return {
         "tactic_id": tactic_id,
-        "decision": "allow",
-        "classifier": "TARGET_SHAPE_ADMISSIBLE",
-        "reason": "tactic is probed, available, and listed for this target shape",
+        "decision": "reject",
+        "classifier": "TARGET_SHAPE_ADMISSIBILITY_REJECTED",
+        "reason": "tactic is available but not admissible for this target shape",
     }
 
 
@@ -748,7 +753,9 @@ def _score_case(
         "computed_selected_tactic_id": computed_selected,
         "selected_tactic_id": selected,
         "expected_tactic_id": expected,
-        "expectation_met": selected == expected and not integrity_codes,
+        "expectation_met": decide(
+            "meet_tactic_route_expectation", selected == expected, bool(integrity_codes)
+        ),
         "decisions": decisions,
         "blocked_unavailable_tactic_ids": blocked_unavailable,
         "unprobed_allowed_tactic_ids": unprobed_allowed,

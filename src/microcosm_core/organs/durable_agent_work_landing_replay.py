@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -960,7 +962,12 @@ def _validate_run_row(
             subject_id=run_id,
             subject_kind="work_landing_run",
         )
-    if row.get("commit_claimed_landed") is True and row.get("head_before") == row.get("head_after"):
+    commit_claimed = row.get("commit_claimed_landed") is True
+    if decide(
+        "landing_missing_head_advance",
+        commit_claimed,
+        commit_claimed and bool(row.get("head_before") == row.get("head_after")),
+    ):
         _record(
             findings,
             observed,
@@ -970,9 +977,11 @@ def _validate_run_row(
             subject_id=run_id,
             subject_kind="work_landing_run",
         )
-    if (
-        landing_status in COMMIT_ATTEMPT_STATUSES
-        and row.get("validation_precedes_commit_attempt") is not True
+    commit_attempt = landing_status in COMMIT_ATTEMPT_STATUSES
+    if decide(
+        "landing_validation_order_missing",
+        commit_attempt,
+        commit_attempt and row.get("validation_precedes_commit_attempt") is True,
     ):
         _record(
             findings,

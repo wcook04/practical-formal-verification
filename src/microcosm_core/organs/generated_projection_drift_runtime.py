@@ -21,6 +21,7 @@ from microcosm_core.engine_room.generated_projection_drift_gate import (
     evaluate_case as capsule_evaluate_case,
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
+from plectis.rattle import decide
 
 
 ORGAN_ID = "generated_projection_drift_runtime"
@@ -151,12 +152,13 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     expectation_met = bool(outcome.get("expectation_met"))
     drift_reasons = _owner_status_reasons(receipt)
 
-    if case_type == "negative":
-        expected_markers = EXPECTED_NEGATIVE_CASES.get(case_id, ())
-        markers_present = all(marker in drift_reasons for marker in expected_markers)
-        observed_ok = (not observed_clean) and expectation_met and markers_present
-    else:
-        observed_ok = observed_clean and expectation_met
+    negative = case_type == "negative"
+    markers_present = negative and all(
+        marker in drift_reasons for marker in EXPECTED_NEGATIVE_CASES.get(case_id, ())
+    )
+    observed_ok = decide(
+        "accept_drift_case", negative, observed_clean, expectation_met, markers_present
+    )
 
     return {
         "case_id": case_id,

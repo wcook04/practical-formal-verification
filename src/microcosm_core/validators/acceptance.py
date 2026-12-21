@@ -20,6 +20,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -1105,7 +1107,12 @@ def validate_exported_reentry_conditions(payload: object) -> dict[str, Any]:
     for row in rows:
         condition_id = str(row.get("condition_id") or "")
         condition_ids.append(condition_id)
-        if not row.get("reentry_condition"):
+        has_condition = bool(row.get("reentry_condition"))
+        projection_true = row.get("projection_not_authority") is True
+        release_false = projection_true and row.get("release_authorized") is False
+        if decide("assimilation_reentry_row_valid", has_condition, projection_true, release_false):
+            continue
+        if not has_condition:
             findings.append(
                 _bundle_finding(
                     "ASSIMILATION_BUNDLE_REENTRY_CONDITION_MISSING",
@@ -1114,7 +1121,7 @@ def validate_exported_reentry_conditions(payload: object) -> dict[str, Any]:
                     subject_kind="reentry_condition",
                 )
             )
-        if row.get("projection_not_authority") is not True or row.get("release_authorized") is not False:
+        if not projection_true or not release_false:
             findings.append(
                 _bundle_finding(
                     "ASSIMILATION_BUNDLE_REENTRY_AUTHORITY_OVERCLAIM",
@@ -1311,13 +1318,14 @@ def _validate_rows(payloads: dict[str, Any], public_root: Path) -> dict[str, Any
     for row in nothing_rows:
         receipt_id = str(row.get("receipt_id") or "")
         organ_id = str(row.get("landed_organ_id") or row.get("organ_id") or "")
-        if (
-            receipt_id
-            and organ_id
-            and row.get("refinement_result") == "nothing_to_refine"
-            and row.get("stewardship_checked")
-            and row.get("next_best_lane_checked")
-            and row.get("reentry_condition")
+        has_identity = bool(receipt_id and organ_id)
+        result_matches = bool(row.get("refinement_result") == "nothing_to_refine")
+        stewardship_checked = bool(row.get("stewardship_checked"))
+        next_lane_checked = bool(row.get("next_best_lane_checked"))
+        has_reentry_condition = bool(row.get("reentry_condition"))
+        if decide(
+            "assimilation_nothing_row_valid",
+            has_identity, result_matches, stewardship_checked, next_lane_checked, has_reentry_condition,
         ):
             valid_nothing_by_organ[organ_id].append(row)
     landing_receipt_ref_files: list[dict[str, Any]] = []

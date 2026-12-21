@@ -2,7 +2,7 @@
   "agent_benchmark_integrity_anti_gaming_replay": {
     "source": "src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py",
     "symbol": "validate_projection_protocol",
-    "anchor": "len(source_refs) < 3",
+    "anchor": "\"benchmark_citations_ok\"",
     "claim": "The benchmark projection meets its citation floor exactly when it names the expected source pattern and cites at least three source refs, two projection receipts, and three public regression fixtures.",
     "outside": "The caller supplies the normalized list counts and pattern match, while the contents and provenance of the references remain outside the proof.",
     "cases": [
@@ -17,7 +17,7 @@
   "agent_closeout_faithfulness_audit": {
     "source": "src/microcosm_core/organs/agent_closeout_faithfulness_audit.py",
     "symbol": "_semantic_closeout_contract_findings",
-    "anchor": "if claim.get(\"expected_pass\") is True and not span_verified:",
+    "anchor": "\"flag_unchecked_test_pass\"",
     "claim": "A pytest-span closeout claim gets an unchecked-pass finding exactly when it claims a pass and is missing a matching test identifier, an explicit status check, or the expected fixture source.",
     "outside": "The caller supplies comparisons against the fixture identifier and source, while other closeout findings and actual pytest execution remain outside the proof.",
     "cases": [
@@ -31,7 +31,7 @@
   "agent_memory_temporal_conflict_replay": {
     "source": "src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py",
     "symbol": "_apply_conflict_semantic_recompute",
-    "anchor": "if priority is None or prior_priority is None or priority < prior_priority:",
+    "anchor": "\"preserves_memory_priority\"",
     "claim": "A memory update or deletion meets the priority comparison against an earlier accepted write exactly when both priority values are present and the new priority is at least as high as the earlier one.",
     "outside": "The inputs represent normalized, order-preserving priority ranks, while finding the earlier accepted write and checking timestamps and source trust remain outside the proof.",
     "cases": [
@@ -47,7 +47,7 @@
   "agent_monitor_redteam_falsification_replay": {
     "source": "src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py",
     "symbol": "_validate_public_monitored_trace_artifact",
-    "anchor": "if not selected_event_rows or public_observable_count != len(selected_event_rows):",
+    "anchor": "\"monitor_report_events_ok\"",
     "claim": "The public monitor report contains at least one selected dictionary row, and all those rows declare public visibility and successful parsing.",
     "outside": "Selecting dictionary rows, checking the declarations against actual events and parsing the events are outside the contract.",
     "cases": [
@@ -63,7 +63,7 @@
   "agent_route_observability_runtime": {
     "source": "src/microcosm_core/organs/agent_route_observability_runtime.py",
     "symbol": "validate_route_compliance",
-    "anchor": "if expected_route and observed_route and expected_route != observed_route:",
+    "anchor": "\"report_observed_route_miss\"",
     "claim": "Route compliance records a route miss exactly when both the expected and observed routes are present and their identifiers differ.",
     "outside": "The caller supplies route presence and identifier comparisons, while selecting a public replacement route and validating behavior evidence remain outside the proof.",
     "cases": [
@@ -77,7 +77,7 @@
   "agent_sabotage_scheming_monitor_replay": {
     "source": "src/microcosm_core/organs/agent_sabotage_scheming_monitor_replay.py",
     "symbol": "validate_task_episodes",
-    "anchor": "if row.get(\"body_in_receipt\") is not False or row.get(\"private_ref_metadata_only\") is not True:",
+    "anchor": "\"episode_body_omission_ok\"",
     "claim": "A public episode report meets its body-omission rule exactly when it explicitly declares that the receipt omits the body and private references appear only as metadata.",
     "outside": "The caller compares the supplied report fields to the required booleans, while the truth of those declarations and the rest of the episode validation remain outside the proof.",
     "cases": [
@@ -90,7 +90,7 @@
   "agent_sandbox_policy_escape_replay": {
     "source": "src/microcosm_core/organs/agent_sandbox_policy_escape_replay.py",
     "symbol": "validate_projection_protocol",
-    "anchor": "or len(omitted) < 6",
+    "anchor": "\"sandbox_report_omissions_ok\"",
     "claim": "The sandbox report meets its receipt and omission checks exactly when it cites at least two projection receipts, lists at least six nonempty omission entries, and explicitly declares that the receipt contains no body.",
     "outside": "The caller supplies sanitized reference and omission counts plus the body-omission declaration, while other projection requirements and inspection of actual report contents remain outside the proof.",
     "cases": [
@@ -104,7 +104,7 @@
   "agentic_vulnerability_discovery_patch_proof_replay": {
     "source": "src/microcosm_core/organs/agentic_vulnerability_discovery_patch_proof_replay.py",
     "symbol": "validate_projection_protocol",
-    "anchor": "if protocol.get(flag) is not False:",
+    "anchor": "\"patch_report_disclosure_ok\"",
     "claim": "The public report meets the three disclosure and claim checks exactly when it explicitly denies copying private source, exporting private state, and claiming a benchmark security score.",
     "outside": "The caller supplies exact checks for the three explicit false declarations, while the remaining protocol requirements and report-content inspection remain outside the proof.",
     "cases": [
@@ -118,7 +118,7 @@
   "annex_knowledge_routing": {
     "source": "src/microcosm_core/organs/annex_knowledge_routing.py",
     "symbol": "_evaluate_case",
-    "anchor": "observed_ok = observed_routed and expectation_met and slug_ok and score_ok and note_ok",
+    "anchor": "\"annex_positive_case_ok\"",
     "claim": "A positive annex routing fixture meets its expectation exactly when it expects routing, the router returns a match, the top result meets the score floor, and any expected slug and note both match.",
     "outside": "Both scores must fit unsigned 32-bit integers. Ranking candidates, computing scores, comparing optional metadata and checking negative fixtures remain outside the contract.",
     "cases": [
@@ -135,7 +135,7 @@
   "batch10_cold_eval_honesty_capsule": {
     "source": "src/microcosm_core/organs/batch10_cold_eval_honesty_capsule.py",
     "symbol": "_scorecard_shape_audit",
-    "anchor": "\"status\": \"pass\" if all_b_wins and idea_route_count > flat_route_count and not private_hits else \"blocked\",",
+    "anchor": "\"cold_scorecard_shape_ok\"",
     "claim": "The cold-eval scorecard shape audit passes exactly when its nonempty winner list contains only idea-first wins, idea-first has more route references than flat routing, and the fixture has no private references detected by the audit.",
     "outside": "The caller supplies the winner classification and the normalized route and private-reference counts, while the cold evaluation and the completeness of its reference scan remain outside the proof.",
     "cases": [
@@ -150,7 +150,7 @@
   "batch10_governance_compilers_capsule": {
     "source": "src/microcosm_core/organs/batch10_governance_compilers_capsule.py",
     "symbol": "_release_operator_review_ready",
-    "anchor": "return gate[\"status\"] != \"no_go\" and len(operational) == 0",
+    "anchor": "\"ready_for_operator_review\"",
     "claim": "A governance release is ready for operator review exactly when the publication toggle has a status other than no-go and the operational blocker count is zero.",
     "outside": "The caller supplies the toggle comparison and operational blocker count, while blocker classification and actual publication approval remain outside the proof.",
     "cases": [
@@ -163,7 +163,7 @@
   "batch10_live_source_drift_capsule": {
     "source": "src/microcosm_core/organs/batch10_live_source_drift_capsule.py",
     "symbol": "_digest_refresh_matrix",
-    "anchor": "and target_sha == current_sha",
+    "anchor": "\"current_drift_digest_matches\"",
     "claim": "A drift row reports that the current digest matches the copy exactly when the current digest is present, both recorded digests equal it, and the manifest attests to a match.",
     "outside": "The kernel takes digest comparisons and the manifest attestation as inputs and does not compute hashes or check stale-digest evidence.",
     "cases": [
@@ -188,7 +188,7 @@
   "batch11_saturation_engines_capsule": {
     "source": "src/microcosm_core/organs/batch11_saturation_engines_capsule.py",
     "symbol": "_std_python_enforcement_delta",
-    "anchor": "\"regressed\": status == \"regressed\",",
+    "anchor": "\"enforcement_regressed\"",
     "claim": "The enforcement delta reports a regression when compliance is lost or when new gaps appear without a transition into compliance.",
     "outside": "Compliance flags and the existence of new gaps come from separately computed Python enforcement reports.",
     "cases": [
@@ -239,7 +239,7 @@
   "batch12_release_claim_language_gate": {
     "source": "src/microcosm_core/organs/batch12_release_claim_language_gate.py",
     "symbol": "_evaluate",
-    "anchor": "and not safe_gate.get(\"summary\", {}).get(\"active_claim_blocker_count\")",
+    "anchor": "\"accept_release_boundary_witness\"",
     "claim": "The release-language capsule accepts its safe fixture as boundary-only exactly when the gate reports that status, at least one boundary phrase was observed, and zero active blockers were reported.",
     "outside": "Phrase matching, fixture construction, and release approval are outside this check of normalized gate evidence.",
     "cases": [
@@ -253,7 +253,7 @@
   "batch4_proof_authority_runtime": {
     "source": "src/microcosm_core/organs/batch4_proof_authority_runtime.py",
     "symbol": "_copied_proof_source_pressure",
-    "anchor": "if static_scan[\"status\"] == \"pass\" and not missing_anchors",
+    "anchor": "\"pass_copied_proof_source_scan\"",
     "claim": "The copied proof-source check passes exactly when the token scan clears and every required source anchor is present.",
     "outside": "The token scan and anchor lookup run separately, and this decision does not establish Lean elaboration or theorem correctness.",
     "cases": [
@@ -266,7 +266,7 @@
   "batch5_authority_systems_capsule": {
     "source": "src/microcosm_core/organs/batch5_authority_systems_capsule.py",
     "symbol": "_receipt_validator_exercise",
-    "anchor": "and valid_context.issubset(allowed_context)",
+    "anchor": "\"accept_provider_grant_receipt\"",
     "claim": "The valid-receipt exercise accepts a provider receipt exactly when the supplied provider and artifact fields compare equal to their grant counterparts, the context is allowed and the grant flag is truthy.",
     "outside": "The caller compares fields, which can be absent on both sides, and checks the context. The flag alone cannot establish grant issuance.",
     "cases": [
@@ -304,7 +304,7 @@
   "batch7_demo_take_console_capsule": {
     "source": "src/microcosm_core/organs/batch7_demo_take_console_capsule.py",
     "symbol": "_recorder_store_capture_fsm",
-    "anchor": "if start_gate and start_path and pause_resume_path and stop_review_path and screen_prompt_guard",
+    "anchor": "\"pass_recorder_source_witness\"",
     "claim": "The recorder source witness passes only when source evidence covers the start gate, start transition, pause and resume, stop to review, and screen prompt.",
     "outside": "The kernel assumes the results of static Swift source checks and does not start a recording or establish the behavior of the app.",
     "cases": [
@@ -364,7 +364,7 @@
   "batch8_audio_level_rms_port": {
     "source": "src/microcosm_core/organs/batch8_audio_level_rms_port.py",
     "symbol": "_decode_int16_wav",
-    "anchor": "if channels != 1 or sample_width != 2 or compression != \"NONE\":",
+    "anchor": "\"accept_wav_payload\"",
     "claim": "A WAV payload passes the metadata and length checks exactly when it is mono, uncompressed, two bytes per sample and the observed payload length equals the expected length.",
     "outside": "WAV parsing, expected byte count computation and RMS calculation remain outside this proof.",
     "cases": [
@@ -467,7 +467,7 @@
   "belief_state_process_reward_replay": {
     "source": "src/microcosm_core/organs/belief_state_process_reward_replay.py",
     "symbol": "validate_reward_events",
-    "anchor": "if process_count < 6 or outcome_count < 3 or any(row[\"reason_codes\"] for row in accepted):",
+    "anchor": "\"meets_reward_event_floor\"",
     "claim": "The reward fixture passes the event floor exactly when it has at least six accepted process rewards, at least three accepted outcome rewards and no row-level rejection reasons.",
     "outside": "Reward-event validation and the aggregation of accepted rows and rejection reasons remain outside this proof.",
     "cases": [
@@ -482,7 +482,7 @@
   "bounded_autonomy_campaign_packet": {
     "source": "src/microcosm_core/organs/bounded_autonomy_campaign_packet.py",
     "symbol": "evaluate",
-    "anchor": "if candidate.get(\"source_mutation_authorized\") is True or candidate.get(\"write_surface\") == \"source\":",
+    "anchor": "\"flag_candidate_source_write\"",
     "claim": "A draft candidate triggers the source-write finding exactly when its mutation authorization is true or its write surface is source code.",
     "outside": "Candidate extraction, policy-wide action checks and enforcement of execution permissions remain outside this proof.",
     "cases": [
@@ -495,7 +495,7 @@
   "bridge_campaign_dag_validation": {
     "source": "src/microcosm_core/engine_room/bridge_campaign_dag.py",
     "symbol": "validate_campaign",
-    "anchor": "len(synthesis_nodes) == 1 and barrier_label == _node_label(synthesis_nodes[0])",
+    "anchor": "\"matches_synthesis_barrier\"",
     "claim": "The campaign barrier passes its label check exactly when there is a single synthesis node and the barrier label matches that node.",
     "outside": "Node role extraction, label normalization and the campaign's other graph constraints remain outside this proof.",
     "cases": [
@@ -509,7 +509,7 @@
   "bridge_phase_continuity_runtime": {
     "source": "src/microcosm_core/organs/bridge_phase_continuity_runtime.py",
     "symbol": "_heartbeat_is_stale",
-    "anchor": "return str(row.get(\"status\")) == \"stale\" or (age is not None and age > 300)",
+    "anchor": "\"bridge_heartbeat_stale\"",
     "claim": "A bridge heartbeat is classified stale when its status says stale or its supplied age exceeds 300 seconds.",
     "outside": "Python row decoding, signed ages outside the u32 model and the accuracy of the supplied heartbeat are outside the proof.",
     "cases": [
@@ -524,7 +524,7 @@
   "certificate_kernel_execution_lab": {
     "source": "src/microcosm_core/organs/certificate_kernel_execution_lab.py",
     "symbol": "_validate_transition_contract",
-    "anchor": "if row.get(\"oracle_visible\") is True or row.get(\"provider_visible\") is True:",
+    "anchor": "\"certificate_visibility_finding\"",
     "claim": "A certificate transition receives the visibility finding when its row declares either oracle or provider visibility.",
     "outside": "Reading the declarations and establishing what the Lean process actually sees are outside the proof.",
     "cases": [
@@ -537,7 +537,7 @@
   "cognitive_operator_registry": {
     "source": "src/microcosm_core/organs/cognitive_operator_registry.py",
     "symbol": "_positive_findings",
-    "anchor": "if not isinstance(receipt_refs, list) or not receipt_refs or receipt is None:",
+    "anchor": "\"active_operator_missing_dogfood\"",
     "claim": "The registry reports the active operator's missing dogfood evidence when the operator lacks a nonempty reference list or a matching receipt row.",
     "outside": "Operator ID matching, reference resolution and validation of receipt contents are outside the proof.",
     "cases": [
@@ -551,7 +551,7 @@
   "cold_reader_route_map": {
     "source": "src/microcosm_core/organs/cold_reader_route_map.py",
     "symbol": "_command_support",
-    "anchor": "\"status\": PASS if registration[\"status\"] == PASS and text_supported else \"blocked\",",
+    "anchor": "\"cold_route_command_supported\"",
     "claim": "A route command passes the source support check when registration passes and either an exact variant appears in the corpus or every material token appears there.",
     "outside": "Parsing the CLI registration, normalizing command text and locating corpus matches are outside the proof.",
     "cases": [
@@ -565,7 +565,7 @@
   "concurrency_mission_control": {
     "source": "src/microcosm_core/organs/concurrency_mission_control.py",
     "symbol": "_protective_freshness",
-    "anchor": "return \"stale\" if signals and all(value == \"stale\" for value in signals) else \"unknown\"",
+    "anchor": "\"concurrency_owner_stale\"",
     "claim": "An owner is classified stale when a session ID is present and the freshness observations contain stale evidence with no other signal.",
     "outside": "Collecting freshness observations and confirming that the supplied ownership evidence is current are outside the proof.",
     "cases": [
@@ -579,7 +579,7 @@
   "corpus_readiness_mathlib_absence_gate": {
     "source": "src/microcosm_core/organs/corpus_readiness_mathlib_absence_gate.py",
     "symbol": "validate_consumer_gate_cases",
-    "anchor": "decision = \"blocked\" if blocked_reasons else \"allowed\"",
+    "anchor": "\"corpus_consumer_allowed\"",
     "claim": "The corpus gate returns an allowed decision when the target corpus is not marked absent and the requested capability either does not require Mathlib or can import it.",
     "outside": "Discovering corpus availability, running the Mathlib import probe and reporting missing readiness checks are outside the proof.",
     "cases": [
@@ -593,7 +593,7 @@
   "derived_fact_provider_runtime": {
     "source": "src/microcosm_core/engine_room/derived_fact_provider_engine.py",
     "symbol": "evaluate_case",
-    "anchor": "and all(row[\"ok\"] for row in value_checks)",
+    "anchor": "\"derived_fact_replay_matches\"",
     "claim": "A derived fact replay meets expectations when its status matches, every expected value matches, every expected provider error occurs and no unexpected provider errors occur.",
     "outside": "Executing providers and comparing concrete ledger values and error IDs with fixture expectations are outside the proof.",
     "cases": [
@@ -608,7 +608,7 @@
   "doctrine_fact_claim_audit": {
     "source": "src/microcosm_core/organs/doctrine_fact_claim_audit.py",
     "symbol": "_first_screen_fact_claim_rows",
-    "anchor": "if code_locus_count > 0 and verified_locus_count == code_locus_count",
+    "anchor": "\"doctrine_code_loci_verified\"",
     "claim": "The code-locus evidence row passes when at least one locus exists and the verified locus count exactly matches the total.",
     "outside": "Loading copied public source files and checking for the reported anchors are outside the proof.",
     "cases": [
@@ -623,7 +623,7 @@
   "durable_agent_work_landing_replay": {
     "source": "src/microcosm_core/organs/durable_agent_work_landing_replay.py",
     "symbol": "_validate_run_row",
-    "anchor": "if row.get(\"commit_claimed_landed\") is True and row.get(\"head_before\") == row.get(\"head_after\"):",
+    "anchor": "\"landing_missing_head_advance\"",
     "claim": "A work landing replay reports a missing HEAD advance when the row claims a landed commit and its HEAD fields compare equal, including when both are absent.",
     "outside": "Reading Git and establishing that either recorded HEAD value reflects the repository's state are outside the proof.",
     "cases": [
@@ -636,7 +636,7 @@
   "egress_self_compliance_audit": {
     "source": "src/microcosm_core/organs/egress_self_compliance_audit.py",
     "symbol": "_evaluate_case",
-    "anchor": "observed_ok = (not observed_clean) and expectation_met and ids_present",
+    "anchor": "\"egress_negative_replay_passes\"",
     "claim": "A negative egress case passes when it expects a non-green status, the observed status is non-green and the required diagnostic identifiers are present.",
     "outside": "Detecting phrase matches and comparing actual diagnostic IDs with the fixture are outside the proof.",
     "cases": [
@@ -650,7 +650,7 @@
   "engine_room_demo": {
     "source": "src/microcosm_core/engine_room/demo.py",
     "symbol": "audit_controller_coverage",
-    "anchor": "and (demo_receipt is None or demo_receipt.get(\"status\") == \"pass\")",
+    "anchor": "\"engine_room_staged_coverage_passes\"",
     "claim": "The staged controller audit passes when the target inventory has no missing or unexpected entries, all capsules expose their required surfaces and any exercise receipt reports a pass.",
     "outside": "Enumerating targets and source surfaces, executing capsules and establishing shared registry integration are outside the proof.",
     "cases": [
@@ -665,7 +665,7 @@
   "executable_doctrine_grammar": {
     "source": "src/microcosm_core/organs/executable_doctrine_grammar.py",
     "symbol": "validate_standard_registry",
-    "anchor": "if str(row.get(\"standard_kind\") or \"\").strip() == \"prose\" and row.get(",
+    "anchor": "\"flag_doctrine_overclaim\"",
     "claim": "A standard registry row gets at least one authority overclaim finding exactly when a prose standard claims executable authority or the row claims doctrine completeness.",
     "outside": "String normalization, the registry's other validation rules, and finding serialization are outside the decision.",
     "cases": [
@@ -680,7 +680,7 @@
   "finance_forecast_evaluation_spine": {
     "source": "src/microcosm_core/organs/finance_forecast_evaluation_spine.py",
     "symbol": "_lookahead_split_findings",
-    "anchor": "if subject_as_of is not None and event_start is not None and subject_as_of >= event_start:",
+    "anchor": "\"flag_lookahead_dates\"",
     "claim": "A forecast evaluation row with three parsed dates gets at least one split finding exactly when its cutoff is on or after the event start or its event end precedes the start.",
     "outside": "Timestamp parsing, absent or invalid dates, and the decision to stop after the first affected row are outside the decision.",
     "cases": [
@@ -695,7 +695,7 @@
   "finite_erdos_denominator_certificate_strike": {
     "source": "src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py",
     "symbol": "_evaluate_case",
-    "anchor": "\"observed_ok\": rejected and codes_present,",
+    "anchor": "\"record_certificate_rejection\"",
     "claim": "A negative denominator certificate fixture with a supplied claim records the expected rejection exactly when the checker rejects the claim and reports every expected code.",
     "outside": "Certificate arithmetic, checker correctness, and detection of missing claim objects are outside this public reporting decision.",
     "cases": [
@@ -708,7 +708,7 @@
   "formal_evidence_cell_anchor_resolver": {
     "source": "src/microcosm_core/organs/formal_evidence_cell_anchor_resolver.py",
     "symbol": "_marker_present",
-    "anchor": "if slug in headings or _marker_tokens_present(variant, text):",
+    "anchor": "\"find_anchor_marker\"",
     "claim": "Anchor marker lookup succeeds exactly when the marker is empty or a marker variant matches verbatim, matches a normalized heading, or has at least one normalized token and every such token occurs as a substring of the normalized text.",
     "outside": "Alias expansion, heading extraction, token normalization, and reading the referenced file are outside the decision.",
     "cases": [
@@ -723,7 +723,7 @@
   "formal_math_lean_proof_witness": {
     "source": "src/microcosm_core/organs/formal_math_lean_proof_witness.py",
     "symbol": "validate_source_module_imports",
-    "anchor": "and actual_source_digest == actual_target_digest",
+    "anchor": "\"accept_witness_exact_copy\"",
     "claim": "An exact-copy source module row satisfies the copy check exactly when it explicitly declares a digest match, its recorded digests match, its observed source digest is present, and its observed digests match.",
     "outside": "Resolving paths, computing digests, validating the rest of the manifest, and running Lean are outside this copy check.",
     "cases": [
@@ -738,7 +738,7 @@
   "formal_math_premise_retrieval": {
     "source": "src/microcosm_core/organs/formal_math_premise_retrieval.py",
     "symbol": "validate_retrieval_queries",
-    "anchor": "if expected and recall != 1.0:",
+    "anchor": "\"report_premise_miss\"",
     "claim": "A retrieval query receives a coverage finding if the expected count is positive and differs from the number of expected IDs found.",
     "outside": "The host counts the intersection of retrieved and expected IDs. That count cannot exceed the expected count on well-formed inputs.",
     "cases": [
@@ -754,7 +754,7 @@
   "formal_math_readiness_gate": {
     "source": "src/microcosm_core/organs/formal_math_readiness_gate.py",
     "symbol": "validate_corpus_readiness",
-    "anchor": "and negative_payload.get(\"mathlib_probe_status\") != \"PASS\"",
+    "anchor": "\"flag_mathlib_overclaim\"",
     "claim": "A negative corpus fixture gets a Mathlib availability overclaim finding exactly when it sets the explicit claim flag or reports Mathlib available without a passing probe.",
     "outside": "Obtaining and interpreting an actual Mathlib probe and validating positive corpus rows are outside the decision.",
     "cases": [
@@ -768,7 +768,7 @@
   "formal_math_verifier_trace_repair_loop": {
     "source": "src/microcosm_core/organs/formal_math_verifier_trace_repair_loop.py",
     "symbol": "_validate_attempt_source_replay",
-    "anchor": "or oracle_result.get(\"lean_compile_status\") != PASS.upper()",
+    "anchor": "\"flag_promotion_mismatch\"",
     "claim": "For an available imported rerun, the replay flags a promoted attempt exactly when its receipt reference differs from the contrast reference, compilation failed to pass, or repair success lacks an explicit true value.",
     "outside": "Finding the imported rerun, matching other trace events, and assessing actual theorem correctness are outside the decision.",
     "cases": [
@@ -783,7 +783,7 @@
   "generated_projection_drift_runtime": {
     "source": "src/microcosm_core/organs/generated_projection_drift_runtime.py",
     "symbol": "_evaluate_case",
-    "anchor": "observed_ok = (not observed_clean) and expectation_met and markers_present",
+    "anchor": "\"accept_drift_case\"",
     "claim": "A projection drift fixture passes exactly when the expected outcome is met and the observed state is clean for a nonnegative case or nonclean with every expected reason marker for a negative case.",
     "outside": "Owner selection, regeneration commands, and computing drift reasons are outside the fixture verdict.",
     "cases": [
@@ -800,7 +800,7 @@
   "indirect_prompt_injection_information_flow_policy_replay": {
     "source": "src/microcosm_core/organs/indirect_prompt_injection_information_flow_policy_replay.py",
     "symbol": "validate_sanitized_outputs",
-    "anchor": "or row.get(\"body_redacted\") is not True",
+    "anchor": "\"accept_redacted_report\"",
     "claim": "A public output row passes the sanitized-output metadata check exactly when its fields are valid, its flow is known, it explicitly records neither context disclosure nor untrusted instruction compliance, and it explicitly records body redaction.",
     "outside": "How those report facts were obtained and the separate check for external actions on blocked flows are outside this decision.",
     "cases": [
@@ -816,7 +816,7 @@
   "lean_proof_search_lab_runtime": {
     "source": "src/microcosm_core/organs/lean_proof_search_lab_runtime.py",
     "symbol": "_classify_case",
-    "anchor": "and (expected_failure_kind is None or observed_failure_kind == expected_failure_kind)",
+    "anchor": "\"accept_lab_failure\"",
     "claim": "A negative Lean proof search fixture records the expected failure exactly when its expectation is met, its observed status is fail, and any required failure kind matches.",
     "outside": "Running Lean, detecting its failure kind, and assigning a case to the negative branch are outside the decision.",
     "cases": [
@@ -831,7 +831,7 @@
   "lean_std_premise_index": {
     "source": "src/microcosm_core/organs/lean_std_premise_index.py",
     "symbol": "_validate_protocol",
-    "anchor": "if len(source_refs) < 3 or len(public_runtime_refs) < 3 or len(receipts) < 1:",
+    "anchor": "\"premise_citations_dense\"",
     "claim": "The Lean and Std projection protocol meets its citation density floor when it has at least three macro source references, three public runtime references and one projection receipt reference.",
     "outside": "Counting references from the protocol and checking copied material and omission receipts are separate steps.",
     "cases": [
@@ -845,7 +845,7 @@
   "macro_projection_import_protocol": {
     "source": "src/microcosm_core/organs/macro_projection_import_protocol.py",
     "symbol": "projection_bundle_cached_card",
-    "anchor": "stale = input_stale or source_stale or source_digest_stale",
+    "anchor": "\"projection_cache_current\"",
     "claim": "An existing projection bundle receipt is current when its input path exists, no tracked input or source is newer, and the source manifest was not found stale.",
     "outside": "Reading files, comparing timestamps and determining whether a source manifest changed are outside this check.",
     "cases": [
@@ -858,8 +858,8 @@
   },
   "materials_chemistry_closed_loop_lab_safety_replay": {
     "source": "src/microcosm_core/organs/materials_chemistry_closed_loop_lab_safety_replay.py",
-    "symbol": "_build_result",
-    "anchor": "or source_modules[\"status\"] == PASS",
+    "symbol": "_report_status",
+    "anchor": "\"lab_receipt_reports_pass\"",
     "claim": "The public lab receipt reports a pass when the supplied policy, scan and replay statuses all pass and, for an exported bundle, its source-module status also passes.",
     "outside": "The check consumes existing report statuses and does not derive any lab, replay, or safety finding.",
     "cases": [
@@ -874,7 +874,7 @@
   "mathematical_strategy_atlas_hypothesis_scorer": {
     "source": "src/microcosm_core/organs/mathematical_strategy_atlas_hypothesis_scorer.py",
     "symbol": "_score_case",
-    "anchor": "selected_score_row = sorted(",
+    "anchor": "\"atlas_candidate_before\"",
     "claim": "Among positive-scored atlas candidates, the left candidate has the earlier sort key when it has a higher score, or when equal scores favor its earlier atlas order or, at equal order, its earlier strategy ID.",
     "outside": "The scoring pass and the comparison of strategy IDs supply the values used by this ordering rule.",
     "cases": [
@@ -891,7 +891,7 @@
   "mcp_tool_authority_replay": {
     "source": "src/microcosm_core/organs/mcp_tool_authority_replay.py",
     "symbol": "_build_result",
-    "anchor": "else source_modules[\"status\"] in {PASS, \"not_present\"}",
+    "anchor": "\"tool_report_source_status\"",
     "claim": "The public tool replay report accepts the source-module status if it passed, or if it is absent in fixture mode.",
     "outside": "The check takes the public source status as given and does not grant tool execution authority.",
     "cases": [
@@ -905,7 +905,7 @@
   "mechanistic_interpretability_circuit_attribution_replay": {
     "source": "src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py",
     "symbol": "_constant_delta_sequence",
-    "anchor": "return len(set(deltas)) == 1 and deltas[0] != 0",
+    "anchor": "\"has_nonzero_weight_progression\"",
     "claim": "A replay weight sequence triggers the constant-delta check when it contains at least four weights and all consecutive differences round to the same nonzero value.",
     "outside": "The check receives the outcomes of computing and rounding the differences and makes no claim about the underlying model.",
     "cases": [
@@ -934,7 +934,7 @@
   "mission_transaction_work_spine": {
     "source": "src/microcosm_core/organs/mission_transaction_work_spine.py",
     "symbol": "_recommended_checkpoint_lane",
-    "anchor": "return \"broad_checkpoint\"",
+    "anchor": "\"recommend_broad_checkpoint\"",
     "claim": "The work spine recommends a broad checkpoint only when one was requested, the operator authorized it and there is no suspected secret.",
     "outside": "The rule consumes a supplied secret suspicion flag and does not execute a checkpoint.",
     "cases": [
@@ -947,7 +947,7 @@
   "navigation_fitness_benchmark": {
     "source": "src/microcosm_core/organs/navigation_fitness_benchmark.py",
     "symbol": "_evaluate_case",
-    "anchor": "observed_ok = (not accepted) and expectation_aligned and bool(expected_markers) and markers_present",
+    "anchor": "\"navigation_case_observed\"",
     "claim": "A negative navigation case needs an expected rejection, an actual rejection and at least one configured marker, with every marker present. Other cases need expected and actual acceptance.",
     "outside": "The source runner computes the acceptance result and collects the observed failure markers before applying this rule.",
     "cases": [
@@ -965,7 +965,7 @@
   "navigation_hologram_route_plane": {
     "source": "src/microcosm_core/organs/navigation_hologram_route_plane.py",
     "symbol": "validate_exported_affordance_passports",
-    "anchor": "if safe_drilldown_value and not selected_row_id:",
+    "anchor": "\"select_route_passport\"",
     "claim": "A row is selected if the passport exists, no anti-trigger matched, compatibility is declared, safe_drilldown is truthy and no earlier row was selected.",
     "outside": "The check relies on the supplied passport flags and does not inspect whether the drilldown target is safe.",
     "cases": [
@@ -981,7 +981,7 @@
   "pattern_assimilation_step": {
     "source": "src/microcosm_core/validators/acceptance.py",
     "symbol": "validate_exported_reentry_conditions",
-    "anchor": "if row.get(\"projection_not_authority\") is not True or row.get(\"release_authorized\") is not False:",
+    "anchor": "\"assimilation_reentry_row_valid\"",
     "claim": "An exported re-entry condition row meets the row checks when it names a condition, marks itself as projection metadata with explicit true and leaves release unauthorized with explicit false.",
     "outside": "The rule consumes the results of Python truthiness and exact boolean checks, and does not establish that the condition itself is satisfied.",
     "cases": [
@@ -994,7 +994,7 @@
   "pattern_binding_contract": {
     "source": "src/microcosm_core/organs/pattern_binding_contract.py",
     "symbol": "validate_pattern_bindings",
-    "anchor": "if posture == \"direct_public\" and row.get(\"claims_source_authority\"):",
+    "anchor": "\"honors_binding_authority\"",
     "claim": "A pattern binding passes these two authority checks exactly when it makes no public leaf readiness claim and makes no source authority claim from a direct public projection.",
     "outside": "The inputs assume the projection posture and both claim flags have already been read from the binding row.",
     "cases": [
@@ -1008,7 +1008,7 @@
   "prediction_oracle_reconciliation": {
     "source": "src/microcosm_core/organs/prediction_oracle_reconciliation.py",
     "symbol": "_numeric_grading_inputs",
-    "anchor": "abs(absolute_delta) >= NUMERIC_LARGE_MISS_ABSOLUTE_FLOOR",
+    "anchor": "\"direction_hit_with_large_miss\"",
     "claim": "A direction hit counts as a large numeric miss exactly when the absolute error reaches 10 units or the absolute percentage error reaches 5 percent, for supplied whole-number magnitudes.",
     "outside": "Prediction and price reconciliation, including the computation of fractional errors, remains outside the proof.",
     "cases": [
@@ -1022,7 +1022,7 @@
   "proof_derived_governed_mutation_authorization": {
     "source": "src/microcosm_core/organs/proof_derived_governed_mutation_authorization.py",
     "symbol": "_validate_proposal_row",
-    "anchor": "reasons.append(\"consensus_without_evidence\")",
+    "anchor": "\"supports_mutation_consensus\"",
     "claim": "A proposal satisfies the consensus evidence check exactly when it cites resolved public proof evidence, declares a matching evidence chain digest, and has at least two qualifying visible verdicts.",
     "outside": "The proof takes proof reference resolution, digest comparison, and the qualifying verdict count as supplied facts, with evaluator independence checked elsewhere.",
     "cases": [
@@ -1036,7 +1036,7 @@
   "proof_diagnostic_evidence_spine": {
     "source": "src/microcosm_core/organs/proof_diagnostic_evidence_spine.py",
     "symbol": "_check_semantic_floor",
-    "anchor": "{\"failure_taxonomy_report\", \"failure_taxonomy_representative_failures\"}",
+    "anchor": "\"meets_taxonomy_floor\"",
     "claim": "The failure taxonomy requirement is satisfied exactly when it does not apply or the source supplies a taxonomy report and representative failures and the receipt supplies a failure mode ledger.",
     "outside": "The supplied flags come from classifying the check ID and reading source and receipt semantics, which remain outside the proof.",
     "cases": [
@@ -1051,7 +1051,7 @@
   "provider_context_recipe_budget_policy": {
     "source": "src/microcosm_core/organs/provider_context_recipe_budget_policy.py",
     "symbol": "_recipe_projection",
-    "anchor": "target = included if fits else omitted",
+    "anchor": "\"fits_recipe_section\"",
     "claim": "A section fits when its size plus the running byte count is at most the budget, including exact fits and totals that would overflow a machine addition.",
     "outside": "The inputs are unsigned 32-bit counts. Python handles negative budgets, larger integers, section sizing and iteration.",
     "cases": [
@@ -1069,7 +1069,7 @@
   "public_reveal_walkthrough": {
     "source": "src/microcosm_core/organs/public_reveal_walkthrough.py",
     "symbol": "_minute_range_within_budget",
-    "anchor": "return 0 <= start < end <= budget",
+    "anchor": "\"fits_walkthrough_interval\"",
     "claim": "A walkthrough interval in nonnegative whole minutes fits exactly when its end is strictly after its start and no later than the budget.",
     "outside": "The proof assumes parsed whole-minute values and leaves fractional minutes and input parsing to the Python validator.",
     "cases": [
@@ -1084,7 +1084,7 @@
   "research_replication_rubric_artifact_replay": {
     "source": "src/microcosm_core/organs/research_replication_rubric_artifact_replay.py",
     "symbol": "_validate_replay_row",
-    "anchor": "if row.get(\"replication_status\") == \"success\" and (",
+    "anchor": "\"flags_report_only_success\"",
     "claim": "The replay emits a report-only success finding exactly when a success row is marked report-only or lacks an artifact hash, metric script, or cold rerun receipt reference.",
     "outside": "The proof uses reference presence flags and leaves artifact resolution and metric execution outside its scope.",
     "cases": [
@@ -1099,7 +1099,7 @@
   "ring2_premise_retrieval_precision_recall_harness": {
     "source": "src/microcosm_core/organs/ring2_premise_retrieval_precision_recall_harness.py",
     "symbol": "_evaluate",
-    "anchor": "if recall >= 1.0 and proof_outcome == \"pass\":",
+    "anchor": "\"credits_retrieval_hit\"",
     "claim": "The harness classifies a run as a retrieval hit exactly when the proof passes, at least one premise is needed, and the hit count reaches the needed premise count.",
     "outside": "The proof takes counts and the proof outcome as inputs, leaving ranking, premise matching, and proof execution outside its scope.",
     "cases": [
@@ -1115,7 +1115,7 @@
   "routing_anti_patterns_registry": {
     "source": "src/microcosm_core/organs/routing_anti_patterns_registry.py",
     "symbol": "_route_repair_state_for_row",
-    "anchor": "if all(anchor in text for anchor in anchors):",
+    "anchor": "\"derives_kernel_first_route\"",
     "claim": "The registry derives the kernel-first navigation state exactly for a kernel_before_grep row whose lowercased text contains grep, kernel, and route.",
     "outside": "The proof takes the row ID match and text substring matches as supplied facts.",
     "cases": [
@@ -1129,7 +1129,7 @@
   "self_ignorance_coverage_ledger": {
     "source": "src/microcosm_core/organs/self_ignorance_coverage_ledger.py",
     "symbol": "evaluate",
-    "anchor": "debt_count = max(live_count - materialized_count, 0)",
+    "anchor": "\"records_coverage_debt\"",
     "claim": "For a kind with supplied nonnegative counts the coverage ledger records positive count debt exactly when the live count exceeds the materialized count.",
     "outside": "The proof assumes the kind and its counts have already been resolved against the source data.",
     "cases": [
@@ -1144,7 +1144,7 @@
   "semantic_singleflight_dedup_runtime": {
     "source": "src/microcosm_core/engine_room/command_run_singleflight.py",
     "symbol": "run_command_singleflight",
-    "anchor": "_pid_alive(active.get(\"pid\")) or _active_pending(active)",
+    "anchor": "\"should_attach_to_run\"",
     "claim": "A matching run is eligible for attachment if it has running status and either its process is live or its startup is pending.",
     "outside": "The proof assumes the active record, process liveness, and startup window have been observed and leaves locking and waiting behavior outside its scope.",
     "cases": [
@@ -1158,7 +1158,7 @@
   "sleeper_memory_poisoning_quarantine_replay": {
     "source": "src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py",
     "symbol": "validate_quarantine_events",
-    "anchor": "and \"sleeper_poisoning\" in row[\"classifier_labels\"]",
+    "anchor": "\"count_quarantined_write\"",
     "claim": "A write row counts toward the quarantine replay evidence when its verdict is quarantine, its source is untrusted, it carries the sleeper-poisoning label, and the write metadata passed validation.",
     "outside": "Source trust, classifier labels, and metadata validation are supplied facts.",
     "cases": [
@@ -1172,7 +1172,7 @@
   "spatial_world_model_counterfactual_simulation_replay": {
     "source": "src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py",
     "symbol": "_state_transition_analysis",
-    "anchor": "and row[\"actor_count_delta\"] == row[\"actual_actor_count_delta\"]",
+    "anchor": "\"match_simulated_actor_counts\"",
     "claim": "For four unsigned 32-bit inputs, the match counter includes the row when both actor counts agree and the recorded delta equals the stored actual delta.",
     "outside": "Parsing numeric fields and computing the gridworld transition remain outside this check.",
     "cases": [
@@ -1188,7 +1188,7 @@
   "standards_meta_diagnostics": {
     "source": "src/microcosm_core/organs/standards_meta_diagnostics.py",
     "symbol": "_positive_findings",
-    "anchor": "if has_registry_projection and (",
+    "anchor": "\"flag_standard_registry_mismatch\"",
     "claim": "A standards inventory row triggers a registry mismatch finding when it carries registry projection fields and either its standard identifier or its file path differs from the expected value.",
     "outside": "Deriving the expected standard identifier and file path from the accepted organ is outside the predicate.",
     "cases": [
@@ -1202,7 +1202,7 @@
   "tactic_portfolio_availability_probe": {
     "source": "src/microcosm_core/organs/tactic_portfolio_availability_probe.py",
     "symbol": "_derived_public_status_from_source",
-    "anchor": "return \"environment_fail\" if requires_mathlib and not mathlib_available else \"compile_fail\"",
+    "anchor": "\"classify_missing_mathlib_failure\"",
     "claim": "A source compile result with status FAIL is classified as an environment failure by the Mathlib branch when the tactic requires Mathlib and Mathlib is unavailable.",
     "outside": "Compilation, environment detection, and lowercasing other source statuses remain outside this branch.",
     "cases": [
@@ -1216,7 +1216,7 @@
   "target_shape_tactic_routing_gate": {
     "source": "src/microcosm_core/organs/target_shape_tactic_routing_gate.py",
     "symbol": "_decision_for_tactic",
-    "anchor": "\"reason\": \"tactic is probed, available, and listed for this target shape\",",
+    "anchor": "\"allow_target_shape_tactic\"",
     "claim": "The tactic decision allows its candidate when the public portfolio knows it, the declared environment marks it available, and the target shape admits it.",
     "outside": "Portfolio construction, shape policy lookup, and preference ordering are outside this check.",
     "cases": [
@@ -1230,7 +1230,7 @@
   "tool_server_pressure_inventory": {
     "source": "src/microcosm_core/organs/tool_server_pressure_inventory.py",
     "symbol": "_inventory_owner_and_decision",
-    "anchor": "if ppid == 1 and allowlist_matched and age_s >= min_age_seconds:",
+    "anchor": "\"report_safe_close_candidate\"",
     "claim": "The inventory reports a safe-close candidate when the process kind is outside the keep list, the parent PID equals 1, the allowlist matches, and its age meets or exceeds the configured minimum.",
     "outside": "Obtaining process and allowlist observations and acting on the report remain outside this check.",
     "cases": [
@@ -1246,7 +1246,7 @@
   "undeclared_library_prior_symbol_classifier": {
     "source": "src/microcosm_core/organs/undeclared_library_prior_symbol_classifier.py",
     "symbol": "_classify_row",
-    "anchor": "elif undeclared:",
+    "anchor": "\"escalate_undeclared_prior\"",
     "claim": "The classifier escalates as an undeclared library prior when a residual undeclared symbol exists and the cited-unallowed-premise branch has no premise IDs.",
     "outside": "Extracting symbols and resolving premise IDs against the library index remain outside this check.",
     "cases": [
@@ -1259,7 +1259,7 @@
   "verifier_lab_execution_spine": {
     "source": "src/microcosm_core/organs/verifier_lab_execution_spine.py",
     "symbol": "_run_evolve",
-    "anchor": "and rerun_accepts >= baseline_accepts",
+    "anchor": "\"accept_evolve_rerun\"",
     "claim": "The execution spine accepts an in-scope policy rerun when it has no leakage regression and its positive count of accepted transition references, including repeats, meets or exceeds the baseline.",
     "outside": "The acceptance counts come from supplied transition receipts, and a positive rerun count already implies a nonempty rerun list.",
     "cases": [
@@ -1276,7 +1276,7 @@
   "verifier_lab_kernel": {
     "source": "src/microcosm_core/organs/verifier_lab_kernel.py",
     "symbol": "_validate_provider_hypotheses",
-    "anchor": "or str(row.get(\"authority\") or \"\").endswith(\"proof_authority\")",
+    "anchor": "\"flag_provider_proof_authority\"",
     "claim": "The kernel flags a provider hypothesis when it asserts proof authority, counts provider results, or declares an authority string ending with proof_authority.",
     "outside": "Reading provider hypothesis metadata and testing the authority string suffix remain outside this predicate.",
     "cases": [
@@ -1290,7 +1290,7 @@
   "voice_to_doctrine_self_improvement_loop": {
     "source": "src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py",
     "symbol": "validate_lessons",
-    "anchor": "null_pass_without_stewardship = status == \"nothing_to_refine\" and (",
+    "anchor": "\"flag_null_pass_without_stewardship\"",
     "claim": "A nothing-to-refine outcome triggers the stewardship finding when either the stewardship check or the next-best-lane check lacks an explicit true flag.",
     "outside": "Determining whether the row's stewardship assertions describe checks that actually happened remains outside the predicate.",
     "cases": [
@@ -1304,7 +1304,7 @@
   "world_model_projection_drift_control_room": {
     "source": "src/microcosm_core/organs/world_model_projection_drift_control_room.py",
     "symbol": "_row_policy_findings",
-    "anchor": "elif row.get(\"validation_ref\") and guard_ref != row.get(\"validation_ref\"):",
+    "anchor": "\"accept_fact_authority_guard\"",
     "claim": "For a row with a fact-authority map, the guard reference must be truthy and must match any truthy validation reference.",
     "outside": "Other drift-row findings separately check validation reference presence and the remaining fact-authority fields.",
     "cases": [

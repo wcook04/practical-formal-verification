@@ -18,6 +18,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.organs._crown_jewel_common import (
     PASS,
     CrownJewelSpec,
@@ -391,6 +393,18 @@ def _first_screen_fact_claim_rows(
     numeric_detector_case_count = int(
         numeric_claims.get("unbound_numeric_detector_case_count") or 0
     )
+    if is_u32(code_locus_count) and is_u32(verified_locus_count):
+        loci_verified = decide(
+            "doctrine_code_loci_verified", code_locus_count, verified_locus_count
+        )
+    else:
+        loci_verified = code_locus_count > 0 and verified_locus_count == code_locus_count
+    if is_u32(numeric_blocking_count) and is_u32(numeric_detector_case_count):
+        numeric_binding_evidence = decide(
+            "doctrine_numeric_binding_evidence", numeric_blocking_count, numeric_detector_case_count
+        )
+    else:
+        numeric_binding_evidence = numeric_blocking_count == 0 and numeric_detector_case_count > 0
     return [
         {
             "row_id": "fact_table_count_matches",
@@ -420,13 +434,8 @@ def _first_screen_fact_claim_rows(
             "source_route": source_route,
             "fixture_role": "copied_public_code_loci",
             "expected_status": "pass",
-            "observed_status": (
-                "pass"
-                if code_locus_count > 0 and verified_locus_count == code_locus_count
-                else "blocked"
-            ),
-            "evaluator_signal": code_locus_count > 0
-            and verified_locus_count == code_locus_count,
+            "observed_status": "pass" if loci_verified else "blocked",
+            "evaluator_signal": loci_verified,
             "allowed_claim": (
                 "copied public code-locus paths and anchors exist for the audited facts"
             ),
@@ -476,8 +485,7 @@ def _first_screen_fact_claim_rows(
             "fixture_role": "numeric_claims_json",
             "expected_status": "pass",
             "observed_status": "pass" if numeric_blocking_count == 0 else "blocked",
-            "evaluator_signal": numeric_blocking_count == 0
-            and numeric_detector_case_count > 0,
+            "evaluator_signal": numeric_binding_evidence,
             "allowed_claim": (
                 "volatile numeric claims are either freshness-bound by fact "
                 "assertions or surfaced as blocking evidence"

@@ -1,5 +1,7 @@
 """Fresh, offline Rattle runs. Never use the compiler's unproved build mode."""
 from hashlib import sha256
+from itertools import product
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -55,7 +57,9 @@ def check_rejections(exit_code, log, names):
     failures = set()
     for block in blocks:
         message = re.match(r".([a-z0-9_]+). has goals that its tactic doesn't prove\n", block)
-        if (not message or "goal returns," not in block
+        expected = ("goal returns-then-source_changed-clause-exact," if names == {"replay_state"}
+                    else "goal returns,")
+        if (not message or expected not in block
                 or "The hypotheses hold, and the goal fails" not in block):
             raise ValueError(f"unexpected negative diagnostic: {block[:500]}")
         failures.add(message[1])
@@ -63,17 +67,20 @@ def check_rejections(exit_code, log, names):
         raise ValueError(f"wrong proof failures, missing {sorted(names - failures)}: {log[-600:]}")
 
 
-def run(root, work, label, code, *, native=False, reject=None):
+def run(root, work, label, code, *, native=False, library=False, reject=None):
     directory = work / label
     directory.mkdir()
     source = directory / "main.rt"
     source.write_text(code, encoding="utf-8")
     output = directory / ("tests.macos" if native else "tests.elf")
+    if library:
+        output = directory / "libplectis_rattle.dylib"
     command = [
         sys.executable, "-I", "-B", str(root / "rattle/bootstrap/macos/prove_macos.py"),
         "--threads", "6", "--logic-cache", str(work / "logic"), "--work", str(directory),
         "--crate-name", "plectis", "--proof", f"Lib.antt={work / 'Lib.antt'}",
         "--target", "arm64-macos" if native else "x86_64-linux",
+        *(["--crate-type", "cdylib", "--soname", output.name] if library else []),
         str(source), str(output),
     ]
     print(f"Rattle: {label}", flush=True)
@@ -96,6 +103,33 @@ def run(root, work, label, code, *, native=False, reject=None):
     return output, checksum(theorem)
 
 
+def compare_library(path, decisions):
+    """Differential runtime tests. Cover every bit vector and sample numeric boundaries."""
+    from plectis.rattle import _load_library, decide
+    from plectis.rattle._generated import RULES
+
+    native = _load_library(path, checksum(path), RULES)
+    count = 0
+    for d in decisions:
+        axes = [(False, True) if t == "bool" else (0, 1, 2**32 - 1) for t in d.args.values()]
+        rows = set(product(*axes))
+        for case in d.cases:
+            args = tuple(case[:-1])
+            rows.add(args)
+            for i, x in enumerate(args):
+                if type(x) is int:
+                    for n in (x - 1, x + 1):
+                        if 0 <= n < 2**32:
+                            rows.add((*args[:i], n, *args[i + 1:]))
+        for args in sorted(rows):
+            actual = native[d.name](*args)
+            expected = decide(d.name, *args)
+            if type(actual) is not type(expected) or actual != expected:
+                raise ValueError(f"native disagreement: {d.name}{args} = {actual}, expected {expected}")
+            count += 1
+    return count
+
+
 def verify(root, study, decisions):
     from rattle_parity import PARITY, reference_cases
 
@@ -103,16 +137,19 @@ def verify(root, study, decisions):
     with tempfile.TemporaryDirectory(prefix="plectis-rattle-") as tmp:
         work = Path(tmp).resolve()
         (work / "Lib.antt").write_bytes((study / "Lib.antt").read_bytes())
-        packing = (study / "packing.rt").read_text(encoding="utf-8")
         reference = reference_cases()
-        names_by_id = {d.organ: d.name for d in decisions}
-        if any(names_by_id[k] != name for k, name in PARITY.items()):
+        # Freeze the actual pre-integration outputs (f2e161880e). This prevents
+        # the integrated host from serving as its own regression oracle.
+        encoded = json.dumps(reference, sort_keys=True, separators=(",", ":")).encode()
+        if sha256(encoded).hexdigest() != "9b25632c8e164c6bb56f20c5a3cd3dec815a2561a69415dd88ed98a6d98262a6":
+            raise ValueError("Python outcomes differ from the pre-integration baseline")
+        if not set(PARITY.items()) <= {(d.organ, d.name) for d in decisions}:
             raise ValueError("comparison no longer bound to the corresponding decision")
         tests = trial_program(decisions, reference)
         parity = {organ: len(reference[name]) for organ, name in PARITY.items()}
 
         def assemble(parts):
-            return "\n\n".join(["#![total]", *parts, packing])
+            return "\n\n".join(["#![total]", *parts])
 
         code = assemble(d.code for d in decisions)
         program = code + "\n" + tests
@@ -128,17 +165,38 @@ def verify(root, study, decisions):
                            check=True, timeout=120)
         if result.read_bytes() != b"returned 0\n":
             raise RuntimeError(f"interpreter failure: {result.read_bytes()[:150]!r}")
-        names = {d.name for d in decisions}
+        # Reprove the exact exports. Use a fixed install name so the private
+        # directory used for this run never enters the Mach-O identity.
+        exports = code.replace("\nfn ", '\n#[unsafe(no_mangle)]\npub extern "C" fn ')
+        library, proof = run(root, work, "library", exports, native=True, library=True)
+        comparisons = compare_library(library, decisions)
+        names = {d.name for d in decisions if d.organ}
+        # Rattle limits how many failed declarations appear in one diagnostic.
+        # Require one actual counterexample per mutant, in bounded groups.
         for answer in ("true", "false"):
-            parts = [d.code.split("\n{", 1)[0] + "\n{\n    " + answer + "\n}" for d in decisions]
-            run(root, work, "always_" + answer, assemble(parts) + "\n" + tests, reject=names)
+            for start in range(0, len(names), 80):
+                group = set(sorted(names)[start:start + 80])
+                parts = [d.code.split("\n{", 1)[0] + "\n{\n    " + answer + "\n}"
+                         for d in decisions if d.name in group]
+                attempt = "\n\n".join(["#![total]", *parts, "fn main() -> u8 { 0 }"])
+                run(root, work, f"always_{answer}_{start}", attempt, reject=group)
         original = "item <= budget - used"
         if code.count(original) != 1:
             raise ValueError("remaining-budget mutation no longer targets one branch")
         run(root, work, "ignore_spent", code.replace(original, "item <= budget") + "\n" + tests,
             reject={"fits_recipe_section"})
+        first = "    if has_accepted_pass { return 0; }"
+        second = "    if source_changed { return 1; }"
+        branches = first + "\n" + second
+        if code.count(branches) != 1:
+            raise ValueError("replay priority mutation no longer targets one branch pair")
+        run(root, work, "wrong_priority", program.replace(branches, second + "\n" + first),
+            reject={"replay_state"})
         check_tools(root)
         return {
+            "library_program": sha256(exports.encode()).hexdigest(),
+            "library": checksum(library), "library_theorem": proof,
+            "native_comparisons": comparisons, "replay_priority_mutant_rejected": True,
             "linux_executable": checksum(elf), "linux_theorem": linux,
             "macos_executable": checksum(binary), "macos_theorem": mac,
             "program": sha256(program.encode()).hexdigest(),
@@ -146,4 +204,4 @@ def verify(root, study, decisions):
             "interpreted_examples": sum(len(d.cases) for d in decisions), "python_comparisons": parity,
             "rejected_constant_returns": {"true": len(names), "false": len(names)},
             "budget_mutant_rejected": True,
-        }
+        }, library.read_bytes()

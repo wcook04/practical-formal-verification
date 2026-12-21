@@ -19,6 +19,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -349,7 +351,14 @@ def _dag_exercise(public_root: Path) -> dict[str, Any]:
         cycle_rejected = True
     impurity = audit_config_purity({"config": {"dependencies": ["bad"]}})
     return {
-        "status": "pass" if waves == [["a", "f"], ["b", "c"], ["d"], ["e"]] and cycle_rejected and impurity else "blocked",
+        "status": "pass"
+        if decide(
+            "pass_dag_governance_witness",
+            waves == [["a", "f"], ["b", "c"], ["d"], ["e"]],
+            cycle_rejected,
+            bool(impurity),
+        )
+        else "blocked",
         "engine_id": "constitutional_dag_kernel",
         "waves": waves,
         "cycle_rejected": cycle_rejected,

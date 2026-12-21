@@ -18,6 +18,8 @@ import subprocess
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -515,7 +517,13 @@ def _mechanism_status(
                 missing_anchors.append(f"{module_id}:{anchor}")
     return {
         "mechanism_id": mechanism_id,
-        "status": "pass" if not missing_modules and not missing_anchors else "blocked",
+        "status": "pass"
+        if decide(
+            "proof_mechanism_has_source_evidence",
+            min(len(missing_modules), 0xFFFFFFFF),
+            min(len(missing_anchors), 0xFFFFFFFF),
+        )
+        else "blocked",
         "source_module_ids": module_ids,
         "claim_ceiling": mechanism.get("claim_ceiling"),
         "public_exercise": mechanism.get("public_exercise"),
@@ -841,7 +849,11 @@ def _copied_proof_source_pressure(row: Mapping[str, Any], text: str) -> dict[str
     static_scan = _erdos_static_scan(text)
     return {
         "status": "pass"
-        if static_scan["status"] == "pass" and not missing_anchors
+        if decide(
+            "pass_copied_proof_source_scan",
+            static_scan["status"] == "pass",
+            min(len(missing_anchors), 0xFFFFFFFF),
+        )
         else "blocked",
         "module_id": row.get("module_id"),
         "material_class": row.get("material_class"),

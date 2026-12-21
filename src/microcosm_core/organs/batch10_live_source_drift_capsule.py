@@ -18,6 +18,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -265,11 +267,12 @@ def _digest_refresh_matrix(
             module.get("sha256_match") is True
             or module.get("digest_status") == "match"
         )
-        current_matches_copy = bool(
-            current_sha
-            and copied_sha == current_sha
-            and target_sha == current_sha
-            and target_digest_matches
+        current_matches_copy = decide(
+            "current_drift_digest_matches",
+            bool(current_sha),
+            copied_sha == current_sha,
+            target_sha == current_sha,
+            bool(target_digest_matches),
         )
         stale_differs_from_current = bool(stale_sha and stale_sha != current_sha)
         matrix_rows.append(
@@ -552,7 +555,14 @@ def _claim_ceiling_gate(probe_manifest: Mapping[str, Any]) -> dict[str, Any]:
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass"
+        if decide(
+            "pass_live_drift_claim_ceiling",
+            all(checks[f"{flag}_is_false"] for flag in forbidden_flags),
+            checks["body_in_receipt_false"],
+            bool(checks["exact_copy_only"]),
+        )
+        else "blocked",
         "engine_id": "claim_ceiling_gate",
         "checks": checks,
         "forbidden_authority_flags": forbidden_flags,

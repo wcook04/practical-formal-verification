@@ -30,6 +30,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import normalize_public_receipt_paths, utc_now, write_json_atomic
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide
 
 
 ORGAN_ID = "formal_math_lean_proof_witness"
@@ -676,11 +677,12 @@ def validate_source_module_imports(
             )
         declared_match = row.get("sha256_match")
         if relation == "exact_copy":
-            exact_copy_valid = (
-                declared_match is True
-                and expected_source_digest == expected_target_digest
-                and bool(actual_source_digest)
-                and actual_source_digest == actual_target_digest
+            exact_copy_valid = decide(
+                "accept_witness_exact_copy",
+                declared_match is True,
+                expected_source_digest == expected_target_digest,
+                bool(actual_source_digest),
+                actual_source_digest == actual_target_digest,
             )
             if not exact_copy_valid:
                 findings.append(
@@ -1215,14 +1217,14 @@ def _validate_manifest(payload: dict[str, Any], *, public_root: Path) -> dict[st
     source_pattern_ids = _strings(payload.get("source_pattern_ids"))
     status = (
         PASS
-        if positive_rows
-        and declared_files
-        and source_refs
-        and public_replacements
-        and projection_receipts
-        and source_pattern_ids
-        and not forbidden_keys
-        and not private_refs
+        if decide(
+            "admit_public_lean_manifest",
+            bool(positive_rows and declared_files),
+            bool(source_refs and public_replacements),
+            bool(projection_receipts and source_pattern_ids),
+            bool(forbidden_keys),
+            bool(private_refs),
+        )
         else "blocked"
     )
     return {

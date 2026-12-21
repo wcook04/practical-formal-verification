@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import read_json_strict
 from microcosm_core.secret_exclusion_scan import (
@@ -644,7 +646,14 @@ def _route_repair_state_for_row(row: dict[str, Any]) -> str:
     if not requirement:
         return ""
     anchors = requirement["required_text_anchors"]
-    if all(anchor in text for anchor in anchors):
+    kernel_case = row_id == "kernel_before_grep"
+    if kernel_case and anchors == ("grep", "kernel", "route"):
+        matches_text = decide(
+            "derives_kernel_first_route", kernel_case, "grep" in text, "kernel" in text, "route" in text
+        )
+    else:
+        matches_text = all(anchor in text for anchor in anchors)
+    if matches_text:
         return str(requirement["route_repair_state"])
     return ""
 
@@ -694,7 +703,12 @@ def validate_copied_macro_registry_rows(
         )
         missing_route_repair_state_ids.append(row_id)
 
-    source_backed = bool(rows) and not findings and len(route_repair_states) == len(rows)
+    row_count = len(rows)
+    state_count = len(route_repair_states)
+    if is_u32(row_count) and is_u32(state_count):
+        source_backed = decide("accepts_source_backed_route_registry", row_count, state_count, bool(findings))
+    else:
+        source_backed = bool(rows) and not findings and state_count == row_count
     return {
         "schema_version": "routing_anti_patterns_registry_row_validation_v1",
         "validator_id": f"{VALIDATOR_ID}.row_validator",

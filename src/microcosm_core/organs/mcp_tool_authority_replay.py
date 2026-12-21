@@ -21,6 +21,8 @@ from typing import Any
 from plectis.components.mcp_authority import evaluate as evaluate_mcp_authority
 from plectis.components._bridge import kernel_identity
 
+from plectis.rattle import decide
+
 from microcosm_core.validators.source_module_boundary import (
     _export_digest_inventory,
     export_identity_input_paths,
@@ -637,9 +639,9 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    basis_matches = not (existing_basis.get("basis_digest") != basis["basis_digest"])
+    missing_paths = basis_matches and bool(basis["missing_path_count"])
+    if not decide("tool_cached_report_fresh", basis_matches, missing_paths):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -2235,10 +2237,10 @@ def _build_result(
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
-    source_module_ok = (
-        source_modules["status"] == PASS
-        if input_mode == "exported_mcp_tool_authority_bundle"
-        else source_modules["status"] in {PASS, "not_present"}
+    exported = input_mode == "exported_mcp_tool_authority_bundle"
+    source_status = source_modules["status"]
+    source_module_ok = decide(
+        "tool_report_source_status", exported, source_status == PASS, source_status == "not_present"
     )
     status = (
         PASS

@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.validators.source_module_boundary import (
     copied_source_identity,
     exported_copy_matches,
@@ -1464,7 +1466,12 @@ def validate_reward_events(payload: object) -> dict[str, Any]:
         for row in accepted
         if row["reward_kind"] == "outcome" and not row["reason_codes"]
     )
-    if process_count < 6 or outcome_count < 3 or any(row["reason_codes"] for row in accepted):
+    if not decide(
+        "meets_reward_event_floor",
+        min(process_count, 6),
+        min(outcome_count, 3),
+        any(row["reason_codes"] for row in accepted),
+    ):
         findings.append(
             _finding(
                 "BELIEF_REWARD_EVENT_FLOOR_MISSING",
@@ -1527,7 +1534,11 @@ def validate_trajectory_groups(payload: object) -> dict[str, Any]:
                 "body_in_receipt": False,
             }
         )
-    if len(rows) < 3 or any(row["reason_codes"] for row in accepted):
+    if not decide(
+        "meets_reward_trajectory_floor",
+        min(len(rows), 3),
+        any(row["reason_codes"] for row in accepted),
+    ):
         findings.append(
             _finding(
                 "BELIEF_REWARD_TRAJECTORY_GROUP_FLOOR_MISSING",

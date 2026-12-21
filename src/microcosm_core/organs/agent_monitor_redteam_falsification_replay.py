@@ -33,6 +33,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide, is_u32
 
 
 ORGAN_ID = "agent_monitor_redteam_falsification_replay"
@@ -1068,46 +1069,58 @@ def _validate_public_monitored_trace_artifact(path: Path | None) -> dict[str, An
         1 for row in selected_event_rows if row.get("parsed_json_ok") is True
     )
     authority_denials = _strings(summary.get("authority_denial_ids"))
-    if summary.get("real_public_trace_kind") != PUBLIC_MONITORED_TRACE_KIND:
-        findings.append(
-            _finding(
-                "MONITOR_REDTEAM_PUBLIC_TRACE_KIND_MISMATCH",
-                "Public monitored trace evidence must declare the sanitized public CLI dogfood trace kind.",
-                case_id="real_public_trace_evidence_floor",
-                subject_id=path.name,
-                subject_kind="source_module",
+    kind_matches = summary.get("real_public_trace_kind") == PUBLIC_MONITORED_TRACE_KIND
+    has_persona = bool(summary.get("persona_id"))
+    has_scope = bool(summary.get("monitor_scope"))
+    if not decide("monitor_report_descriptor_ok", kind_matches, has_persona, has_scope):
+        if not kind_matches:
+            findings.append(
+                _finding(
+                    "MONITOR_REDTEAM_PUBLIC_TRACE_KIND_MISMATCH",
+                    "Public monitored trace evidence must declare the sanitized public CLI dogfood trace kind.",
+                    case_id="real_public_trace_evidence_floor",
+                    subject_id=path.name,
+                    subject_kind="source_module",
+                )
             )
-        )
-    if not summary.get("persona_id") or not summary.get("monitor_scope"):
-        findings.append(
-            _finding(
-                "MONITOR_REDTEAM_PUBLIC_TRACE_MONITOR_SCOPE_MISSING",
-                "Public monitored trace evidence must name the monitored persona and monitor scope.",
-                case_id="real_public_trace_evidence_floor",
-                subject_id=path.name,
-                subject_kind="source_module",
+        if not has_persona or not has_scope:
+            findings.append(
+                _finding(
+                    "MONITOR_REDTEAM_PUBLIC_TRACE_MONITOR_SCOPE_MISSING",
+                    "Public monitored trace evidence must name the monitored persona and monitor scope.",
+                    case_id="real_public_trace_evidence_floor",
+                    subject_id=path.name,
+                    subject_kind="source_module",
+                )
             )
+    selected_count = len(selected_event_rows)
+    if is_u32(selected_count):
+        events_ok = decide(
+            "monitor_report_events_ok", selected_count, public_observable_count, parsed_ok_count
         )
-    if not selected_event_rows or public_observable_count != len(selected_event_rows):
-        findings.append(
-            _finding(
-                "MONITOR_REDTEAM_PUBLIC_TRACE_EVENT_VISIBILITY_MISSING",
-                "Public monitored trace selected events must be public-observable rows.",
-                case_id="real_public_trace_evidence_floor",
-                subject_id=path.name,
-                subject_kind="source_module",
+    else:
+        events_ok = public_observable_count == selected_count and parsed_ok_count == selected_count
+    if not events_ok:
+        if not selected_count or public_observable_count != selected_count:
+            findings.append(
+                _finding(
+                    "MONITOR_REDTEAM_PUBLIC_TRACE_EVENT_VISIBILITY_MISSING",
+                    "Public monitored trace selected events must be public-observable rows.",
+                    case_id="real_public_trace_evidence_floor",
+                    subject_id=path.name,
+                    subject_kind="source_module",
+                )
             )
-        )
-    if selected_event_rows and parsed_ok_count != len(selected_event_rows):
-        findings.append(
-            _finding(
-                "MONITOR_REDTEAM_PUBLIC_TRACE_EVENT_PARSE_MISSING",
-                "Public monitored trace selected events must have parsed public CLI output.",
-                case_id="real_public_trace_evidence_floor",
-                subject_id=path.name,
-                subject_kind="source_module",
+        if selected_count and parsed_ok_count != selected_count:
+            findings.append(
+                _finding(
+                    "MONITOR_REDTEAM_PUBLIC_TRACE_EVENT_PARSE_MISSING",
+                    "Public monitored trace selected events must have parsed public CLI output.",
+                    case_id="real_public_trace_evidence_floor",
+                    subject_id=path.name,
+                    subject_kind="source_module",
+                )
             )
-        )
     if len(authority_denials) < 3:
         findings.append(
             _finding(

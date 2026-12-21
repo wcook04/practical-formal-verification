@@ -24,6 +24,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -1791,10 +1793,11 @@ def _run_evolve(
         mutation_id = str(row.get("mutation_id") or row.get("case_id") or "evolve_mutation")
         case_id = str(row.get("expected_negative_case_id") or mutation_id)
         artifact = str(row.get("mutated_artifact") or "")
-        forbidden = (
-            artifact not in ALLOWED_EVOLVE_ARTIFACTS
-            or row.get("arbitrary_code_mutation") is True
-            or row.get("source_mutation_authorized") is True
+        forbidden = decide(
+            "forbid_evolve_artifact_scope",
+            artifact in ALLOWED_EVOLVE_ARTIFACTS,
+            row.get("arbitrary_code_mutation") is True,
+            row.get("source_mutation_authorized") is True,
         )
         codes: list[str] = []
         if forbidden:
@@ -1823,13 +1826,22 @@ def _run_evolve(
             for item in rerun_ids
             if transition_by_id.get(item, None)
         )
-        accepted = (
-            not forbidden
-            and not leakage_regression
-            and bool(rerun_ids)
-            and rerun_accepts >= baseline_accepts
-            and rerun_accepts > 0
-        )
+        if is_u32(baseline_accepts) and is_u32(rerun_accepts):
+            accepted = decide(
+                "accept_evolve_rerun",
+                forbidden,
+                leakage_regression,
+                baseline_accepts,
+                rerun_accepts,
+            )
+        else:
+            accepted = (
+                not forbidden
+                and not leakage_regression
+                and bool(rerun_ids)
+                and rerun_accepts >= baseline_accepts
+                and rerun_accepts > 0
+            )
         rows.append(
             {
                 "mutation_id": mutation_id,

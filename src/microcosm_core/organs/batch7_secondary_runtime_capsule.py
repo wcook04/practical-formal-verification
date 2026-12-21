@@ -16,6 +16,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -225,15 +227,18 @@ def _polymarket_clob_exercise(public_root: Path) -> dict[str, Any]:
     ask_depth = compute_depth_at_band(asks, best_ask, 0.20, direction="ask")
     imbalance = compute_depth_imbalance(bid_depth, ask_depth)
     sorted_book_trap_rejected = best_bid != float(bids[0]["price"]) and best_ask != float(asks[0]["price"])
+    best_prices_match = best_bid == 0.42 and best_ask == 0.53
+    spread_matches = round(float(spread or 0), 2) == 0.11
+    imbalance_in_bounds = imbalance is not None and -1.0 <= imbalance <= 1.0
+    passed = decide(
+        "accept_clob_exercise",
+        best_prices_match,
+        spread_matches,
+        sorted_book_trap_rejected,
+        imbalance_in_bounds,
+    )
     return {
-        "status": "pass"
-        if best_bid == 0.42
-        and best_ask == 0.53
-        and round(float(spread or 0), 2) == 0.11
-        and sorted_book_trap_rejected
-        and imbalance is not None
-        and -1.0 <= imbalance <= 1.0
-        else "blocked",
+        "status": "pass" if passed else "blocked",
         "engine_id": "polymarket_clob_microstructure",
         "best_bid": best_bid,
         "best_ask": best_ask,

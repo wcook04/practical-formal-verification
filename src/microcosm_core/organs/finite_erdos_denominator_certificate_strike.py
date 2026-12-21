@@ -23,6 +23,7 @@ from microcosm_core.engine_room.finite_denominator_order_certificate import (
     verify_finite_denominator_order_certificate,
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
+from plectis.rattle import decide
 
 
 ORGAN_ID = "finite_erdos_denominator_certificate_strike"
@@ -138,10 +139,10 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
             verdict = verify_finite_denominator_order_certificate(support, base, claimed)
             claimed_ok = bool(verdict["valid"])
         require_reduction = exercise == "certificate_holds_after_reduction"
-        observed_ok = (
-            bool(cert.get("holds"))
-            and claimed_ok
-            and (not require_reduction or bool(cert.get("reduced")))
+        holds = bool(cert.get("holds"))
+        reduced = holds and claimed_ok and require_reduction and bool(cert.get("reduced"))
+        observed_ok = decide(
+            "record_positive_certificate_case", holds, claimed_ok, require_reduction, reduced
         )
         return {
             "case_id": case_id,
@@ -179,7 +180,7 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
             "case_id": case_id,
             "case_type": case_type,
             "exercise": exercise,
-            "observed_ok": rejected and codes_present,
+            "observed_ok": decide("record_certificate_rejection", rejected, codes_present),
             "rejected": rejected,
             "recomputed_denominator": verdict["recomputed"].get("denominator"),
             "recomputed_order": verdict["recomputed"].get("order"),

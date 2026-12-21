@@ -29,6 +29,7 @@ from microcosm_core.organs._crown_jewel_common import (
     run_crown_jewel_organ,
     validate_source_manifest,
 )
+from plectis.rattle import decide
 
 
 ORGAN_ID = "finance_forecast_evaluation_spine"
@@ -408,6 +409,14 @@ def _lookahead_split_findings(paired_loss_series: dict[str, Any]) -> list[dict[s
         subject_as_of = _parse_iso_date(row.get("subject_as_of"))
         event_start = _parse_iso_date(row.get("event_start"))
         event_end = _parse_iso_date(row.get("event_end"))
+        if subject_as_of is not None and event_start is not None and event_end is not None:
+            if not decide(
+                "flag_lookahead_dates",
+                subject_as_of.toordinal(),
+                event_start.toordinal(),
+                event_end.toordinal(),
+            ):
+                continue
         if subject_as_of is not None and event_start is not None and subject_as_of >= event_start:
             findings.append(
                 finding(
@@ -541,7 +550,9 @@ def _evaluate_payloads(
     dm = paired_loss.get("diebold_mariano") if isinstance(paired_loss.get("diebold_mariano"), dict) else {}
     if dm.get("status") != "computed_hac_normal_approximation":
         findings.append(finding("FINANCE_DM_HAC_NOT_COMPUTED", "DM/HAC must compute on the synthetic fixture."))
-    if hln.get("status") != "refused" or hln.get("reason") != "scipy_unavailable_for_t_distribution":
+    hln_refused = hln.get("status") == "refused"
+    hln_dependency_reason = hln.get("reason") == "scipy_unavailable_for_t_distribution"
+    if not decide("accept_hln_dependency_refusal", hln_refused, hln_dependency_reason):
         findings.append(
             finding(
                 "FINANCE_HLN_TYPED_REFUSAL_REQUIRED",

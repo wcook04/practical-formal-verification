@@ -18,6 +18,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from plectis.rattle import decide
+
 SCHEMA_VERSION = "engine_room_bridge_campaign_dag_v1"
 ORGAN_ID = "engine_room_bridge_campaign_dag"
 SOURCE_REFS = (
@@ -360,9 +362,15 @@ def validate_campaign(
         "exactly one synthesis node is required",
     )
     barrier_label = _string(barrier.get("group_label"))
+    synthesis_count = len(synthesis_nodes)
+    barrier_matches = decide(
+        "matches_synthesis_barrier",
+        min(synthesis_count, 2),
+        synthesis_count == 1 and barrier_label == _node_label(synthesis_nodes[0]),
+    )
     result.add(
         "CR006",
-        "ok" if len(synthesis_nodes) == 1 and barrier_label == _node_label(synthesis_nodes[0]) else "reject",
+        "ok" if barrier_matches else "reject",
         "barrier.group_label",
         "barrier.group_label must match the synthesis node",
     )
@@ -381,7 +389,7 @@ def validate_campaign(
     next_action = _string(continuation.get("next_action"))
     result.add(
         "CR009",
-        "ok" if 0 < len(next_action) <= 500 else "reject",
+        "ok" if decide("valid_bridge_next_action_length", min(len(next_action), 501)) else "reject",
         "continuation.next_action",
         "continuation.next_action must be non-empty and bounded",
     )

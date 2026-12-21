@@ -1,0 +1,75 @@
+// batch12_market_dashboard_read_model_capsule
+fn pass_dashboard_validator_witness(clean_payload_valid: bool, expected_rejections_observed: bool) -> bool
+    ensures { result ≡ (clean_payload_valid && expected_rejections_observed) }
+{
+    if !clean_payload_valid { return false; }
+    expected_rejections_observed
+}
+
+// batch12_prediction_market_board_capsule
+fn witness_prediction_market_dedup(higher_volume_retained: bool, market_count: u32) -> bool
+    ensures { result ≡ (higher_volume_retained && eqb market_count 1) }
+{
+    if market_count != 1 { return false; }
+    higher_volume_retained
+}
+
+// derived_fact_provider_runtime
+fn fact_pointer_coordinates_missing(has_source_path: bool, has_pointer: bool) -> bool
+    ensures { result ≡ ((not has_source_path) || (not has_pointer)) }
+{
+    if !has_source_path { return true; }
+    !has_pointer
+}
+
+// finance_forecast_evaluation_spine
+fn accept_hln_dependency_refusal(refused: bool, dependency_reason: bool) -> bool
+    ensures { result ≡ (refused && dependency_reason) }
+{
+    if !dependency_reason { return false; }
+    refused
+}
+
+// materials_chemistry_closed_loop_lab_safety_replay
+fn lab_cached_report_matches(schema_matches: bool, organ_matches: bool, passed: bool, exported: bool, command_matches: bool) -> bool
+    ensures { result ≡ (schema_matches && organ_matches && passed && exported && command_matches) }
+{
+    if !schema_matches { return false; }
+    if !organ_matches { return false; }
+    if !passed { return false; }
+    if !exported { return false; }
+    command_matches
+}
+
+// mechanistic_interpretability_circuit_attribution_replay
+fn toy_attribution_guard_passes(evidence_agrees: bool, baseline_nonzero: bool, ablation_changes_logit: bool) -> bool
+    ensures { result ≡ (evidence_agrees && baseline_nonzero && ablation_changes_logit) }
+{
+    if !evidence_agrees { return false; }
+    if !baseline_nonzero { return false; }
+    ablation_changes_logit
+}
+
+// prediction_oracle_reconciliation
+fn grades_oracle_direction(degraded_direction: bool, degraded_feed: bool) -> bool
+    ensures { result ≡ (not (degraded_direction || degraded_feed)) }
+{
+    if degraded_direction { return false; }
+    !degraded_feed
+}
+
+// research_replication_rubric_artifact_replay
+fn requires_artifact_based_grading(final_answer_only: bool, replay_required: bool) -> bool
+    ensures { result ≡ (replay_required && (not final_answer_only)) }
+{
+    if final_answer_only { return false; }
+    replay_required
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn match_actor_delta(source: u32, predicted: u32, delta: u32) -> bool
+    ensures { result ≡ (leb source predicted && eqb (predicted - source) delta) }
+{
+    if predicted < source { return false; }
+    predicted - source == delta
+}

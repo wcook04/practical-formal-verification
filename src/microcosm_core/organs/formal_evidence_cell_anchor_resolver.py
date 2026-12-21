@@ -26,6 +26,7 @@ from microcosm_core.secret_exclusion_scan import (
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide
 
 
 ORGAN_ID = "formal_evidence_cell_anchor_resolver"
@@ -260,10 +261,10 @@ def _marker_present(marker: str, text: str) -> bool:
     marker_variants = (marker, *ANCHOR_MARKER_ALIASES.get(marker, ()))
     headings = _heading_markers(text)
     for variant in marker_variants:
-        if variant in text:
-            return True
-        slug = _slugify_marker(variant)
-        if slug in headings or _marker_tokens_present(variant, text):
+        verbatim = variant in text
+        heading = not verbatim and _slugify_marker(variant) in headings
+        tokens = not verbatim and not heading and _marker_tokens_present(variant, text)
+        if decide("find_anchor_marker", bool(marker), verbatim, heading, tokens):
             return True
     return False
 
@@ -368,7 +369,10 @@ def _validate_anchor_refs(
             else:
                 marker_present = True
         digest_matches = not expected_digest or actual_digest == expected_digest
-        status = PASS if exists and marker_present and not forbidden else "blocked"
+        status = (
+            PASS if decide("accept_public_anchor_resolution", exists, marker_present, forbidden)
+            else "blocked"
+        )
         if forbidden:
             findings.append(
                 _finding(

@@ -20,6 +20,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -725,7 +727,11 @@ def _run_original_pytest_witness(repo_root: Path) -> dict[str, Any]:
     passed_count = int(match.group(1)) if match else None
     return {
         "status": "pass"
-        if completed.returncode == 0 and passed_count is not None and passed_count >= 7
+        if decide(
+            "pass_oracle_test_witness",
+            completed.returncode == 0,
+            min(passed_count or 0, 0xFFFFFFFF),
+        )
         else "blocked",
         "returncode": completed.returncode,
         "expected_min_passed_count": 7,

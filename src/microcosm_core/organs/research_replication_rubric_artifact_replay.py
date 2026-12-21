@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.macro_tools.agent_execution_trace import (
     build_public_research_replication_trace,
 )
@@ -1953,11 +1955,13 @@ def _validate_replay_row(
             subject_kind="research_replay",
             derive_observed_case_id=derive_observed_case_id,
         )
-    if row.get("replication_status") == "success" and (
-        row.get("report_only_success") is True
-        or not row.get("artifact_hash_refs")
-        or not row.get("metric_script_refs")
-        or not row.get("cold_rerun_receipt_ref")
+    if decide(
+        "flags_report_only_success",
+        row.get("replication_status") == "success",
+        row.get("report_only_success") is True,
+        bool(row.get("artifact_hash_refs")),
+        bool(row.get("metric_script_refs")),
+        bool(row.get("cold_rerun_receipt_ref")),
     ):
         _record(
             findings,
@@ -2005,7 +2009,11 @@ def _validate_replay_row(
             subject_kind="research_replay",
             derive_observed_case_id=derive_observed_case_id,
         )
-    if row.get("grading_mode") == "final_answer_only" or row.get("artifact_replay_required") is not True:
+    if not decide(
+        "requires_artifact_based_grading",
+        row.get("grading_mode") == "final_answer_only",
+        row.get("artifact_replay_required") is True,
+    ):
         _record(
             findings,
             observed,

@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -1041,16 +1043,29 @@ def _check_semantic_floor(
     """
     required_sources: set[str] = set()
     required_receipts: set[str] = set()
-    if "failure_taxonomy" in check_id:
+    taxonomy_check = "failure_taxonomy" in check_id
+    if taxonomy_check:
         required_sources.update(
             {"failure_taxonomy_report", "failure_taxonomy_representative_failures"}
         )
         required_receipts.add("failure_mode_ledger")
-    if "graph_update" in check_id:
+    graph_check = "graph_update" in check_id
+    if graph_check:
         required_sources.update({"graph_update_candidates", "graph_update_candidate_ids"})
         required_receipts.add("graph_update_anchor")
-    missing_sources = sorted(required_sources - source_semantics)
-    missing_receipts = sorted(required_receipts - receipt_semantics)
+    taxonomy_met = decide(
+        "meets_taxonomy_floor",
+        taxonomy_check,
+        "failure_taxonomy_report" in source_semantics,
+        "failure_taxonomy_representative_failures" in source_semantics,
+        "failure_mode_ledger" in receipt_semantics,
+    )
+    if taxonomy_met and not graph_check:
+        missing_sources = []
+        missing_receipts = []
+    else:
+        missing_sources = sorted(required_sources - source_semantics)
+        missing_receipts = sorted(required_receipts - receipt_semantics)
     return {
         "required_source_semantics": sorted(required_sources),
         "required_receipt_semantics": sorted(required_receipts),
@@ -1195,20 +1210,18 @@ def _classify_evidence_check(row: dict[str, Any], *, public_root: Path) -> dict[
     evidence_anchor_status = (
         EVIDENCE_ANCHOR_STATUS if has_real_anchor_material else "blocked_evidence_anchors"
     )
-    accepted = (
-        bool(source_refs)
-        and bool(receipt_anchor_refs)
-        and bool(source_digest_refs)
-        and not missing_source_refs
-        and not missing_receipt_anchor_refs
-        and not missing_receipt_anchor_markers
-        and not digest_mismatches
-        and not actual_source_digest_mismatches
-        and not source_refs_not_backed_by_receipts
-        and not source_digest_refs_not_backed_by_receipts
-        and not semantic_floor["rejection_reasons"]
-        and has_real_anchor_material
-        and not expected_error_code
+    accepted = decide(
+        "admits_proof_evidence_check",
+        bool(source_refs and receipt_anchor_refs and source_digest_refs),
+        not (missing_source_refs or missing_receipt_anchor_refs or missing_receipt_anchor_markers),
+        not (
+            digest_mismatches
+            or actual_source_digest_mismatches
+            or source_refs_not_backed_by_receipts
+            or source_digest_refs_not_backed_by_receipts
+        ),
+        has_real_anchor_material,
+        bool(expected_error_code),
     )
     return {
         "accepted": accepted,

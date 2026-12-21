@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.organs.macro_projection_import_protocol import (
     VERIFIED_LIGHT_EDIT_SOURCE_TO_TARGET_RELATIONS,
 )
@@ -1067,9 +1069,11 @@ def validate_lessons(
         capture_without_reentry = (
             status == "workitem_captured" and not row.get("reentry_condition")
         )
-        null_pass_without_stewardship = status == "nothing_to_refine" and (
-            row.get("stewardship_checked") is not True
-            or row.get("next_best_lane_checked") is not True
+        null_pass_without_stewardship = decide(
+            "flag_null_pass_without_stewardship",
+            status == "nothing_to_refine",
+            row.get("stewardship_checked") is True,
+            row.get("next_best_lane_checked") is True,
         )
         global_promotion_without_validation = row.get("global_promotion_requested") is True and (
             row.get("owner_surface_validated") is not True or not row.get("validation_ref")
@@ -1179,18 +1183,13 @@ def validate_lessons(
                 subject_id=lesson_id,
                 subject_kind="lesson",
             )
-        real_backed = not any(
-            [
-                missing,
-                has_forbidden_body,
-                not owner_known,
-                not status_known,
-                receipt_only_progress,
-                unresolved_ref_for_row,
-                capture_without_reentry,
-                null_pass_without_stewardship,
-                global_promotion_without_validation,
-            ]
+        real_backed = decide(
+            "recognize_backed_doctrine_lesson",
+            not missing and not has_forbidden_body,
+            owner_known and status_known,
+            not unresolved_ref_for_row,
+            not (receipt_only_progress or capture_without_reentry or null_pass_without_stewardship),
+            not global_promotion_without_validation,
         )
         if baked_expected_keys and not real_backed:
             _record(

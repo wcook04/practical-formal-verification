@@ -22,6 +22,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide
+
 SCHEMA_VERSION = "engine_room_derived_fact_provider_engine_v1"
 ORGAN_ID = "engine_room_derived_fact_provider_engine"
 SOURCE_REFS = (
@@ -244,7 +246,7 @@ def evaluate_provider(row: Mapping[str, Any], *, root: Path) -> dict[str, Any]:
         if provider_type == "json_pointer":
             source_path = _string(row.get("source_path"))
             pointer = _string(row.get("pointer"))
-            if not source_path or not pointer:
+            if decide("fact_pointer_coordinates_missing", bool(source_path), bool(pointer)):
                 raise ValueError("json_pointer provider requires source_path and pointer")
             value = resolve_json_pointer(_read_json(root / source_path), pointer)
         elif provider_type == "glob_count":
@@ -446,11 +448,15 @@ def evaluate_case(case: Mapping[str, Any], *, path: str = "") -> dict[str, Any]:
         if fact.get("provider_status") == "error" and fact.get("id") not in expected_error_ids
     ]
     expected_status = _string(case.get("expected_status")) or ("degraded" if expected_error_ids else "ok")
-    expectation_met = (
-        receipt["status"] == expected_status
-        and all(row["ok"] for row in value_checks)
-        and all(row["ok"] for row in error_checks)
-        and not unexpected_errors
+    status_matches = receipt["status"] == expected_status
+    values_match = status_matches and all(row["ok"] for row in value_checks)
+    errors_match = values_match and all(row["ok"] for row in error_checks)
+    expectation_met = decide(
+        "derived_fact_replay_matches",
+        status_matches,
+        values_match,
+        errors_match,
+        bool(unexpected_errors),
     )
     return {
         "case_id": _string(case.get("case_id")) or Path(path).stem,

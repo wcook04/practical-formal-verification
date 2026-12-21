@@ -18,6 +18,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -1153,10 +1155,18 @@ def _constant_delta_sequence(values: list[float]) -> bool:
     The result is derived from `values` with `round`; failing evidence is returned or raised
     exactly where the body says so.
     """
-    if len(values) < 4:
+    weight_count = len(values)
+    if weight_count < 4:
         return False
     deltas = [round(values[index + 1] - values[index], 6) for index in range(len(values) - 1)]
-    return len(set(deltas)) == 1 and deltas[0] != 0
+    rounded_deltas_equal = len(set(deltas)) == 1
+    first_delta_nonzero = rounded_deltas_equal and deltas[0] != 0
+    if type(first_delta_nonzero) is not bool:
+        return first_delta_nonzero
+    return decide(
+        "has_nonzero_weight_progression",
+        min(weight_count, 0xFFFFFFFF), rounded_deltas_equal, first_delta_nonzero,
+    )
 
 
 def _weight_sequence_analysis(
@@ -1444,10 +1454,14 @@ def _toy_transformer_attribution_runtime(payload: object | None = None) -> dict[
         and declared_matches_recompute
         and not failure_codes
     )
-    fabrication_guard_passed = (
-        input_coupled_verdict
-        and baseline_logit != 0.0
-        and any(abs(float(row["logit_delta_from_baseline"])) > 0 for row in ablation_rows)
+    baseline_nonzero = baseline_logit != 0.0
+    ablation_changes_logit = True
+    if input_coupled_verdict and baseline_nonzero:
+        ablation_changes_logit = any(
+            abs(float(row["logit_delta_from_baseline"])) > 0 for row in ablation_rows
+        )
+    fabrication_guard_passed = decide(
+        "toy_attribution_guard_passes", input_coupled_verdict, baseline_nonzero, ablation_changes_logit
     )
     return {
         "schema_version": "mechanistic_interpretability_toy_transformer_attribution_v1",

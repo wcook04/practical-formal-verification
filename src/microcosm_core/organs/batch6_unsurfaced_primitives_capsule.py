@@ -20,6 +20,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -991,7 +993,9 @@ def _run_source_exercise(
             normalized = mod._normalize_paths(public_root, ["src/./microcosm_core/organs/batch6.py"])
             return {
                 "exercise_id": exercise_id,
-                "status": "pass" if parent_child and not siblings and normalized else "blocked",
+                "status": "pass"
+                if decide("pass_concurrency_path_witness", bool(parent_child), bool(siblings), bool(normalized))
+                else "blocked",
                 "parent_child_overlap": bool(parent_child),
                 "parent_child_conflict_detected": bool(parent_child),
                 "sibling_overlap": bool(siblings),

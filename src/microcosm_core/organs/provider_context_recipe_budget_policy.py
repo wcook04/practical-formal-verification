@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from plectis.components.budget_packing import pack as _pack_budget
+from plectis.rattle import decide, is_u32
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -971,15 +972,23 @@ def _recipe_projection(
             real_section_bodies=real_section_bodies,
         )
         sections.append((section_id, section, accounting))
-    packed = _pack_budget({
-        "sizes": [int(accounting["accounted_byte_size"]) for _, _, accounting in sections],
-        "budget": budget,
-    })
+    sizes = [int(accounting["accounted_byte_size"]) for _, _, accounting in sections]
+    packed = _pack_budget({"sizes": sizes, "budget": budget})
+    # Preserve the signed, arbitrary-precision API. For u32 recipes, require
+    # agreement with the independent Dafny loop at each choice and at the end.
+    bounded = is_u32(budget) and all(is_u32(size) for size in sizes)
+    total = 0
     included: list[dict[str, Any]] = []
     omitted: list[dict[str, Any]] = []
-    for (section_id, section, accounting), fits in zip(
-        sections, packed["decisions"], strict=True
+    for (section_id, section, accounting), size, dafny_fits in zip(
+        sections, sizes, packed["decisions"], strict=True
     ):
+        fits = dafny_fits
+        if bounded:
+            fits = decide("fits_recipe_section", total, size, budget)
+            if fits is not dafny_fits:
+                raise RuntimeError("Rattle and Dafny disagree on section inclusion")
+            total = decide("packed_total", total, size, budget)
         target = included if fits else omitted
         target.append(
             {
@@ -990,7 +999,10 @@ def _recipe_projection(
                 "body_redacted": True,
             }
         )
-    total = packed["total"]
+    if not bounded:
+        total = packed["total"]
+    elif total != packed["total"]:
+        raise RuntimeError("Rattle and Dafny disagree on packed bytes")
     return {
         "recipe_id": recipe_id,
         "byte_budget": budget,
@@ -1030,7 +1042,12 @@ def _recipe_findings(
         recipe_id = str(recipe.get("recipe_id") or "recipe")
         budget = int(recipe.get("byte_budget") or 0)
         expected_budget = EXPECTED_RECIPE_BUDGETS.get(recipe_id)
-        if budget > 65536 or (expected_budget is not None and budget != expected_budget):
+        matches_recipe = expected_budget is None or budget == expected_budget
+        if is_u32(budget):
+            budget_allowed = decide("allows_recipe_byte_budget", budget, matches_recipe)
+        else:
+            budget_allowed = budget <= 65536 and matches_recipe
+        if not budget_allowed:
             _record(
                 findings,
                 local_observed,

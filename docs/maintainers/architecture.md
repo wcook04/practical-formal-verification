@@ -15,6 +15,7 @@ instructions state those requirements.
 plectis.repair -> Python host -> isolated worker -> generated Dafny planner/checker
 plectis.compatibility -> model adapter -> isolated worker -> generated Dafny checker
 plectis.views -> report adapter -> isolated worker -> generated Dafny compiler/interpreter
+component hosts and replay status -> plectis.rattle -> native library or generated Python
 component replay commands -> shared replay host -> plectis.replay -> generated Dafny admission
 plectis.publish -> guarded SQLite transactions
 
@@ -50,6 +51,13 @@ The shared `_sealed_kernel.py` owns captured-source loading for generated
 workers. Update its explicit inventory and manifest pin only after reviewing
 and regenerating the corresponding formal core. Public views is an optional
 pure report transformation, with no dependency on the workflow or storage APIs.
+
+The [Rattle backend](../../formal/rattle/README.md) owns pure decisions on
+normalized inputs. Component callers own parsing, observations and diagnostics.
+`plectis.rattle.coverage()` exposes each decision and its boundary, independently
+of the Dafny subclaim index. The Rattle library is optional and carries its own
+digest pin in the generated Python module. The replay classifier consumes
+the existing admission verdict and host observations.
 
 The command-line aliases in `src/plectis/` still delegate to `microcosm_core`.
 Common catalogue behavior belongs there. The shared `component_replay.py` host

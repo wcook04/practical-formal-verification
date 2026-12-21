@@ -5,9 +5,6 @@ fn packed_total(used: u32, item: u32, budget: u32) -> u32
     ensures monotone { used ≤ result }
     ensures bounded { used ≤ budget → result ≤ budget }
 {
-    if fits_recipe_section(used, item, budget) {
-        used + item
-    } else {
-        used
-    }
+    if fits_recipe_section(used, item, budget) { return used + item; }
+    used
 }

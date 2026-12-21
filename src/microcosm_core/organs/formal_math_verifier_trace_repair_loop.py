@@ -26,6 +26,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import StrictJsonError, read_json_strict
+from plectis.rattle import decide
 
 
 ORGAN_ID = "formal_math_verifier_trace_repair_loop"
@@ -1199,13 +1200,16 @@ def _validate_attempt_source_replay(
                         subject_kind="trace_event",
                     )
                 )
-        if row.get("promoted_after_cold_rerun") is True:
+        promoted = row.get("promoted_after_cold_rerun") is True
+        if promoted:
             check_count += 1
-            if (
-                row.get("cold_rerun_receipt_ref")
-                != row.get("oracle_repair_contrast_ref")
-                or oracle_result.get("lean_compile_status") != PASS.upper()
-                or oracle_result.get("repair_success") is not True
+            refs_match = not (
+                row.get("cold_rerun_receipt_ref") != row.get("oracle_repair_contrast_ref")
+            )
+            compile_passed = refs_match and not (oracle_result.get("lean_compile_status") != PASS.upper())
+            repair_succeeded = compile_passed and oracle_result.get("repair_success") is True
+            if decide(
+                "flag_promotion_mismatch", promoted, refs_match, compile_passed, repair_succeeded
             ):
                 findings.append(
                     _source_replay_finding(
@@ -1240,9 +1244,10 @@ def _validate_attempt_source_replay(
         else:
             check_count += 1
             source_problem_ids = set(_strings(candidate.get("source_problem_ids")))
-            if (
-                candidate_event.get("candidate_id") != candidate.get("candidate_id")
-                or source_problem_id not in source_problem_ids
+            if decide(
+                "flag_replay_candidate_mismatch",
+                bool(candidate_event.get("candidate_id") != candidate.get("candidate_id")),
+                source_problem_id in source_problem_ids,
             ):
                 findings.append(
                     _source_replay_finding(

@@ -109,27 +109,32 @@ def _component_replay_output(root: Path, out: Path) -> tuple[Path, Path]:
     return root, out.resolve()
 
 
+_EXECUTION_STATES = (
+    "pass", "source_changed", "input_changed", "receipt_changed", "missing_input",
+    "tool_unavailable", "missing_native_witness", "admission_rejected", "unknown", "blocked",
+)
+
+
 def _component_execution_state(summary: dict[str, Any]) -> str:
     """Classify existing host evidence without strengthening its verdict."""
+    from plectis.rattle import decide
+
     row = summary["results"][0]
     status = row.get("status")
-    if summary["status"] == "pass" and summary["admission"]["accepted"] is True:
-        return "pass"
-    if status in {"source_changed", "input_changed", "receipt_changed"}:
-        return status
-    if row.get("input_error") == "FileNotFoundError":
-        return "missing_input"
-    if row.get("tool_state") == "tool_missing":
-        return "tool_unavailable"
-    if any(value is False for value in row.get("required_tool_availability", {}).values()):
-        return "tool_unavailable"
-    if status in {"missing_native_lean_witness", "missing_native_lean_lake_witness"}:
-        return "missing_native_witness"
-    if row.get("error_code") or row.get("receipt_written") or status == "pass":
-        return "admission_rejected"
-    # A runner exception or an unclassified nonpass result is not evidence of
-    # a missing tool or a component's semantic failure.
-    return "unknown" if row.get("error") else "blocked"
+    code = decide(
+        "replay_state",
+        summary["status"] == "pass" and summary["admission"]["accepted"] is True,
+        status == "source_changed",
+        status == "input_changed",
+        status == "receipt_changed",
+        row.get("input_error") == "FileNotFoundError",
+        row.get("tool_state") == "tool_missing"
+        or any(value is False for value in row.get("required_tool_availability", {}).values()),
+        status in {"missing_native_lean_witness", "missing_native_lean_lake_witness"},
+        bool(row.get("error_code") or row.get("receipt_written") or status == "pass"),
+        bool(row.get("error")),
+    )
+    return _EXECUTION_STATES[code]
 
 
 def replay_component(root: Path, out: Path, organ_id: str, *,

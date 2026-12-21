@@ -18,6 +18,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -1424,8 +1426,8 @@ def _verify_declared_case_outcomes(
         "declared_outcome_fields_present": declared_fields_present,
         "declared_outcome_mismatches": mismatches,
         "declared_selection_label_only": declared_selection_label_only,
-        "declared_outcome_verification_pass": (
-            not mismatches and not declared_selection_label_only
+        "declared_outcome_verification_pass": decide(
+            "atlas_declaration_verifies", bool(mismatches), declared_selection_label_only
         ),
         "declared_outcome_status": (
             "declared_selection_label_only_forbidden"
@@ -1515,14 +1517,22 @@ def _score_case(
     retrieval_bonus = 0
     positive_scored = [row for row in scored if row["score"] > 0]
     if positive_scored:
-        selected_score_row = sorted(
-            positive_scored,
-            key=lambda item: (
-                -int(item["score"]),
-                int(item["strategy_order"]),
-                str(item["strategy_id"]),
-            ),
-        )[0]
+        candidates = iter(positive_scored)
+        selected_score_row = next(candidates)
+        for candidate in candidates:
+            left_score, right_score = int(candidate["score"]), int(selected_score_row["score"])
+            left_order = int(candidate["strategy_order"])
+            right_order = int(selected_score_row["strategy_order"])
+            left_id, right_id = str(candidate["strategy_id"]), str(selected_score_row["strategy_id"])
+            if all(is_u32(value) for value in (left_score, right_score, left_order, right_order)):
+                precedes = decide(
+                    "atlas_candidate_before",
+                    left_score, right_score, left_order, right_order, left_id < right_id,
+                )
+            else:
+                precedes = (-left_score, left_order, left_id) < (-right_score, right_order, right_id)
+            if precedes:
+                selected_score_row = candidate
         selected_strategy_id = str(selected_score_row["strategy_id"])
         selected_score = int(selected_score_row["score"])
         feature_overlap_count = int(selected_score_row["feature_overlap_count"])

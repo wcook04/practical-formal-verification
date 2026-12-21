@@ -21,6 +21,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -390,7 +392,13 @@ def _protective_freshness(
         return "unknown"
     if "live" in signals:
         return "live"
-    return "stale" if signals and all(value == "stale" for value in signals) else "unknown"
+    stale = decide(
+        "concurrency_owner_stale",
+        bool(session_id),
+        "stale" in signals,
+        any(value != "stale" for value in signals),
+    )
+    return "stale" if stale else "unknown"
 
 
 def classify_generated_surface_claim_lens(
@@ -660,10 +668,11 @@ def classify_concurrency_closure_state_lens(case: Mapping[str, Any]) -> dict[str
         )
         drift_authority = "event_sourced_authority"
         reentry_condition = "a scoped owned-path commit becomes attributable without interleaved append logs"
-    elif (
-        case.get("product_closed") is True
-        and validation_state == "complete"
-        and commitability_state == "committed"
+    elif decide(
+        "concurrency_closure_committed",
+        case.get("product_closed") is True,
+        validation_state == "complete",
+        commitability_state == "committed",
     ):
         classification = "closed_and_committed"
         allowed_action = "no_action_required"

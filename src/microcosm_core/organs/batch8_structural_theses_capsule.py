@@ -20,6 +20,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -307,7 +309,13 @@ def _evaluate_negative_exercises(module: Any, probe: Mapping[str, Any], input_pa
         )
     survivor_codes = _codes(module.validate_structural_thesis_family(survivor_family))
     expected_survivor = {"NO_LOSER_FLOWED_THROUGH", "NO_NEGATIVE_CONTROL", "SURVIVORSHIP_SAMPLE"}
-    if not expected_survivor.issubset(survivor_codes) or survivor_payload.get("expected_decision") != "reject":
+    if not decide(
+        "accept_survivorship_rejection_witness",
+        "NO_LOSER_FLOWED_THROUGH" in survivor_codes,
+        "NO_NEGATIVE_CONTROL" in survivor_codes,
+        "SURVIVORSHIP_SAMPLE" in survivor_codes,
+        survivor_payload.get("expected_decision") == "reject",
+    ):
         findings.append(
             finding(
                 "BATCH8_STRUCTURAL_THESES_SURVIVOR_ONLY_REJECTED",

@@ -1,44 +1,76 @@
-# One decision from each Plectis component
+# Rattle in the component backend
 
-The [registry](../../core/organ_registry.json) contains 88 components. For each
-one, [claims.json](claims.json) names a decision, the Python function it came
-from, an anchor in that function, examples and what still needs checking.
-The [Rattle implementations](decisions/) are grouped by the seven families
-in the [component atlas](../../core/organ_atlas.json). The Python components
-continue to run their existing code.
+Each of the 88 registered components has two Rattle contracts on normalized
+facts. The Python hosts call 163 of those 176 decisions. The remaining 13
+are reference checks. Twelve describe predicates inside preserved source
+bundles and one models an expiry comparison performed by SQLite.
 
-## What a proof covers
+The [original rules](decisions/) and [additional rules](behavior/) each have
+a [claim file](claims.json) and a [second set of claims](behavior.json),
+respectively. Each record names the source, the Python function, examples
+and what remains outside the proof. The [verification record](verification.json)
+lists the actual call sites by component under `runtime_rules` and the other
+decisions under `reference_only`.
 
-Suppose a recipe has a ten-byte budget and sections of six, six and four
-bytes. After the first section only four bytes remain. The second section
-must be skipped, so the third fits. Comparing each size to ten would accept
-all three.
+## Inspect an installed backend
 
-The Rattle function `fits_recipe_section` checks whether the next section fits.
-Its contract says that the sum of the running total and the new size is at
-most the budget exactly when the function returns true. The sum in the
-contract uses mathematical natural numbers. The implementation subtracts
-only after checking the running total, so it also works when adding two
-machine integers would overflow. [The next step](packing.rt) proves the
-exact new total, that it never decreases and that a total within budget stays
-within budget. Compare the [Dafny loop](../components/budget_packing/BudgetPacking.dfy)
-and the [Python caller](../../src/microcosm_core/organs/provider_context_recipe_budget_policy.py).
+```python
+from plectis.rattle import backend, coverage, decide
 
-Rattle proves each function against its stated contract for all values of
-its typed inputs. The inputs here are booleans and integers from 0 through
-4,294,967,295. When a rule takes a flag such as `metadata_matches`, the caller
-still has to establish that flag. This matters for reported events, source
-digests, forecasts, parsed dates and data supplied by external programs.
-Rattle does not establish equivalence to the Python component or prove that
-the chosen decision covers its whole claim.
+print(backend())
+for rule in coverage()["provider_context_recipe_budget_policy"]:
+    print(rule["name"], rule["role"], rule["claim"], rule["outside"])
+assert decide("fits_recipe_section", 6, 6, 10) is False
+assert decide("packed_total", 6, 4, 10) == 10
+```
 
-## Recheck the study
+Use `PYTHONPATH=src` from a source checkout. The [dispatcher](../../src/plectis/rattle/__init__.py)
+accepts exact booleans and unsigned integers from 0 through 4,294,967,295.
+Callers preserve wider Python domains where required. The installed portable
+implementation is [generated](../../scripts/check/rattle_codegen.py) from
+the Rattle function bodies using a small typed expression and branch parser.
+It needs no external tools.
 
-From the repository root, `make check` checks the retained
-[verification record](verification.json). It matches the component IDs, family
-assignments, claims, named Python functions, decision sources, examples and
-checking scripts to the recorded run. A change to a bound input requires review.
-It does not invoke Rattle. The hashes identify the reviewed files and cannot
+On Apple Silicon, `make build-rattle` runs the full verifier and installs
+its native library under `.microcosm/rattle/` in this checkout. New Python
+processes use it automatically. The loader checks the digest pinned in the
+generated package and loads a private copy of the checked bytes. A mismatched
+library raises an error. Set `PLECTIS_RATTLE_BACKEND=python` to select the
+portable implementation or `PLECTIS_RATTLE_BACKEND=native` to require the
+local library. Set this before the first decision in a process.
+
+## Two more proved functions
+
+The [replay classifier](replay.rt) selects exactly one of ten outcomes from
+nine flags. For example, an accepted pass takes precedence over a reported
+source change. [Tests](../../tests/test_rattle_replay.py) cover all 512 flag
+vectors and the host's status translation. The existing Dafny admission core
+still decides whether the observations meet the admission policy.
+
+Suppose a recipe has ten bytes and sections of six, six and four bytes.
+After the first section only four bytes remain. The next six must be skipped
+and the final four must fit. `fits_recipe_section` tests the sum against the
+budget by subtracting only after checking the running total. The mathematical
+sum in its contract cannot overflow. [The update](packing.rt) proves the exact
+new total, monotonicity and preservation of a valid budget. For unsigned
+32-bit recipes the [host](../../src/microcosm_core/organs/provider_context_recipe_budget_policy.py)
+uses both Rattle decisions and requires agreement with the independent
+[Dafny loop](../components/budget_packing/BudgetPacking.dfy) on each inclusion
+and the final byte count. Other sizes and signed budgets continue through
+the arbitrary-precision Dafny path.
+
+Rattle proves the stated properties at the intermediate representation (MIR)
+for every value of the typed inputs. A host must still obtain and normalize
+those inputs, for example by measuring UTF-8 bytes or observing files.
+Parsing, external programs, side effects, the Python translation and caller
+equivalence remain outside the proofs. No whole component is certified.
+
+## Recheck the backend
+
+`make check` checks the recorded input hashes, component and family coverage,
+Python function anchors, call names and arities, parameter examples and
+byte-for-byte regeneration of the portable module. It runs the examples
+without invoking Rattle. The hashes identify the reviewed files and cannot
 authenticate the person who produced the record.
 
 For a fresh run on Apple Silicon, use the
@@ -67,47 +99,49 @@ make verify-rattle
 ```
 
 Use `make verify-rattle RATTLE_ROOT=/path/to/rattle` for a different location.
-The run needs Python 3.11 or newer and no model API. Its temporary directory
-holds the generated programs, proof terms and a fresh logic cache. The
-[driver](../../scripts/check/rattle_toolchain.py) checks the following.
+The run needs Python 3.11 or newer and no model API. The
+[driver](../../scripts/check/rattle_toolchain.py) uses a temporary directory
+with a fresh logic cache. A full run performs these checks.
 
-1. Assemble one total program from the component rules, the packing step
-   and all example calls. The [AnTT tactic](Lib.antt) must close the proof
-   obligations, including the expected result of every trial.
+1. Assemble a total program including the examples and prove that every
+   trial returns the expected answer. The [AnTT tactic](Lib.antt) must close
+   the proof obligations without extra axioms.
 2. Run the theorem and verdict checks for x86-64 Linux and ARM64 macOS.
-   Require matching theorem digests and reject any declared extra axioms.
-   Reproduce both executable hashes from the retained run.
-3. Execute the same source with Rattle's intermediate representation (MIR)
-   interpreter. The 524 examples include a pair for every argument where
-   changing just that argument changes the result. Another 547 comparisons
-   use [actual Python calls](../../scripts/check/rattle_parity.py) across nine
-   components, with 160 additional checks of the running byte total. The
-   remaining components have no direct Python comparison in this study.
-4. Replace every decision body with true, then with false. Each pass must
-   produce a failed return obligation for each named function. Also make
-   the budget function ignore bytes already used and require its proof to
-   fail. A failed process or a syntax error alone cannot satisfy these checks.
+   Require equal theorem digests, reproduce the executable hashes and run
+   the same source through the MIR interpreter.
+3. Prove and build the C exports as a separate macOS library. Compare the
+   native and portable functions on Boolean combinations, declared examples
+   and numeric boundaries. The [host comparisons](../../scripts/check/rattle_parity.py)
+   also bind 547 Python results across nine components and 160 running totals
+   to outputs captured before integration at commit `f2e161880e`.
+4. Replace each component rule with true and false in separate attempts.
+   Require a failed return obligation and counterexample for every named
+   mutant. Also reject a budget test that ignores earlier spending and a
+   replay classifier with the top two priorities reversed. A crash or syntax
+   error cannot satisfy these checks.
 
-The stored claim stops at MIR. The interpreter uses its own lowering of the
-same source. The two generated executables are compared by hash, and the
-standard command does not run them. The [port's ARM64 backend](https://github.com/xymoxy/rattle/blob/23e1d86d50aeb44bf79bbd6028bfda08609e6bea/rattle/bootstrap/macos/README.md)
+The library is exercised through the native ABI. Verification compares the
+standalone executables by hash. The [port's ARM64 backend](https://github.com/xymoxy/rattle/blob/23e1d86d50aeb44bf79bbd6028bfda08609e6bea/rattle/bootstrap/macos/README.md)
 has no machine-code proof. The Rattle front end, checker, imported logic and
-the host remain trusted. See the [upstream threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md)
-for known limitations. This is a research tool for trusted inputs.
+host remain trusted. See the [upstream threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md)
+for limitations. Use only trusted toolchains and inputs.
 
 ## Change a rule
 
-Review the source decision and its inputs. Edit the rule in its family file
-and the corresponding claim and cases together. Each case lists arguments in
-signature order followed by the expected boolean. Keep the component ID comment
-above the function. The checker uses that ID to join the rule to both the atlas
-and registry. Add a direct Python comparison when the caller is runnable.
+Edit the family file, Python caller and matching claim together. Keep the
+component ID comment above each function. A runtime anchor is the quoted
+function name in the call to `decide`. Cases list arguments in signature
+order followed by the expected answer. For every parameter include a pair
+that changes only that argument and flips the verdict. Add caller tests,
+including examples at the limits of the normalized input domain.
 
-After reviewing the new contract, run the full checker to replace the saved
-record, then independently replay it.
+After reviewing the change, regenerate the portable code and evidence through
+the full proof run. Recheck both paths independently.
 
 ```sh
-python3 -B scripts/check/check_rattle.py --verify ../rattle --record
+python3 -B scripts/check/check_rattle.py --verify ../rattle --record --build
 make verify-rattle
 make check
+PLECTIS_RATTLE_BACKEND=python PYTHONPATH=src python3 -m pytest tests/test_rattle*.py
+PLECTIS_RATTLE_BACKEND=native PYTHONPATH=src python3 -m pytest tests/test_rattle*.py
 ```

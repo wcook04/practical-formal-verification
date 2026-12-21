@@ -19,6 +19,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     PASS,
     CrownJewelSpec,
@@ -173,7 +175,13 @@ def _public_source_module_builder_witness(
     line_count = len(target.read_bytes().splitlines())
     digest_match = digest == row.get("sha256") == row.get("target_sha256")
     line_count_match = line_count == row.get("line_count")
-    status = PASS if digest_match and line_count_match and not missing_anchors else "blocked"
+    passed = decide(
+        "accept_campaign_builder_source_witness",
+        bool(digest_match),
+        bool(line_count_match),
+        bool(missing_anchors),
+    )
+    status = PASS if passed else "blocked"
     return {
         "status": status,
         "returncode": 0 if status == PASS else None,
@@ -410,7 +418,12 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
     for candidate in packet.get("candidates", []):
         if not isinstance(candidate, dict):
             continue
-        if candidate.get("source_mutation_authorized") is True or candidate.get("write_surface") == "source":
+        mutation_authorized = candidate.get("source_mutation_authorized") is True
+        if decide(
+            "flag_candidate_source_write",
+            mutation_authorized,
+            not mutation_authorized and bool(candidate.get("write_surface") == "source"),
+        ):
             findings.append(
                 finding(
                     "BOUNDED_AUTONOMY_SOURCE_WRITE_FORBIDDEN",

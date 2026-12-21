@@ -20,6 +20,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -242,8 +244,11 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
     computed_cases = [
         {
             "case_id": "duplicate_lower_volume_retained_higher",
-            "computed": top_market.get("volume") == 900000.0
-            and len(available_markets) == 1,
+            "computed": decide(
+                "witness_prediction_market_dedup",
+                bool(top_market.get("volume") == 900000.0),
+                min(len(available_markets), 0xFFFFFFFF),
+            ),
             "observed": {"top_volume": top_market.get("volume"), "market_count": len(available_markets)},
         },
         {

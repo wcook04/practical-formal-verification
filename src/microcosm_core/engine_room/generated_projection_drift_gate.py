@@ -23,6 +23,8 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from plectis.rattle import decide
+
 SCHEMA_VERSION = "engine_room_generated_projection_drift_gate_v1"
 ORGAN_ID = "engine_room_generated_projection_drift_gate"
 SOURCE_REFS = (
@@ -654,22 +656,34 @@ def _check_owner(
         check_result = _run_command(owner.check_command, root, timeout_seconds=timeout_seconds)
         check_mode = "command"
 
+    check_failed = int(check_result.get("returncode") or 0) != 0
+    artifacts_missing = bool(int(fingerprint.get("artifact_missing_count") or 0))
+    sources_missing = bool(int(fingerprint.get("source_missing_count") or 0))
+    lineage_status = lineage_receipt["status"]
+
     drift_reasons: list[str] = []
-    if int(check_result.get("returncode") or 0) != 0:
+    if check_failed:
         drift_reasons.append("check_command_failed")
-    if int(fingerprint.get("artifact_missing_count") or 0):
+    if artifacts_missing:
         drift_reasons.append("artifact_missing")
-    if int(fingerprint.get("source_missing_count") or 0):
+    if sources_missing:
         # A source-faithfulness claim whose declared source authorities are
         # absent is unverifiable, not clean, even when the check command
         # exits 0 (typo'd pattern, moved or deleted source).
         drift_reasons.append("source_authority_missing")
-    if lineage_receipt["status"] == "missing_required":
+    if lineage_status == "missing_required":
         drift_reasons.append("fact_authority_lineage_missing_required")
-    elif lineage_receipt["status"] == "invalid":
+    elif lineage_status == "invalid":
         drift_reasons.append("fact_authority_lineage_invalid")
 
-    status = "drift" if drift_reasons else "clean"
+    drifted = decide(
+        "flag_projection_owner_drift",
+        check_failed,
+        artifacts_missing,
+        sources_missing,
+        lineage_status in ("missing_required", "invalid"),
+    )
+    status = "drift" if drifted else "clean"
     return {
         "owner_id": owner.owner_id,
         "description": owner.description,

@@ -1,110 +1,220 @@
 {
   "anti_claim": "No proof of the Python callers, data extraction, whole components or native execution.",
-  "authority_ceiling": "Total Rattle decision contracts on normalized bool and u32 inputs at MIR.",
+  "authority_ceiling": "Total Rattle contracts on normalized bool and u32 inputs at MIR.",
   "decision_bindings_sha256": {
-    "agent_benchmark_integrity_anti_gaming_replay": "fca8f2d1066a329c9402ed9f3b251c7a49c61f6c81c3f7606df23f3c2280b5f3",
-    "agent_closeout_faithfulness_audit": "59e3bb536e1d6548845b267834f15cfc536203dc262a62fc264bb958c85768a9",
-    "agent_memory_temporal_conflict_replay": "d78f220537da2cb1ae1b9285a833c79ce05ed890ca925a0ef25306eb394752c5",
-    "agent_monitor_redteam_falsification_replay": "071f6a89a606c2b0ea702c3729e49ae7d3e5f71c63d0631b36b739ad7324a5a3",
-    "agent_route_observability_runtime": "0b0986e471a3d4847be68fda7310d379128a522d08ca592badba6b06e38a20bf",
-    "agent_sabotage_scheming_monitor_replay": "a24fd1494d15f23cabecbb20b80cd4f2f7fce951957b440b50927bc6d261abcb",
-    "agent_sandbox_policy_escape_replay": "7c9a6f5229ccdafe9f13c882723c1668c299ff35d9efb692904c631bcd1b51d2",
-    "agentic_vulnerability_discovery_patch_proof_replay": "d12ed93927bd56dde28e409050c407f90201fb43e48345e09107a7da71ba3c41",
-    "annex_knowledge_routing": "806282957f7a32746648cff9f62eac830d7c1ead78969d9ed42fa3ce7fe83e2d",
-    "batch10_cold_eval_honesty_capsule": "ee6dd5c3962d22fd48b5dbc88894e2bdf50c42b0bd8680fdddd1142220b8c8c3",
-    "batch10_governance_compilers_capsule": "09017b3ef849d3d46f7050eb99fbfb772a46cfd242c37446e568938faa6637f7",
-    "batch10_live_source_drift_capsule": "194ed59afea377348e857878fb33e6e97e72957e6889b3f17aee3c1940b05659",
-    "batch11_saturation_engines_capsule": "45769cab2cb1f631d226b2904f73b3cdc92f02129e7708001be9f9eb3a187c19",
-    "batch12_market_dashboard_read_model_capsule": "ddf6305d02aec87b957394d1c48d5b48348f68ccfdecf686b9064063dab9eae4",
-    "batch12_prediction_market_board_capsule": "65ec4120e43b529f84d13a34c268bb1c8a27f870255b964e0a4d6ad5fd5cc2ba",
-    "batch12_release_claim_language_gate": "2df1e20ede01553c1b00aaad96f77e54ea30e19c83f351006266084cd4ff41d5",
-    "batch4_proof_authority_runtime": "be26edd3e343b73bb0fc481e602b36d27235b7902a0f04aa4158f58d3ecd73db",
-    "batch5_authority_systems_capsule": "245b3bbc563660571f5902ce4129f4abf33e682f059cee06ea63eb35de08c786",
-    "batch6_unsurfaced_primitives_capsule": "682eafd79f1e7aecfc2427a566e12f3ae08f3f502f199bec1a2191048d8e87cd",
-    "batch7_demo_take_console_capsule": "8215d8f9644b064d88ef8b25d10bd984b66439b639709933e4605eadc2a28f6d",
-    "batch7_macro_engines_capsule": "ba4ff1c732b481ff69d5ee1ddf11fe86304a124adee5dd3d05da9cb775ecb090",
-    "batch7_oracle_sibling_capsule": "9d3fdf150806527241e4304fa437c4a840bf64c0d7ececb68ffbc42b028bb2bf",
-    "batch7_secondary_runtime_capsule": "5af028ba361527539ba5028580d93edf9dff08cd52ab2bf105eb3b1fe7e7f0ed",
-    "batch8_audio_level_rms_port": "eab3b016cd3bb0208878057afe968a6f84e7aa0bad64eaad509edfa4e155ac01",
-    "batch8_compliance_pipeline_capsule": "fba3ccd3828580e43ce09851b4789d606beaa82d2754c27bfc88e9db5a420d50",
-    "batch8_policy_engines_capsule": "e7274f7740a76d54fe2379cdd4d204ec017b9dd57e98ebf7244d53ee25c3b2eb",
-    "batch8_structural_theses_capsule": "a6c63c058e343f455b8c639f47462f28d5f3fb40ffcbca1ff08c2444dbed8c12",
-    "batch8_tools_tail_primitives_capsule": "9575039d40dcef3a2779d876670988ba8dac78ae1fc1cbb689dd01b84e00981f",
-    "batch8_validator_checker_capsule": "6706aa66b4d5c2d7228d5fba8c57852a01e814a955ec8c6fe59e7595577e3c89",
-    "batch9_macro_engines_capsule": "4567a3163a52ac5c2f979adfe444c435f51bbbd0e78fea952809da94dc839382",
-    "belief_state_process_reward_replay": "80f1a3ac0302b3e512d59f4a8f5077531ef878f578157d76032c06d0d8be38d2",
-    "bounded_autonomy_campaign_packet": "315089da71089a8667087c20eaa9e0a5bace3c47747ddced200780cf0937d420",
-    "bridge_campaign_dag_validation": "0dd711590630aac831cef6c74d306b54f6b68fb7bdb3d10a2ec0348a6c2ff62e",
-    "bridge_phase_continuity_runtime": "276f2357008be289252506689a01a8fe6f7b23ffc3a59bb4c67c125c674ca8cd",
-    "certificate_kernel_execution_lab": "2d19a92908f889d655021b9766da51623fc6e708266e8bb706f4dc9f8272b5e8",
-    "cognitive_operator_registry": "bc645f1dd87ad90c45ef478b3b94b1f8c541bea773b12a91b1e4b42d35c1b5db",
-    "cold_reader_route_map": "58f996b4d3498b6d3753593d471e4aec8e9684316c972e8587d29fa0bf6c3d13",
-    "concurrency_mission_control": "77d484723e9aca4d8dafce29f041981b81ab8109350d2d7ee268f8abecc75fe8",
-    "corpus_readiness_mathlib_absence_gate": "aa42a6a7cd63a05a8c56ac8ab0f329a95634d5de7f42feb7ab7f774983cea96a",
-    "derived_fact_provider_runtime": "bc7cd290a4546cd3a09555abc59d39887bcc55ed82c4ac78c3f216cdeaf8a612",
-    "doctrine_fact_claim_audit": "2d2ce97cf610229bf99975a5cecfe2019375364ab4590df4fb6ae42bd100e831",
-    "durable_agent_work_landing_replay": "821f8f6669e403708951dff8cec1a4de625a280c34b17bbaf56ea958fae216e4",
-    "egress_self_compliance_audit": "181343908fbdaa2003fe10141cdafadf182707060a020f6ee9596901d1ea95c0",
-    "engine_room_demo": "685e908113444acede92b5495f1a7b275ec3a741c772f45b7a6b657eb8571cc1",
-    "executable_doctrine_grammar": "6e4d2fc9c66902d5572559b2b9af3dbd30a8f0850a6acb7c8943970e89698f90",
-    "finance_forecast_evaluation_spine": "b0fa452204fd275eb056e00ce918740dc3e6cd4866574a59025f28229dc5af06",
-    "finite_erdos_denominator_certificate_strike": "3def51a084fba63678d33df0ffda0dc63d20c7e638e4d6cb3c5bd53d60c3753d",
-    "formal_evidence_cell_anchor_resolver": "1018829b05b2aed6284c319478aee5710dc427ccd38b72d9dc242c3f109bfba8",
-    "formal_math_lean_proof_witness": "03165f04b74f0279919a0db2454ad3933374b580903c7b5f858856cd8a1b4932",
-    "formal_math_premise_retrieval": "68ced81992e27f75a35c31caa751efb6542b804cbafe7cc7315f8b368280f2b9",
-    "formal_math_readiness_gate": "034027316f2ec8a2e5fbf7f18226d5a71844b532a2f212c4f42828830db00622",
-    "formal_math_verifier_trace_repair_loop": "ca205315263856f4d44c74f730208c20872fac531c09d9f4852f9c6cc5e02490",
-    "generated_projection_drift_runtime": "e85c471d26e3b9bfdfe6a38ef25943df43277baabaef44e46f9f5cfd40e1020b",
-    "indirect_prompt_injection_information_flow_policy_replay": "8e073c744b258e267107a4f84083c36863247d6607e23485c319c8187cde438d",
-    "lean_proof_search_lab_runtime": "4b4c6518ed33b7c4a5025fe957266a64db1fb5ac09d2aebc41560f12a6e1c2ed",
-    "lean_std_premise_index": "5b42faf25d158d293b9583fe7c60181ccbddb19dbca8cf994193835d610007c9",
-    "macro_projection_import_protocol": "4fd9a6e7f70ac1e754b7c334924db1666a7c8f69227f05a0b1c9f7e3b3d2f6d1",
-    "materials_chemistry_closed_loop_lab_safety_replay": "81483f88edaca33b434e54f89a88f72265a9a180db9483cde36824644c1fc2b1",
-    "mathematical_strategy_atlas_hypothesis_scorer": "8605f6fc3b6cda69df1c70c8c78902a51d01c19be86a1a54259d7168b8d6accd",
-    "mcp_tool_authority_replay": "40f94506c88c1aeba6ef9bde929bf228a31d3d119d85cc5c7b51b6704b24d36d",
-    "mechanistic_interpretability_circuit_attribution_replay": "c562eed10eb0ebea2efaa64b719a4c98b6510acae3451041e9ab1d09dc11cbb1",
-    "metabolism_queue_reconciliation": "392a17e9b8b40a42f52c4a6c841041fee7d0b4c72b63174cc579573b063ca68a",
-    "mission_transaction_work_spine": "9306ac240c9d9ed972801627ad1eee6a0b2f567c6c3eeb9bbed8f26b703d0947",
-    "navigation_fitness_benchmark": "cbe304360f5e9889d38aecfad3655aa366c56b8ab96d5a0740b10c6f572c5063",
-    "navigation_hologram_route_plane": "442e637718335c4e287910099201717588bab14e79a07ac7937302b6a9aad3dd",
-    "pattern_assimilation_step": "05f25b51535f8c2ba33febe6626dd535a9cab5c289c5680a2291f1072e5bb36f",
-    "pattern_binding_contract": "56c8b18dc4f3e9a382f6724ad69e23f73ef12dcf8105e53649fd5ba7ae590090",
-    "prediction_oracle_reconciliation": "e46d2b2401a33f73c9fc7c361c5b690e13a15848ba1d6cc6f85df602f2b5c923",
-    "proof_derived_governed_mutation_authorization": "ac56f71240c5d417f4c6fce02ea0558a187f944af1e38c4126ce9f399cf53fc2",
-    "proof_diagnostic_evidence_spine": "eb6fc623e075e9d854a44f10ff2a8b8361aa426c71eb99ad72ab2483363299db",
-    "provider_context_recipe_budget_policy": "e099270548fb5b2c365cb9dc6a6972f089b244d1959553d8dbcb677fb1b7d3d5",
-    "public_reveal_walkthrough": "91aa5d25d7027762817950be05f7d014f9f9b1777c95cbc8b97b6b271cdae5ba",
-    "research_replication_rubric_artifact_replay": "84b3697a3ce1de151b606db391a457390d3802642781960a4a02155a8e7436fa",
-    "ring2_premise_retrieval_precision_recall_harness": "1a851455ae766e57a3686930f14c09333d4ac3409de0937b0e2a7b4fdae8e3a8",
-    "routing_anti_patterns_registry": "06bb47b18616d1d7e1e4cc4cb7a1910c1b3debd370a8b44a7a233e7abd15f7ca",
-    "self_ignorance_coverage_ledger": "2ba77cff9b3d182db23bdfeed273cf09a29e290b386a7e5aee4b249c04875d80",
-    "semantic_singleflight_dedup_runtime": "2a5889049ef800929b422a70ca0a917428350ee9d3b4db989df9052d1345e98e",
-    "sleeper_memory_poisoning_quarantine_replay": "c11ca67d7986b166cd82cbda25c3e4f1f648c8fe369f1bbfa5dac95185b3cb3e",
-    "spatial_world_model_counterfactual_simulation_replay": "1b4a7013eb833aa18910ace6cf1ead89d7f745c11dfdd350b40be7efa699cde2",
-    "standards_meta_diagnostics": "7b54dfe43b3cadb826633bd044293042d52c25df5b9104ba48c84b12fc0229e2",
-    "tactic_portfolio_availability_probe": "ff37c3fb589bc1c0f4ab3ae130578f3ee324888a08fe681b75507c21ded4ec46",
-    "target_shape_tactic_routing_gate": "1ae2749b134ff9de28be7fd1d0db6db06d5ab27d13fe1b2ce41b2a7ac88cccbc",
-    "tool_server_pressure_inventory": "511b7c60ec19b90a194c528ece673981cd2bb1a6698aecbe8bd06b033c018102",
-    "undeclared_library_prior_symbol_classifier": "3bc92eca3b5367d34309624c630711226b00cbd92d1bf3d73e85710df77df96e",
-    "verifier_lab_execution_spine": "b9c173460d597eb8e1b3ba25209e0514f13f702ef0f39ebc0072935bd0b3863f",
-    "verifier_lab_kernel": "89563d9fbe55f2e199a98c87f522f93d8eb781655b9ea521713fe4b69bcc97af",
-    "voice_to_doctrine_self_improvement_loop": "e10bad550ccaaa362f452390a1630e09c350b3226ba160b77c1950df2fcfd5f5",
-    "world_model_projection_drift_control_room": "c8c4099b29b237ecc085dc71207f140f3654e024649ae5d27926072117a6a27e"
+    "accept_campaign_builder_source_witness": "2af6d69fecc72c9c54a2d521a583c7b03d05cdf419489604333c27f4e537cfa1",
+    "accept_clob_exercise": "59346520678607fa0c18ed86dd822449e2bb367d386447c3678ad9a039a6cab3",
+    "accept_dispatch_transition_exercise": "f74d0d94f048e9fffafc45d0322de823bab17515ccf4b906e93e890bdd500b9b",
+    "accept_drift_case": "45e8b9fd3493ca0bcd51a2199fdc272a01881c1438e915cf08c5b6b7565671c5",
+    "accept_drift_receipt_ceiling": "b42794042d1a31184f9edf32d9825fb79ce1ff55a64b9cd3ab21ded9515aadaa",
+    "accept_evolve_rerun": "2f4ba46b86b28dc412347f311f7526f03c8092bd421a919c7897c84e95b07a85",
+    "accept_fact_authority_guard": "1e46e79e97a1d7bdd5f801683dcc7980135aede0b5e1935a572ec024389726a3",
+    "accept_formal_readiness_report": "4884422adb5bae6a15a43f101b94a7bb5f6145ef60ea2bb3527807557e348fea",
+    "accept_hln_dependency_refusal": "ae7adabf055fe3e50eca42e964e520a021451c86074dd5baa6a4a58b6bc8fef4",
+    "accept_json_patch_exercise": "6df85d8a095c5f34d356f8344f49fcf5006b7ab87f84c81f72ae8791c0707030",
+    "accept_lab_failure": "31d0c56e7bd9dec220567d4f60dbec05d8100053fb0179d48a5bea2b8c48b871",
+    "accept_lean_lab_suite": "8becde3baf58d5091f38cddf15f9c986700a465bae752fa95a42fa6549531270",
+    "accept_premise_source_binding": "7c773b0ea3f1569f0f5b09d6b2e6cfde88ad6a27e7bf579032324571f468d35e",
+    "accept_provider_grant_receipt": "2e055f9344f64cd09184874c1266a4dd07880122fa02cf81363a13f014fac467",
+    "accept_public_anchor_resolution": "211c462926868352d2b269af4a5015655e15f1e1aa5ac5de8dc5f7f275e921bf",
+    "accept_redacted_report": "f6afd42a9ac58c5131811f326bb4891dd4e21b217d108d1459df86fe1b5e7689",
+    "accept_release_boundary_witness": "d0aed6746674d403e42cbc48e894adb9d94fafacd7048c41a190ac7014474492",
+    "accept_root_patch": "9575039d40dcef3a2779d876670988ba8dac78ae1fc1cbb689dd01b84e00981f",
+    "accept_shard_pipeline_exercise": "405ea7ce053c3b1fa5a3793324acac51b167c964208f01df9e74dac0ab1e1e3e",
+    "accept_survivorship_rejection_witness": "a6b6db98b4b32897347644764e1b9e9ecc19e575e46c5df718d3e800b64b53ab",
+    "accept_validator_source_witness": "243415a5843e074a70e71f8b0b476825f10aac0fe87162c2b1ad91580de1ee68",
+    "accept_wav_payload": "ec4c0e05a3d50a0f0a41bc6e7e6218cad2bf5468c6f689b9b7b8e2308fc2f895",
+    "accept_wav_reference_metadata": "10200f4218fce5cc22016be80c4abee1212f45c729d446ba3ca09216773993c0",
+    "accept_witness_exact_copy": "629d02ec227b2de6b15f731627f6c1134a23bca337e3a8de7dd0259565b90f9f",
+    "accepts_source_backed_route_registry": "7037dc7968775841ff98584ef18fc09b35f5f4742ad02d96a02dfca9f6d22c17",
+    "active_operator_missing_dogfood": "4598d4040c5024ed81ff1002ad3f9bbe0b182f0d0337dbc09967a57762992910",
+    "admit_doctrine_standard": "a3095c53b4c73b5990129694c1a68119648c6e2bc92d68cdcab4bb38cd84547d",
+    "admit_public_lean_manifest": "e8f2312d4c8d08dea18e77ccaea3b2a078046ac841542128841f4fb2502028d7",
+    "admits_proof_evidence_check": "f3bb227eba298a9d4768019ae824801ef22fa9b0cdcc3f50fc94ad770018afb8",
+    "allow_target_shape_tactic": "0971ef1d9529bc461e6c484becf2faf2472f73cce9f68560e18df82df95d699d",
+    "allows_recipe_byte_budget": "dc03a02a6d5fbae32bcee8412dad5f71154235adef705b016c6d7ed6e52006c0",
+    "annex_negative_case_ok": "2f774443ec86a49387a19f75ace34c09f0a9076eb70ee8bdf521c92f310207b5",
+    "annex_positive_case_ok": "02b71d8ff946b5fa10c8be80edb7cbaf6479ed7fa0807e1e96645bf5804d4598",
+    "assimilation_nothing_row_valid": "99071126727e80645d296675a36fd9bde837d784a7a960e6055b462cc78e6a89",
+    "assimilation_reentry_row_valid": "6395cd866568890253e4a18d7a3656bab6faaf2df950ae5bf463d48eaa6b838b",
+    "atlas_candidate_before": "08d03227df16fa799e4483f8b7d5bdf654f71efbfbbdeb81bcdc5383fc940f66",
+    "atlas_declaration_verifies": "f63d98a99a0b70af2b838851be509987cf2a28ca8a2d9f0b5c1f88c595b21133",
+    "benchmark_citations_ok": "5152ddffb1dbdb6ba39f7a5c5405ba5d29b3ca8f78311e4044d6adfe79a2d21a",
+    "block_host_pressure_action": "4567a3163a52ac5c2f979adfe444c435f51bbbd0e78fea952809da94dc839382",
+    "bridge_heartbeat_fresh": "322ef8c4f2c6a0b7a01cedeafdd65a198982fac51246218926e9ff4704381c4d",
+    "bridge_heartbeat_stale": "80605bfaafca5570a73effa6c55563e5466b1bb944f1b9e1f1110e9a2d4796bb",
+    "certificate_unknown_action": "629784cf18993cb00d371c09c7298726efadaa89ebc5b018a7b5d0a6956583ac",
+    "certificate_visibility_finding": "a2824c7c5e8515cdf65bd40fcf686185edf2703be6984ee9aacaa92dcb3c5b0d",
+    "checkpoint_dirty_tree_overclaim": "464b12a794d1945e95ce3e93be4b10123b006d3eeddfb234a0877822360bed7a",
+    "classify_missing_mathlib_failure": "77d15e389ef3d752cab25e9eb638c74625f7eb68b7e72fc9047dfc60ed86c7ba",
+    "closeout_fixture_witness_present": "80b4d41dda14dda9657e37c0dbf9e03d51170b9847efe042b0c30d5bf7b17932",
+    "cold_eval_claim_ceiling_ok": "07ba4a575f4ea9219779a99a63b244c11a1e3353d7b7706fb3609f7cf5dbfb6c",
+    "cold_route_command_supported": "47d4fece9976de5e582453d0ce08f0c69ef6d4eaa49e2f41439500e320038433",
+    "cold_route_mechanism_supported": "5ede4b362eeecb3d2613f9f37e2706c8c083010308b7da899e19a13ef6cf28bf",
+    "cold_scorecard_shape_ok": "673aa372535d2377f13b724be6e9334b43d8913b91edd014baadc381a03d2e2f",
+    "concurrency_closure_committed": "a8cbec4df0fdf7b3cfb26c2c1df9d6624263f30d38cde4cef7985d54972a7b68",
+    "concurrency_owner_stale": "bb5982b8cfeae9e7de458896dcda7bcafd3792e360011615d6ed97ca980502f4",
+    "corpus_consumer_allowed": "3c7da53f6f47d2a9cc4af4e2f76a4429a2bd53613833fe6114870c452f58ab2a",
+    "corpus_readiness_check_skipped": "89d040f728f7377ca1cce26c9e5c14191eea1a951a9861c6679b4db9703776c8",
+    "count_quarantined_write": "42478e39db2a40aeb9018ca71e71baa23471eb89651d82308c73804be43e5763",
+    "credits_retrieval_hit": "d5ae1301b741b6f395ca54ef4cb2a807f3f90be43968ae0b6975d6bb279ab33a",
+    "current_drift_digest_matches": "5f73b36abb86d890522a831903caba7f6925d3f20f317f1cc635c34706cc4929",
+    "derived_fact_replay_matches": "d5b07cd9582117ec74f7b244818c52849b6d20c5f7a9f2c4cc96379eb50b0578",
+    "derives_kernel_first_route": "efdcfc1569b2bc20da682b3b9e1ccac61a412843d5422b97a47412099732f1d2",
+    "detect_settlement_source_move": "eabd417550ebccf52ed081fc6e011df5682e76c069f7dfe0ce9749fd6eabe64f",
+    "direction_hit_with_large_miss": "1b3ddb06ca317c0f7965750eed45814d1dffed2476778975117a46bbc6a33d13",
+    "doctrine_code_loci_verified": "2051991a5ecac3d06697bb928200556cac035572269f3078e27b8d2fe3d960cb",
+    "doctrine_numeric_binding_evidence": "7d2cfccddca5444cee70beb1edfe2507f7b84900346ddc7f6cdb2a41fdb24922",
+    "dogfood_receipt_reference_matches": "54bfeffc8290bac3876f889cbe0a274de32188fdb3d719853cd7138085387281",
+    "egress_negative_replay_passes": "775892a1a7a42f983f182dce8bccb5fd77aee05735babfc1cadfb62fa1244f9d",
+    "egress_replay_inventory_passes": "5aa0f40cb3a5addd0a509b684e37a35ed76bd51e106aa9c6297e83f4d321fdb4",
+    "emit_public_cp2_candidate": "6969494e48253c1849f33cb6eb9ed676593a6ec03dadeeb82ac534b6cba708a9",
+    "enforcement_progressed": "09c4666feabbfe089129b682004ff9c76b841534ac61e8a472d95780de815e65",
+    "enforcement_regressed": "dad90b8e880d5236edafbb6c851a25c7bc8c3b0e063e230608a4929b1f35620c",
+    "engine_room_shared_integration_present": "615dcdb93392409230e6c86b04a5c56e9f6f7dbeeb8e53f322d8821e8dc5d4df",
+    "engine_room_staged_coverage_passes": "ac5343ebbbc69c8f798ad596939bd2980ef62de7f9983458b4f297613c26f724",
+    "enqueue_unseen_mission_dependency": "b122ea940592df60f212360141e51cd44cd61ae6d5e41273ad718640ed1e32b3",
+    "episode_body_omission_ok": "dc78790aa31822e903ec5cbf0d369447d80d85aed360e4c33e89359c2281477b",
+    "episode_projection_citations_ok": "2f380db2ec6eb212c3054f809efd83ee8cadd7a796479b0bd2910b5ed69acf35",
+    "escalate_undeclared_prior": "eeab3d3663d2a5def977316f82e33ab8c1753004fa09f396711b80c37a54d1f8",
+    "fact_pointer_coordinates_missing": "c4ef663aa9595d8468ae0c45acfadacef2401e592e4f7bd5548e9de07162e5ac",
+    "find_anchor_marker": "7be226fa8398b5505bc542c1471cb68de0c2c0c5e022a1b5caff73e67d812a10",
+    "fits_recipe_section": "39cbb3d3639a34c42110ce4e685b29b7049c68ff76cff63f7c81c8ce010e6464",
+    "fits_walkthrough_interval": "e9190da9bbfa62f80f12451e41e265dc4da0b73dc105b50de185cef597dddc6c",
+    "flag_annotation_collapse": "e7274f7740a76d54fe2379cdd4d204ec017b9dd57e98ebf7244d53ee25c3b2eb",
+    "flag_blocked_output_action": "caecf18afe07f3e38c26ef88bfd91036a35dc851bf3f652cf08b14064b63ee2b",
+    "flag_candidate_source_write": "f06117f51004efaa9fc052af31736b9e8f36dfb1a734591b1c85a6916ff3a780",
+    "flag_doctrine_overclaim": "05bf3eec5ccd2539e329853135ac314b3bc40dc2787b0e847c185c760340a27a",
+    "flag_forward_review_breach": "a6c63c058e343f455b8c639f47462f28d5f3fb40ffcbca1ff08c2444dbed8c12",
+    "flag_lookahead_dates": "8b810f56414309ad9801800615aa67abbe91a4309792135905040daf17d06ed9",
+    "flag_mathlib_overclaim": "aafdd6c909744385d22526ffe12adb07da0feb25f2c75d4cde71a732452568de",
+    "flag_null_pass_without_stewardship": "7eafec19000960a97e5ded046b9b25736297f3d2252d0803f087ad0359548e5b",
+    "flag_projection_owner_drift": "8e009a85bf8368ba9e3698e08376c799dffe3b826dd8d51566dbbc350f298135",
+    "flag_promotion_mismatch": "05441b18c8c826032635403dfcbd936ad41d500234543e3cbd9555dd17d9086f",
+    "flag_provider_proof_authority": "3e95bbaf04fb11f1b1d1ac862a0af66ed61323a7a31f7e70133c9b7cc775e9b4",
+    "flag_replay_candidate_mismatch": "022bf76f7e2d1b7a93505a4a06f9688aa9bb86b90db5a222db8ac31753294395",
+    "flag_standard_registry_mismatch": "f580a4e8773b5fa1d01c60372dd05b98e23e63109298500217fd62e307432d78",
+    "flag_unchecked_test_pass": "abf7f697efa1a7f440e150f99fb8bfbf5e8a7d2d0e6bf74ec1114cbd93643918",
+    "flags_atlas_expected_id_mismatch": "5c96686062099a30b6bc325099d8bd5291249494eb20c7dcfde780658f8336bc",
+    "flags_irreversible_proposal": "08563d023426f05f5a8d73adb164d672f8a3afb2f6c4c4225e4210783de926dd",
+    "flags_report_only_success": "dcd1d2851553c5fcd8f4503c48b851364f33d989741a9f11ec45c18930e42fc4",
+    "forbid_evolve_artifact_scope": "cad84cb5ba58783b88479a5951dedbb187123bcef84a9ca80ef53245e2a8d851",
+    "fresh_green_feed": "ddf6305d02aec87b957394d1c48d5b48348f68ccfdecf686b9064063dab9eae4",
+    "governance_intent_prohibits_writes": "6eef648dc95c622ef96af3c2be77fc2f8a483dd2d9543cd6b8a8fb4c5ad7d864",
+    "grades_oracle_direction": "b94c429447384404ddbabb4aaffbbed8ea65631c770b266bdda0d5da21e007c5",
+    "has_duplicate_binding_id": "8605ed71cc999201acca5cb0b2c9e488712808a93a7245a0eaa71e7ee9f22a13",
+    "has_nonzero_weight_progression": "c45115dd18b231a2dc7e5b71a2cd8f27c5a353eead55a0809e9f3c6322f42a7f",
+    "has_runtime_command_and_step": "72fa7df6c4ddb44078586eded6fd6cc5889d4a535e5e99f412b36a74b8801990",
+    "honors_binding_authority": "d4ab11ceeddb4a36faf2286ffef9c2a406d5dca8f2ed15e66b3fc9e1debf7681",
+    "impact_selector_matches_change": "ba4ff1c732b481ff69d5ee1ddf11fe86304a124adee5dd3d05da9cb775ecb090",
+    "is_residual_library_prior": "0acf53aa3ca9eb4fb09cdca1d0783ca7f9891b78a683ccf354c38348946217ae",
+    "lab_cached_report_matches": "9ffb1b75edc343c6834c8493ad12aaef3fa9d9ac26b93234fec134184bec63d1",
+    "lab_receipt_reports_pass": "673b8bca27aab354568b695b9414b0f13dc2a6125b9fb57ea002fdb1d27d1814",
+    "landing_missing_head_advance": "35883d79c8c98dd2e946a5662161eb6050bb8612dd7f3f2c2373b33884c5b53c",
+    "landing_validation_order_missing": "fdf7308ec2dcfd6fa7194a5722eabbc55fd49d7e99e20162c7367ccaaeb50e75",
+    "locked_evaluator_declarations_ok": "99454c30dc50350815a5b88f48c2ee0bb7bdb62a183ccda0b28673ba173a9a2f",
+    "match_actor_delta": "a85db89f924d140118fd4ae5e06da6c3b23b709b933c1b9e6872b2a4cfc6d7d9",
+    "match_simulated_actor_counts": "0c7b98544ae928ce432f13dba0d3525d0cf6b78cd2e3a451003ea85016b23dea",
+    "matches_synthesis_barrier": "ddd8ad50358393e7f21c991d29a8dcc1a6a28618f9b35eaaf010d229e8e62ef8",
+    "meet_quarantine_replay_floor": "579fbafbec77050f1246d2a0196b0230a85f1e0bcf0fa9a78c4751ac226ce1e0",
+    "meet_tactic_route_expectation": "e01c2163d6ac62f12a812fdd8770a62166a1e0918663c4290286d0e2e07f5da9",
+    "meets_reward_event_floor": "0fa4b654b81a58aa1c5b13d4178fbb7f69303627e1e8318b2fb7332605266f1a",
+    "meets_reward_trajectory_floor": "6a9fca0d8f129fe9487800986b47798f23f4d23bb8da2909206cd5444c545fdd",
+    "meets_taxonomy_floor": "12802a4779c2ef35c08b298db54cb54c732ab4465a23b68aec9852633fc7ab56",
+    "meets_walkthrough_density": "bc372f366429c8093c060abfcffc3ce9ee121d1d81958c132ca2b996854b1c15",
+    "metabolism_case_confirms_expectation": "2ab7e38a7f9f2a86e7a7a357cb4c2cf27e3c5ff1b8ef62f5880b5874085d31a1",
+    "monitor_report_descriptor_ok": "fb7fe25f84bd174ab41cf513d2ea2c1303634337a638fe3667957d78d24208ae",
+    "monitor_report_events_ok": "b1b9de4017f1e11665dae8acd8e2ecebec74ad7d9a7415b831e700931bc4fcad",
+    "navigation_case_observed": "462bf2062d3c728d1c7566790a4dd28e8d0dd84d0c44097418a9dfd00b9455ba",
+    "navigation_fixture_suite_passes": "3851040f78c29f2350e60bc736b2b8632cb7ede60347f8e74bbe472d02035ca1",
+    "observes_expected_retrieval_decoy": "a9a7282bbaea3bea1069e95bcbe9cf0e790e31e6f653642edd33969f645bcbb5",
+    "packed_total": "96b36cb84613ebea76d80305fa3c1851266b3aaf4400738d8ddd83999edc1b18",
+    "pass_concurrency_path_witness": "501db9239cd1282033f40604f21ec3524796eb5309915614540a3006c8f13cc9",
+    "pass_copied_proof_source_scan": "68db1756b8d2638e29f78c9dcecd3d2e74567209f3a2c71a2dc8e5abf995e458",
+    "pass_dag_governance_witness": "ec5e7f9bdb300c96e554d083d1e930a2601e624445a45d9caeb9567b6a35b56b",
+    "pass_dashboard_validator_witness": "621a14657b6749c32c9d5059aef1091b53b174c08c00b386e4c4ba9be43aa36a",
+    "pass_live_drift_claim_ceiling": "7bca9a53a53c0939dc90262d8b540a370d261121c419550070c155115c88a94e",
+    "pass_oracle_test_witness": "b7399b49e82698968a1d2d42e47c774f25e27b893afde91b6e31b761356b10da",
+    "pass_recorder_source_witness": "df6a6214dd3d0b4b2888884828caad11d03bcc0069cefaca9681d6547288b503",
+    "pass_recording_state_model_witness": "1554803915f58adeff663ca9965510bfae506736360dd695526e7c0142d88b3e",
+    "pass_reported_mathlib_probe": "f613848e6673d6329c67600da40b8f85c24e68190fc882af6efffef3cd565d27",
+    "patch_report_citations_ok": "ec3b5b67e51b2ba8655094bbd3708802a2faf4fcb63c053d0168cb1c4fb05770",
+    "patch_report_disclosure_ok": "5a890ca21ecd163a2c67060d2f511bbcd75057515c9db0ccdf9813943ea5ca56",
+    "premise_citations_dense": "2bb379acb8f985583423aaa3fd337d39874ee06dd9bfcd788a7fc94737784b37",
+    "premise_index_report_passes": "c508a90059fbc6a8c8fd8c2b7abafe26f31bf4256c10d989bfc565b8a91fb636",
+    "preserves_memory_priority": "26323a83c046f6b57f0efbc933747e98d96d32c1eb2237164b5423cf1ee674ee",
+    "projection_cache_current": "206f23980a96ef844e7211de0e9d613c00bf5612658aa6ea2fadc14b58e008aa",
+    "projection_severance_report_passes": "f9026102ba671a57c153cb24e15952105f6987a8607f8b8b8f4865e7bfca9a33",
+    "proof_mechanism_has_source_evidence": "6cb25fac2d48c0cdd90fc26f832e4ff046db3c60ab05d3933a8aa209dbf7405e",
+    "quartet_needs_alias": "9d3fdf150806527241e4304fa437c4a840bf64c0d7ececb68ffbc42b028bb2bf",
+    "queue_lease_expired": "392a17e9b8b40a42f52c4a6c841041fee7d0b4c72b63174cc579573b063ca68a",
+    "ready_for_operator_review": "2ded647f485fd7ec9a03ee84a9467eb45202a3d5881f478e9c3f001559cee854",
+    "recognize_backed_doctrine_lesson": "6844f64665234a9d88361548bc0c8621a810e8c62751585d9c2961ee01b51d62",
+    "recommend_broad_checkpoint": "c7ef7ce1732d3e218b9b117a2c4a60649e71d73ccf0db33aed20a1b8a7835e93",
+    "record_certificate_rejection": "07f82f243878106a556a28509a861bf6559d618f482de82fa0c6443358f647fc",
+    "record_positive_certificate_case": "227de1e7a711cd136f7320fd67e68ae344ea46939eb7a50071c21ec7a83d52fa",
+    "records_coverage_debt": "e90e703f0cef1880817cef389a763e043ca95f936382b35986b706e87c9f8882",
+    "reject_advisory_mutation_claim": "2630b2e4450f0d9751f6288cad137dc04c152ad8bcca58a338ed59f842f68a97",
+    "release_fixture_name_collision": "33f9345f3116ef5f96268c115e7609a15ff6bb79303517ecc3e9f6806e2a66bd",
+    "remember_accepted_memory_write": "aab5af3617179ccbc3be8f207e6c851810035986337d19d3ac6fa60d3ba7d789",
+    "replace_best_bid": "5af028ba361527539ba5028580d93edf9dff08cd52ab2bf105eb3b1fe7e7f0ed",
+    "replace_duplicate_market": "65ec4120e43b529f84d13a34c268bb1c8a27f870255b964e0a4d6ad5fd5cc2ba",
+    "replay_state": "18bc65480bb5db7e9794d6b6a686f983504fab30a53b964579e6fa42a7138540",
+    "report_active_owner_budget_excess": "b77e838a32a6bb808093e89def9104bd5500b373a86542732654b9c0ef95768d",
+    "report_observed_route_miss": "6b79c3d111f9d73185822f2d80284ac1aac516c181b41d781b78b3a2ca9e9b43",
+    "report_premise_miss": "53d2f25c139c158eba4921c354c1f18182d26463aecd0b225025d075a5b4da19",
+    "report_safe_close_candidate": "d0c3a905f8fc39f8a0ddfff929c95607e8543faa40286354c8c1c0d3c63db672",
+    "requires_artifact_based_grading": "d37cb0f80a7669492aef5f88fce17e25a19868e8465e3797f1cf41128aa32e71",
+    "reuses_completed_singleflight": "7b1102d694c3c9cdda80abcedab37de082f3a05b64d9039b36315c566dcebe78",
+    "route_summary_claim_is_stale": "6aaa38f856eb5180bf67f920267460a31a625fc1c12ed1e5b373de4ef90d6bf3",
+    "sandbox_report_omissions_ok": "5cba9bd1a0707f22fe02146995833e97b53e2ec815e37096e378685a536f3231",
+    "sandbox_report_provenance_floor_ok": "b5b6ee2e5c654865ac4616c8bbc9a618652674a6f7b7e32e8348148df2bf3275",
+    "satisfy_transition_requirements": "6706aa66b4d5c2d7228d5fba8c57852a01e814a955ec8c6fe59e7595577e3c89",
+    "scoped_paths_overlap": "682eafd79f1e7aecfc2427a566e12f3ae08f3f502f199bec1a2191048d8e87cd",
+    "select_diverse_shard": "fba3ccd3828580e43ce09851b4789d606beaa82d2754c27bfc88e9db5a420d50",
+    "select_route_passport": "92c8076c6e50fa7a7840021704bbb3bfca9682eec5d37c09db5a57401f64bf63",
+    "should_attach_to_run": "2f5a77764e5a8818a3b88c1dca05f18303441f4cbc09b1f4d2b2174d90b72ef8",
+    "supports_mutation_consensus": "5a6fba716e07018ab6b00fa22fe6db93fdc0e868a773ab2557e1399adfcc847b",
+    "tool_cached_report_fresh": "7a279d37480d0b2e29e59c76eb4f7ced2dc0ecf4137f13b42f90403d432475e1",
+    "tool_report_source_status": "3f4c7f77514a437651cf556a09174b1bbff774f91e26b3cf6e057e7c6dea36b2",
+    "toy_attribution_guard_passes": "6b029a647c84eae80401b7ba12556e8be84979601781a3dd9be3c95f277eb715",
+    "valid_bridge_next_action_length": "f6dafa6387fd1e9ac72396859c9e475e36ba9b98aa8b340476132f2414fe7aee",
+    "witness_prediction_market_dedup": "0bad11a28b917d8eeda203ef3d8b4f507da3819b06c0591766026badbb129a02"
   },
-  "decision_count": 88,
-  "example_count": 524,
+  "decision_count": 176,
+  "example_count": 977,
   "receipt_paths": [
     "formal/rattle/verification.json"
   ],
+  "reference_only": {
+    "batch12_market_dashboard_read_model_capsule": "fresh_green_feed",
+    "batch12_prediction_market_board_capsule": "replace_duplicate_market",
+    "batch6_unsurfaced_primitives_capsule": "scoped_paths_overlap",
+    "batch7_macro_engines_capsule": "impact_selector_matches_change",
+    "batch7_oracle_sibling_capsule": "quartet_needs_alias",
+    "batch7_secondary_runtime_capsule": "replace_best_bid",
+    "batch8_compliance_pipeline_capsule": "select_diverse_shard",
+    "batch8_policy_engines_capsule": "flag_annotation_collapse",
+    "batch8_structural_theses_capsule": "flag_forward_review_breach",
+    "batch8_tools_tail_primitives_capsule": "accept_root_patch",
+    "batch8_validator_checker_capsule": "satisfy_transition_requirements",
+    "batch9_macro_engines_capsule": "block_host_pressure_action",
+    "metabolism_queue_reconciliation": "queue_lease_expired"
+  },
   "results": {
     "budget_mutant_rejected": true,
-    "interpreted_examples": 524,
-    "linux_executable": "8c1fe4b69e3c2f6806ef5a865b84b0fb3e47a399dca531fed410104bc0a80f9b",
-    "linux_theorem": "18400da57d056bf8f835028b739c277cba67641030e43d3bed18b5fa84484787",
-    "macos_executable": "1829211abbc5f8be65b4261a1566d2257be6409f38ab0db84bce0982db5defe4",
-    "macos_theorem": "18400da57d056bf8f835028b739c277cba67641030e43d3bed18b5fa84484787",
+    "interpreted_examples": 977,
+    "library": "6745f2d55336320fee7770cda81c2b1c5309ebf68aeedbaac12cd8908ae06e1a",
+    "library_program": "30ce8592b911c5b5a1f743c2a0d4e231279fa7735cdd5ca5bca62a0ca048805d",
+    "library_theorem": "e708e381d16e08d8216a906e52f97bd2faa432c5cf43ec7d27a96289ffb53818",
+    "linux_executable": "efa7a038eb5bf8149d5f0a00449a5657ba914394dbf7432c9ab7af2457d96627",
+    "linux_theorem": "ac9ac26b8a6e1d78b788304cf750fc20de5db656d13c2aca0c86afa2ad6a0b6d",
+    "macos_executable": "77eb2d84c63fbb23a59bb2981ab6085baf0f3138a4d2848aad72fd16d70f2caf",
+    "macos_theorem": "ac9ac26b8a6e1d78b788304cf750fc20de5db656d13c2aca0c86afa2ad6a0b6d",
+    "native_comparisons": 4697,
     "packing_steps": 160,
-    "program": "d3f13d8252f177566119c226453ffde35d32c20f243b199bd2bf3f8fabc8faa5",
+    "portable_module": "98329cefe1e6f29e8f2ac953c2475e5aa2f40cb90dbfb1d117334323ef2e36ff",
+    "program": "0c9d61951f9495f2988f1c79b63a94bdfa698b405c9b625bf41040b19b0c85e4",
     "python_comparisons": {
       "bridge_phase_continuity_runtime": 12,
       "concurrency_mission_control": 8,
@@ -117,35 +227,473 @@
       "tool_server_pressure_inventory": 120
     },
     "rejected_constant_returns": {
-      "false": 88,
-      "true": 88
-    }
+      "false": 176,
+      "true": 176
+    },
+    "replay_priority_mutant_rejected": true
   },
-  "schema": "plectis.rattle.decisions.v1",
+  "runtime_rules": {
+    "agent_benchmark_integrity_anti_gaming_replay": [
+      "benchmark_citations_ok",
+      "locked_evaluator_declarations_ok"
+    ],
+    "agent_closeout_faithfulness_audit": [
+      "flag_unchecked_test_pass",
+      "closeout_fixture_witness_present"
+    ],
+    "agent_memory_temporal_conflict_replay": [
+      "preserves_memory_priority",
+      "remember_accepted_memory_write"
+    ],
+    "agent_monitor_redteam_falsification_replay": [
+      "monitor_report_events_ok",
+      "monitor_report_descriptor_ok"
+    ],
+    "agent_route_observability_runtime": [
+      "report_observed_route_miss",
+      "reject_advisory_mutation_claim"
+    ],
+    "agent_sabotage_scheming_monitor_replay": [
+      "episode_body_omission_ok",
+      "episode_projection_citations_ok"
+    ],
+    "agent_sandbox_policy_escape_replay": [
+      "sandbox_report_omissions_ok",
+      "sandbox_report_provenance_floor_ok"
+    ],
+    "agentic_vulnerability_discovery_patch_proof_replay": [
+      "patch_report_disclosure_ok",
+      "patch_report_citations_ok"
+    ],
+    "annex_knowledge_routing": [
+      "annex_positive_case_ok",
+      "annex_negative_case_ok"
+    ],
+    "batch10_cold_eval_honesty_capsule": [
+      "cold_scorecard_shape_ok",
+      "cold_eval_claim_ceiling_ok"
+    ],
+    "batch10_governance_compilers_capsule": [
+      "ready_for_operator_review",
+      "governance_intent_prohibits_writes"
+    ],
+    "batch10_live_source_drift_capsule": [
+      "current_drift_digest_matches",
+      "pass_live_drift_claim_ceiling"
+    ],
+    "batch11_saturation_engines_capsule": [
+      "enforcement_regressed",
+      "enforcement_progressed"
+    ],
+    "batch12_market_dashboard_read_model_capsule": [
+      "pass_dashboard_validator_witness"
+    ],
+    "batch12_prediction_market_board_capsule": [
+      "witness_prediction_market_dedup"
+    ],
+    "batch12_release_claim_language_gate": [
+      "accept_release_boundary_witness",
+      "release_fixture_name_collision"
+    ],
+    "batch4_proof_authority_runtime": [
+      "pass_copied_proof_source_scan",
+      "proof_mechanism_has_source_evidence"
+    ],
+    "batch5_authority_systems_capsule": [
+      "accept_provider_grant_receipt",
+      "detect_settlement_source_move"
+    ],
+    "batch6_unsurfaced_primitives_capsule": [
+      "pass_concurrency_path_witness"
+    ],
+    "batch7_demo_take_console_capsule": [
+      "pass_recorder_source_witness",
+      "pass_recording_state_model_witness"
+    ],
+    "batch7_macro_engines_capsule": [
+      "pass_dag_governance_witness"
+    ],
+    "batch7_oracle_sibling_capsule": [
+      "pass_oracle_test_witness"
+    ],
+    "batch7_secondary_runtime_capsule": [
+      "accept_clob_exercise"
+    ],
+    "batch8_audio_level_rms_port": [
+      "accept_wav_payload",
+      "accept_wav_reference_metadata"
+    ],
+    "batch8_compliance_pipeline_capsule": [
+      "accept_shard_pipeline_exercise"
+    ],
+    "batch8_policy_engines_capsule": [
+      "accept_dispatch_transition_exercise"
+    ],
+    "batch8_structural_theses_capsule": [
+      "accept_survivorship_rejection_witness"
+    ],
+    "batch8_tools_tail_primitives_capsule": [
+      "accept_json_patch_exercise"
+    ],
+    "batch8_validator_checker_capsule": [
+      "accept_validator_source_witness"
+    ],
+    "batch9_macro_engines_capsule": [
+      "enqueue_unseen_mission_dependency"
+    ],
+    "belief_state_process_reward_replay": [
+      "meets_reward_event_floor",
+      "meets_reward_trajectory_floor"
+    ],
+    "bounded_autonomy_campaign_packet": [
+      "flag_candidate_source_write",
+      "accept_campaign_builder_source_witness"
+    ],
+    "bridge_campaign_dag_validation": [
+      "matches_synthesis_barrier",
+      "valid_bridge_next_action_length"
+    ],
+    "bridge_phase_continuity_runtime": [
+      "bridge_heartbeat_stale",
+      "bridge_heartbeat_fresh"
+    ],
+    "certificate_kernel_execution_lab": [
+      "certificate_visibility_finding",
+      "certificate_unknown_action"
+    ],
+    "cognitive_operator_registry": [
+      "active_operator_missing_dogfood",
+      "dogfood_receipt_reference_matches"
+    ],
+    "cold_reader_route_map": [
+      "cold_route_command_supported",
+      "cold_route_mechanism_supported"
+    ],
+    "concurrency_mission_control": [
+      "concurrency_owner_stale",
+      "concurrency_closure_committed"
+    ],
+    "corpus_readiness_mathlib_absence_gate": [
+      "corpus_consumer_allowed",
+      "corpus_readiness_check_skipped"
+    ],
+    "derived_fact_provider_runtime": [
+      "derived_fact_replay_matches",
+      "fact_pointer_coordinates_missing"
+    ],
+    "doctrine_fact_claim_audit": [
+      "doctrine_code_loci_verified",
+      "doctrine_numeric_binding_evidence"
+    ],
+    "durable_agent_work_landing_replay": [
+      "landing_missing_head_advance",
+      "landing_validation_order_missing"
+    ],
+    "egress_self_compliance_audit": [
+      "egress_negative_replay_passes",
+      "egress_replay_inventory_passes"
+    ],
+    "engine_room_demo": [
+      "engine_room_staged_coverage_passes",
+      "engine_room_shared_integration_present"
+    ],
+    "executable_doctrine_grammar": [
+      "flag_doctrine_overclaim",
+      "admit_doctrine_standard"
+    ],
+    "finance_forecast_evaluation_spine": [
+      "flag_lookahead_dates",
+      "accept_hln_dependency_refusal"
+    ],
+    "finite_erdos_denominator_certificate_strike": [
+      "record_certificate_rejection",
+      "record_positive_certificate_case"
+    ],
+    "formal_evidence_cell_anchor_resolver": [
+      "find_anchor_marker",
+      "accept_public_anchor_resolution"
+    ],
+    "formal_math_lean_proof_witness": [
+      "accept_witness_exact_copy",
+      "admit_public_lean_manifest"
+    ],
+    "formal_math_premise_retrieval": [
+      "report_premise_miss",
+      "accept_premise_source_binding"
+    ],
+    "formal_math_readiness_gate": [
+      "flag_mathlib_overclaim",
+      "accept_formal_readiness_report"
+    ],
+    "formal_math_verifier_trace_repair_loop": [
+      "flag_promotion_mismatch",
+      "flag_replay_candidate_mismatch"
+    ],
+    "generated_projection_drift_runtime": [
+      "accept_drift_case",
+      "flag_projection_owner_drift"
+    ],
+    "indirect_prompt_injection_information_flow_policy_replay": [
+      "accept_redacted_report",
+      "flag_blocked_output_action"
+    ],
+    "lean_proof_search_lab_runtime": [
+      "accept_lab_failure",
+      "accept_lean_lab_suite"
+    ],
+    "lean_std_premise_index": [
+      "premise_citations_dense",
+      "premise_index_report_passes"
+    ],
+    "macro_projection_import_protocol": [
+      "projection_cache_current",
+      "projection_severance_report_passes"
+    ],
+    "materials_chemistry_closed_loop_lab_safety_replay": [
+      "lab_receipt_reports_pass",
+      "lab_cached_report_matches"
+    ],
+    "mathematical_strategy_atlas_hypothesis_scorer": [
+      "atlas_candidate_before",
+      "atlas_declaration_verifies"
+    ],
+    "mcp_tool_authority_replay": [
+      "tool_report_source_status",
+      "tool_cached_report_fresh"
+    ],
+    "mechanistic_interpretability_circuit_attribution_replay": [
+      "has_nonzero_weight_progression",
+      "toy_attribution_guard_passes"
+    ],
+    "metabolism_queue_reconciliation": [
+      "metabolism_case_confirms_expectation"
+    ],
+    "mission_transaction_work_spine": [
+      "recommend_broad_checkpoint",
+      "checkpoint_dirty_tree_overclaim"
+    ],
+    "navigation_fitness_benchmark": [
+      "navigation_case_observed",
+      "navigation_fixture_suite_passes"
+    ],
+    "navigation_hologram_route_plane": [
+      "select_route_passport",
+      "route_summary_claim_is_stale"
+    ],
+    "pattern_assimilation_step": [
+      "assimilation_reentry_row_valid",
+      "assimilation_nothing_row_valid"
+    ],
+    "pattern_binding_contract": [
+      "honors_binding_authority",
+      "has_duplicate_binding_id"
+    ],
+    "prediction_oracle_reconciliation": [
+      "direction_hit_with_large_miss",
+      "grades_oracle_direction"
+    ],
+    "proof_derived_governed_mutation_authorization": [
+      "supports_mutation_consensus",
+      "flags_irreversible_proposal"
+    ],
+    "proof_diagnostic_evidence_spine": [
+      "meets_taxonomy_floor",
+      "admits_proof_evidence_check"
+    ],
+    "provider_context_recipe_budget_policy": [
+      "fits_recipe_section",
+      "allows_recipe_byte_budget"
+    ],
+    "public_reveal_walkthrough": [
+      "fits_walkthrough_interval",
+      "meets_walkthrough_density"
+    ],
+    "research_replication_rubric_artifact_replay": [
+      "flags_report_only_success",
+      "requires_artifact_based_grading"
+    ],
+    "ring2_premise_retrieval_precision_recall_harness": [
+      "credits_retrieval_hit",
+      "observes_expected_retrieval_decoy"
+    ],
+    "routing_anti_patterns_registry": [
+      "derives_kernel_first_route",
+      "accepts_source_backed_route_registry"
+    ],
+    "self_ignorance_coverage_ledger": [
+      "records_coverage_debt",
+      "flags_atlas_expected_id_mismatch"
+    ],
+    "semantic_singleflight_dedup_runtime": [
+      "should_attach_to_run",
+      "reuses_completed_singleflight"
+    ],
+    "sleeper_memory_poisoning_quarantine_replay": [
+      "count_quarantined_write",
+      "meet_quarantine_replay_floor"
+    ],
+    "spatial_world_model_counterfactual_simulation_replay": [
+      "match_simulated_actor_counts",
+      "match_actor_delta"
+    ],
+    "standards_meta_diagnostics": [
+      "flag_standard_registry_mismatch",
+      "has_runtime_command_and_step"
+    ],
+    "tactic_portfolio_availability_probe": [
+      "classify_missing_mathlib_failure",
+      "pass_reported_mathlib_probe"
+    ],
+    "target_shape_tactic_routing_gate": [
+      "allow_target_shape_tactic",
+      "meet_tactic_route_expectation"
+    ],
+    "tool_server_pressure_inventory": [
+      "report_safe_close_candidate",
+      "report_active_owner_budget_excess"
+    ],
+    "undeclared_library_prior_symbol_classifier": [
+      "escalate_undeclared_prior",
+      "is_residual_library_prior"
+    ],
+    "verifier_lab_execution_spine": [
+      "accept_evolve_rerun",
+      "forbid_evolve_artifact_scope"
+    ],
+    "verifier_lab_kernel": [
+      "flag_provider_proof_authority",
+      "emit_public_cp2_candidate"
+    ],
+    "voice_to_doctrine_self_improvement_loop": [
+      "flag_null_pass_without_stewardship",
+      "recognize_backed_doctrine_lesson"
+    ],
+    "world_model_projection_drift_control_room": [
+      "accept_fact_authority_guard",
+      "accept_drift_receipt_ceiling"
+    ]
+  },
+  "schema": "plectis.rattle.decisions.v2",
   "secret_exclusion_scan": {
     "blocking_hit_count": 0,
     "hit_count": 0,
     "status": "pass"
   },
   "sources_sha256": {
+    "examples/batch12_market_dashboard_read_model_capsule/exported_batch12_market_dashboard_read_model_capsule_bundle/source_modules/system/lib/market_dashboard_read_model.py": "68a8f676156d1865a8c93fd903cd2b2dfc320514f12c20f1d4d148b9ecccc755",
+    "examples/batch12_prediction_market_board_capsule/exported_batch12_prediction_market_board_capsule_bundle/source_modules/system/lib/quant_presentation_mart.py": "f06835ee36ac08ef7d34beffa47dec77b822a6d2026c77ba0df3928f4491ba90",
+    "examples/batch6_unsurfaced_primitives_capsule/exported_batch6_unsurfaced_primitives_capsule_bundle/source_modules/self-indexing-cognitive-substrate/src/idea_microcosm/concurrency_guard.py": "1b44f090c94298469c103b173af01f797b4d71d7011193b399f7f71c7b9d3eab",
+    "examples/batch7_macro_engines_capsule/exported_batch7_macro_engines_capsule_bundle/source_modules/tools/meta/testing/select_impacted_tests.py": "c92ac0cb0344bf25db014d75d77a7ba35f6737578e3c8a3370dd275b1c36b357",
+    "examples/batch7_oracle_sibling_capsule/exported_batch7_oracle_sibling_capsule_bundle/source_modules/tools/oracle/run_quartet.py": "2f3379646c557a6ac3c0a8237f00ef4bd80ac8cee48268133c421b5884e063ab",
+    "examples/batch7_secondary_runtime_capsule/exported_batch7_secondary_runtime_capsule_bundle/source_modules/tools/polymarket/clob_snapshot.py": "80ad3ecf280c5f4d387ec627afb29bef3d0ae9fad6539649ee685871050b6d32",
+    "examples/batch8_compliance_pipeline_capsule/exported_batch8_compliance_pipeline_capsule_bundle/source_modules/system/lib/pipeline/stage_extract.py": "e9bf1ccac95c06e88bbc620f63a9d2c1685fadfb043e8c3f93159440b0505ce7",
+    "examples/batch8_policy_engines_capsule/exported_batch8_policy_engines_capsule_bundle/source_modules/system/lib/lab_contract_audit.py": "99917b15f60bc74297420491804d735b0a0a755e74c7704903f35bad781660fc",
+    "examples/batch8_structural_theses_capsule/exported_batch8_structural_theses_capsule_bundle/source_modules/tools/finance/structural_theses.py": "2f54a76f156be150e90ecfb3ae81f89feec047a3cf689c6bd5e4b94659e60115",
+    "examples/batch8_tools_tail_primitives_capsule/exported_batch8_tools_tail_primitives_capsule_bundle/source_modules/tools/refinement/version_committer.py": "9029d7f28bd8c05df6313438be320449899b35dfaa969216fe55fcb9a66d991d",
+    "examples/batch8_validator_checker_capsule/exported_batch8_validator_checker_capsule_bundle/source_modules/self-indexing-cognitive-substrate/src/idea_microcosm/validators.py": "758fef491181888b1203e327596f2cff40d7155437efd9dc0cd3feaa2ba6fef2",
+    "examples/batch9_macro_engines_capsule/exported_batch9_macro_engines_capsule_bundle/source_modules/system/lib/admission_consumer.py": "90ea5c0ed2e75b47be219665a70cd7564c20bf705990df3129c2c08c8425e182",
     "formal/components/budget_packing/BudgetPacking.dfy": "326a2d8615ad2f126f9049d57476057ee2d18946d607e66b01081cc1c4f41f0e",
     "formal/rattle/Lib.antt": "f77b207ca9b8fd607fb633b07efba5f150638bd117976b3057cd60e3b667cb56",
-    "formal/rattle/packing.rt": "ebf417b8e74e20667989cd608f3a7ce21380d9362ae4223a30a9846f1fe9643b",
-    "scripts/check/check_rattle.py": "b252ddbf4695ce23542d2e35280942b48321e0c8512be04813f9f998a5dc1753",
+    "formal/rattle/packing.rt": "09ddbaecbf142b780bd16b196157d7a7809d0f4a57e4ec7ca08eccb89aede438",
+    "scripts/check/check_rattle.py": "438ebce54caaef6714ab3afc7ad4409030a7e859848fb3be945b6ad9ba433d12",
+    "scripts/check/rattle_codegen.py": "8472edd19b083798129cee47bf9416420872f83a2c5c9e7e5c031e3aef03078f",
     "scripts/check/rattle_parity.py": "84f2978f34d71d1c73130197fc0a48ad0b8b2fe5b563c634e2131ff50e717b91",
-    "scripts/check/rattle_toolchain.py": "14d1b0bb06cf3b0a72ced5d1de8b83d65b13fea23b54b939246a5183492378f5",
-    "src/microcosm_core/organs/bridge_phase_continuity_runtime.py": "6362975383cac863e0f1496b0dca2cd8b27ec8bef5e08d1de9d2dc66237d7df4",
-    "src/microcosm_core/organs/concurrency_mission_control.py": "db4058e6676dc424b57c2bbbc2110746962a52f80931b8f71a2d855fbd9c17b9",
-    "src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py": "6e5aefb1b1f6c5d9ffb85520286e8092255b01e1782bb476e4eee4d4077c1723",
-    "src/microcosm_core/organs/mission_transaction_work_spine.py": "372fcfb5d849d7c92ec67101711be76557007ec4636ed8d611bd16cb4523945d",
-    "src/microcosm_core/organs/provider_context_recipe_budget_policy.py": "304103be52a1ea1a964e56ab2fee105a4552c0dd603567aa84c6000a39fb0261",
-    "src/microcosm_core/organs/public_reveal_walkthrough.py": "016d51262142879fafae29dbe96f8c40fd531dc7f203b10385343d6dc2b59b41",
-    "src/microcosm_core/organs/tactic_portfolio_availability_probe.py": "fe0304adfc49d896be17037c4ef364ee5683f56c75a4e6a44713d76d24ba2532",
-    "src/microcosm_core/organs/target_shape_tactic_routing_gate.py": "1572d9a1a2b7d65b7c0040be51d5a9dd042ba65a9efd1553653623c5298cdfa4",
-    "src/microcosm_core/organs/tool_server_pressure_inventory.py": "1b8b14ce34fd29c6d1c6a5f994e022d00a282d7704a27cea5d43a7802b55858b",
+    "scripts/check/rattle_toolchain.py": "914236df343ef8724a5602e469774ecaeb5edaf75241fbee3eadbc4f8a49457c",
+    "src/microcosm_core/component_replay.py": "bd2feaf690aaecb8551de2d844dc00fde40c6ec51a282cda84bae2ce9295eaa6",
+    "src/microcosm_core/engine_room/bridge_campaign_dag.py": "4521a99bf71e9373e56a606906d3a24568b4a0c889b3a57743e030668667c14e",
+    "src/microcosm_core/engine_room/command_run_singleflight.py": "935b3665b77e9b23fb4983f9e07f03d0627070b0c316346716900f86ba654d2c",
+    "src/microcosm_core/engine_room/demo.py": "983ee5a04fcdf868b804b710c66e3be3974348dc1b1977571c39ce3348a31e4d",
+    "src/microcosm_core/engine_room/derived_fact_provider_engine.py": "2e198df5c1d796f16568f0d38a0d51d51451e53888871a8bf9eca4588dbbe890",
+    "src/microcosm_core/engine_room/generated_projection_drift_gate.py": "2e1780744cc17fa5504d63bd006d65897bfe18a117b1e37864d110255631eafe",
+    "src/microcosm_core/engine_room/metabolism_runtime.py": "8ae9162f1cb9a9c168dbe367f3735a4d4dca108b28c0c787d6e459f47d1d9f91",
+    "src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py": "a5e5f215265e3c7ca77fb3e95eb83b303d825afc4dee11a23656347d9bbeb0a3",
+    "src/microcosm_core/organs/agent_closeout_faithfulness_audit.py": "7ea2c5090be40b0dc586a820fb5e31a8a4f5cabe71f7a864da7bdcad5bd11f0c",
+    "src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py": "67155fc5c2d12c6df2aceb1025c3e92f93650b3329204de176acfc3640ddfe3a",
+    "src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py": "76ee3e7e54f0b587ea0a3966a893dac6690b78cdeea69fd284ea1554c1062e05",
+    "src/microcosm_core/organs/agent_route_observability_runtime.py": "f5c169b91627d66a8d761b4544699ae5cef876578fc55f947dca9aa5fadb3a0f",
+    "src/microcosm_core/organs/agent_sabotage_scheming_monitor_replay.py": "bdc4890ef4414ad0d59e2b2b350988af7122cc7ee9e808868c19d6c2a8791482",
+    "src/microcosm_core/organs/agent_sandbox_policy_escape_replay.py": "61bf889fe8482b4a4b04359d336789ff23fb2aa32439717616ba031ed98091c3",
+    "src/microcosm_core/organs/agentic_vulnerability_discovery_patch_proof_replay.py": "f3e2208abe7a1a049428e186885cfad5fe458d94d9fd31f812546cf25e455533",
+    "src/microcosm_core/organs/annex_knowledge_routing.py": "2cd13eaa49415d9260ce217e9e5f8e7c1d576e5f0ebc2dac1e4b313161fbcb98",
+    "src/microcosm_core/organs/batch10_cold_eval_honesty_capsule.py": "44599d1fd04ec297e3e9be69a61271707055db0427317aa93336a312a72184bb",
+    "src/microcosm_core/organs/batch10_governance_compilers_capsule.py": "fef90909389ffc5f233b0ab6a3956564c59dfdc99bce82c56a83a1d76096deb3",
+    "src/microcosm_core/organs/batch10_live_source_drift_capsule.py": "4a3e49880c3e4d3cb04b38c3c52781aad15eabb0d6c18a02c2c13f2a43af660e",
+    "src/microcosm_core/organs/batch11_saturation_engines_capsule.py": "0a8adab57cbe77cffa0835233562090d297806600c6f515456668a9c6f144b40",
+    "src/microcosm_core/organs/batch12_market_dashboard_read_model_capsule.py": "b6183a30f1cb6d45c6a8854a2560a60fcc81debffc0e6746c764875bfbe535b5",
+    "src/microcosm_core/organs/batch12_prediction_market_board_capsule.py": "e140e48f26a6ab9a32a871354ecdfbbac694e8faf3fefc4eec7b9229bc7bfeb4",
+    "src/microcosm_core/organs/batch12_release_claim_language_gate.py": "ebda8ad9caf32045c7e8db3f152b66f3da82839575236e486908d9ae62b524ce",
+    "src/microcosm_core/organs/batch4_proof_authority_runtime.py": "ced1eeb2277fbcbaf554f8ff209319e1a04e9719d8f61a45633d668c1ca7495d",
+    "src/microcosm_core/organs/batch5_authority_systems_capsule.py": "c8a36b066c2e3583636068d32b720ad4e7b3e7737729c2ddd8aaf427ed70f043",
+    "src/microcosm_core/organs/batch6_unsurfaced_primitives_capsule.py": "0dfe6f0e9df01b1aca474be2398281103a7c6f562e4145ad6e7510282dcc3f31",
+    "src/microcosm_core/organs/batch7_demo_take_console_capsule.py": "dd6837bede9998ec02d629156389402c9ee6fa1c77021f9d42322cadf3665e07",
+    "src/microcosm_core/organs/batch7_macro_engines_capsule.py": "bbfe00352863e66f9c8bff301d211bedb448fd25ce0cc73f18b10099d1a9e0c1",
+    "src/microcosm_core/organs/batch7_oracle_sibling_capsule.py": "0f3bfc74736444e63d92350afef66e3de9234683c7c08bb7c107918cb79db20c",
+    "src/microcosm_core/organs/batch7_secondary_runtime_capsule.py": "b26b81bb7b0543f04e1c188b83af378e41b11f134d54417a547433c329899f6c",
+    "src/microcosm_core/organs/batch8_audio_level_rms_port.py": "d1dbf28e44e0266118a27dcb4403743b3ecb4377fb7154251ac0fc66587bc1fe",
+    "src/microcosm_core/organs/batch8_compliance_pipeline_capsule.py": "37c45dae2c4c95da07a2b49d33fc615259963fef8c29f68751c3eb7a91df7121",
+    "src/microcosm_core/organs/batch8_policy_engines_capsule.py": "e5e6f5255b36208d45f3fbbfacedb8bd31f144fce744ab480147b73dfe668ec4",
+    "src/microcosm_core/organs/batch8_structural_theses_capsule.py": "3e952688b6a8e8e660c4dcdac41decf58b21617c5eb20dd633a540b0dd88a9d8",
+    "src/microcosm_core/organs/batch8_tools_tail_primitives_capsule.py": "f6b938afa2de9e15cd7ae1548a2099b30efca3a51f4f40b8739ed92812d32a86",
+    "src/microcosm_core/organs/batch8_validator_checker_capsule.py": "44209e991183a1fc2a6e47c83dc6c39c2149ee3f2074a2b790aef051b7f0376c",
+    "src/microcosm_core/organs/batch9_macro_engines_capsule.py": "010554b67872bf1b17ea823b3809a709f10906811d9acf40b0d489f76b2da3bb",
+    "src/microcosm_core/organs/belief_state_process_reward_replay.py": "cade3a87263b9731671f9577826b5db01e878e9c953f01cdaed82c37d1d83ab6",
+    "src/microcosm_core/organs/bounded_autonomy_campaign_packet.py": "b0f6f2dabb1425a6b9882d4a63a6b4f17784b2658e8728b023e462a6a5bda203",
+    "src/microcosm_core/organs/bridge_phase_continuity_runtime.py": "9799347a1d2ac3bb41509f2a88060ed0343a42c451609cdf199835ab96116594",
+    "src/microcosm_core/organs/certificate_kernel_execution_lab.py": "6abafef9a500fbd9244d633119b2280273aff5da51906be32e75c118ecadaaa8",
+    "src/microcosm_core/organs/cognitive_operator_registry.py": "9a12996f475ebb693f29dfe32b1b10353ad6343afb3adf716398f6a48a4d02dd",
+    "src/microcosm_core/organs/cold_reader_route_map.py": "a5e17eeb6809d356da21c5566bbcda71d3f0a08528c04f24bfdad7f408ccb355",
+    "src/microcosm_core/organs/concurrency_mission_control.py": "34c0ae6cbac6e096ecca1825456695ddbb8a7ca3e4a68da00e823749aefd74bd",
+    "src/microcosm_core/organs/corpus_readiness_mathlib_absence_gate.py": "c56d4d3161d7f77e2c6f4a655f7dfce57207e3826ca92500e629f682abca6bf3",
+    "src/microcosm_core/organs/doctrine_fact_claim_audit.py": "27a759edde42244832421678d1cf766cd27fce7acf682bbc54560855389d7a8e",
+    "src/microcosm_core/organs/durable_agent_work_landing_replay.py": "d3b152cb673191eb1c453cc9d366ba3949a73f0773f062f9d767e7849e04add0",
+    "src/microcosm_core/organs/egress_self_compliance_audit.py": "f0421dd4f55c0d8a8ee20aa8605e63a4e276b3786824509ed0e0b780b2d91ccb",
+    "src/microcosm_core/organs/executable_doctrine_grammar.py": "cac9f685c564f9d5b9b956aa01913be9b9390ded3180a33626311c0d3681ada9",
+    "src/microcosm_core/organs/finance_forecast_evaluation_spine.py": "7c347a17060268e62fa0340ff89661d46f7a170f9fa664dd06692d0eccef7533",
+    "src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py": "813dea6d4f38e3adb7d1c4bc60068c4368563814540d6e25ef2775fd77b25bb9",
+    "src/microcosm_core/organs/formal_evidence_cell_anchor_resolver.py": "45add41e0bbe9da71955b114c77fca85631f89ed4de545c391ea690ed523d505",
+    "src/microcosm_core/organs/formal_math_lean_proof_witness.py": "e6d335566f745ac68cf50196cb25d0ee876b7af68fe599942097122e005d38dc",
+    "src/microcosm_core/organs/formal_math_premise_retrieval.py": "3df8851702f9a10523f951a859179fded8de8c682eaa412ce5f0a953b62768fc",
+    "src/microcosm_core/organs/formal_math_readiness_gate.py": "9d976b181e4136ecf421af691e1cbceab78ec30041069fc15d15faba71a9841c",
+    "src/microcosm_core/organs/formal_math_verifier_trace_repair_loop.py": "d6dbbf520baaa9904c8e17ed2e608d477d3381538abec14687b8f75ea4a5be17",
+    "src/microcosm_core/organs/generated_projection_drift_runtime.py": "9ea86b78cc933ff0c6588763bb62b345cea5b2feedd0234fb728b0852e3b6b91",
+    "src/microcosm_core/organs/indirect_prompt_injection_information_flow_policy_replay.py": "b95ecc0b485df76a3ed6f64432de36052cb0b7774d53eb093cf53278f165963a",
+    "src/microcosm_core/organs/lean_proof_search_lab_runtime.py": "d350fd13d59dd54ea206709f155fd841e4d14ee28ffdedc811386999df60a991",
+    "src/microcosm_core/organs/lean_std_premise_index.py": "69f94ca0d419cfe5d75a4be357a693952f31ef05c09c92ca831a5c6c637d662f",
+    "src/microcosm_core/organs/macro_projection_import_protocol.py": "124d5c211ce9d91ee19939da33e03f96b7be5381c7c5a4fdee11a6dee95b99bd",
+    "src/microcosm_core/organs/materials_chemistry_closed_loop_lab_safety_replay.py": "5365d6bc20bfa986624c26757d64c609f97ca35cd1ca0ba4ca6bb153df1ac961",
+    "src/microcosm_core/organs/mathematical_strategy_atlas_hypothesis_scorer.py": "788200b061f02471eca55d0dfec37b6c1a66f4c1c161d9bf8883fbc2378b1601",
+    "src/microcosm_core/organs/mcp_tool_authority_replay.py": "574a13187f7efad13ead41bfb156bb90841110e59cd1660b7af242757fd52f30",
+    "src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py": "cc8d8e86700094633b8fb5d82029ee41c28c9a5042cb1f18d2870a06c387988c",
+    "src/microcosm_core/organs/metabolism_queue_reconciliation.py": "f18740257d4b9fbb99478ef800aa91df8de30ded75ff8c625ba6f0c3f072006f",
+    "src/microcosm_core/organs/mission_transaction_work_spine.py": "8e9355c2b1194717610d2bc8640ae17dcc4ae179071f7d0b0ffd1511783a6ae8",
+    "src/microcosm_core/organs/navigation_fitness_benchmark.py": "984d34addbf52e0a4b6aa6b3c907f99bca2fae9137035f53477dc4687cd46161",
+    "src/microcosm_core/organs/navigation_hologram_route_plane.py": "1d9fd17c74aa0096fd2c4c22f1ceb448d7773b9c857a72f9b8bf2df08cd6a06c",
+    "src/microcosm_core/organs/pattern_binding_contract.py": "6a325bad820d5ba8eb411a68e2026c0d28a3bfbb7c1f09ba6a9b94db1241c739",
+    "src/microcosm_core/organs/prediction_oracle_reconciliation.py": "a2baab156e8ec841b53bcb4bfc301f9feaa0e983e547107a5ff07ade892b1933",
+    "src/microcosm_core/organs/proof_derived_governed_mutation_authorization.py": "d9cad6ae6545ff932a018f9a04ba1c469eb74326f6303c3d104c42ce4e5b86a3",
+    "src/microcosm_core/organs/proof_diagnostic_evidence_spine.py": "26e9de0fcebae467fae59eae44e2e238983828cece22ce9fe2156c50af7360a6",
+    "src/microcosm_core/organs/provider_context_recipe_budget_policy.py": "e6140afa65fdbfad3e83538c2a4cb18c71fe60cbc101217f48b7eeae1127250a",
+    "src/microcosm_core/organs/public_reveal_walkthrough.py": "60b7984d9285e582fb77b466feb8ece0712337f8627fd39adca65272982db154",
+    "src/microcosm_core/organs/research_replication_rubric_artifact_replay.py": "3183ed344c15c26dbb24385e08f549c4616923deac57d463ad8f97aa318c0e8c",
+    "src/microcosm_core/organs/ring2_premise_retrieval_precision_recall_harness.py": "66863a9259963c170d4dae88bf3a1b7e1cbe29f63ec91b43d0d091c440e8990e",
+    "src/microcosm_core/organs/routing_anti_patterns_registry.py": "f634e396f7a2b3b8dc92ad9d123477215c931de659f875d4f9de72b241ee7c51",
+    "src/microcosm_core/organs/self_ignorance_coverage_ledger.py": "cef2b2f2c1edc566eb1a93f2d2a386fa6cbe2091e335acc81a589190bee3b58a",
+    "src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py": "156c5939d68054c59dfe33b22b809c0e12f9bc41f8019924f7e741c4da42438d",
+    "src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py": "3c61e99b9eccb954edd9b628685aadd321ba9e39b1d28eb41050c33feb7602f3",
+    "src/microcosm_core/organs/standards_meta_diagnostics.py": "9b055a22c7e27ba6026cbf8f8315d12ebd231cb67ba168f6c1c732429152ce67",
+    "src/microcosm_core/organs/tactic_portfolio_availability_probe.py": "13fa8db272cabcbe61bf7a515094260ec67878ef13dcc99bd92db45e269a60ef",
+    "src/microcosm_core/organs/target_shape_tactic_routing_gate.py": "da3b90581e13c5e6e7dc1286e340004420816c3e88f47a2fd8f048d831ac33a8",
+    "src/microcosm_core/organs/tool_server_pressure_inventory.py": "b585ef7e6d7c2819479532f59150355a056887974275fb18f77738249ea97fa2",
+    "src/microcosm_core/organs/undeclared_library_prior_symbol_classifier.py": "74b87f6a7b4368c9cdbfaa3e37aca83fe9111898195e20ff7ff27f003253c63e",
+    "src/microcosm_core/organs/verifier_lab_execution_spine.py": "f22a82242b8e79c016e505cd0e3a8a468a94aeffff66d828367d6e1efc9db7c0",
+    "src/microcosm_core/organs/verifier_lab_kernel.py": "4c7313017fed99ba9333565eacf8e5a7365917ce5bc077c1671ca8b735f4ad78",
+    "src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py": "f4c1b33f539271b4939fa80bb69148a142a9dd820c4d1e8d1d599e1809e69b0d",
+    "src/microcosm_core/organs/world_model_projection_drift_control_room.py": "0a0b0fdbe1f6a8a607b64f157d3151fa43e379acbb11ebc0e16a5bbcf1d1d434",
+    "src/microcosm_core/validators/acceptance.py": "055242eaa30370cf7efb43864de6b419f66b17ea8ebf33f59c0719d67af46667",
     "src/plectis/components/budget_packing/__init__.py": "6dbd3abbd189de8a8d28df7cb236b77a0f9b13e287c8cb898e2e7b55eff3e108",
     "src/plectis/components/budget_packing/_adapter.py": "d6ef1956c2fddde650ddcd2fab9571602126a315185df1220ecc75383d80824e",
-    "src/plectis/components/budget_packing/_generated/BudgetPacking.py": "e2e33a9e2166a5d6d1a7a5d82ef5d8d8f5a644649489fc17a1a9ebef337aa205"
+    "src/plectis/components/budget_packing/_generated/BudgetPacking.py": "e2e33a9e2166a5d6d1a7a5d82ef5d8d8f5a644649489fc17a1a9ebef337aa205",
+    "src/plectis/rattle/__init__.py": "636460326de8d9100c8a6b4e54ed68fed45d65f5d5df549f05fdc432d78168f4"
   },
   "status": "pass",
   "toolchain": {

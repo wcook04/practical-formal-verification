@@ -18,6 +18,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -364,13 +366,15 @@ def _exercise_version_committer(rows: Mapping[str, Mapping[str, Any]], public_ro
         mod._apply_op({"profile": "scalar"}, "set", "/profile/name", "bad")
     except mod.VersionCommitterError:
         refused = True
-    status = (
-        data == {
-            "profile": {"name": "Microcosm", "meta": {"kind": "fixture"}},
-            "events": [{"id": "E1"}],
-        }
-        and all(item[0] is True for item in applied)
-        and refused
+    document_matches = data == {
+        "profile": {"name": "Microcosm", "meta": {"kind": "fixture"}},
+        "events": [{"id": "E1"}],
+    }
+    status = decide(
+        "accept_json_patch_exercise",
+        document_matches,
+        document_matches and all(item[0] is True for item in applied),
+        refused,
     )
     return {
         "exercise_id": "version_committer_json_patch_vm",

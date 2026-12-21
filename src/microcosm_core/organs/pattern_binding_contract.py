@@ -20,6 +20,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.fixture_registry import load_pattern_binding_fixture, load_pattern_binding_substrate_bundle
 from microcosm_core.macro_tools import pattern_route_readiness
 from microcosm_core.secret_exclusion_scan import PASS, public_relative_path, scan_json_payload, scan_paths
@@ -1197,7 +1199,11 @@ def validate_pattern_bindings(
     rejected_ids: set[str] = set()
 
     counts = Counter(str(row.get("pattern_id") or "") for row in patterns if isinstance(row, dict))
-    duplicate_pattern_ids = sorted(pattern_id for pattern_id, count in counts.items() if pattern_id and count > 1)
+    duplicate_pattern_ids = sorted(
+        pattern_id
+        for pattern_id, count in counts.items()
+        if decide("has_duplicate_binding_id", bool(pattern_id), min(count, 0xFFFFFFFF))
+    )
     for duplicate_id in duplicate_pattern_ids:
         _record(
             findings,
@@ -1256,24 +1262,28 @@ def validate_pattern_bindings(
                 case_id=case_id,
                 pattern_id=pattern_id,
             )
-        if posture == "direct_public" and row.get("claims_source_authority"):
-            _record(
-                findings,
-                observed,
-                "PROJECTION_NOT_SOURCE_AUTHORITY",
-                "Projection row claims source authority.",
-                case_id=case_id or "pattern_binding_projection_claims_source_authority",
-                pattern_id=pattern_id,
-            )
-        if row.get("claims_public_leaf_ready"):
-            _record(
-                findings,
-                observed,
-                "BINDING_PASS_OVERCLAIMS_PUBLIC_LEAF",
-                "Binding row overclaims public leaf readiness.",
-                case_id=case_id or "binding_success_overclaims_public_leaf",
-                pattern_id=pattern_id,
-            )
+        direct_public = posture == "direct_public"
+        claims_source = direct_public and bool(row.get("claims_source_authority"))
+        claims_leaf_ready = bool(row.get("claims_public_leaf_ready"))
+        if not decide("honors_binding_authority", direct_public, claims_source, claims_leaf_ready):
+            if claims_source:
+                _record(
+                    findings,
+                    observed,
+                    "PROJECTION_NOT_SOURCE_AUTHORITY",
+                    "Projection row claims source authority.",
+                    case_id=case_id or "pattern_binding_projection_claims_source_authority",
+                    pattern_id=pattern_id,
+                )
+            if claims_leaf_ready:
+                _record(
+                    findings,
+                    observed,
+                    "BINDING_PASS_OVERCLAIMS_PUBLIC_LEAF",
+                    "Binding row overclaims public leaf readiness.",
+                    case_id=case_id or "binding_success_overclaims_public_leaf",
+                    pattern_id=pattern_id,
+                )
         source_refs = _pattern_source_refs(row)
         if not source_refs:
             _record(

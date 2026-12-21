@@ -18,6 +18,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.macro_tools.lab_evolve_replay import (
     SOURCE_REFS as LAB_EVOLVE_SOURCE_REFS,
 )
@@ -587,17 +589,17 @@ def _fresh_lab_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_materials_lab_safety_bundle_validation_result_v1"
+    schema_matches = (
+        payload.get("schema_version")
+        == "exported_materials_lab_safety_bundle_validation_result_v1"
+    )
+    organ_matches = payload.get("organ_id") == ORGAN_ID
+    passed = payload.get("status") == PASS
+    exported = payload.get("input_mode") == "exported_materials_lab_safety_bundle"
+    command_matches = payload.get("command") == command
+    if not decide(
+        "lab_cached_report_matches", schema_matches, organ_matches, passed, exported, command_matches
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_materials_lab_safety_bundle":
-        return None
-    if payload.get("command") != command:
         return None
     basis = _freshness_basis(input_dir, include_negative=False)
     existing_basis = payload.get("freshness_basis")
@@ -2073,6 +2075,22 @@ def _negative_rows(payload: object) -> tuple[list[dict[str, Any]], list[dict[str
     return candidates, experiments, assays, decisions
 
 
+def _report_status(
+    policy_passed: bool, scan: dict[str, Any], replay: dict[str, Any],
+    input_mode: str, source_modules: dict[str, Any],
+) -> str:
+    """Combine existing public report statuses without rerunning any checks."""
+    passed = decide(
+        "lab_receipt_reports_pass",
+        policy_passed,
+        scan.get("status") == PASS,
+        replay.get("status") == PASS,
+        input_mode == "exported_materials_lab_safety_bundle",
+        source_modules.get("status") == PASS,
+    )
+    return PASS if passed else "blocked"
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -2363,17 +2381,7 @@ def _build_result(
     )
     if numeric_replay["status"] == "blocked":
         public_lab_evolve_replay["status"] = "blocked"
-    status = (
-        PASS
-        if policy_passed
-        and scan.get("status") == PASS
-        and public_lab_evolve_replay.get("status") == PASS
-        and (
-            input_mode != "exported_materials_lab_safety_bundle"
-            or source_modules["status"] == PASS
-        )
-        else "blocked"
-    )
+    status = _report_status(policy_passed, scan, public_lab_evolve_replay, input_mode, source_modules)
     summary = {
         "candidate_material_count": len(candidates),
         "experiment_count": len(experiments),

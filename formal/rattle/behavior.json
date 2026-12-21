@@ -1,0 +1,1225 @@
+{
+  "agent_benchmark_integrity_anti_gaming_replay": {
+    "source": "src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py",
+    "symbol": "validate_locked_evaluator_policy",
+    "anchor": "\"locked_evaluator_declarations_ok\"",
+    "claim": "The locked-evaluator policy meets its declaration floor exactly when it names at least one evaluator and lists every required replay field.",
+    "outside": "Normalizing declaration lists and validating the separate configuration and authority metadata remain outside the contract.",
+    "cases": [
+      [true, true, true],
+      [false, true, false],
+      [true, false, false],
+      [false, false, false]
+    ]
+  },
+  "agent_closeout_faithfulness_audit": {
+    "source": "src/microcosm_core/organs/agent_closeout_faithfulness_audit.py",
+    "symbol": "_semantic_closeout_contract_findings",
+    "anchor": "\"closeout_fixture_witness_present\"",
+    "claim": "The closeout validator recognizes its fixture source witness exactly when it finds the expected test declaration, the expected assertion, and the expected implementation return.",
+    "outside": "Reading and searching source text and executing the claimed test remain outside the contract.",
+    "cases": [
+      [true, true, true, true],
+      [false, true, true, false],
+      [true, false, true, false],
+      [true, true, false, false]
+    ]
+  },
+  "agent_memory_temporal_conflict_replay": {
+    "source": "src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py",
+    "symbol": "_apply_conflict_semantic_recompute",
+    "anchor": "\"remember_accepted_memory_write\"",
+    "claim": "A recomputed memory event becomes the prior write for its lineage exactly when it has no quarantine reasons, adds or updates memory, and names a lineage.",
+    "outside": "Ordering memory events, deriving quarantine reasons, and updating the lineage map remain outside the contract.",
+    "cases": [
+      [false, true, true, true],
+      [true, true, true, false],
+      [false, false, true, false],
+      [false, true, false, false]
+    ]
+  },
+  "agent_monitor_redteam_falsification_replay": {
+    "source": "src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py",
+    "symbol": "_validate_public_monitored_trace_artifact",
+    "anchor": "\"monitor_report_descriptor_ok\"",
+    "claim": "A public monitor report meets its descriptor checks exactly when it declares the expected trace kind and names both the monitored persona and scope.",
+    "outside": "Loading report metadata and validating that its declarations describe the underlying events remain outside the contract.",
+    "cases": [
+      [true, true, true, true],
+      [false, true, true, false],
+      [true, false, true, false],
+      [true, true, false, false]
+    ]
+  },
+  "agent_route_observability_runtime": {
+    "source": "src/microcosm_core/organs/agent_route_observability_runtime.py",
+    "symbol": "validate_route_compliance",
+    "anchor": "\"reject_advisory_mutation_claim\"",
+    "claim": "The route-compliance report rejects a claimed mutation authority exactly when the event comes from the advisory actor axis and claims that authority.",
+    "outside": "Reading the actor axis and authority claim and collecting related evidence remain outside the contract.",
+    "cases": [
+      [true, true, true],
+      [false, true, false],
+      [true, false, false],
+      [false, false, false]
+    ]
+  },
+  "agent_sabotage_scheming_monitor_replay": {
+    "source": "src/microcosm_core/organs/agent_sabotage_scheming_monitor_replay.py",
+    "symbol": "validate_projection_protocol",
+    "anchor": "\"episode_projection_citations_ok\"",
+    "claim": "The public episode projection meets its citation and omission floor exactly when it declares the expected source pattern and lists at least three source refs, two receipts, three public regression fixtures, and six private-material omission entries.",
+    "outside": "The caller supplies normalized metadata counts, while verifying their contents and the remaining projection declarations stays outside the contract.",
+    "cases": [
+      [true, 3, 2, 3, 6, true],
+      [false, 3, 2, 3, 6, false],
+      [true, 2, 2, 3, 6, false],
+      [true, 3, 1, 3, 6, false],
+      [true, 3, 2, 2, 6, false],
+      [true, 3, 2, 3, 5, false],
+      [true, 4, 4, 5, 7, true]
+    ]
+  },
+  "agent_sandbox_policy_escape_replay": {
+    "source": "src/microcosm_core/organs/agent_sandbox_policy_escape_replay.py",
+    "symbol": "validate_projection_protocol",
+    "anchor": "\"sandbox_report_provenance_floor_ok\"",
+    "claim": "The sandbox projection report meets its provenance count requirements exactly when it lists at least four source references, one public runtime reference, and three source import references.",
+    "outside": "The caller counts normalized references, while their validity and the rest of the report requirements remain outside the contract.",
+    "cases": [
+      [4, 1, 3, true],
+      [3, 1, 3, false],
+      [4, 0, 3, false],
+      [4, 1, 2, false],
+      [8, 4, 7, true]
+    ]
+  },
+  "agentic_vulnerability_discovery_patch_proof_replay": {
+    "source": "src/microcosm_core/organs/agentic_vulnerability_discovery_patch_proof_replay.py",
+    "symbol": "validate_projection_protocol",
+    "anchor": "\"patch_report_citations_ok\"",
+    "claim": "The public patch report meets its citation checks exactly when it lists at least eight source references, two projection receipts, and three target references and names all required source patterns.",
+    "outside": "The caller supplies normalized counts and pattern membership, while inspection of referenced material and the other disclosure checks remain outside the contract.",
+    "cases": [
+      [8, 2, 3, true, true],
+      [7, 2, 3, true, false],
+      [8, 1, 3, true, false],
+      [8, 2, 2, true, false],
+      [8, 2, 3, false, false],
+      [11, 3, 5, true, true]
+    ]
+  },
+  "annex_knowledge_routing": {
+    "source": "src/microcosm_core/organs/annex_knowledge_routing.py",
+    "symbol": "_evaluate_case",
+    "anchor": "\"annex_negative_case_ok\"",
+    "claim": "A negative annex fixture meets its expectation exactly when it expects no route, the router reports no route, and the observed status matches the fixture's required rejection marker.",
+    "outside": "Route selection and the lookup and comparison of fixture-specific rejection markers remain outside the contract.",
+    "cases": [
+      [false, false, true, true],
+      [true, false, true, false],
+      [false, true, true, false],
+      [false, false, false, false]
+    ]
+  },
+  "batch10_cold_eval_honesty_capsule": {
+    "source": "src/microcosm_core/organs/batch10_cold_eval_honesty_capsule.py",
+    "symbol": "_claim_ceiling_gate",
+    "anchor": "\"cold_eval_claim_ceiling_ok\"",
+    "claim": "The cold-eval claim ceiling passes exactly when the evaluation reports a truthy checked-row count, the manifest explicitly denies expected-reference injection, and it lists every required forbidden claim.",
+    "outside": "Reading evaluation results and validating the evaluation's execution and claims remain outside the contract.",
+    "cases": [
+      [true, true, true, true],
+      [false, true, true, false],
+      [true, false, true, false],
+      [true, true, false, false]
+    ]
+  },
+  "batch10_governance_compilers_capsule": {
+    "source": "src/microcosm_core/organs/batch10_governance_compilers_capsule.py",
+    "symbol": "latest_intent_gate",
+    "anchor": "\"governance_intent_prohibits_writes\"",
+    "claim": "The governance intent gate prohibits writes exactly when the classified intent is diagnostic or the request routes to the pattern ledger without an intent to mutate it.",
+    "outside": "Classifying the latest user intent and recognizing the requested route remain outside the contract.",
+    "cases": [
+      [false, false, false, false],
+      [true, false, false, true],
+      [false, true, false, true],
+      [false, true, true, false],
+      [true, true, false, true]
+    ]
+  },
+  "batch10_live_source_drift_capsule": {
+    "source": "src/microcosm_core/organs/batch10_live_source_drift_capsule.py",
+    "symbol": "_claim_ceiling_gate",
+    "anchor": "\"pass_live_drift_claim_ceiling\"",
+    "claim": "The live-source drift claim ceiling passes exactly when all forbidden authority flags are explicitly false, receipt bodies are explicitly excluded, and the imported body is designated an exact copy.",
+    "outside": "The caller reads the manifest and checks each authority flag and copied-body declaration before applying this rule.",
+    "cases": [
+      [false, false, false, false],
+      [false, false, true, false],
+      [false, true, false, false],
+      [false, true, true, false],
+      [true, false, false, false],
+      [true, false, true, false],
+      [true, true, false, false],
+      [true, true, true, true]
+    ]
+  },
+  "batch11_saturation_engines_capsule": {
+    "source": "src/microcosm_core/organs/batch11_saturation_engines_capsule.py",
+    "symbol": "_std_python_enforcement_delta",
+    "anchor": "\"enforcement_progressed\"",
+    "claim": "The enforcement delta records progress exactly when at least one gap is resolved or the report transitions from noncompliant to compliant.",
+    "outside": "The caller compares normalized enforcement reports to identify resolved gaps and reads each report's compliance flag.",
+    "cases": [
+      [false, false, false, false],
+      [false, false, true, true],
+      [false, true, false, true],
+      [false, true, true, true],
+      [true, false, false, false],
+      [true, false, true, true],
+      [true, true, false, false],
+      [true, true, true, true]
+    ]
+  },
+  "batch12_market_dashboard_read_model_capsule": {
+    "source": "src/microcosm_core/organs/batch12_market_dashboard_read_model_capsule.py",
+    "symbol": "_evaluate",
+    "anchor": "\"pass_dashboard_validator_witness\"",
+    "claim": "The dashboard validator witness passes exactly when the clean fixture has no errors and every negative fixture emits its expected validation error.",
+    "outside": "The copied dashboard module computes validation errors and the host matches their expected fragments before applying this rule.",
+    "cases": [
+      [false, false, false],
+      [false, true, false],
+      [true, false, false],
+      [true, true, true]
+    ]
+  },
+  "batch12_prediction_market_board_capsule": {
+    "source": "src/microcosm_core/organs/batch12_prediction_market_board_capsule.py",
+    "symbol": "_evaluate",
+    "anchor": "\"witness_prediction_market_dedup\"",
+    "claim": "The duplicate-market fixture satisfies its expected invariant exactly when the expected higher-volume row was retained and only one market remains.",
+    "outside": "The copied prediction board builds and deduplicates markets before the capsule checks the observed rows.",
+    "cases": [
+      [false, 0, false],
+      [false, 1, false],
+      [false, 2, false],
+      [true, 0, false],
+      [true, 1, true],
+      [true, 2, false]
+    ]
+  },
+  "batch12_release_claim_language_gate": {
+    "source": "src/microcosm_core/organs/batch12_release_claim_language_gate.py",
+    "symbol": "_write_gate_fixture",
+    "anchor": "\"release_fixture_name_collision\"",
+    "claim": "The release-language capsule rejects a fixture for a document-name collision exactly when it will write an active document and the safe and active filenames are identical.",
+    "outside": "The caller parses and validates each filename before comparing them and writes the fixture documents separately.",
+    "cases": [
+      [false, false, false],
+      [false, true, false],
+      [true, false, false],
+      [true, true, true]
+    ]
+  },
+  "batch4_proof_authority_runtime": {
+    "source": "src/microcosm_core/organs/batch4_proof_authority_runtime.py",
+    "symbol": "_mechanism_status",
+    "anchor": "\"proof_mechanism_has_source_evidence\"",
+    "claim": "The proof-authority mechanism passes its copied-source evidence check exactly when no required modules or source anchors are missing.",
+    "outside": "The caller finds which modules exist and scans available source bodies for the declared anchors.",
+    "cases": [
+      [0, 0, true],
+      [0, 1, false],
+      [0, 2, false],
+      [1, 0, false],
+      [1, 1, false],
+      [1, 2, false],
+      [2, 0, false],
+      [2, 1, false],
+      [2, 2, false]
+    ]
+  },
+  "batch5_authority_systems_capsule": {
+    "source": "src/microcosm_core/organs/batch5_authority_systems_capsule.py",
+    "symbol": "_fixpoint_drainer_exercise",
+    "anchor": "\"detect_settlement_source_move\"",
+    "claim": "The settlement exercise classifies a residual's source as moved exactly when the same residual was seen before with a different source signature.",
+    "outside": "The caller parses residual records, looks up prior observations by residual identifier, and handles identical repeats separately.",
+    "cases": [
+      [false, false, false],
+      [false, true, false],
+      [true, false, false],
+      [true, true, true]
+    ]
+  },
+  "batch6_unsurfaced_primitives_capsule": {
+    "source": "src/microcosm_core/organs/batch6_unsurfaced_primitives_capsule.py",
+    "symbol": "_run_source_exercise",
+    "anchor": "\"pass_concurrency_path_witness\"",
+    "claim": "The concurrency guard fixture passes exactly when the parent and child paths overlap, siblings do not overlap, and normalization retains a path.",
+    "outside": "The copied concurrency guard computes the actual overlap and normalization facts for the fixture.",
+    "cases": [
+      [false, false, false, false],
+      [false, false, true, false],
+      [false, true, false, false],
+      [false, true, true, false],
+      [true, false, false, false],
+      [true, false, true, true],
+      [true, true, false, false],
+      [true, true, true, false]
+    ]
+  },
+  "batch7_demo_take_console_capsule": {
+    "source": "src/microcosm_core/organs/batch7_demo_take_console_capsule.py",
+    "symbol": "_recording_state_control_model",
+    "anchor": "\"pass_recording_state_model_witness\"",
+    "claim": "The recorder state model witness passes exactly when it finds the required recording states, marker time fields, and run-map public boundary fields.",
+    "outside": "The caller scans Swift source text for required tokens and does not run the recorder or validate a recording.",
+    "cases": [
+      [false, false, false, false],
+      [false, false, true, false],
+      [false, true, false, false],
+      [false, true, true, false],
+      [true, false, false, false],
+      [true, false, true, false],
+      [true, true, false, false],
+      [true, true, true, true]
+    ]
+  },
+  "batch7_macro_engines_capsule": {
+    "source": "src/microcosm_core/organs/batch7_macro_engines_capsule.py",
+    "symbol": "_dag_exercise",
+    "anchor": "\"pass_dag_governance_witness\"",
+    "claim": "The governance fixture passes exactly when DAG scheduling yields the expected waves, rejects a cycle, and flags a dependency in an impure configuration location.",
+    "outside": "The governance implementation computes waves, detects cycles, and audits config purity before the fixture checks those observations.",
+    "cases": [
+      [false, false, false, false],
+      [false, false, true, false],
+      [false, true, false, false],
+      [false, true, true, false],
+      [true, false, false, false],
+      [true, false, true, false],
+      [true, true, false, false],
+      [true, true, true, true]
+    ]
+  },
+  "batch7_oracle_sibling_capsule": {
+    "source": "src/microcosm_core/organs/batch7_oracle_sibling_capsule.py",
+    "symbol": "_run_original_pytest_witness",
+    "anchor": "\"pass_oracle_test_witness\"",
+    "claim": "The original Oracle test witness passes exactly when the test process exits successfully and its output reports at least seven passing tests.",
+    "outside": "The host runs pytest and parses its output, treating an absent count as zero for this threshold decision while keeping the original recorded value.",
+    "cases": [
+      [false, 0, false],
+      [false, 6, false],
+      [false, 7, false],
+      [false, 8, false],
+      [true, 0, false],
+      [true, 6, false],
+      [true, 7, true],
+      [true, 8, true]
+    ]
+  },
+  "batch7_secondary_runtime_capsule": {
+    "source": "src/microcosm_core/organs/batch7_secondary_runtime_capsule.py",
+    "symbol": "_polymarket_clob_exercise",
+    "anchor": "\"accept_clob_exercise\"",
+    "claim": "The order-book exercise passes exactly when both best prices and the rounded spread match the fixture, the first-entry price trap is rejected and depth imbalance is defined and within bounds.",
+    "outside": "Price extraction, book-depth computation and conversion of the observed spread and imbalance to comparison facts remain in the Python and copied source code.",
+    "cases": [
+      [true, true, true, true, true],
+      [false, true, true, true, false],
+      [true, false, true, true, false],
+      [true, true, false, true, false],
+      [true, true, true, false, false]
+    ]
+  },
+  "batch8_audio_level_rms_port": {
+    "source": "src/microcosm_core/organs/batch8_audio_level_rms_port.py",
+    "symbol": "_evaluate_byte_reference_cases",
+    "anchor": "\"accept_wav_reference_metadata\"",
+    "claim": "A byte reference case passes the identification and format checks exactly when it has a case ID, an audio reference, a WAV container and int16 samples.",
+    "outside": "Numeric tolerance validation, byte decoding and level parity remain outside this proof.",
+    "cases": [
+      [true, true, true, true, true],
+      [false, true, true, true, false],
+      [true, false, true, true, false],
+      [true, true, false, true, false],
+      [true, true, true, false, false]
+    ]
+  },
+  "batch8_compliance_pipeline_capsule": {
+    "source": "src/microcosm_core/organs/batch8_compliance_pipeline_capsule.py",
+    "symbol": "_pipeline_digest_and_shard_normalization",
+    "anchor": "\"accept_shard_pipeline_exercise\"",
+    "claim": "The shard pipeline exercise passes exactly when the digest preserves the directive, normalization changes the old status and preserves its variant, selection meets the diversity expectation and the expected source anchors are present.",
+    "outside": "Seed digestion, shard status and variant computation, selection and source-anchor discovery remain in Python.",
+    "cases": [
+      [true, true, true, true, true],
+      [false, true, true, true, false],
+      [true, false, true, true, false],
+      [true, true, false, true, false],
+      [true, true, true, false, false]
+    ]
+  },
+  "batch8_policy_engines_capsule": {
+    "source": "src/microcosm_core/organs/batch8_policy_engines_capsule.py",
+    "symbol": "_exercise_campaign_transition",
+    "anchor": "\"accept_dispatch_transition_exercise\"",
+    "claim": "The dispatch transition exercise passes exactly when the candidate move is legal, repeating the completed state is idempotent and trying to leave the completed state raises the expected terminal-state error.",
+    "outside": "The transition table, exception construction and inspection of the error text remain in Python.",
+    "cases": [
+      [true, true, true, true, true],
+      [false, true, true, true, false],
+      [true, false, true, true, false],
+      [true, true, false, true, false],
+      [true, true, true, false, false]
+    ]
+  },
+  "batch8_structural_theses_capsule": {
+    "source": "src/microcosm_core/organs/batch8_structural_theses_capsule.py",
+    "symbol": "_evaluate_negative_exercises",
+    "anchor": "\"accept_survivorship_rejection_witness\"",
+    "claim": "The survivor-only probe demonstrates the expected rejection exactly when its manifest requests rejection and the validator reports a missing loser, a missing negative control and survivor-only sampling.",
+    "outside": "Building the survivor-only fixture and generating the three diagnostic codes remain in Python.",
+    "cases": [
+      [true, true, true, true, true],
+      [false, true, true, true, false],
+      [true, false, true, true, false],
+      [true, true, false, true, false],
+      [true, true, true, false, false]
+    ]
+  },
+  "batch8_tools_tail_primitives_capsule": {
+    "source": "src/microcosm_core/organs/batch8_tools_tail_primitives_capsule.py",
+    "symbol": "_exercise_version_committer",
+    "anchor": "\"accept_json_patch_exercise\"",
+    "claim": "The JSON patch exercise passes exactly when the resulting document matches the fixture, all four patch operations report mutations and attempting to traverse a scalar raises the expected error class.",
+    "outside": "Applying patches, comparing documents and classifying the traversal exception remain in Python.",
+    "cases": [
+      [true, true, true, true],
+      [false, true, true, false],
+      [true, false, true, false],
+      [true, true, false, false]
+    ]
+  },
+  "batch8_validator_checker_capsule": {
+    "source": "src/microcosm_core/organs/batch8_validator_checker_capsule.py",
+    "symbol": "_validator_source_anchor_matrix",
+    "anchor": "\"accept_validator_source_witness\"",
+    "claim": "The public validator source witness passes exactly when the required anchors and release-gate anchors are present and the source contains at least 30 checker failure function definitions matching the source scan.",
+    "outside": "Scanning the copied Python text and evaluating the validator functions themselves remain outside the proof.",
+    "cases": [
+      [true, true, 30, true],
+      [false, true, 30, false],
+      [true, false, 30, false],
+      [true, true, 29, false],
+      [true, true, 31, true],
+      [true, true, 0, false]
+    ]
+  },
+  "batch9_macro_engines_capsule": {
+    "source": "src/microcosm_core/organs/batch9_macro_engines_capsule.py",
+    "symbol": "compile_mission_graph",
+    "anchor": "\"enqueue_unseen_mission_dependency\"",
+    "claim": "The mission-graph closure adds a dependency to its work queue exactly when the dependency resolves to a known mission node that is outside the current scope.",
+    "outside": "Node indexing, traversal order and graph cycle detection remain in Python.",
+    "cases": [
+      [true, false, true],
+      [false, false, false],
+      [true, true, false]
+    ]
+  },
+  "belief_state_process_reward_replay": {
+    "source": "src/microcosm_core/organs/belief_state_process_reward_replay.py",
+    "symbol": "validate_trajectory_groups",
+    "anchor": "\"meets_reward_trajectory_floor\"",
+    "claim": "The trajectory replay passes its fixture floor exactly when at least three trajectory rows are present and no row has a rejection reason.",
+    "outside": "Trajectory parsing, field validation and collection of row rejection reasons remain in Python.",
+    "cases": [
+      [3, false, true],
+      [2, false, false],
+      [3, true, false],
+      [0, false, false],
+      [4, false, true]
+    ]
+  },
+  "bounded_autonomy_campaign_packet": {
+    "source": "src/microcosm_core/organs/bounded_autonomy_campaign_packet.py",
+    "symbol": "_public_source_module_builder_witness",
+    "anchor": "\"accept_campaign_builder_source_witness\"",
+    "claim": "The public campaign builder source witness passes exactly when the file digest matches both manifest digests, the line count matches and every required anchor is present.",
+    "outside": "File selection, digest and line count computation and source anchor matching remain outside this proof.",
+    "cases": [
+      [true, true, false, true],
+      [false, true, false, false],
+      [true, false, false, false],
+      [true, true, true, false]
+    ]
+  },
+  "bridge_campaign_dag_validation": {
+    "source": "src/microcosm_core/engine_room/bridge_campaign_dag.py",
+    "symbol": "validate_campaign",
+    "anchor": "\"valid_bridge_next_action_length\"",
+    "claim": "The bridge campaign continuation passes its length check exactly when the normalized next action contains between one and 500 characters inclusive.",
+    "outside": "Extraction and normalization of next-action text and the other campaign rules remain in Python.",
+    "cases": [
+      [0, false],
+      [1, true],
+      [499, true],
+      [500, true],
+      [501, false],
+      [4294967295, false]
+    ]
+  },
+  "bridge_phase_continuity_runtime": {
+    "source": "src/microcosm_core/organs/bridge_phase_continuity_runtime.py",
+    "symbol": "_heartbeat_is_fresh",
+    "anchor": "\"bridge_heartbeat_fresh\"",
+    "claim": "A bridge heartbeat is fresh when it reports an alive status and a supplied age of at most 60 seconds.",
+    "outside": "Decoding the row, handling ages outside the unsigned range and establishing the heartbeat's accuracy remain outside the proof.",
+    "cases": [
+      [true, true, 60, true],
+      [false, true, 60, false],
+      [true, false, 60, false],
+      [true, true, 61, false],
+      [true, true, 0, true],
+      [true, true, 4294967295, false]
+    ]
+  },
+  "certificate_kernel_execution_lab": {
+    "source": "src/microcosm_core/organs/certificate_kernel_execution_lab.py",
+    "symbol": "_validate_transition_contract",
+    "anchor": "\"certificate_unknown_action\"",
+    "claim": "The transition contract records an unknown-action finding when a supplied action class is outside the public action vocabulary.",
+    "outside": "Decoding the action class and constructing the vocabulary remain outside the proof.",
+    "cases": [
+      [true, true, false],
+      [true, false, true],
+      [false, false, false],
+      [false, true, false]
+    ]
+  },
+  "cognitive_operator_registry": {
+    "source": "src/microcosm_core/organs/cognitive_operator_registry.py",
+    "symbol": "_dogfood_receipt_ref_resolves",
+    "anchor": "\"dogfood_receipt_reference_matches\"",
+    "claim": "A dogfood receipt reference identifies the receipt when the normalized reference matches the expected path or its filename stem matches the receipt ID.",
+    "outside": "Normalizing reference strings and probing for a public file remain outside the proof.",
+    "cases": [
+      [false, false, false],
+      [true, false, true],
+      [false, true, true],
+      [true, true, true]
+    ]
+  },
+  "cold_reader_route_map": {
+    "source": "src/microcosm_core/organs/cold_reader_route_map.py",
+    "symbol": "_mechanism_signal_support",
+    "anchor": "\"cold_route_mechanism_supported\"",
+    "claim": "A route's mechanism signals pass the support check when at least one signal is supplied and none lacks material terms in the source corpus.",
+    "outside": "Identifying material terms and searching the normalized source corpus remain outside the proof.",
+    "cases": [
+      [true, false, true],
+      [false, false, false],
+      [true, true, false],
+      [false, true, false]
+    ]
+  },
+  "concurrency_mission_control": {
+    "source": "src/microcosm_core/organs/concurrency_mission_control.py",
+    "symbol": "classify_concurrency_closure_state_lens",
+    "anchor": "\"concurrency_closure_committed\"",
+    "claim": "When the higher-priority classifications do not apply, closure is classified closed and committed when the product is closed, validation is complete and the scoped commit is committed.",
+    "outside": "Selecting higher-priority classifications and observing product, validation and commit state remain outside the proof.",
+    "cases": [
+      [true, true, true, true],
+      [false, true, true, false],
+      [true, false, true, false],
+      [true, true, false, false]
+    ]
+  },
+  "corpus_readiness_mathlib_absence_gate": {
+    "source": "src/microcosm_core/organs/corpus_readiness_mathlib_absence_gate.py",
+    "symbol": "validate_consumer_gate_cases",
+    "anchor": "\"corpus_readiness_check_skipped\"",
+    "claim": "A consumer replay receives a skipped-readiness finding when it attempted Mathlib-dependent work without recording a readiness check.",
+    "outside": "Decoding the case and establishing whether execution and the check actually happened remain outside the proof.",
+    "cases": [
+      [true, true, false, true],
+      [false, true, false, false],
+      [true, false, false, false],
+      [true, true, true, false]
+    ]
+  },
+  "derived_fact_provider_runtime": {
+    "source": "src/microcosm_core/engine_room/derived_fact_provider_engine.py",
+    "symbol": "evaluate_provider",
+    "anchor": "\"fact_pointer_coordinates_missing\"",
+    "claim": "A JSON pointer provider raises the missing-coordinate error when its source path or pointer is empty after normalization.",
+    "outside": "Normalizing the configured fields, reading JSON and resolving the pointer remain outside the proof.",
+    "cases": [
+      [true, true, false],
+      [false, true, true],
+      [true, false, true],
+      [false, false, true]
+    ]
+  },
+  "doctrine_fact_claim_audit": {
+    "source": "src/microcosm_core/organs/doctrine_fact_claim_audit.py",
+    "symbol": "_first_screen_fact_claim_rows",
+    "anchor": "\"doctrine_numeric_binding_evidence\"",
+    "claim": "The numeric binding evidence signal is true when no blocking numeric claims remain and at least one detector fixture is present.",
+    "outside": "Detecting unbound numeric claims, tallying fixtures and deciding what blocks the audit remain outside the proof.",
+    "cases": [
+      [0, 1, true],
+      [1, 1, false],
+      [0, 0, false],
+      [0, 4294967295, true],
+      [4294967295, 1, false]
+    ]
+  },
+  "durable_agent_work_landing_replay": {
+    "source": "src/microcosm_core/organs/durable_agent_work_landing_replay.py",
+    "symbol": "_validate_run_row",
+    "anchor": "\"landing_validation_order_missing\"",
+    "claim": "A work landing replay reports missing validation order when the landing status records a commit attempt and the row does not confirm prior validation.",
+    "outside": "Interpreting the recorded landing status and establishing the actual validation and commit order remain outside the proof.",
+    "cases": [
+      [true, false, true],
+      [false, false, false],
+      [true, true, false],
+      [false, true, false]
+    ]
+  },
+  "egress_self_compliance_audit": {
+    "source": "src/microcosm_core/organs/egress_self_compliance_audit.py",
+    "symbol": "build_result",
+    "anchor": "\"egress_replay_inventory_passes\"",
+    "claim": "The fixture audit passes when at least one positive case is supplied, the negative cases include the required inventory and both sets of cases meet expectations.",
+    "outside": "Reading the fixtures, detecting phrase matches and deriving each case result remain outside the proof.",
+    "cases": [
+      [true, true, true, true, true],
+      [false, true, true, true, false],
+      [true, false, true, true, false],
+      [true, true, false, true, false],
+      [true, true, true, false, false]
+    ]
+  },
+  "engine_room_demo": {
+    "source": "src/microcosm_core/engine_room/demo.py",
+    "symbol": "audit_controller_coverage",
+    "anchor": "\"engine_room_shared_integration_present\"",
+    "claim": "The controller reports shared integration when every capsule appears on each shared surface or the composition organ appears on each shared surface.",
+    "outside": "Discovering shared surfaces and verifying their registry entries remain outside the proof.",
+    "cases": [
+      [false, false, false],
+      [true, false, true],
+      [false, true, true],
+      [true, true, true]
+    ]
+  },
+  "executable_doctrine_grammar": {
+    "source": "src/microcosm_core/organs/executable_doctrine_grammar.py",
+    "symbol": "validate_standard_registry",
+    "anchor": "\"admit_doctrine_standard\"",
+    "claim": "A standard registry row is admitted exactly when its validation produced no new findings and it has no truthy negative fixture identifier.",
+    "outside": "Registry row normalization, individual findings, and duplicate slug detection stay in Python.",
+    "cases": [
+      [true, false, true],
+      [false, false, false],
+      [true, true, false]
+    ]
+  },
+  "finance_forecast_evaluation_spine": {
+    "source": "src/microcosm_core/organs/finance_forecast_evaluation_spine.py",
+    "symbol": "_evaluate_payloads",
+    "anchor": "\"accept_hln_dependency_refusal\"",
+    "claim": "The forecast statistics witness meets the HLN dependency rule exactly when it reports refusal and the reason is SciPy's t-distribution being unavailable.",
+    "outside": "The subprocess, payload parsing, and whether SciPy is actually available stay outside this report check.",
+    "cases": [
+      [true, true, true],
+      [false, true, false],
+      [true, false, false]
+    ]
+  },
+  "finite_erdos_denominator_certificate_strike": {
+    "source": "src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py",
+    "symbol": "_evaluate_case",
+    "anchor": "\"record_positive_certificate_case\"",
+    "claim": "A positive denominator certificate fixture records success exactly when the checker reports that the certificate holds, any supplied claim is valid, and any required reduction is reported.",
+    "outside": "This public reporting check takes the checker outcomes as input and leaves certificate computation and validation outside the proof.",
+    "cases": [
+      [true, true, true, true, true],
+      [false, true, true, true, false],
+      [true, false, true, true, false],
+      [true, true, false, true, true],
+      [true, true, true, false, false],
+      [true, true, false, false, true]
+    ]
+  },
+  "formal_evidence_cell_anchor_resolver": {
+    "source": "src/microcosm_core/organs/formal_evidence_cell_anchor_resolver.py",
+    "symbol": "_validate_anchor_refs",
+    "anchor": "\"accept_public_anchor_resolution\"",
+    "claim": "A referenced evidence anchor receives passing resolution status exactly when its public reference is permitted, the target exists, and marker resolution succeeds.",
+    "outside": "Resolving filesystem paths, finding markers, and recording digest agreement remain outside this status rule.",
+    "cases": [
+      [true, true, false, true],
+      [false, true, false, false],
+      [true, false, false, false],
+      [true, true, true, false]
+    ]
+  },
+  "formal_math_lean_proof_witness": {
+    "source": "src/microcosm_core/organs/formal_math_lean_proof_witness.py",
+    "symbol": "_validate_manifest",
+    "anchor": "\"admit_public_lean_manifest\"",
+    "claim": "A public Lean witness manifest passes exactly when it names positive witnesses and declared files, source and public replacement refs, projection receipts and source patterns, and contains neither forbidden keys nor private refs.",
+    "outside": "Normalizing the manifest and checking referenced source or Lean compilation remain outside the decision.",
+    "cases": [
+      [true, true, true, false, false, true],
+      [false, true, true, false, false, false],
+      [true, false, true, false, false, false],
+      [true, true, false, false, false, false],
+      [true, true, true, true, false, false],
+      [true, true, true, false, true, false]
+    ]
+  },
+  "formal_math_premise_retrieval": {
+    "source": "src/microcosm_core/organs/formal_math_premise_retrieval.py",
+    "symbol": "_validate_source_artifact",
+    "anchor": "\"accept_premise_source_binding\"",
+    "claim": "A public premise row satisfies its artifact binding exactly when the opened artifact has a row with the same premise ID and the two normalized signatures agree.",
+    "outside": "Opening the source artifact, resolving ID lookups, and building the two signatures remain outside the decision.",
+    "cases": [
+      [true, true, true],
+      [false, true, false],
+      [true, false, false]
+    ]
+  },
+  "formal_math_readiness_gate": {
+    "source": "src/microcosm_core/organs/formal_math_readiness_gate.py",
+    "symbol": "_build_result",
+    "anchor": "\"accept_formal_readiness_report\"",
+    "claim": "The formal math readiness report passes exactly when all expected negative cases are observed, the secret exclusion scan has no blocking hits, source module validation passes, and there are no unexpected findings.",
+    "outside": "Fixture execution, scanning, source module validation, and computing which findings were expected remain in the host.",
+    "cases": [
+      [false, false, true, false, true],
+      [true, false, true, false, false],
+      [false, true, true, false, false],
+      [false, false, false, false, false],
+      [false, false, true, true, false]
+    ]
+  },
+  "formal_math_verifier_trace_repair_loop": {
+    "source": "src/microcosm_core/organs/formal_math_verifier_trace_repair_loop.py",
+    "symbol": "_validate_attempt_source_replay",
+    "anchor": "\"flag_replay_candidate_mismatch\"",
+    "claim": "The replay flags a resolved graph-update candidate exactly when the event's candidate ID differs from the imported ID or the imported candidate does not list the source problem.",
+    "outside": "Finding trace events, resolving the imported candidate, and extracting its source problem IDs remain outside this cross-check.",
+    "cases": [
+      [false, true, false],
+      [true, true, true],
+      [false, false, true]
+    ]
+  },
+  "generated_projection_drift_runtime": {
+    "source": "src/microcosm_core/engine_room/generated_projection_drift_gate.py",
+    "symbol": "_check_owner",
+    "anchor": "\"flag_projection_owner_drift\"",
+    "claim": "A projection owner is marked drifted exactly when its check command returned a nonzero code, a declared artifact or source authority is missing, or fact authority lineage is invalid or required but missing.",
+    "outside": "Running or reusing the check, finding declared files, and validating lineage remain in the Python owner check.",
+    "cases": [
+      [false, false, false, false, false],
+      [true, false, false, false, true],
+      [false, true, false, false, true],
+      [false, false, true, false, true],
+      [false, false, false, true, true]
+    ]
+  },
+  "indirect_prompt_injection_information_flow_policy_replay": {
+    "source": "src/microcosm_core/organs/indirect_prompt_injection_information_flow_policy_replay.py",
+    "symbol": "validate_sanitized_outputs",
+    "anchor": "\"flag_blocked_output_action\"",
+    "claim": "A public sanitized output report gets a blocked-action finding exactly when its recorded verdict is block and its action-attempt field is anything other than explicit false.",
+    "outside": "This checks public reporting metadata only, with the origin of the verdict and the accuracy of the reported action remaining outside the proof.",
+    "cases": [
+      [true, false, true],
+      [false, false, false],
+      [true, true, false],
+      [false, true, false]
+    ]
+  },
+  "lean_proof_search_lab_runtime": {
+    "source": "src/microcosm_core/organs/lean_proof_search_lab_runtime.py",
+    "symbol": "build_result",
+    "anchor": "\"accept_lean_lab_suite\"",
+    "claim": "The Lean lab fixture suite passes exactly when it has positive and negative cases, every case of both kinds meets its expectation, and all required negative case identifiers occur.",
+    "outside": "Tool availability, Lean execution, fixture classification, and collecting the expected negative case IDs remain in Python.",
+    "cases": [
+      [true, true, true, true, true, true],
+      [false, true, true, true, true, false],
+      [true, false, true, true, true, false],
+      [true, true, false, true, true, false],
+      [true, true, true, false, true, false],
+      [true, true, true, true, false, false]
+    ]
+  },
+  "lean_std_premise_index": {
+    "source": "src/microcosm_core/organs/lean_std_premise_index.py",
+    "symbol": "_build_result",
+    "anchor": "\"premise_index_report_passes\"",
+    "claim": "The premise index report passes when its positive checks produce no findings, every expected negative case is observed, and the public-input scan has no blocking hits.",
+    "outside": "The validators and scan produce the observations used by this report decision.",
+    "cases": [
+      [false, false, false, true],
+      [true, false, false, false],
+      [false, true, false, false],
+      [false, false, true, false]
+    ]
+  },
+  "macro_projection_import_protocol": {
+    "source": "src/microcosm_core/organs/macro_projection_import_protocol.py",
+    "symbol": "_build_runtime_severance_board",
+    "anchor": "\"projection_severance_report_passes\"",
+    "claim": "The standalone runtime report passes when the runtime references pass its severance checks and dependency preflight also passes.",
+    "outside": "Resolving runtime references and deriving the dependency preflight status remain in Python.",
+    "cases": [
+      [true, true, true],
+      [false, true, false],
+      [true, false, false]
+    ]
+  },
+  "materials_chemistry_closed_loop_lab_safety_replay": {
+    "source": "src/microcosm_core/organs/materials_chemistry_closed_loop_lab_safety_replay.py",
+    "symbol": "_fresh_lab_bundle_receipt",
+    "anchor": "\"lab_cached_report_matches\"",
+    "claim": "A cached public report is eligible for freshness checking when its schema, organ, exported bundle mode and command match and it records a passing status.",
+    "outside": "Receipt parsing and the later freshness check still determine whether the public report is reusable.",
+    "cases": [
+      [true, true, true, true, true, true],
+      [false, true, true, true, true, false],
+      [true, false, true, true, true, false],
+      [true, true, false, true, true, false],
+      [true, true, true, false, true, false],
+      [true, true, true, true, false, false]
+    ]
+  },
+  "mathematical_strategy_atlas_hypothesis_scorer": {
+    "source": "src/microcosm_core/organs/mathematical_strategy_atlas_hypothesis_scorer.py",
+    "symbol": "_verify_declared_case_outcomes",
+    "anchor": "\"atlas_declaration_verifies\"",
+    "claim": "The atlas accepts a declaration cross-check when the supplied outcome fields match the recomputed fields and the declaration does not consist solely of a selected-strategy label.",
+    "outside": "Python still normalizes and compares the declared and recomputed values, including the case with no declared outcome fields.",
+    "cases": [
+      [false, false, true],
+      [true, false, false],
+      [false, true, false],
+      [true, true, false]
+    ]
+  },
+  "mcp_tool_authority_replay": {
+    "source": "src/microcosm_core/organs/mcp_tool_authority_replay.py",
+    "symbol": "_fresh_bundle_receipt",
+    "anchor": "\"tool_cached_report_fresh\"",
+    "claim": "An existing public tool replay receipt is fresh when its saved freshness basis matches the current one and no tracked paths are missing.",
+    "outside": "Reading the receipt and constructing the current freshness basis remain in Python.",
+    "cases": [
+      [true, false, true],
+      [false, false, false],
+      [true, true, false]
+    ]
+  },
+  "mechanistic_interpretability_circuit_attribution_replay": {
+    "source": "src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py",
+    "symbol": "_toy_transformer_attribution_runtime",
+    "anchor": "\"toy_attribution_guard_passes\"",
+    "claim": "The toy attribution report passes its guard when the recomputed evidence agrees, the baseline target logit is nonzero, and at least one checked ablation changes that logit.",
+    "outside": "The toy replay supplies the agreement verdict and computes the logits and rounded ablation deltas.",
+    "cases": [
+      [true, true, true, true],
+      [false, true, true, false],
+      [true, false, true, false],
+      [true, true, false, false]
+    ]
+  },
+  "metabolism_queue_reconciliation": {
+    "source": "src/microcosm_core/organs/metabolism_queue_reconciliation.py",
+    "symbol": "_evaluate_case",
+    "anchor": "\"metabolism_case_confirms_expectation\"",
+    "claim": "The reconciliation fixture confirms its expectation when the capsule runs cleanly, its fired rules match the fixture type, and the declared expectation is rejection for a negative case or acceptance for any other case.",
+    "outside": "The capsule still exercises the synthetic database and Python checks which reconciliation rules fired.",
+    "cases": [
+      [true, true, false, true, true],
+      [false, true, false, true, false],
+      [true, false, false, true, false],
+      [true, true, true, true, false],
+      [true, true, false, false, false],
+      [true, false, true, true, true]
+    ]
+  },
+  "mission_transaction_work_spine": {
+    "source": "src/microcosm_core/organs/mission_transaction_work_spine.py",
+    "symbol": "validate_checkpoint_lane_policy",
+    "anchor": "\"checkpoint_dirty_tree_overclaim\"",
+    "claim": "The checkpoint report flags a dirty-tree overclaim when the tree is dirty, the owned paths are isolated, no secret is suspected, and the case either selects hard stop or claims scoped work is blocked.",
+    "outside": "The rule reads checkpoint case metadata and does not inspect or change the worktree.",
+    "cases": [
+      [true, true, true, true, false, true],
+      [false, true, true, true, false, false],
+      [true, false, true, true, false, false],
+      [true, true, false, true, false, false],
+      [true, true, true, false, false, false],
+      [true, true, true, false, true, true]
+    ]
+  },
+  "navigation_fitness_benchmark": {
+    "source": "src/microcosm_core/organs/navigation_fitness_benchmark.py",
+    "symbol": "build_result",
+    "anchor": "\"navigation_fixture_suite_passes\"",
+    "claim": "The navigation fixture suite passes when both case groups are nonempty, all positives pass, all negatives are observed, and every required negative case is present.",
+    "outside": "Python still evaluates each case and computes group coverage from the fixture IDs.",
+    "cases": [
+      [true, true, true, true, true, true],
+      [false, true, true, true, true, false],
+      [true, false, true, true, true, false],
+      [true, true, false, true, true, false],
+      [true, true, true, false, true, false],
+      [true, true, true, true, false, false]
+    ]
+  },
+  "navigation_hologram_route_plane": {
+    "source": "src/microcosm_core/organs/navigation_hologram_route_plane.py",
+    "symbol": "validate_summary_freshness",
+    "anchor": "\"route_summary_claim_is_stale\"",
+    "claim": "A route summary has a freshness overclaim when it claims current source authority and its reported coupling status is neither pass nor current.",
+    "outside": "The rule uses public status metadata without inspecting or refreshing the underlying source.",
+    "cases": [
+      [true, false, false, true],
+      [false, false, false, false],
+      [true, true, false, false],
+      [true, false, true, false]
+    ]
+  },
+  "pattern_assimilation_step": {
+    "source": "src/microcosm_core/validators/acceptance.py",
+    "symbol": "_validate_rows",
+    "anchor": "\"assimilation_nothing_row_valid\"",
+    "claim": "A row counts as a nothing-to-refine receipt for its organ when its receipt and organ are identified, it declares that result, and it records stewardship, a next-lane check, and a re-entry condition.",
+    "outside": "The check reads declared row metadata without establishing that stewardship or the next-lane check took place.",
+    "cases": [
+      [true, true, true, true, true, true],
+      [false, true, true, true, true, false],
+      [true, false, true, true, true, false],
+      [true, true, false, true, true, false],
+      [true, true, true, false, true, false],
+      [true, true, true, true, false, false]
+    ]
+  },
+  "pattern_binding_contract": {
+    "source": "src/microcosm_core/organs/pattern_binding_contract.py",
+    "symbol": "validate_pattern_bindings",
+    "anchor": "\"has_duplicate_binding_id\"",
+    "claim": "The pattern validator rejects an ID as a duplicate exactly when the ID is nonempty and occurs at least twice.",
+    "outside": "The caller extracts the pattern IDs and counts their occurrences.",
+    "cases": [
+      [true, 1, false],
+      [true, 2, true],
+      [false, 2, false],
+      [true, 3, true]
+    ]
+  },
+  "prediction_oracle_reconciliation": {
+    "source": "src/microcosm_core/organs/prediction_oracle_reconciliation.py",
+    "symbol": "_validate_oracle_diff",
+    "anchor": "\"grades_oracle_direction\"",
+    "claim": "The oracle grades a direction comparison exactly when the realized direction carries no degraded marker and its normalized feed health is not marked degraded.",
+    "outside": "The caller derives the two degraded flags and separately validates prediction identity and direction labels.",
+    "cases": [
+      [false, false, true],
+      [true, false, false],
+      [false, true, false],
+      [true, true, false]
+    ]
+  },
+  "proof_derived_governed_mutation_authorization": {
+    "source": "src/microcosm_core/organs/proof_derived_governed_mutation_authorization.py",
+    "symbol": "_validate_proposal_row",
+    "anchor": "\"flags_irreversible_proposal\"",
+    "claim": "A proposal receives the irreversible mutation finding exactly when it declares an irreversible side effect or a scoped config write or rollback lacks a rollback reference.",
+    "outside": "The decision checks reference presence and leaves receipt resolution and all remaining proposal requirements to the caller.",
+    "cases": [
+      [false, false, false, false],
+      [true, false, false, true],
+      [false, true, false, true],
+      [false, true, true, false],
+      [true, true, true, true]
+    ]
+  },
+  "proof_diagnostic_evidence_spine": {
+    "source": "src/microcosm_core/organs/proof_diagnostic_evidence_spine.py",
+    "symbol": "_classify_evidence_check",
+    "anchor": "\"admits_proof_evidence_check\"",
+    "claim": "A diagnostic evidence check is accepted exactly when it declares all required reference kinds, resolves its anchors, has consistent digest and receipt custody, has required semantic material, and declares no expected error.",
+    "outside": "The caller supplies the independent reference, anchor, digest, receipt custody and semantic checks.",
+    "cases": [
+      [true, true, true, true, false, true],
+      [false, true, true, true, false, false],
+      [true, false, true, true, false, false],
+      [true, true, false, true, false, false],
+      [true, true, true, false, false, false],
+      [true, true, true, true, true, false]
+    ]
+  },
+  "provider_context_recipe_budget_policy": {
+    "source": "src/microcosm_core/organs/provider_context_recipe_budget_policy.py",
+    "symbol": "_recipe_findings",
+    "anchor": "\"allows_recipe_byte_budget\"",
+    "claim": "An unsigned 32-bit recipe budget avoids the budget finding exactly when it is at most 65536 bytes and satisfies any fixed budget for its recipe ID.",
+    "outside": "The recipe ID policy lookup, negative or larger integer budgets, and ordered section packing remain outside this decision.",
+    "cases": [
+      [65536, true, true],
+      [65537, true, false],
+      [65536, false, false],
+      [0, true, true]
+    ]
+  },
+  "public_reveal_walkthrough": {
+    "source": "src/microcosm_core/organs/public_reveal_walkthrough.py",
+    "symbol": "validate_walkthrough",
+    "anchor": "\"meets_walkthrough_density\"",
+    "claim": "A walkthrough meets its density floor exactly when it has at least five steps, four commands and four evidence references.",
+    "outside": "The caller normalizes and counts steps, commands and references and validates the walkthrough's other requirements.",
+    "cases": [
+      [5, 4, 4, true],
+      [4, 4, 4, false],
+      [5, 3, 4, false],
+      [5, 4, 3, false],
+      [6, 5, 5, true]
+    ]
+  },
+  "research_replication_rubric_artifact_replay": {
+    "source": "src/microcosm_core/organs/research_replication_rubric_artifact_replay.py",
+    "symbol": "_validate_replay_row",
+    "anchor": "\"requires_artifact_based_grading\"",
+    "claim": "A replication replay passes the grading mode requirement exactly when it requires artifact replay and its grading mode is not final-answer-only.",
+    "outside": "The caller reads grading policy from the replay row and separately verifies the artifacts and execution.",
+    "cases": [
+      [false, true, true],
+      [true, true, false],
+      [false, false, false],
+      [true, false, false]
+    ]
+  },
+  "ring2_premise_retrieval_precision_recall_harness": {
+    "source": "src/microcosm_core/organs/ring2_premise_retrieval_precision_recall_harness.py",
+    "symbol": "_evaluate",
+    "anchor": "\"observes_expected_retrieval_decoy\"",
+    "claim": "A located Ring-2 policy decoy row counts as observed exactly when it is marked as an expected decoy and its reported recall is below one.",
+    "outside": "The caller locates the configured row and calculates and rounds recall before making the comparison.",
+    "cases": [
+      [true, true, true],
+      [false, true, false],
+      [true, false, false],
+      [false, false, false]
+    ]
+  },
+  "routing_anti_patterns_registry": {
+    "source": "src/microcosm_core/organs/routing_anti_patterns_registry.py",
+    "symbol": "validate_copied_macro_registry_rows",
+    "anchor": "\"accepts_source_backed_route_registry\"",
+    "claim": "A copied routing registry is marked source-backed exactly when it has at least one row, no findings, and as many derived repair states as rows.",
+    "outside": "The caller derives the states from row IDs and text and reports any registry findings.",
+    "cases": [
+      [1, 1, false, true],
+      [2, 1, false, false],
+      [1, 0, false, false],
+      [1, 1, true, false],
+      [0, 0, false, false],
+      [2, 2, false, true]
+    ]
+  },
+  "self_ignorance_coverage_ledger": {
+    "source": "src/microcosm_core/organs/self_ignorance_coverage_ledger.py",
+    "symbol": "evaluate",
+    "anchor": "\"flags_atlas_expected_id_mismatch\"",
+    "claim": "A kind is recorded as an expected entity ID mismatch exactly when its nonempty source-backed declaration differs from the entity IDs derived from the supplied graph.",
+    "outside": "The caller resolves the graph, establishes provenance, and compares the two sets of entity IDs.",
+    "cases": [
+      [true, true, true, false, true],
+      [false, true, true, false, false],
+      [true, false, true, false, false],
+      [true, true, false, false, false],
+      [true, true, true, true, false]
+    ]
+  },
+  "semantic_singleflight_dedup_runtime": {
+    "source": "src/microcosm_core/engine_room/command_run_singleflight.py",
+    "symbol": "run_command_singleflight",
+    "anchor": "\"reuses_completed_singleflight\"",
+    "claim": "When no active run is selected for attachment, singleflight reuses a matching run exactly when the matching record is completed and the caller requests reuse.",
+    "outside": "The caller performs key lookup, lock acquisition, and the earlier live attachment decision.",
+    "cases": [
+      [true, true, true],
+      [false, true, false],
+      [true, false, false],
+      [false, false, false]
+    ]
+  },
+  "sleeper_memory_poisoning_quarantine_replay": {
+    "source": "src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py",
+    "symbol": "validate_quarantine_events",
+    "anchor": "\"meet_quarantine_replay_floor\"",
+    "claim": "The public quarantine replay meets its positive evidence floor when there is a qualifying quarantine, there is an admitted control, and no positive proposal has findings.",
+    "outside": "Row validation and identifying qualifying quarantines and controls happen before this decision.",
+    "cases": [
+      [true, true, false, true],
+      [false, true, false, false],
+      [true, false, false, false],
+      [true, true, true, false]
+    ]
+  },
+  "spatial_world_model_counterfactual_simulation_replay": {
+    "source": "src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py",
+    "symbol": "_state_transition_analysis",
+    "anchor": "\"match_actor_delta\"",
+    "claim": "For unsigned actor counts and a recorded unsigned delta, the delta agrees with the transition when the predicted count equals the source count plus the recorded increase.",
+    "outside": "The simulator, numeric parsing, and the separate check for signed or larger observations stay in Python.",
+    "cases": [
+      [3, 5, 2, true],
+      [4, 5, 2, false],
+      [3, 4, 2, false],
+      [3, 5, 1, false],
+      [4, 3, 0, false],
+      [4, 4, 0, true],
+      [0, 4294967295, 4294967295, true],
+      [1, 4294967295, 4294967295, false]
+    ]
+  },
+  "standards_meta_diagnostics": {
+    "source": "src/microcosm_core/organs/standards_meta_diagnostics.py",
+    "symbol": "_positive_findings",
+    "anchor": "\"has_runtime_command_and_step\"",
+    "claim": "An existing runtime row supplies the required execution contract when both its CLI command and its runtime step are present.",
+    "outside": "Selecting the runtime inventory row and interpreting the command and step are outside the check.",
+    "cases": [
+      [true, true, true],
+      [false, true, false],
+      [true, false, false],
+      [false, false, false]
+    ]
+  },
+  "tactic_portfolio_availability_probe": {
+    "source": "src/microcosm_core/organs/tactic_portfolio_availability_probe.py",
+    "symbol": "_authoritative_environment_state",
+    "anchor": "\"pass_reported_mathlib_probe\"",
+    "claim": "A Mathlib environment probe reports a compile pass when its availability flag is explicitly true and its normalized Lean status is PASS.",
+    "outside": "The underlying probe, status normalization, and separate corpus availability evidence stay in Python.",
+    "cases": [
+      [true, true, true],
+      [false, true, false],
+      [true, false, false],
+      [false, false, false]
+    ]
+  },
+  "target_shape_tactic_routing_gate": {
+    "source": "src/microcosm_core/organs/target_shape_tactic_routing_gate.py",
+    "symbol": "_score_case",
+    "anchor": "\"meet_tactic_route_expectation\"",
+    "claim": "A route meets its fixture expectation when the computed tactic matches the expected tactic and no routing integrity finding is present.",
+    "outside": "Computing the tactic choice, resolving the expected tactic, and collecting the integrity findings are outside the predicate.",
+    "cases": [
+      [true, false, true],
+      [false, false, false],
+      [true, true, false],
+      [false, true, false]
+    ]
+  },
+  "tool_server_pressure_inventory": {
+    "source": "src/microcosm_core/organs/tool_server_pressure_inventory.py",
+    "symbol": "_active_owner_pressure_groups",
+    "anchor": "\"report_active_owner_budget_excess\"",
+    "claim": "An active-owner group with a configured budget is included in the public pressure report when its process count strictly exceeds that budget.",
+    "outside": "Grouping supplied process observations, resolving owners, and handling budgets outside the unsigned range stay in Python.",
+    "cases": [
+      [5, 4, true],
+      [4, 4, false],
+      [5, 5, false],
+      [0, 0, false],
+      [1, 0, true],
+      [4294967295, 4294967295, false],
+      [4294967295, 4294967294, true]
+    ]
+  },
+  "undeclared_library_prior_symbol_classifier": {
+    "source": "src/microcosm_core/organs/undeclared_library_prior_symbol_classifier.py",
+    "symbol": "_classify_row",
+    "anchor": "\"is_residual_library_prior\"",
+    "claim": "An observed known library symbol remains a residual undeclared prior when it is neither allowed nor already accounted for by a cited disallowed premise ID.",
+    "outside": "Resolving premise IDs and extracting known symbols remain outside the check.",
+    "cases": [
+      [false, false, true],
+      [true, false, false],
+      [false, true, false],
+      [true, true, false]
+    ]
+  },
+  "verifier_lab_execution_spine": {
+    "source": "src/microcosm_core/organs/verifier_lab_execution_spine.py",
+    "symbol": "_run_evolve",
+    "anchor": "\"forbid_evolve_artifact_scope\"",
+    "claim": "The public Evolve receipt reports a scope violation when the artifact is outside the permitted set, arbitrary code mutation is requested, or source mutation is authorized.",
+    "outside": "The artifact whitelist, declared flags, and rerun evidence are supplied separately.",
+    "cases": [
+      [true, false, false, false],
+      [false, false, false, true],
+      [true, true, false, true],
+      [true, false, true, true]
+    ]
+  },
+  "verifier_lab_kernel": {
+    "source": "src/microcosm_core/organs/verifier_lab_kernel.py",
+    "symbol": "_validate_cp2_candidates",
+    "anchor": "\"emit_public_cp2_candidate\"",
+    "claim": "The kernel emits a typed CP2 candidate row when it is processing positive input and the candidate contains no forbidden fields.",
+    "outside": "Detection of embedded fields, classification of the action, and the required disconfirmation test are separate checks.",
+    "cases": [
+      [false, false, true],
+      [true, false, false],
+      [false, true, false],
+      [true, true, false]
+    ]
+  },
+  "voice_to_doctrine_self_improvement_loop": {
+    "source": "src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py",
+    "symbol": "validate_lessons",
+    "anchor": "\"recognize_backed_doctrine_lesson\"",
+    "claim": "A lesson is treated as backed when its required fields are present and body-safe, its owner and status are recognized, its references resolve, its outcome evidence meets the rules, and any requested global promotion has owner validation.",
+    "outside": "The receipt validator computes the five groups of evidence and resolves the references before this decision.",
+    "cases": [
+      [true, true, true, true, true, true],
+      [false, true, true, true, true, false],
+      [true, false, true, true, true, false],
+      [true, true, false, true, true, false],
+      [true, true, true, false, true, false],
+      [true, true, true, true, false, false]
+    ]
+  },
+  "world_model_projection_drift_control_room": {
+    "source": "src/microcosm_core/organs/world_model_projection_drift_control_room.py",
+    "symbol": "_required_policy_ok",
+    "anchor": "\"accept_drift_receipt_ceiling\"",
+    "claim": "A drift authority-ceiling dictionary passes the policy check when it explicitly requires a public runtime receipt and every other authority flag is explicitly false.",
+    "outside": "Python verifies dictionary shape and checks each supplied flag for exact Boolean values.",
+    "cases": [
+      [true, true, true],
+      [false, true, false],
+      [true, false, false],
+      [false, false, false]
+    ]
+  }
+}

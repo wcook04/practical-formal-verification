@@ -93,6 +93,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import StrictJsonError, read_json_strict, read_jsonl_strict
+from plectis.rattle import decide
 
 
 ORGAN_ID = "agent_route_observability_runtime"
@@ -5461,7 +5462,12 @@ def validate_route_compliance(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 subject_kind="agent_trace_event",
             )
 
-        if expected_route and observed_route and expected_route != observed_route:
+        if decide(
+            "report_observed_route_miss",
+            bool(expected_route),
+            bool(observed_route),
+            expected_route != observed_route,
+        ):
             route_miss_replacement_count += 1
             event_codes.append("ROUTE_MISS_REPLACED")
             _record(
@@ -5488,7 +5494,13 @@ def validate_route_compliance(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 subject_kind="agent_trace_event",
             )
 
-        if actor_axis == "type_b_advisory" and row.get("claims_mutation_authority"):
+        advisory_axis = actor_axis == "type_b_advisory"
+        mutation_authority_rejected = decide(
+            "reject_advisory_mutation_claim",
+            advisory_axis,
+            advisory_axis and bool(row.get("claims_mutation_authority")),
+        )
+        if mutation_authority_rejected:
             actor_axis_mismatch_count += 1
             authority_rejection_count += 1
             event_codes.append("ACTOR_AXIS_AUTHORITY_MISMATCH")
@@ -5559,9 +5571,7 @@ def validate_route_compliance(rows: list[dict[str, Any]]) -> dict[str, Any]:
             {
                 "event_id": event_id,
                 "actor_axis": actor_axis,
-                "mutation_authority_claim_rejected": (
-                    actor_axis == "type_b_advisory" and bool(row.get("claims_mutation_authority"))
-                ),
+                "mutation_authority_claim_rejected": mutation_authority_rejected,
                 "body_redacted": True,
             }
         )

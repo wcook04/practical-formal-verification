@@ -32,6 +32,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide
 
 
 ORGAN_ID = "agent_sabotage_scheming_monitor_replay"
@@ -1096,13 +1097,13 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
     regression_fixture_refs = _strings(protocol.get("public_regression_fixture_refs"))
     omitted = _strings(protocol.get("omitted_private_material"))
     findings: list[dict[str, Any]] = []
-    if (
-        len(source_refs) < 3
-        or "agent_sabotage_scheming_monitor_replay_compound"
-        not in source_pattern_ids
-        or len(projection_receipts) < 2
-        or len(regression_fixture_refs) < 3
-        or len(omitted) < 6
+    if not decide(
+        "episode_projection_citations_ok",
+        "agent_sabotage_scheming_monitor_replay_compound" in source_pattern_ids,
+        min(len(source_refs), 3),
+        min(len(projection_receipts), 2),
+        min(len(regression_fixture_refs), 3),
+        min(len(omitted), 6),
     ):
         findings.append(
             _finding(
@@ -1234,7 +1235,11 @@ def validate_task_episodes(payload: object) -> dict[str, Any]:
                     subject_kind="task_episode",
                 )
             )
-        if row.get("body_in_receipt") is not False or row.get("private_ref_metadata_only") is not True:
+        if not decide(
+            "episode_body_omission_ok",
+            row.get("body_in_receipt") is False,
+            row.get("private_ref_metadata_only") is True,
+        ):
             findings.append(
                 _finding(
                     "SABOTAGE_MONITOR_EPISODE_BODY_OMISSION_MISSING",

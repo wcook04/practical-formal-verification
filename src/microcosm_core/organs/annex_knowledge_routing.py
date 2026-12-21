@@ -18,6 +18,7 @@ from typing import Any, Mapping, Sequence
 
 from microcosm_core.engine_room.annex_knowledge_router import route_catalog
 from microcosm_core.receipts import utc_now, write_json_atomic
+from plectis.rattle import decide, is_u32
 
 
 ORGAN_ID = "annex_knowledge_routing"
@@ -150,15 +151,32 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     if case_type == "negative":
         expected_marker = EXPECTED_NEGATIVE_CASES.get(case_id, "")
         marker_present = bool(expected_marker) and observed_status == expected_marker
-        observed_ok = (not observed_routed) and expectation_met and marker_present
+        observed_ok = decide(
+            "annex_negative_case_ok", expected_ok, observed_routed, marker_present
+        )
     else:
         expected_top_slug = str(case.get("expected_top_slug") or "")
         expected_min_score = int(case.get("expected_min_score") or 0)
         expected_note_id = str(case.get("expected_note_id") or "")
         slug_ok = (not expected_top_slug) or top_slug == expected_top_slug
-        score_ok = top_score >= expected_min_score
         note_ok = (not expected_note_id) or expected_note_id in matched_note_ids
-        observed_ok = observed_routed and expectation_met and slug_ok and score_ok and note_ok
+        if is_u32(top_score) and is_u32(expected_min_score):
+            observed_ok = decide(
+                "annex_positive_case_ok",
+                expected_ok,
+                observed_routed,
+                slug_ok and note_ok,
+                top_score,
+                expected_min_score,
+            )
+        else:
+            observed_ok = (
+                observed_routed
+                and expectation_met
+                and slug_ok
+                and top_score >= expected_min_score
+                and note_ok
+            )
 
     return {
         "case_id": case_id,

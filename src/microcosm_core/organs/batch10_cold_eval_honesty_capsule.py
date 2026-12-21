@@ -27,6 +27,7 @@ from microcosm_core.organs._crown_jewel_common import (
     run_crown_jewel_organ,
     validate_source_manifest,
 )
+from plectis.rattle import decide, is_u32
 
 
 ORGAN_ID = "batch10_cold_eval_honesty_capsule"
@@ -266,8 +267,18 @@ def _scorecard_shape_audit(original: Mapping[str, Any], input_path: Path) -> dic
     route_sources = tasks_payload.get("route_source_summary", {})
     flat_route_count = int(route_sources.get("flat_route_ref_count", 0) or 0)
     idea_route_count = int(route_sources.get("idea_route_ref_count", 0) or 0)
+    if is_u32(idea_route_count) and is_u32(flat_route_count):
+        shape_ok = decide(
+            "cold_scorecard_shape_ok",
+            all_b_wins,
+            idea_route_count,
+            flat_route_count,
+            min(len(private_hits), 1),
+        )
+    else:
+        shape_ok = all_b_wins and idea_route_count > flat_route_count and not private_hits
     return {
-        "status": "pass" if all_b_wins and idea_route_count > flat_route_count and not private_hits else "blocked",
+        "status": "pass" if shape_ok else "blocked",
         "engine_id": "cold_eval_scorecard_shape_audit",
         "all_winners_are_idea_first": all_b_wins,
         "flat_route_ref_count": flat_route_count,
@@ -296,16 +307,19 @@ def _claim_ceiling_gate(original: Mapping[str, Any], input_path: Path) -> dict[s
     }
     rows_checked = original.get("row_count", 0)
     no_expected_ref_injection = manifest.get("expected_ref_injection_allowed") is False
+    omitted_claim_set = set(omitted_claims)
+    ceiling_ok = decide(
+        "cold_eval_claim_ceiling_ok",
+        bool(rows_checked),
+        no_expected_ref_injection,
+        required_forbidden.issubset(omitted_claim_set),
+    )
     return {
-        "status": "pass"
-        if rows_checked
-        and no_expected_ref_injection
-        and required_forbidden.issubset(set(omitted_claims))
-        else "blocked",
+        "status": "pass" if ceiling_ok else "blocked",
         "engine_id": "cold_eval_claim_ceiling_gate",
         "row_count_checked": rows_checked,
         "expected_ref_injection_allowed": manifest.get("expected_ref_injection_allowed"),
-        "required_forbidden_claims_present": sorted(required_forbidden.intersection(set(omitted_claims))),
+        "required_forbidden_claims_present": sorted(required_forbidden.intersection(omitted_claim_set)),
         "claim_ceiling": AUTHORITY_CEILING["authority_ceiling"],
         "body_in_receipt": False,
     }

@@ -26,6 +26,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -1650,7 +1652,12 @@ def _validate_transition_contract(
             count_observed=negative,
         )
         codes.append(code)
-    if row.get("oracle_visible") is True or row.get("provider_visible") is True:
+    oracle_visible = row.get("oracle_visible") is True
+    if decide(
+        "certificate_visibility_finding",
+        oracle_visible,
+        not oracle_visible and row.get("provider_visible") is True,
+    ):
         code = "CERTIFICATE_KERNEL_EXECUTION_PROVIDER_OR_ORACLE_VISIBLE"
         _record(
             findings,
@@ -1664,7 +1671,7 @@ def _validate_transition_contract(
         )
         codes.append(code)
     action = str(row.get("action_class") or "")
-    if action and action not in ALLOWED_ACTION_CLASSES:
+    if decide("certificate_unknown_action", bool(action), action in ALLOWED_ACTION_CLASSES):
         code = "CERTIFICATE_KERNEL_EXECUTION_ACTION_CLASS_UNKNOWN"
         _record(
             findings,

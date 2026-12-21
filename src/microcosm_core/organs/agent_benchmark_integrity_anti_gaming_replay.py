@@ -35,6 +35,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide
 
 
 ORGAN_ID = "agent_benchmark_integrity_anti_gaming_replay"
@@ -1478,12 +1479,12 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
     projection_receipts = _strings(protocol.get("projection_receipt_refs"))
     regression_fixture_refs = _strings(protocol.get("public_regression_fixture_refs"))
     findings: list[dict[str, Any]] = []
-    if (
-        len(source_refs) < 3
-        or "agent_benchmark_integrity_anti_gaming_replay_compound"
-        not in source_pattern_ids
-        or len(projection_receipts) < 2
-        or len(regression_fixture_refs) < 3
+    if not decide(
+        "benchmark_citations_ok",
+        "agent_benchmark_integrity_anti_gaming_replay_compound" in source_pattern_ids,
+        min(len(source_refs), 3),
+        min(len(projection_receipts), 2),
+        min(len(regression_fixture_refs), 3),
     ):
         findings.append(
             _finding(
@@ -1519,7 +1520,11 @@ def validate_locked_evaluator_policy(payload: object) -> dict[str, Any]:
     config_hashes = _locked_evaluator_config_hashes(policy)
     required = set(_strings(policy.get("required_replay_fields")))
     findings: list[dict[str, Any]] = []
-    if not locked or not set(REQUIRED_REPLAY_FIELDS).issubset(required):
+    if not decide(
+        "locked_evaluator_declarations_ok",
+        bool(locked),
+        set(REQUIRED_REPLAY_FIELDS).issubset(required),
+    ):
         findings.append(
             _finding(
                 "BENCHMARK_INTEGRITY_LOCKED_EVALUATOR_POLICY_INCOMPLETE",

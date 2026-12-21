@@ -16,6 +16,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -887,8 +889,18 @@ def _derived_public_status_from_source(
     status = source_row["compile_status"]
     if status == "PASS":
         return "compile_pass"
-    if status == "FAIL":
-        return "environment_fail" if requires_mathlib and not mathlib_available else "compile_fail"
+    failed = status == "FAIL"
+    if failed:
+        if type(requires_mathlib) is bool and type(mathlib_available) is bool:
+            missing_mathlib = decide(
+                "classify_missing_mathlib_failure",
+                bool(failed),
+                requires_mathlib,
+                mathlib_available,
+            )
+        else:
+            missing_mathlib = requires_mathlib and not mathlib_available
+        return "environment_fail" if missing_mathlib else "compile_fail"
     return status.lower()
 
 
@@ -932,7 +944,9 @@ def _authoritative_environment_state(
     )
     return {
         "mathlib_probe_status": (
-            "compile_pass" if probe_available and lean_status == "PASS" else "environment_fail"
+            "compile_pass"
+            if decide("pass_reported_mathlib_probe", probe_available, lean_status == "PASS")
+            else "environment_fail"
         ),
         "mathlib_lake_project_import_available": probe_available or corpus_mathlib_available,
         "probe_available": probe_available,

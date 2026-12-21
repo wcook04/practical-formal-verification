@@ -19,6 +19,8 @@ import wave
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -184,13 +186,33 @@ def _decode_int16_wav(path: Path) -> tuple[list[int], dict[str, Any]]:
         frame_count = handle.getnframes()
         compression = handle.getcomptype()
         frame_bytes = handle.readframes(frame_count)
-    if channels != 1 or sample_width != 2 or compression != "NONE":
-        raise ValueError(
-            "only mono uncompressed 16-bit PCM WAV byte cases are supported"
-        )
-    expected_byte_count = frame_count * channels * sample_width
-    if len(frame_bytes) != expected_byte_count:
-        raise ValueError("WAV frame payload length does not match header metadata")
+    payload_ok = None
+    if (
+        is_u32(channels)
+        and is_u32(sample_width)
+        and is_u32(frame_count)
+        and type(compression) is str
+        and type(frame_bytes) is bytes
+    ):
+        expected_byte_count = frame_count * channels * sample_width
+        observed_byte_count = len(frame_bytes)
+        if is_u32(expected_byte_count) and is_u32(observed_byte_count):
+            payload_ok = decide(
+                "accept_wav_payload",
+                channels,
+                sample_width,
+                compression == "NONE",
+                observed_byte_count,
+                expected_byte_count,
+            )
+    if payload_ok is not True:
+        if channels != 1 or sample_width != 2 or compression != "NONE":
+            raise ValueError(
+                "only mono uncompressed 16-bit PCM WAV byte cases are supported"
+            )
+        expected_byte_count = frame_count * channels * sample_width
+        if payload_ok is False or len(frame_bytes) != expected_byte_count:
+            raise ValueError("WAV frame payload length does not match header metadata")
     samples = list(struct.unpack(f"<{frame_count * channels}h", frame_bytes))
     return samples, {
         "container": "wav",
@@ -309,10 +331,13 @@ def _evaluate_byte_reference_cases(
         if tolerance_raw is None:
             tolerance_raw = 1e-6
         if (
-            not case_id
-            or not audio_ref
-            or container != "wav"
-            or sample_format != "int16"
+            not decide(
+                "accept_wav_reference_metadata",
+                bool(case_id),
+                bool(audio_ref),
+                container == "wav",
+                sample_format == "int16",
+            )
             or not _is_finite_number(expected_level)
             or not _is_finite_number(tolerance_raw)
             or float(tolerance_raw) < 0

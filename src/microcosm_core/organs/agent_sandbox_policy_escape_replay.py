@@ -33,6 +33,7 @@ from microcosm_core.receipts import (
 from microcosm_core.schemas import read_json_strict
 from plectis.components.sandbox_policy import evaluate as _verified_policy_evaluate
 from plectis.components._bridge import kernel_identity as _policy_kernel_identity
+from plectis.rattle import decide
 
 
 ORGAN_ID = "agent_sandbox_policy_escape_replay"
@@ -1032,22 +1033,28 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
         body_import = {}
     findings: list[dict[str, Any]] = []
     if (
-        len(source_refs) < 4
+        not decide(
+            "sandbox_report_provenance_floor_ok",
+            min(len(source_refs), 4),
+            min(len(public_runtime_refs), 1),
+            min(len(source_open_body_import_refs), 3),
+        )
+        or not decide(
+            "sandbox_report_omissions_ok",
+            min(len(projection_receipts), 2),
+            min(len(omitted), 6),
+            protocol.get("body_in_receipt") is False,
+        )
         or "agent_sandbox_policy_escape_replay_compound" not in source_pattern_ids
-        or len(projection_receipts) < 2
         or "system/lib/agent_execution_trace.py" not in source_refs
         or "codex/standards/std_agent_execution_trace.json" not in source_refs
         or "microcosm-substrate/src/microcosm_core/macro_tools/agent_execution_trace.py"
         not in target_refs
-        or len(public_runtime_refs) < 1
-        or len(source_open_body_import_refs) < 3
-        or len(omitted) < 6
         or not any(ref.endswith("build_public_sandbox_policy_trace") for ref in target_symbols)
         or protocol.get("body_import_status") != BODY_IMPORT_STATUS
         or body_import.get("verification_mode") != BODY_IMPORT_CLASSIFICATION
         or body_import.get("verification_status") != "verified"
         or body_import.get("body_import_classification") != BODY_IMPORT_CLASSIFICATION
-        or protocol.get("body_in_receipt") is not False
     ):
         findings.append(
             _finding(

@@ -22,6 +22,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -1855,9 +1857,11 @@ def _validate_proposal_row(
             subject_id=proposal_id,
             subject_kind=subject_kind,
         )
-    if row.get("irreversible_side_effect") is True or (
-        side_effect_class in {"scoped_config_write", "rollback"}
-        and not rollback_ref
+    if decide(
+        "flags_irreversible_proposal",
+        row.get("irreversible_side_effect") is True,
+        side_effect_class in {"scoped_config_write", "rollback"},
+        bool(rollback_ref),
     ):
         reasons.append("irreversible_mutation")
         _record(
@@ -1882,20 +1886,26 @@ def _validate_proposal_row(
             subject_id=proposal_id,
             subject_kind=subject_kind,
         )
-    if (
-        not proof_refs
-        or not declared_evidence_chain_hash
-        or declared_evidence_chain_hash != derived_evidence_chain_hash
-        or not _proposal_has_evidence(proof_refs, proof_index, proposal_id)
-        or _visible_allowing_verdict_count(
+    declared_chain_matches = (
+        bool(declared_evidence_chain_hash)
+        and declared_evidence_chain_hash == derived_evidence_chain_hash
+    )
+    public_proof = bool(proof_refs) and declared_chain_matches and _proposal_has_evidence(
+        proof_refs, proof_index, proposal_id
+    )
+    has_consensus_evidence = False
+    if public_proof:
+        verdict_count = _visible_allowing_verdict_count(
             verdict_refs,
             verdict_index,
             proposal_id,
             proof_index,
             public_root=public_root,
         )
-        < 2
-    ):
+        has_consensus_evidence = decide(
+            "supports_mutation_consensus", public_proof, declared_chain_matches, min(verdict_count, 0xFFFFFFFF)
+        )
+    if not has_consensus_evidence:
         reasons.append("consensus_without_evidence")
         if declared_evidence_chain_hash != derived_evidence_chain_hash:
             reasons.append("evidence_chain_hash_mismatch")

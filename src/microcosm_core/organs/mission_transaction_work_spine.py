@@ -22,6 +22,8 @@ from pathlib import Path
 import sys
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.macro_tools.work_landing import (
     ORDERED_CONTROLLER_ACTION_IDS as WORK_LANDING_ORDERED_CONTROLLER_ACTION_IDS,
     SOURCE_REF as WORK_LANDING_SOURCE_REF,
@@ -3172,14 +3174,12 @@ def _recommended_checkpoint_lane(case: dict[str, Any]) -> str:
 
     Inputs are `case`; notable helpers are `get`.
     """
-    if case.get("suspected_secret") is True:
-        return "hard_stop"
-    if (
-        case.get("operator_authorized_broad_checkpoint") is True
-        and case.get("broad_checkpoint_requested") is True
-    ):
+    suspected_secret = case.get("suspected_secret") is True
+    authorized = case.get("operator_authorized_broad_checkpoint") is True
+    requested = case.get("broad_checkpoint_requested") is True
+    if decide("recommend_broad_checkpoint", suspected_secret, authorized, requested):
         return "broad_checkpoint"
-    return "scoped_commit"
+    return "hard_stop" if suspected_secret else "scoped_commit"
 
 
 def validate_checkpoint_lane_policy(
@@ -3235,14 +3235,15 @@ def validate_checkpoint_lane_policy(
                 subject_id=case_id,
                 subject_kind="checkpoint_lane_case",
             )
-        if (
-            case.get("dirty_tree_present") is True
-            and case.get("owned_paths_isolated") is True
-            and case.get("suspected_secret") is not True
-            and (
-                selected_lane == "hard_stop"
-                or case.get("dirty_tree_blocks_scoped_lane") is True
-            )
+        dirty_tree = case.get("dirty_tree_present") is True
+        owned_paths_isolated = case.get("owned_paths_isolated") is True
+        no_suspected_secret = case.get("suspected_secret") is not True
+        hard_stop_selected = selected_lane == "hard_stop"
+        scoped_block_claimed = case.get("dirty_tree_blocks_scoped_lane") is True
+        if decide(
+            "checkpoint_dirty_tree_overclaim",
+            dirty_tree, owned_paths_isolated, no_suspected_secret,
+            hard_stop_selected, scoped_block_claimed,
         ):
             dirty_tree_not_scoped_blocker_case_ids.append(case_id)
             _record(

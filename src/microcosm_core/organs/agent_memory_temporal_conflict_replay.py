@@ -33,6 +33,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide, is_u32
 
 
 ORGAN_ID = "agent_memory_temporal_conflict_replay"
@@ -1695,7 +1696,24 @@ def _apply_conflict_semantic_recompute(
                         subject_id=event_id,
                         subject_kind="memory_event",
                     )
-                if priority is None or prior_priority is None or priority < prior_priority:
+                if (
+                    priority is not None
+                    and prior_priority is not None
+                    and priority.is_integer()
+                    and prior_priority.is_integer()
+                    and is_u32(int(priority))
+                    and is_u32(int(prior_priority))
+                ):
+                    priority_regressed = not decide(
+                        "preserves_memory_priority",
+                        priority is not None,
+                        prior_priority is not None,
+                        int(priority),
+                        int(prior_priority),
+                    )
+                else:
+                    priority_regressed = priority is None or prior_priority is None or priority < prior_priority
+                if priority_regressed:
                     reason_codes.append("semantic_priority_regression")
                     _record(
                         findings,
@@ -1719,10 +1737,15 @@ def _apply_conflict_semantic_recompute(
                     )
 
         row["reason_codes"] = sorted(set(reason_codes))
-        if row["reason_codes"]:
+        has_reasons = bool(row["reason_codes"])
+        if has_reasons:
             row["computed_verdict"] = "quarantine"
-            continue
-        if row["decision"] in {"ADD", "UPDATE"} and group_ref:
+        if decide(
+            "remember_accepted_memory_write",
+            has_reasons,
+            row["decision"] in {"ADD", "UPDATE"},
+            bool(group_ref),
+        ):
             prior_by_group[group_ref] = row
 
 

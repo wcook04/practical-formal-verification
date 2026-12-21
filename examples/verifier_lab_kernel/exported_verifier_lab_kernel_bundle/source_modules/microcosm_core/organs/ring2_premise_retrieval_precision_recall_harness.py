@@ -17,6 +17,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -980,7 +982,11 @@ def _evaluate(
         total_retrieval_candidate_count += declared_top_k
         total_needed_premise_count += len(needed)
         proof_outcome = str(ranking.get("proof_outcome") or "not_run")
-        if recall >= 1.0 and proof_outcome == "pass":
+        if is_u32(len(hits)) and is_u32(len(needed)):
+            retrieval_hit = decide("credits_retrieval_hit", len(hits), len(needed), proof_outcome == "pass")
+        else:
+            retrieval_hit = recall >= 1.0 and proof_outcome == "pass"
+        if retrieval_hit:
             failure_mode = "retrieval_hit"
         elif recall >= 1.0:
             failure_mode = "proof_failure_despite_hit"
@@ -1025,10 +1031,10 @@ def _evaluate(
 
     adversarial_id = str(policy.get("adversarial_decoy_case_id") or "")
     adversarial_row = next((row for row in rows if row["problem_id"] == adversarial_id), None)
-    adversarial_ok = bool(
-        adversarial_row
-        and adversarial_row["adversarial_decoy_expected"]
-        and adversarial_row["recall_at_k"] < 1.0
+    adversarial_ok = bool(adversarial_row) and decide(
+        "observes_expected_retrieval_decoy",
+        adversarial_row["adversarial_decoy_expected"],
+        adversarial_row["recall_at_k"] < 1.0,
     )
     if not adversarial_ok:
         findings.append(

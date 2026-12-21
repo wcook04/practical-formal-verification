@@ -18,6 +18,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide
+
 SCHEMA_VERSION = "engine_room_demo_v1"
 ORGAN_ID = "engine_room_demo"
 CLAIM_CEILING = (
@@ -313,12 +315,23 @@ def audit_controller_coverage(*, root: Path | None = None, run_exercises: bool =
     composition_organ_integrated = all(
         ORGAN_ID in set(ids) for ids in shared_ids.values()
     )
-    shared_integrated = per_capsule_integrated or composition_organ_integrated
-    staged_pass = (
+    shared_integrated = decide(
+        "engine_room_shared_integration_present", per_capsule_integrated, composition_organ_integrated
+    )
+    exercise_passed = (
         not missing_targets
         and not unexpected_targets
         and not missing_surface_capsules
-        and (demo_receipt is None or demo_receipt.get("status") == "pass")
+        and demo_receipt is not None
+        and bool(demo_receipt.get("status") == "pass")
+    )
+    staged_pass = decide(
+        "engine_room_staged_coverage_passes",
+        bool(missing_targets),
+        bool(unexpected_targets),
+        bool(missing_surface_capsules),
+        demo_receipt is not None,
+        exercise_passed,
     )
     return {
         "schema_version": "engine_room_controller_audit_v1",

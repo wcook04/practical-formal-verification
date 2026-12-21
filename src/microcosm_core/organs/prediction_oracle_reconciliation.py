@@ -20,6 +20,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -1120,13 +1122,22 @@ def _numeric_grading_inputs(
         )
         if not isinstance(direction_hit, bool):
             continue
-        large_miss = (
-            direction_hit is True
-            and (
-                abs(absolute_delta) >= NUMERIC_LARGE_MISS_ABSOLUTE_FLOOR
-                or abs(percent_delta) >= NUMERIC_LARGE_MISS_PERCENT_FLOOR
+        absolute_magnitude = abs(absolute_delta)
+        percent_magnitude = abs(percent_delta)
+        if absolute_magnitude.is_integer() and percent_magnitude.is_integer() and (
+            is_u32(int(absolute_magnitude)) and is_u32(int(percent_magnitude))
+        ):
+            large_miss = decide(
+                "direction_hit_with_large_miss",
+                direction_hit,
+                int(absolute_magnitude),
+                int(percent_magnitude),
             )
-        )
+        else:
+            large_miss = direction_hit and (
+                absolute_magnitude >= NUMERIC_LARGE_MISS_ABSOLUTE_FLOOR
+                or percent_magnitude >= NUMERIC_LARGE_MISS_PERCENT_FLOOR
+            )
         if large_miss:
             large_miss_count += 1
             if case_id in EXPECTED_NEGATIVE_CASES:
@@ -1478,10 +1489,9 @@ def _validate_oracle_diff(
         target_id = str(row.get("target_id") or "")
         predicted = str(row.get("predicted_direction") or "")
         realized = str(row.get("realized_direction") or "")
-        degraded = (
-            realized == DEGRADED_DIRECTION
-            or str(row.get("feed_health") or "").lower() == "degraded"
-        )
+        degraded_direction = realized == DEGRADED_DIRECTION
+        degraded_feed = not degraded_direction and str(row.get("feed_health") or "").lower() == "degraded"
+        graded = decide("grades_oracle_direction", degraded_direction, degraded_feed)
         if prediction is None:
             findings.append(
                 _finding(
@@ -1532,8 +1542,8 @@ def _validate_oracle_diff(
                 "predicted_direction": predicted,
                 "realized_direction": realized,
                 "feed_health": row.get("feed_health", "ok"),
-                "graded": not degraded,
-                "direction_hit": (predicted == realized) if not degraded else None,
+                "graded": graded,
+                "direction_hit": (predicted == realized) if graded else None,
                 "body_in_receipt": False,
             }
         )

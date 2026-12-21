@@ -17,6 +17,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide
+
 from microcosm_core.engine_room.metabolism_runtime import evaluate_case
 from microcosm_core.receipts import utc_now, write_json_atomic
 
@@ -152,18 +154,22 @@ def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
     capsule_clean = capsule_status == "pass" and bool(observed.get("expectation_met"))
     fired_rules = _fired_reconciliation_rules(observed)
 
-    if case_type == "negative":
+    negative = case_type == "negative"
+    if negative:
         expected_rules = EXPECTED_NEGATIVE_CASES.get(case_id, ())
-        rules_present = bool(expected_rules) and all(rule in fired_rules for rule in expected_rules)
+        rules_match = bool(expected_rules) and all(rule in fired_rules for rule in expected_rules)
         # A negative passes only when the capsule rejected the store by firing
         # the expected reconciliation rule(s) and the declared expectation was
         # rejection (expected_ok is False).
-        observed_ok = capsule_clean and rules_present and (expected_ok is False)
     else:
         # A positive passes only when the capsule computed the scenario cleanly,
         # the declared expectation was acceptance, and no reconciliation rule
         # fired (a clean store needs no operator review).
-        observed_ok = capsule_clean and (expected_ok is True) and not fired_rules
+        rules_match = not fired_rules
+    observed_ok = decide(
+        "metabolism_case_confirms_expectation",
+        capsule_clean, negative, expected_ok, rules_match,
+    )
 
     return {
         "case_id": case_id,

@@ -17,10 +17,13 @@ def decisions():
     return rattle.inventory()
 
 
-def test_all_registered_components_have_one_decision(decisions):
+def test_all_registered_components_have_two_decisions_and_a_live_call(decisions):
     registry = rattle.read(ROOT / "core/organ_registry.json")["implemented_organs"]
-    assert sorted(row["organ_id"] for row in registry) == [d.organ for d in decisions]
-    assert len(set(d.name for d in decisions)) == len(registry)
+    organs = sorted(row["organ_id"] for row in registry)
+    assert [d.organ for d in decisions if d.organ] == organs * 2
+    assert len({d.name for d in decisions}) == len(registry) * 2 + 2
+    assert {d.organ for d in decisions if d.runtime and d.organ} == set(organs)
+    assert decisions[-1].name == "replay_state"
     trials = trial_program(decisions, {})
     for decision in decisions:
         assert trials.count("if " + decision.name + "(") == len(decision.cases)
@@ -36,7 +39,7 @@ def test_stale_or_misleading_results_fail(decisions, corrupt):
     record = rattle.read(rattle.RECORD)
     results = record["results"]
     if corrupt == "claim":
-        record["decision_bindings_sha256"][decisions[0].organ] = "f" * 64
+        record["decision_bindings_sha256"][decisions[0].name] = "f" * 64
     elif corrupt == "extra":
         results["whole_component_verified"] = True
     elif corrupt == "drop":
@@ -101,3 +104,99 @@ def test_toolchain_check_refuses_unpinned_binary(tmp_path):
     (tmp_path / "build/rattle").write_bytes(b"unrecognized compiler")
     with pytest.raises(ValueError, match="hash mismatch"):
         check_tools(tmp_path)
+
+
+def test_checked_in_backend_matches_source_and_all_cases(decisions):
+    from plectis.rattle._generated import NATIVE_SHA256, RULES
+
+    record = rattle.read(rattle.RECORD)
+    assert NATIVE_SHA256 == record["results"]["library"]
+    assert set(RULES) == {d.name for d in decisions}
+    assert rattle.generated_code(decisions, NATIVE_SHA256) == rattle.GENERATED.read_text()
+    rattle.check_runtime(decisions)
+
+
+def test_dispatch_rejects_implicit_conversions():
+    from plectis.rattle import decide, is_u32
+
+    assert decide("fits_recipe_section", 2**32 - 1, 1, 2**32 - 1) is False
+    for value in (None, 0.0, False, True, -1, 2**32, "0"):
+        assert not is_u32(value)
+        with pytest.raises(TypeError):
+            decide("fits_recipe_section", 0, value, 10)
+    with pytest.raises(TypeError):
+        decide("replay_state", 1, *([False] * 8))
+    with pytest.raises(TypeError):
+        decide("fits_recipe_section", 0, 10)
+    with pytest.raises(KeyError):
+        decide("unregistered")
+
+
+def test_untrusted_native_image_never_loads(tmp_path):
+    from plectis.rattle import _load_library
+
+    path = tmp_path / "wrong.dylib"
+    path.write_bytes(b"arbitrary bytes")
+    with pytest.raises(RuntimeError, match="digest mismatch"):
+        _load_library(path, "0" * 64, {})
+
+
+def test_report_only_callers_reject_missing_evidence(tmp_path):
+    from microcosm_core.organs import (
+        agent_sandbox_policy_escape_replay as sandbox,
+        agentic_vulnerability_discovery_patch_proof_replay as reports,
+        materials_chemistry_closed_loop_lab_safety_replay as cache,
+    )
+
+    for module, prefix in [(sandbox, "SANDBOX_POLICY"), (reports, "AGENTIC_VULN")]:
+        result = module.validate_projection_protocol({})
+        assert result["status"] == "blocked"
+        assert result["findings"][0]["error_code"] == prefix + "_PROJECTION_PROTOCOL_DENSITY_MISSING"
+    (tmp_path / cache.BUNDLE_RESULT_NAME).write_text('{"status":"pass"}')
+    assert cache._fresh_lab_bundle_receipt(tmp_path, tmp_path, command="sample") is None
+    incomplete = sandbox.validate_projection_protocol({
+        "source_refs": ["a", "b", "c", "d"],
+        "public_runtime_refs": ["runtime"],
+        "source_open_body_import_refs": ["i", "j", "k"],
+    })
+    assert incomplete["status"] == "blocked"
+    passing = {"status": "pass"}
+    exported = "exported_materials_lab_safety_bundle"
+    assert cache._report_status(True, passing, passing, "local", {}) == "pass"
+    assert cache._report_status(True, passing, passing, exported, {}) == "blocked"
+    assert cache._report_status(True, passing, passing, exported, passing) == "pass"
+    assert cache._report_status(False, passing, passing, exported, passing) == "blocked"
+
+
+@pytest.mark.parametrize("wrong, expected", [("fits_recipe_section", "inclusion"), ("packed_total", "bytes")])
+def test_recipe_projection_requires_agreement_with_dafny(monkeypatch, wrong, expected):
+    from microcosm_core.organs import provider_context_recipe_budget_policy as recipes
+
+    original = recipes.decide
+
+    def altered(name, *args):
+        value = original(name, *args)
+        if name != wrong:
+            return value
+        return not value if type(value) is bool else value + 1
+
+    monkeypatch.setattr(recipes, "decide", altered)
+    with pytest.raises(RuntimeError, match=expected):
+        recipes._recipe_projection(
+            {"byte_budget": 10, "sections": ["a"]}, sections_by_id={"a": {"text": "é"}},
+            real_section_bodies={},
+        )
+
+
+def test_coverage_lists_partial_contracts_and_keeps_callers_isolated(decisions):
+    from plectis.rattle import coverage
+
+    by_id = coverage()
+    saved = rattle.read(rattle.RECORD)
+    assert by_id.keys() == saved["runtime_rules"].keys()
+    for component, rules in by_id.items():
+        assert rules == [d.details for d in decisions if d.organ == component]
+        assert [r["name"] for r in rules if r["role"] == "runtime"] == saved["runtime_rules"][component]
+        assert all(r["outside"] and r["claim"] for r in rules)
+    by_id[decisions[0].organ][0]["inputs"].clear()
+    assert coverage()[decisions[0].organ][0]["inputs"] == decisions[0].args

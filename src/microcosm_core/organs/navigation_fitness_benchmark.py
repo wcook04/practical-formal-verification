@@ -16,6 +16,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide
+
 from microcosm_core.engine_room.navigation_fitness_benchmark import evaluate_case
 from microcosm_core.receipts import utc_now, write_json_atomic
 
@@ -154,12 +156,13 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     accepted = expectation_met
     expectation_aligned = accepted == expected_ok
 
-    if case_type == "negative":
-        expected_markers = EXPECTED_NEGATIVE_CASES.get(case_id, ())
-        markers_present = all(marker in observed_failure_kinds for marker in expected_markers)
-        observed_ok = (not accepted) and expectation_aligned and bool(expected_markers) and markers_present
-    else:
-        observed_ok = accepted and expectation_aligned
+    negative = case_type == "negative"
+    expected_markers = EXPECTED_NEGATIVE_CASES.get(case_id, ()) if negative else ()
+    markers_present = all(marker in observed_failure_kinds for marker in expected_markers)
+    observed_ok = decide(
+        "navigation_case_observed", negative, accepted, expected_ok,
+        bool(expected_markers), markers_present,
+    )
 
     return {
         "case_id": case_id,
@@ -190,15 +193,12 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     negative_observed = all(row["observed_ok"] for row in negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
-    status = (
-        "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
-        else "fail"
+    suite_passed = decide(
+        "navigation_fixture_suite_passes",
+        bool(positive_rows), bool(negative_rows), positive_pass,
+        negative_observed, expected_negatives_present,
     )
+    status = "pass" if suite_passed else "fail"
     return {
         "schema_version": SCHEMA_VERSION,
         "organ_id": ORGAN_ID,

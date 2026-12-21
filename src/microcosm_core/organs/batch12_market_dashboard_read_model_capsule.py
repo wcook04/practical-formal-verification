@@ -23,6 +23,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -605,7 +607,13 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
         {
             "mechanism_id": "market_dashboard_read_model_overclaim_ceiling_validator",
             "source_symbol": "validate_market_dashboard_read_model",
-            "status": "pass" if not clean_errors and all(row["computed"] for row in validator["rows"]) else "blocked",
+            "status": "pass"
+            if decide(
+                "pass_dashboard_validator_witness",
+                not clean_errors,
+                all(row["computed"] for row in validator["rows"]),
+            )
+            else "blocked",
             "negative_cases": validator["rows"],
         },
         {

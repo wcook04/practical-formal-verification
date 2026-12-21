@@ -21,6 +21,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -631,7 +633,14 @@ def _recording_state_control_model(public_root: Path) -> dict[str, Any]:
         )
     )
     return {
-        "status": "pass" if state_cases_present and marker_time_keys and schedule_public_boundaries else "blocked",
+        "status": "pass"
+        if decide(
+            "pass_recording_state_model_witness",
+            state_cases_present,
+            marker_time_keys,
+            schedule_public_boundaries,
+        )
+        else "blocked",
         "engine_id": "recording_state_control_model",
         "state_cases_present": state_cases_present,
         "recording_state_count": len(expected_states),
@@ -764,7 +773,14 @@ def _recorder_store_capture_fsm(public_root: Path) -> dict[str, Any]:
     )
     return {
         "status": "pass"
-        if start_gate and start_path and pause_resume_path and stop_review_path and screen_prompt_guard
+        if decide(
+            "pass_recorder_source_witness",
+            start_gate,
+            start_path,
+            pause_resume_path,
+            stop_review_path,
+            screen_prompt_guard,
+        )
         else "blocked",
         "engine_id": "recorder_store_capture_fsm",
         "start_gate_requires_screen_and_disk": start_gate,

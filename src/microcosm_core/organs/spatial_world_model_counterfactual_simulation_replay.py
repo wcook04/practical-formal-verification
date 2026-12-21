@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -1224,6 +1226,7 @@ def _state_transition_analysis(
         transitions_by_replay[str(row.get("replay_id") or "")].append(row)
 
     transition_rows: list[dict[str, Any]] = []
+    matched_actor_rows = 0
     for replay in replays:
         replay_id = str(replay.get("replay_id") or "counterfactual_replay")
         replay_transitions = transitions_by_replay.get(replay_id, [])
@@ -1321,7 +1324,18 @@ def _state_transition_analysis(
                 row_findings.append("predicted_state_actor_count_mismatch")
             if diff_actor_delta != actual_actor_delta:
                 row_findings.append("transition_diff_actor_delta_mismatch")
-            if predicted_actor_count - source_actor_count != diff_actor_delta:
+            delta_inputs = (
+                source_actor_count,
+                predicted_actor_count,
+                diff_actor_delta,
+            )
+            if all(is_u32(value) for value in delta_inputs):
+                delta_matches = decide(
+                    "match_actor_delta", source_actor_count, predicted_actor_count, diff_actor_delta
+                )
+            else:
+                delta_matches = predicted_actor_count - source_actor_count == diff_actor_delta
+            if not delta_matches:
                 row_findings.append("actor_count_delta_mismatch")
         if (
             isinstance(actual_transition_diff, dict)
@@ -1356,6 +1370,24 @@ def _state_transition_analysis(
                     subject_kind="state_transition",
                 )
             )
+        count_inputs = (
+            predicted_actor_count,
+            actual_actor_count,
+            diff_actor_delta,
+            actual_actor_delta,
+        )
+        if all(is_u32(value) for value in count_inputs):
+            counts_match = decide(
+                "match_simulated_actor_counts", predicted_actor_count, actual_actor_count,
+                diff_actor_delta, actual_actor_delta,
+            )
+        else:
+            counts_match = (
+                predicted_actor_count == actual_actor_count
+                and diff_actor_delta == actual_actor_delta
+            )
+        matched_actor_rows += int(counts_match)
+
         transition_rows.append(
             {
                 "replay_id": replay_id,
@@ -1416,12 +1448,7 @@ def _state_transition_analysis(
             "gridworld_step_count": sum(
                 1 for row in transition_rows if row["gridworld_step_executed"]
             ),
-            "predicted_actual_match_count": sum(
-                1
-                for row in transition_rows
-                if row["predicted_actor_count"] == row["actual_actor_count"]
-                and row["actor_count_delta"] == row["actual_actor_count_delta"]
-            ),
+            "predicted_actual_match_count": matched_actor_rows,
             "actual_actor_count_delta_values": sorted(
                 {
                     row["actual_actor_count_delta"]

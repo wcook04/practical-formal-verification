@@ -29,6 +29,12 @@ See the [maintenance guide](../docs/maintainers/architecture.md).
 
 ## Formal operations
 
+`make verify-rattle` invokes [the checker](check/check_rattle.py) with
+the pinned toolchain. [The emitter](check/rattle_codegen.py) derives the
+portable backend from the executable branches. `make build-rattle` also
+installs the checked native library for this source checkout. See the
+[Rattle guide](../formal/rattle/README.md) for regeneration and trust limits.
+
 `make verify-operations DAFNY=/path/to/dafny` runs the Repair, Compatibility,
 public-view and replay-admission proof checkers in
 `check/`, regenerates the executable Python and compares its bytes, and requires

@@ -18,6 +18,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from plectis.rattle import decide
+
 from microcosm_core.organs import corpus_readiness_mathlib_absence_gate
 from microcosm_core.organs import formal_math_lean_proof_witness
 from microcosm_core.organs import formal_math_premise_retrieval
@@ -1640,11 +1642,14 @@ def _validate_provider_hypotheses(
     for row in rows:
         hypothesis_id = str(row.get("hypothesis_id") or row.get("case_id") or "provider_hypothesis")
         case_id = _negative_case_id(row, hypothesis_id)
-        proof_claim = (
-            row.get("proof_authority") is True
-            or row.get("provider_results_counted") is True
-            or str(row.get("authority") or "").endswith("proof_authority")
+        explicit = row.get("proof_authority") is True
+        counted = row.get("provider_results_counted") is True
+        authority_suffix = (
+            not explicit
+            and not counted
+            and str(row.get("authority") or "").endswith("proof_authority")
         )
+        proof_claim = decide("flag_provider_proof_authority", explicit, counted, authority_suffix)
         if proof_claim:
             _record(
                 findings,
@@ -1726,7 +1731,7 @@ def _validate_cp2_candidates(
                 subject_kind="cp2_action_candidate",
                 count_observed=False,
             )
-        if not negative and not forbidden_keys:
+        if decide("emit_public_cp2_candidate", bool(negative), bool(forbidden_keys)):
             parsed.append(
                 RepairProposal(
                     proposal_id=candidate_id,

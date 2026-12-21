@@ -30,6 +30,7 @@ from microcosm_core.organs._crown_jewel_common import (
     run_crown_jewel_organ,
     validate_source_manifest,
 )
+from plectis.rattle import decide
 
 
 ORGAN_ID = "batch10_governance_compilers_capsule"
@@ -350,8 +351,12 @@ def latest_intent_gate(message: str | None, requested_route: str | None = None) 
         marker in route for marker in ("public_microcosm_evolution_seed", "pattern_ledger")
     ) or "pattern ledger" in _normalize_text(message)
     diagnostic = intent == "diagnose_system_from_transcript"
-    ledger_allowed = intent == "mutate_pattern_ledger" and not diagnostic
-    prohibit = diagnostic or (route_requests_ledger and not ledger_allowed)
+    prohibit = decide(
+        "governance_intent_prohibits_writes",
+        diagnostic,
+        route_requests_ledger,
+        intent == "mutate_pattern_ledger",
+    )
     return {
         "status": "blocked" if prohibit else "clear",
         "latest_intent": intent,
@@ -1415,7 +1420,7 @@ def _release_operator_review_ready(public_toggle_status: str, blocking_condition
         for row in gate["blocking_conditions"]
         if isinstance(row, Mapping) and _blocker_class(str(row.get("id") or ""), row) == "operational"
     ]
-    return gate["status"] != "no_go" and len(operational) == 0
+    return decide("ready_for_operator_review", gate["status"] == "no_go", min(len(operational), 1))
 
 
 def _session_node_state(node: str, dependencies: Sequence[str], states: Mapping[str, Any]) -> str:

@@ -19,6 +19,7 @@ from typing import Any, Mapping, Sequence
 
 from microcosm_core.engine_room.lean_proof_search_lab import evaluate_fixture_dir
 from microcosm_core.receipts import utc_now, write_json_atomic
+from plectis.rattle import decide
 
 ORGAN_ID = "lean_proof_search_lab_runtime"
 FIXTURE_ID = f"first_wave.{ORGAN_ID}"
@@ -179,10 +180,14 @@ def _classify_case(case: Mapping[str, Any]) -> dict[str, Any]:
         observed_ok = expectation_met and observed_status == "pass"
     else:
         expected_failure_kind = EXPECTED_NEGATIVE_CASES.get(case_id)
-        observed_ok = (
-            expectation_met
-            and observed_status == "fail"
-            and (expected_failure_kind is None or observed_failure_kind == expected_failure_kind)
+        observed_fail = observed_status == "fail"
+        kind_required = expected_failure_kind is not None
+        kind_matches = (
+            expectation_met and observed_fail and kind_required
+            and bool(observed_failure_kind == expected_failure_kind)
+        )
+        observed_ok = decide(
+            "accept_lab_failure", expectation_met, observed_fail, kind_required, kind_matches
         )
     return {
         "case_id": case_id,
@@ -213,12 +218,13 @@ def build_result(input_path: str | Path, command: str | None = None) -> dict[str
     negative_pass = all(row["observed_ok"] for row in negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
-    verified = bool(
-        positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_pass
-        and expected_negatives_present
+    verified = decide(
+        "accept_lean_lab_suite",
+        bool(positive_rows),
+        bool(negative_rows),
+        positive_pass,
+        negative_pass,
+        expected_negatives_present,
     )
     status = "pass" if verified else "fail"
     tool_state = TOOL_PRESENT_AND_VERIFIED if verified else TOOL_PRESENT_BUT_FAILED

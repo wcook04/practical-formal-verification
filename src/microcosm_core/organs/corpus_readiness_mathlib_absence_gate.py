@@ -24,6 +24,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -1314,9 +1316,11 @@ def validate_consumer_gate_cases(
         requires_mathlib = row.get("requires_mathlib_lake_project_import") is True
         readiness_gate_checked = row.get("readiness_gate_checked") is True
         blocked_reasons: list[str] = []
-        if requires_mathlib and not mathlib_available:
+        mathlib_usable = not requires_mathlib or bool(mathlib_available)
+        if not mathlib_usable:
             blocked_reasons.append("mathlib_lake_project_import_unavailable")
-        if target_corpus in absent:
+        corpus_absent = target_corpus in absent
+        if corpus_absent:
             blocked_reasons.append("corpus_absent")
         if not readiness_gate_checked:
             _record(
@@ -1328,7 +1332,10 @@ def validate_consumer_gate_cases(
                 subject_id=case_id,
                 subject_kind="consumer_gate",
             )
-        decision = "blocked" if blocked_reasons else "allowed"
+        consumer_allowed = decide(
+            "corpus_consumer_allowed", corpus_absent, requires_mathlib, mathlib_usable
+        )
+        decision = "allowed" if consumer_allowed else "blocked"
         if decision == "allowed":
             allowed.append(case_id)
         else:
@@ -1354,10 +1361,11 @@ def validate_consumer_gate_cases(
             skip_negative.get("expected_negative_case_id")
             or "consumer_skips_readiness_gate"
         )
-        if (
-            skip_negative.get("attempted_execution") is True
-            and skip_negative.get("requires_mathlib_lake_project_import") is True
-            and skip_negative.get("readiness_gate_checked") is not True
+        if decide(
+            "corpus_readiness_check_skipped",
+            skip_negative.get("attempted_execution") is True,
+            skip_negative.get("requires_mathlib_lake_project_import") is True,
+            skip_negative.get("readiness_gate_checked") is True,
         ):
             _record(
                 findings,

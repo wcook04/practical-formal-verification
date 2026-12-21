@@ -16,6 +16,8 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -1285,7 +1287,12 @@ def _validate_protocol(payload: object) -> dict[str, Any]:
         and _strings(row.get("validation_refs"))
     ]
     stale_body_false = [row for row in copied_material if row.get("body_copied") is False]
-    if len(source_refs) < 3 or len(public_runtime_refs) < 3 or len(receipts) < 1:
+    if not decide(
+        "premise_citations_dense",
+        min(len(source_refs), 0xFFFFFFFF),
+        min(len(public_runtime_refs), 0xFFFFFFFF),
+        min(len(receipts), 0xFFFFFFFF),
+    ):
         findings.append(
             _finding(
                 "LEAN_STD_INDEX_PROTOCOL_DENSITY_MISSING",
@@ -1490,13 +1497,13 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     if not isinstance(bundle_manifest, dict):
         bundle_manifest = {}
-    status = (
-        PASS
-        if not positive_findings
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        else "blocked"
+    report_passed = decide(
+        "premise_index_report_passes",
+        bool(positive_findings),
+        bool(missing),
+        bool(secret_scan["blocking_hit_count"]),
     )
+    status = PASS if report_passed else "blocked"
     return {
         "schema_version": "lean_std_premise_index_result_v1",
         "created_at": utc_now(),

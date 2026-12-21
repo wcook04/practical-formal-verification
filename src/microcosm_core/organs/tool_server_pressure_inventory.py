@@ -18,6 +18,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -518,9 +520,28 @@ def _inventory_owner_and_decision(
 
     Inputs are `kind`, `ppid`, `age_s`, `allowlist_matched`, `owner_status`, and 3 more.
     """
-    if kind in keep_kinds:
+    keep = kind in keep_kinds
+    if (
+        type(ppid) is int
+        and type(allowlist_matched) is bool
+        and is_u32(age_s)
+        and is_u32(min_age_seconds)
+    ):
+        safe_candidate = decide(
+            "report_safe_close_candidate",
+            keep,
+            ppid == 1,
+            allowlist_matched,
+            age_s,
+            min_age_seconds,
+        )
+    else:
+        safe_candidate = (
+            not keep and ppid == 1 and allowlist_matched and age_s >= min_age_seconds
+        )
+    if keep:
         return owner_status, KEEP_DECISION, "runtime_not_helper_cleanup"
-    if ppid == 1 and allowlist_matched and age_s >= min_age_seconds:
+    if safe_candidate:
         return (
             DETACHED_OWNER_STATUS,
             SAFE_CLOSE_DECISION,
@@ -628,9 +649,13 @@ def _active_owner_pressure_groups(
     for bucket in buckets.values():
         count = int(bucket["count"])
         budget = int(bucket["budget"])
-        excess_count = max(0, count - budget)
-        if excess_count <= 0:
+        if is_u32(count) and is_u32(budget):
+            over_budget = decide("report_active_owner_budget_excess", count, budget)
+        else:
+            over_budget = count > budget
+        if not over_budget:
             continue
+        excess_count = count - budget
         ages = [int(age) for age in bucket.pop("ages_s", [])]
         bucket.update(
             {
