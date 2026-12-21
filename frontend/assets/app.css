@@ -1484,3 +1484,56 @@ main .dafny .tok-o { color: var(--vs-op); font-weight: 400; }
 .cat .pg-main { gap: 0; }
 .row__family { display: block; font-size: var(--pg-small); font-weight: 600; color: var(--muted); }
 .cat .rows--grouped .row__family { display: none; }
+
+/* ---- Coverage (agent PAGES) --------------------------------------------- */
+.chart-title { margin: 0 0 var(--sp-2); font-size: var(--pg-body); font-weight: 650; color: var(--ink); }
+.axis-label { font-size: var(--pg-small); font-weight: 600; color: var(--muted); }
+.axis-label--num { text-align: right; }
+.cell-sub { display: block; margin-top: 2px; font-size: var(--pg-small); color: var(--muted); line-height: 1.4; }
+.measures-chart { margin: 0; }
+.measures__header, .cov .measure { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: start; }
+.measures__header { padding-bottom: var(--sp-1); border-bottom: 1px solid var(--rule-strong); align-items: end; }
+.cov .measure > .squares { grid-column: 1 / -1; margin-top: 8px; }
+.cov .measures { display: block; margin: 0; }
+.cov .measures__group { margin: 0; padding: var(--sp-2) 0 4px; font-family: var(--font-sans); font-size: var(--pg-small); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+.cov .measure { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.cov .measure__head { display: block; min-width: 0; }
+.cov .measure__name { display: flex; align-items: center; gap: 8px; font-size: 0.9375rem; font-weight: 650; }
+.cov .measure__kind { margin: 2px 0 0; max-width: 120ch; font-size: var(--pg-small); line-height: 1.4; color: var(--muted); }
+.cov .measure__count { text-align: right; font-size: 0.9375rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cov .measure__count strong { color: var(--ink); font-weight: 700; }
+/* The strip: each family's share of the width, each square one component. */
+.cov .squares { display: flex; flex-wrap: nowrap; gap: 0; align-items: center; min-width: 0; }
+.cov .squares__family { flex: var(--n) 1 0; min-width: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; padding: 0 5px; margin: 0; border-right: 1px solid var(--rule-strong); }
+.cov .squares__family:first-child { padding-left: 0; }
+.cov .squares__family:last-child { border-right: 0; padding-right: 0; }
+.cov .sq { width: auto; height: auto; aspect-ratio: 1; max-height: 18px; border-radius: 2px; }
+.cov .squares--axis .squares__family { border-right-color: transparent; display: flex; justify-content: center; }
+.measures__axis { padding-top: 6px; }
+.axis-no { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; padding: 0 3px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.axis-label--x { margin: 4px 0 var(--sp-1); text-align: center; }
+.fam-key { list-style: none; margin: var(--sp-1) 0 0; padding: var(--sp-1) 0 0; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 0.875rem; color: var(--ink-soft); }
+.fam-key li { display: inline-flex; align-items: center; gap: 6px; }
+.cov .kinds-table { max-width: none; }
+.cov .kinds-table td:first-child { min-width: 12em; }
+.cov .kinds-table__bar { width: 30%; min-width: 140px; }
+.cov .kind-bar { height: 12px; margin-top: 4px; }
+.cov .cov-tables > section { max-width: none; }
+.cov .films--compact { border: 0; padding: 0; margin: 0; }
+@media (max-width: 760px) {
+  .cov .squares__family { padding: 0 2px; gap: 1px; }
+  .axis-no { font-size: 0.625rem; min-width: 1.2em; padding: 0 1px; }
+}
+}
+.pg-head > .pg-note { margin: var(--sp-2) 0 0; }
+.axis-label--phone { display: none; }
+.vid a.vid__title { position: relative; }
+@media (max-width: 760px) {
+  .films--compact .vid a.vid__title { white-space: normal; overflow: visible; text-overflow: clip; display: inline; }
+  .cov .squares { flex-wrap: wrap; row-gap: 4px; }
+  .cov .squares__family { flex: none; display: flex; flex-wrap: wrap; gap: 2px; padding: 0 4px; }
+  .cov .sq { width: 8px; height: 8px; max-height: none; aspect-ratio: auto; }
+  .measures__axis, .axis-label--x { display: none; }
+  .axis-label--x.axis-label--phone { display: block; text-align: left; margin-top: var(--sp-1); }
+}
+main > .page .table th .th-sub { display: block; margin-top: 2px; font-size: 0.6875rem; font-weight: 500; color: var(--muted); }
