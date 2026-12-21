@@ -121,6 +121,7 @@ export function createContractView(host, cloth) {
     for (const node of [...el.childNodes]) {
       if (node.nodeType !== 3) { breaks(node); continue; }
       const parts = node.textContent.split(/(?<=\()(?=\S)/);
+      if (node.textContent.endsWith('(')) parts.push('');    // the bracket is a word of its own
       if (parts.length > 1) node.replaceWith(...parts.flatMap((t, i) => (i ? [document.createElement('wbr'), t] : [t])));
     }
   }
