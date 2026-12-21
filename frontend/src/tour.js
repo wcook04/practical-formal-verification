@@ -69,7 +69,7 @@ function open({ root, engine, steps: read, record, done }) {
   const canvas = root.querySelector('canvas');
   const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
   const began = { view: engine.view(), scroll: window.scrollY, width: innerWidth, height: innerHeight };
-  let steps = read(), at = 0, shut = false, place = null, box = null, speeds = [0, 0, 0, 0], tallest = 0;
+  let steps = read(), at = 0, shut = false, place = null, box = null, speeds = [0, 0, 0, 0], tallest = 0, common = 0;
   let clock = null, then = 0, flight = 0, settle = 0, landedAt = -1;
 
   /* ---- What stands on the page ------------------------------------------- */
@@ -112,6 +112,8 @@ function open({ root, engine, steps: read, record, done }) {
     next.textContent = last ? 'Finish' : 'Next';
     next.classList.toggle('tour__next--quiet', last);
   }
+  /** The card's own height in whole pixels: its style, since its rectangle is scaled while it arrives. */
+  const tall = () => Math.ceil(parseFloat(getComputedStyle(card).height) || card.offsetHeight);
   /** The card's bottom edge is set for its tallest stop, and short stops keep the common height. */
   function measure() {
     const now = at;
@@ -123,11 +125,12 @@ function open({ root, engine, steps: read, record, done }) {
     if (rect.left > 330 && rect.left < card.offsetWidth + 2 * EDGE) card.style.width = `${Math.floor(rect.left - 2 * EDGE)}px`;
     // A stop whose record is still on the way is measured with words of its length,
     // so the card does not grow under the reader when they come.
-    const heights = steps.map((step, i) => { at = i; write(step.say.length ? step : { ...step, say: ['Eighteen words to stand in for those not yet read, so that this card already has its height.'], code: { before: 'x', to: '+', after: 'x' } }); return card.offsetHeight; });
+    const heights = steps.map((step, i) => { at = i; write(step.say.length ? step : { ...step, say: ['Eighteen words to stand in for those not yet read, so that this card already has its height.'], code: { before: 'x', to: '+', after: 'x' } }); return tall(); });
     at = now;
     write(steps[at]);
     tallest = Math.max(...heights);
-    card.style.minHeight = `${Math.max(...heights.slice(0, -1), 0)}px`;
+    common = Math.max(...heights.slice(0, -1), 0);
+    card.style.minHeight = `${common}px`;
   }
 
   // On a small window the drawing takes all of it for the length of the walk. The
@@ -190,6 +193,9 @@ function open({ root, engine, steps: read, record, done }) {
 
   /* ---- Moving -------------------------------------------------------------- */
   function stand() {
+    // Whole pixels, so a sheet ends exactly at the bottom of the window.
+    card.style.minHeight = `${common}px`;
+    card.style.minHeight = `${tall()}px`;
     place = cardPlace(view(), area(), { width: card.offsetWidth, height: card.offsetHeight, tallest });
     Object.assign(card.style, { left: `${place.left}px`, top: `${place.top}px` });
     card.dataset.mode = place.mode;
@@ -288,6 +294,7 @@ function open({ root, engine, steps: read, record, done }) {
     document.removeEventListener('focusin', onFocus);
     for (const el of held) el.inert = false;
     doc.classList.remove('is-touring');
+    const resized = spreads;
     if (root.isConnected) spread(false); else doc.classList.remove('is-touring-wide');
     engine.hold(false);
     const parts = [dim, ring, card];
@@ -298,11 +305,19 @@ function open({ root, engine, steps: read, record, done }) {
     }
     if (!left) {
       engine.clear();
-      // The saved camera belongs to the window it was saved in.
+      // The saved view is put back as it was, not fitted: on a phone the whole map also
+      // remembers how far down it was, and there the page's head, with the button that
+      // opened the walk, is folded away. It belongs to the window it was saved in.
       const same = began.width === innerWidth && began.height === innerHeight;
-      if (began.view.fitted || !same) engine.fit(); else engine.setView(began.view);
+      const back = () => (same ? engine.setView(began.view) : engine.fit());
+      // Where the drawing had the whole window it is laid out again for its own size one
+      // frame later, which would stop a flight already on its way: the return waits for that.
+      const home = resized ? sized(canvas).then(() => (root.isConnected && !current?.running ? back() : false)) : back();
       if (window.scrollY !== began.scroll) window.scrollTo(0, began.scroll);
-      (opener?.isConnected ? opener : canvas)?.focus({ preventScroll: true });
+      const refocus = () => (opener?.isConnected ? opener : canvas)?.focus({ preventScroll: true });
+      refocus();
+      // A button folded away cannot take the keyboard until the map is home.
+      Promise.resolve(home).then(() => { if (document.activeElement === document.body) refocus(); });
     }
     done(left);
   }
@@ -326,6 +341,9 @@ function open({ root, engine, steps: read, record, done }) {
   next.focus({ preventScroll: true });
   return { close };
 }
+
+/** Once the page has been laid out and everyone who watches the element's size has been told. */
+const sized = (el) => new Promise((ok) => { const seen = new ResizeObserver(() => { seen.disconnect(); ok(); }); seen.observe(el); });
 
 /** A ring where the reader pressed, so the press is seen to have counted. */
 function ripple(x, y) {
