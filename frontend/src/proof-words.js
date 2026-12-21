@@ -162,7 +162,7 @@ export const PROOFS = {
     compute: 'Evaluate',
     rules: [
       { key: 'accepted', say: 'Accepted exactly when its stated time is above zero and at most ten minutes, with five steps or more, four different commands, four different pieces of evidence, and no gap in any step.', at: at('Evaluate', 'ensures accepted <==> Declared'), means: at('Declared', '0 < budgetDenominator', 4) },
-      { key: 'time', say: 'A stated time over ten minutes, or not above zero, is never accepted. It is compared exactly, with no rounding.', at: at('Evaluate', 'ensures !WithinTenMinutes') },
+      { key: 'time', say: 'A stated time over ten minutes, or not above zero, is never accepted. Nothing is rounded.', at: at('Evaluate', 'ensures !WithinTenMinutes') },
       { key: 'commands', say: 'Each command is counted once, however many steps use it.', at: at('Evaluate', 'ensures exists c: set<int>') },
     ],
     broken: {
