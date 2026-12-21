@@ -1,0 +1,131 @@
+// The cloth: the woven picture of each contract's rule, the plait that
+// carries the shared code, and the red ring of a computation proved in
+// Dafny. The scene (programs.js) says where each thing stands; this file
+// draws it there and answers what stands where in the plait.
+//
+//   cell(name, x, y, w, h, { alpha })      true once the true picture is there
+//   knot(key, x, y, r, { alpha })          the Dafny ring
+//   plait(box, { alpha })                  the band with everything in it
+//   plaitParts(box) -> [{ key, x, y, w, h }]   smallest first, for picking
+//   palette()                              the theme changed
+
+import { CORE_NAMES } from '../evidence.js';
+import { drawThumb, prepare, whenReady } from '../thumbs.js';
+import { bandLayout, drawBand, drawRing } from './cloth-plait.js';
+
+const NAME_FROM = 74;                    // a band this high has room for the names
+
+export function createCloth(host) {
+  const { ctx, model } = host;
+  let inks = kindInks(host), band = null, last = '', rings = new Map();
+  const stop = whenReady(() => host.request());
+  host.signal?.addEventListener('abort', stop, { once: true });
+
+  // The files of shared code, the largest first, then the four computations
+  // that belong to no single program.
+  const hosts = [...(model.rattle?.shared ?? [])].sort((a, b) => b.ruleNames.length - a.ruleNames.length);
+  const kinds = new Map(model.components.flatMap((c) => (c.rattle?.rules ?? []).map((r) => [r.name, r.kind])));
+  const groups = [
+    ...hosts.map((s) => ({ key: `host:${s.id}`, items: s.ruleNames.map((n) => `contract:${n}`) })),
+    ...(model.cores ?? []).map((c) => ({ key: `core:${c.id}`, items: [`core:${c.id}`], round: true })),
+  ];
+  const names = new Map([...hosts.map((s) => [`host:${s.id}`, s.label]), ...(model.cores ?? []).map((c) => [`core:${c.id}`, CORE_NAMES[c.id]?.[0] ?? c.id])]);
+
+  function cell(name, x, y, w, h, { alpha = 1 } = {}) {
+    const before = ctx.globalAlpha, kind = kinds.get(name);
+    ctx.globalAlpha = before * alpha;
+    const done = drawThumb(ctx, name, x, y, w, { height: h, ground: inks.ground, ink: inks.ink, ...(kind && { kind: inks[kind] }) });
+    ctx.globalAlpha = before;
+    return done;
+  }
+
+  function knot(key, x, y, r, { alpha = 1 } = {}) {
+    if (alpha <= 0) return;
+    // Rings of one size are drawn once and copied.
+    const { dpr } = host.size, half = Math.ceil((r + 3) * dpr), id = Math.round(r * dpr * 2);
+    let sprite = rings.get(id);
+    if (!sprite) {
+      if (rings.size > 60) rings.clear();
+      sprite = Object.assign(document.createElement('canvas'), { width: half * 2, height: half * 2 });
+      const g = sprite.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, half, half);
+      drawRing(g, 0, 0, r, inks.dark, { red: inks.red, ground: inks.ground });
+      rings.set(id, sprite);
+    }
+    const before = ctx.globalAlpha;
+    ctx.globalAlpha = before * alpha;
+    ctx.drawImage(sprite, x - half / dpr, y - half / dpr, (half * 2) / dpr, (half * 2) / dpr);
+    ctx.globalAlpha = before;
+  }
+
+  let placed = { id: '', layout: null };
+  /** The same band for the same box: it is asked for in every frame. */
+  function layoutOf(box) {
+    const id = `${box.x},${box.y},${box.w},${box.h}`;
+    if (placed.id !== id) {
+      const head = box.h >= NAME_FROM ? 17 : 0;
+      placed = { id, head, layout: bandLayout(groups, { x: box.x + 4, y: box.y + head, w: box.w - 8, h: box.h - head }) };
+    }
+    return placed;
+  }
+
+  /** The two cables as one picture. While the view moves the last one is stretched. */
+  function cables(box, layout) {
+    const { dpr } = host.size, id = `${Math.round(box.w * 2)},${Math.round(box.h * 2)},${dpr},${inks.dark}`;
+    if (band?.id === id) return band;
+    const still = last === id;
+    last = id;
+    if (band && band.dark === inks.dark && !still) { host.request(); return band; }
+    const pad = 6, q = Math.min(dpr, 8000 / (box.w + 2 * pad));
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.ceil((box.w + 2 * pad) * q), height: Math.ceil((box.h + 2 * pad) * q) });
+    const g = canvas.getContext('2d');
+    g.setTransform(q, 0, 0, q, (pad - box.x) * q, (pad - box.y) * q);
+    drawBand(g, layout, inks.dark);
+    band = { id, canvas, dark: inks.dark, left: pad / box.w, top: pad / box.h };
+    return band;
+  }
+
+  function plait(box, { alpha = 1 } = {}) {
+    if (alpha <= 0.004 || box.w < 40 || box.h < 10) return;
+    const { size } = host, { layout, head } = layoutOf(box);
+    if (box.x > size.w || box.x + box.w < 0 || box.y > size.h || box.y + box.h < 0) return;
+    const before = ctx.globalAlpha, rope = cables(box, layout);
+    ctx.globalAlpha = before * alpha;
+    ctx.drawImage(rope.canvas, box.x - box.w * rope.left, box.y - box.h * rope.top, box.w * (1 + 2 * rope.left), box.h * (1 + 2 * rope.top));
+    ctx.globalAlpha = before;
+    const gap = Math.min(1.5, Math.max(0.5, layout.cell * 0.07));
+    for (const it of layout.items) {
+      if (it.x > size.w || it.x + it.w < 0) continue;
+      const a = alpha * host.lit(it.key), bold = host.hover === it.key || host.chosen === it.key;
+      if (it.round) { knot(it.key, it.x + it.w / 2, it.y + it.h / 2, Math.min(it.w, it.h) * (bold ? 0.46 : 0.4), { alpha: a }); continue; }
+      if (!cell(it.key.slice(9), it.x + gap / 2, it.y, it.w - gap, it.h, { alpha: a })) plain(it, a * 0.5, gap);
+    }
+    if (!head) return;
+    ctx.font = `500 12px ${host.fonts.sans}`;
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+    for (const eye of layout.eyes) {
+      const label = names.get(eye.key), wide = ctx.measureText(label).width;
+      if (wide > eye.w + 14) continue;                 // the hover says it
+      ctx.fillStyle = host.hover === eye.key || host.chosen === eye.key ? inks.ink : host.inks.muted;
+      ctx.globalAlpha = before * alpha * host.lit(eye.key);
+      ctx.fillText(label, eye.x + eye.w / 2, box.y + 11);
+    }
+    ctx.globalAlpha = before; ctx.textAlign = 'left';
+  }
+  const plain = (it, a, gap) => { const before = ctx.globalAlpha; ctx.globalAlpha = before * a; ctx.fillStyle = inks.shared; ctx.fillRect(it.x + gap / 2, it.y, it.w - gap, it.h); ctx.globalAlpha = before; };
+
+  function plaitParts(box) {
+    const { layout } = layoutOf(box);
+    return [...layout.items.map(({ key, x, y, w, h }) => ({ key, x, y, w, h })), ...layout.eyes.filter((e) => e.key.startsWith('host:'))];
+  }
+
+  function palette() { inks = kindInks(host); rings.clear(); band = null; }
+
+  return { cell, knot, plait, plaitParts, palette, prepare: (list, size) => prepare(list, { size }), destroy: stop };
+}
+
+/** The scene's inks with a colour for the kinds found only in shared code. */
+function kindInks({ inks }) {
+  const shared = inks.kind.shared ?? (getComputedStyle(document.documentElement).getPropertyValue('--kind-shared').trim() || inks.muted);
+  return { dark: inks.dark, ground: inks.page, ink: inks.ink, red: inks.red, shared, ...inks.kind };
+}
