@@ -13,7 +13,16 @@
 // further in. The 88
 // components stand in their family sectors, as on the system map.
 //
-// Outside the ring stand the coverage rings (evidence.js TRACKS): one ring
+// Just outside each component's mark stands its own proved part: a stack of
+// cells along its radius, one per contract proved in Rattle, coloured by kind
+// (decisions, predicates, outcomes, values from the mark outward), so the
+// band reads as a ring-shaped histogram of all 824. Beyond the stacks runs a
+// thin ring of the limit: each component's cell is split into its function
+// bodies with a contract and those without, never a score. Round the centre,
+// beside the workflow cores, stand the shared contracts, one block per
+// shared host, sized by its count.
+//
+// Outside those stand the coverage rings (evidence.js TRACKS): one ring
 // per kind of check, one cell per component, so reading round a ring shows
 // which components have that check and reading outward along a spoke shows
 // what one component has. A wedge at the top is kept clear for the rings'
@@ -27,16 +36,33 @@ import { BACKING_ORDER, FAMILY_ORDER, TRACKS } from '../evidence.js';
 export const R = {
   core: 0,
   cores: 70,
+  hosts: 112, // the shared contracts' blocks, round the cores
   kernel: 222, // the outermost dial; crowded dials step in from here
   bloom: 36, // one step in
   petal: 12,
   component: 262,
-  track0: 276,
-  trackH: 15,
-  trackGap: 2.4,
+  // The contract stacks: one cell per contract, up to STACK_CELLS of them.
+  stack0: 272,
+  cellPitch: 8,
+  cellGap: 1.1,
+  // The limit ring: function bodies with a contract, against all of them.
+  limitGap: 5,
+  limitH: 10,
+  trackGap0: 6,
+  trackH: 4.6,
+  trackGap: 1.2,
   labels: 0,
 };
-R.trackOuter = R.track0 + TRACKS.length * (R.trackH + R.trackGap) - R.trackGap;
+export const STACK_CELLS = 20;
+R.stack1 = R.stack0 + STACK_CELLS * R.cellPitch;
+R.limit0 = R.stack1 + R.limitGap;
+R.limit1 = R.limit0 + R.limitH;
+R.track0 = R.limit1 + R.trackGap0;
+// A wider gap where one group of rings (Rattle, Dafny, runs and records)
+// gives way to the next.
+R.groupGap = 7;
+const GROUP_BREAKS = TRACKS.map((t, i) => TRACKS.slice(1, i + 1).filter((u, j) => u.group !== TRACKS[j].group).length);
+R.trackOuter = R.track0 + TRACKS.length * (R.trackH + R.trackGap) - R.trackGap + GROUP_BREAKS[TRACKS.length - 1] * R.groupGap;
 R.scale = R.trackOuter + 4;
 R.labels = R.scale + 22;
 // Beyond the family names, the doctrine's halo: the principles on the inner
@@ -57,15 +83,25 @@ R.tooth = 1.5;
 R.cap0 = R.scale + 4;
 R.cap1 = R.scale + 12;
 
+/** Inner and outer radius of the i-th cell of a contract stack (0 at the mark). */
+export function stackCell(i, pitch = R.cellPitch) {
+  const r0 = R.stack0 + i * pitch;
+  return [r0, r0 + pitch - R.cellGap];
+}
+/** The cell pitch that fits the tallest stack in the band. */
+export function cellPitchFor(maxStack) {
+  return maxStack > STACK_CELLS ? (STACK_CELLS * R.cellPitch) / maxStack : R.cellPitch;
+}
+
 /** Inner and outer radius of a coverage ring. */
 export function trackBand(i) {
-  const r0 = R.track0 + i * (R.trackH + R.trackGap);
+  const r0 = R.track0 + i * (R.trackH + R.trackGap) + GROUP_BREAKS[i] * R.groupGap;
   return [r0, r0 + R.trackH];
 }
 
 const SLOT_PAD = 1.1;
 const SECTOR_GAP = 0.05;
-export const KEY_GAP = 0.42;
+export const KEY_GAP = 0.9;
 const TURN = Math.PI * 2;
 
 /** Sector and slot order: families clockwise after the key wedge, members by backing then title. */
@@ -362,7 +398,56 @@ export function layout(model) {
       stem: [], dogleg: 0, clearance: Infinity, generated: null, caller: null, generatedR: null, callerR: null, to: null });
   });
   const halo = model.rules && model.rules.length ? haloLayout(model, angleOf) : null;
-  return { sectors, pitch, comps, kernels, cores, halo, radius: halo ? R.haloOuter : R.labels + 44 };
+  const hosts = hostLayout(model.rattle?.shared || [], flowers);
+  return { sectors, pitch, comps, kernels, cores, hosts, halo, cellPitch: cellPitchFor(model.totals?.maxStack || 0), radius: halo ? R.haloOuter : R.labels + 44 };
+}
+
+/* ---- The shared contracts --------------------------------------------------- */
+//
+// The 53 contracts that belong to no one component (the harness, replay,
+// input projection, JSON, queue, trace, worker, receipt writes, SQLite
+// updates, budgets and priority) stand above the workflow cores as a small
+// column chart: one column per shared host, two cells wide, one cell per
+// contract in its kind's ink, bottom-aligned on one baseline and tallest
+// first, so a shared host is drawn in the same language as a component's
+// stack and its height is its count. The chart stands upright on the screen.
+
+export const HOST_CELL = 10;
+export const HOST_COLS = 2;
+export const HOST_GAP = 4;
+/** A host column's rows of cells. */
+export const hostRows = (n) => Math.max(1, Math.ceil(n / HOST_COLS));
+/**
+ * Where the chart stands: centred above the cores, on the first baseline
+ * whose box keeps clear of every dial footprint. Deterministic.
+ */
+export function hostLayout(hosts, flowers = []) {
+  if (!hosts.length) return [];
+  const order = hosts.map((h, i) => [h, i]).sort((a, b) => b[0].contracts - a[0].contracts || (a[0].id < b[0].id ? -1 : 1));
+  const colW = HOST_COLS * HOST_CELL;
+  const W = order.length * colW + (order.length - 1) * HOST_GAP;
+  const H = Math.max(...order.map(([h]) => hostRows(h.contracts))) * HOST_CELL;
+  const clear = (x0, y0, x1, y1) => flowers.every((f) => {
+    const need = flowerRoom(f.mutants || 0, 0) / 2 + 6;
+    const dx = Math.max(x0 - f.x, 0, f.x - x1), dy = Math.max(y0 - f.y, 0, f.y - y1);
+    return Math.hypot(dx, dy) >= need;
+  });
+  let base = null;
+  for (const dx of [0, -12, 12, -24, 24]) {
+    for (let y = -(R.cores + 26); y > -(R.kernel - 40); y -= 3) {
+      if (clear(dx - W / 2, y - H - 14, dx + W / 2, y + 10)) { base = [dx, y]; break; }
+    }
+    if (base) break;
+  }
+  if (!base) base = [0, -(R.cores + 30)];
+  const out = new Array(hosts.length);
+  order.forEach(([h, i], j) => {
+    const x0 = base[0] - W / 2 + j * (colW + HOST_GAP);
+    const rows = hostRows(h.contracts);
+    out[i] = { id: h.id, contracts: h.contracts, x0, x1: x0 + colW, y1: base[1], y0: base[1] - rows * HOST_CELL,
+      x: x0 + colW / 2, y: base[1] - (rows * HOST_CELL) / 2, rows, chart: { x0: base[0] - W / 2, x1: base[0] + W / 2, y0: base[1] - H, y1: base[1] } };
+  });
+  return out;
 }
 
 /* ---- The doctrine halo ----------------------------------------------------- */

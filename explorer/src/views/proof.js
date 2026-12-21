@@ -5,16 +5,18 @@
 // Everything comes from the overview's single snapshot, so the component, the
 // excerpts and the ownership repair can never come from different revisions.
 
-import { withQuery } from '../api.js';
+import { apiPath, getEnvelope, withQuery } from '../api.js';
 import { getModel } from '../data.js';
-import { h, keyGlyph } from '../dom.js';
+import { contractGlyph, h, keyGlyph, put } from '../dom.js';
 import { callerWords, count, fileWords, moduleWords, proofShortName, setLabels, sourceHref, stateWords } from '../evidence.js';
 import { chainFigure, followSections } from './chain.js';
 import { failure } from './component.js';
 import { loadWriteup } from '../markdown.js';
+import { backWords, reworded, safeBack } from '../rattle.js';
+import { backPill } from './contractparts.js';
 import { ownershipFigure, specificationParts, variantsPart } from './proofparts.js';
 
-export async function mountProof(root, { id, signal }) {
+export async function mountProof(root, { id, url, signal }) {
   const page = h('div', { class: 'page' }, h('p', { class: 'muted', role: 'status' }, 'Loading the proof…'));
   root.append(page);
   let model;
@@ -23,7 +25,7 @@ export async function mountProof(root, { id, signal }) {
     setLabels(model.filters);
   } catch (error) {
     if (signal?.aborted) return () => {};
-    page.replaceChildren(failure(error, id));
+    put(page, failure(error, id));
     return () => {};
   }
   if (signal?.aborted) return () => {};
@@ -34,7 +36,7 @@ export async function mountProof(root, { id, signal }) {
     const box = failure({ kind: 'not_found' }, id);
     box.querySelector('h1').textContent = 'No proof with this ID';
     box.querySelector('.page-lede').textContent = `There is no proved computation with the ID “${id}”.`;
-    page.replaceChildren(box);
+    put(page, box);
     return () => {};
   }
   const name = kernel ? proofShortName(kernel) : core.id === 'replay_admission' ? 'Replay admission' : moduleWords(core.id);
@@ -42,7 +44,7 @@ export async function mountProof(root, { id, signal }) {
   document.title = `${name} · Practical formal verification`;
   const source = model.source;
   const fact = (facet, status, glyph) => {
-    const [text, caution, known] = stateWords(facet, status);
+    const [text, caution, known] = stateWords(facet, status).map((v, i) => (i < 2 ? reworded(v) : v));
     return h('li', { class: `fact${known ? '' : ' fact--unknown'}` }, glyph, h('span', {}, h('span', { class: 'fact__text' }, text), caution ? h('span', { class: 'fact__caution' }, caution) : null));
   };
   // Files named in words, each a link to exact source when there is one.
@@ -64,29 +66,42 @@ export async function mountProof(root, { id, signal }) {
   };
 
   const body = h('div', { class: 'reader__steps prose' });
-  body.append(section('statement', 'What is proved',
+  // The same component also runs contracts proved by the second prover,
+  // Rattle: one line to that section of its page, once its record is read.
+  const rattleLine = h('p', { class: 'rattle-link', hidden: true });
+  if (component) {
+    getEnvelope(apiPath('components', component.id), { signal }).then((env) => {
+      const r = env.data?.rattle;
+      if (signal?.aborted || !r?.contracts || env.revision !== model.revision) return;
+      rattleLine.hidden = false;
+      rattleLine.append(contractGlyph('decisions'), `${component.title} also runs ${count(r.contracts, 'contract')} proved in Rattle, the second prover. `,
+        h('a', { href: `/components/${encodeURIComponent(component.id)}#s-rattle`, 'data-route': '' }, 'Read them on its page'), '.');
+    }).catch(() => { /* the line is extra; the proof page stands without it */ });
+  }
+  body.append(section('statement', 'What Dafny proves',
     h('p', { class: 'statement' }, p.statement),
     kernel ? h('div', { class: 'split' },
       h('div', {}, h('h3', {}, 'What it takes in'), h('p', { class: 'small' }, kernel.inputModel)),
       h('div', {}, h('h3', {}, 'Assumptions'), h('p', { class: 'small' }, kernel.assumptions)))
       : h('div', {}, h('h3', {}, 'Assumptions'), h('p', { class: 'small' }, core.assumptions)),
-    h('div', { class: 'limit' }, h('span', { class: 'limit__label' }, 'What the proof leaves out'), p.limits || 'No limit is written down.')));
+    h('div', { class: 'limit' }, h('span', { class: 'limit__label' }, 'What the proof leaves out'), p.limits || 'No limit is written down.'),
+    rattleLine));
   const holder = h('div', {}, h('p', { class: 'muted small' }, 'Loading the write-up…'));
-  loadWriteup(core ? 'core' : 'proof', core ? core.id : p.id, model.links, { signal }).then((el) => { if (!signal?.aborted) holder.replaceChildren(el); });
+  loadWriteup(core ? 'core' : 'proof', core ? core.id : p.id, model.links, { signal }).then((el) => { if (!signal?.aborted) put(holder, el); });
   body.append(section('writeup', 'The write-up', holder));
   if (model.ownership && model.ownership.proof_id === id) {
     body.append(section('repair', 'Why the rules had to change',
       h('p', { class: 'small' }, 'This is the worked example from the paper. The old rule picked the first matching claim, so its advice depended on the order of the records. The fixed rules give a live claim priority whatever the order.'),
       ownershipFigure(model.ownership, source)));
   }
-  body.append(section('spec', 'The written rules, as proved',
+  body.append(section('spec', 'The written rules, as Dafny proved them',
     h('p', { class: 'small muted' }, 'The parts of the Dafny source that state the rules, prove them, and compute the answer, with their line numbers.'),
     specificationParts(p, source)));
-  body.append(section('verified', 'What the prover found',
+  body.append(section('verified', 'What Dafny found',
     h('ul', { class: 'facts' },
       h('li', { class: 'fact' }, keyGlyph('task'), h('span', {}, `Dafny ${String(p.dafnyVersion).split('+')[0]} passed ${count(p.verifiedTasks || 0, 'proof check')}.`)),
       fact('proof_binding', p.binding, keyGlyph('generated')))));
-  body.append(section('variants', 'Broken versions it rejected', variantsPart(p, source)));
+  body.append(section('variants', 'Broken versions Dafny rejected', variantsPart(p, source)));
   const generatedLink = folder(p.generatedRefs);
   if (kernel) {
     const trusted = [kernel.adapterRef, ...kernel.trustedHostRefs].filter(Boolean);
@@ -121,26 +136,31 @@ export async function mountProof(root, { id, signal }) {
       kernel ? h('a', { class: 'btn', href: withQuery('/graph', { type: 'proof', id }), 'data-route': '' }, 'Related records') : null)));
 
   const steps = [
-    { id: 'statement', title: 'What is proved', note: 'what one computation must do', state: 'stated', ink: 'azure', shape: 'kernel' },
+    { id: 'statement', title: 'What Dafny proves', note: 'what one computation must do', state: 'stated', ink: 'azure', shape: 'kernel' },
     ...(model.ownership && model.ownership.proof_id === id ? [{ id: 'repair', title: 'The fix', note: 'why the rules changed', state: 'stated', ink: 'azure' }] : []),
     { id: 'spec', title: 'Written rules', note: count(p.excerpts?.length || 0, 'piece') + ' of Dafny', state: 'stated', ink: 'azure' },
-    { id: 'verified', title: 'Proved', note: `${count(p.verifiedTasks || 0, 'proof check')} passed`, state: 'recorded', ink: 'red' },
+    { id: 'verified', title: 'Proved in Dafny', note: `${count(p.verifiedTasks || 0, 'proof check')} passed`, state: 'recorded', ink: 'red' },
     { id: 'variants', title: 'Broken versions caught', note: count(p.mutants.length, 'deliberate mistake'), state: 'recorded', ink: 'red', shape: 'diamond' },
     { id: 'generated', title: 'Compiled and called', note: 'the proved code is the code that runs', state: 'recorded', ink: 'red', shape: 'square' },
     ...(core && core.admitted.length ? [{ id: 'routes', title: 'Reruns it judges', note: count(core.admitted.length, 'component'), state: 'configured', ink: 'azure' }] : []),
     { id: 'fresh', title: 'Not checked', note: 'no new run, no review of the rules', state: 'absent', ink: 'faint' },
   ];
   const figure = chainFigure(steps, { label: `How ${name} is checked` });
-  page.replaceChildren(
-    h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' },
-      h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'),
-      component ? h('a', { href: `/components/${encodeURIComponent(component.id)}`, 'data-route': '' }, component.title) : h('span', {}, kernel ? 'No component' : 'Toolkit computations'),
-      h('span', { 'aria-hidden': 'true' }, '/'), h('span', {}, id)),
+  const from = safeBack(url?.searchParams.get('from'));
+  const back = from ? backPill(from, component && from.startsWith(`/components/${encodeURIComponent(component.id)}`) ? component.title : backWords(from))
+    : component ? backPill(`/components/${encodeURIComponent(component.id)}#s-contract`, component.title) : null;
+  put(page, 
+    h('div', { class: 'ctp-top' }, back,
+      h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' },
+        h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'),
+        component ? [h('a', { href: '/catalogue', 'data-route': '' }, 'Components'), h('span', { 'aria-hidden': 'true' }, '/'),
+          h('a', { href: `/components/${encodeURIComponent(component.id)}`, 'data-route': '' }, component.title)] : h('span', {}, kernel ? 'No component' : 'Toolkit computations'),
+        h('span', { 'aria-hidden': 'true' }, '/'), h('span', {}, name))),
     h('h1', { class: 'page-title' }, name),
     h('p', { class: 'page-lede' }, kernel
-      ? `A small computation inside ${component ? component.title : 'a component'}. Its rules are written in Dafny, a prover checked the code against them, and the checked code is compiled into the Python that the component calls. The proof covers this computation, not the whole component.`
+      ? `A small computation inside ${component ? component.title : 'a component'}. Its rules are written in Dafny, a prover checked the code against them, and the checked code is compiled into the Python that the component calls. The proof covers this one computation; the rest of the component is outside it.`
       : 'A small computation that the toolkit itself uses. Its rules are written in Dafny, a prover checked the code against them, and the checked code is compiled into the Python that the toolkit calls.'),
-    h('p', { class: 'note figures' }, `Read from snapshot ${model.revision.slice(0, 12)}.${source ? ` Source links open the code at commit ${source.commit.slice(0, 10)}.` : ''}`),
+    ...(source ? [h('p', { class: 'note figures' }, `Source links open the code at commit ${source.commit.slice(0, 10)}.`)] : []),
     h('div', { class: 'reader reader--proof' }, body, h('div', { class: 'reader__figure' }, figure.el)));
   figure.onPick((sid) => document.getElementById(`s-${sid}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
   return followSections(sections, (sid) => figure.setCurrent(sid));

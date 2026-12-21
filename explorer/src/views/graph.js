@@ -6,7 +6,7 @@
 
 import { apiPath, getEnvelope, latestOnly, withQuery } from '../api.js';
 import { at } from '../base.js';
-import { backingGlyph, h, svg } from '../dom.js';
+import { backingGlyph, h, put, svg } from '../dom.js';
 import { BACKING_OF } from '../evidence.js';
 import { failure } from './component.js';
 
@@ -17,9 +17,12 @@ const KIND_INK = {
 };
 const INK = { red: 'var(--home-ember)', azure: 'var(--weave-azure-glow)', ink: 'var(--edge)' };
 const words = (k) => String(k || '').replace(/_/g, ' ');
+// Record types in plain words; the API's own type stays in the URL.
+const TYPE_WORDS = { organ: 'component', doctrine_ref: 'doctrine reference', receipt: 'saved result', artifact: 'saved file', subclaim: 'narrower claim' };
+const typeWords = (t) => TYPE_WORDS[t] || words(t);
 
 export async function mountGraph(root, { url, navigate, signal }) {
-  const page = h('div', { class: 'page' });
+  const page = h('div', { class: 'page page--wide graph-page' });
   root.append(page);
   const params = {
     type: url.searchParams.get('type') || 'organ',
@@ -49,7 +52,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
   page.append(
     h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' }, h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', {}, 'Related records')),
     h('h1', { class: 'page-title' }, 'Related records'),
-    h('p', { class: 'page-lede' }, `Everything linked to this ${words(params.type)}, up to a few steps away. Each line is labelled with what the link means.`),
+    h('p', { class: 'page-lede' }, `Everything linked to this ${typeWords(params.type)}, up to a few steps away, drawn round it and listed beside the drawing. Each link is labelled with what it means.`),
     controls, out);
   const run = latestOnly();
   const dispose = () => run.abort();
@@ -64,7 +67,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
   });
 
   async function load() {
-    out.replaceChildren(h('p', { class: 'muted', role: 'status' }, 'Loading…'));
+    put(out, h('p', { class: 'muted', role: 'status' }, 'Loading…'));
     let env;
     try {
       env = await run((signal) => getEnvelope(withQuery(apiPath('graph'), params), { signal }));
@@ -76,11 +79,11 @@ export async function mountGraph(root, { url, navigate, signal }) {
         box.querySelector('h1').textContent = 'The API could not use these settings';
         box.append(h('button', { type: 'button', class: 'btn', onclick: () => navigate(withQuery('/graph', { type: params.type, id: params.id }), { replace: true }) }, 'Reset the settings'));
       }
-      out.replaceChildren(box);
+      put(out, box);
       return;
     }
     if (signal?.aborted) return;
-    out.replaceChildren(render(env.data, env.revision));
+    put(out, render(env.data, env.revision));
   }
 
   function render(g, revision) {
@@ -121,7 +124,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
       });
     }
     const size = 820;
-    const fig = svg('svg', { class: 'graph-figure', viewBox: `${-size / 2} ${-size / 2} ${size} ${size}`, role: 'img', 'aria-label': `Records within ${g.depth} steps of ${g.root.type} ${g.root.id}. The list beside the drawing holds the same relations.` });
+    const fig = svg('svg', { class: 'graph-figure', viewBox: `${-size / 2} ${-size / 2} ${size} ${size}`, role: 'img', 'aria-label': `Records within ${g.depth} steps of ${typeWords(g.root.type)} ${g.root.id}. The list beside the drawing holds the same relations.` });
     for (const e of g.edges) {
       const a = pos.get(`${e.from_type}|${e.from}`), b = pos.get(`${e.to_type}|${e.to}`);
       if (!a || !b) continue;
@@ -133,7 +136,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
       const n = nodes.get(k);
       const [type, id] = k.split('|');
       const isRoot = k === rootKey;
-      const g1 = svg('g', { transform: `translate(${p[0]} ${p[1]})` }, svg('title', {}, `${type}: ${id}`));
+      const g1 = svg('g', { transform: `translate(${p[0]} ${p[1]})` }, svg('title', {}, `${typeWords(type)}: ${id}`));
       g1.append(nodeMark(type, n, isRoot));
       if (isRoot || (depthOf.get(k) === 1 && labelled)) {
         const anchor = isRoot ? 'middle' : Math.cos(p[2]) >= 0 ? 'start' : 'end';
@@ -155,17 +158,19 @@ export async function mountGraph(root, { url, navigate, signal }) {
         ul.append(h('li', {}, endLink(e.from_type, e.from), h('span', { class: 'muted' }, ` ${words(kind)} → `), endLink(e.to_type, e.to),
           e.ref_kind || e.role ? h('span', { class: 'muted' }, ` (${e.ref_kind || e.role})`) : null));
       }
-      groups.append(h('h3', {}, `${words(kind)} (${list.length})`), semantics[kind] ? h('p', { class: 'note' }, semantics[kind]) : null, ul);
+      groups.append(h('h3', {}, `${words(kind)} (${list.length})`));
+      if (typeof semantics[kind] === 'string') groups.append(h('p', { class: 'note' }, semantics[kind]));
+      groups.append(ul);
     }
     return h('div', {},
       g.truncated
         ? h('div', { class: 'state state--error', role: 'status' }, h('strong', {}, `Truncated at ${g.max_edges} edges. `), 'There are more links within this many steps, so this view is not complete. Raise the limit or pick one kind of link.')
         : h('p', { class: 'note figures' }, `${g.edges.length} relations among ${g.nodes.length} records, within ${g.depth} ${g.depth === 1 ? 'step' : 'steps'}, ${g.direction === 'both' ? 'in both directions' : g.direction === 'in' ? 'incoming' : 'outgoing'}. Snapshot ${revision.slice(0, 12)}.`),
-      h('div', { class: 'graph-layout' }, h('div', {}, fig, h('p', { class: 'note' }, 'Red lines lead to saved proof results; blue lines are links written down by people (claims, principles and declared connections, dashed); grey lines are the rest. Choose a record to start from it.')), groups));
+      h('div', { class: 'graph-layout' }, h('div', { class: 'graph-layout__figure' }, fig, h('p', { class: 'note' }, 'Red lines lead to saved proof results; blue lines are links written down by people (claims, principles and declared connections, dashed); grey lines are the rest. Choose a record to start from it.')), groups));
   }
 
   function endLink(type, id) {
-    const label = h('span', {}, h('span', { class: 'muted' }, `${type} `), h('span', { class: 'ref' }, id));
+    const label = h('span', {}, h('span', { class: 'muted' }, `${typeWords(type)} `), h('span', { class: 'ref' }, id));
     if (type === 'organ') return h('a', { href: `/components/${encodeURIComponent(id)}`, 'data-route': '' }, label);
     if (type === 'proof') return h('a', { href: `/proofs/${encodeURIComponent(id)}`, 'data-route': '' }, label);
     if (['claim', 'subclaim', 'route', 'family', 'doctrine_ref'].includes(type)) {

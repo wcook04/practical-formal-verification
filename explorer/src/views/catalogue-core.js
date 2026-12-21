@@ -5,7 +5,7 @@
 // stale cursor restarts the list once before asking the reader to retry.
 
 import { ApiError, Collection, apiPath, getEnvelope, latestOnly, withQuery } from '../api.js';
-import { backingGlyph, clear, h } from '../dom.js';
+import { backingGlyph, clear, h, put } from '../dom.js';
 import { BACKING_OF, classWords, count, familyName, setLabels } from '../evidence.js';
 
 export const FACETS = ['family', 'evidence_class', 'truth_accounting_bucket', 'real_substrate_disposition'];
@@ -47,13 +47,14 @@ export function apiParams(state) {
   return params;
 }
 
-export function componentRow(item, { href, onEnter, onLeave, onPick } = {}) {
+export function componentRow(item, { href, onEnter, onLeave, onPick, tally = null } = {}) {
   const backing = BACKING_OF[item.classification?.evidence_class || item.evidence_class] || 'unknown';
   const formal = (item.formal_subclaim_ids || []).length > 0;
   const inner = [
     backingGlyph(backing, formal ? 'mark--proved' : 'mark'),
     h('span', { class: 'row__title' }, item.title || item.organ_id),
     h('span', { class: 'row__sub' }, `${item.classification?.family ? familyName(item.classification.family) : ''}. ${item.summary || ''}`),
+    tally,
   ];
   const el = onPick
     ? h('button', { type: 'button', class: 'row__go', onclick: () => onPick(item) }, inner)
@@ -62,7 +63,7 @@ export function componentRow(item, { href, onEnter, onLeave, onPick } = {}) {
   if (onLeave) el.addEventListener('pointerleave', () => onLeave(item));
   if (onEnter) el.addEventListener('focus', () => onEnter(item));
   if (onLeave) el.addEventListener('blur', () => onLeave(item));
-  return h('li', { class: 'row' }, el);
+  return h('li', { class: `row${tally ? ' row--tally' : ''}`, id: `cat-${String(item.organ_id).replace(/[^A-Za-z0-9_.-]/g, '_')}` }, el);
 }
 
 /**
@@ -189,7 +190,7 @@ export function createCatalogue(host, { pageSize = 25, row, onMatches, onReset, 
     }
   }
 
-  return { load, refreshLabels, destroy() { destroyed = true; run.abort(); matchRun.abort(); host.replaceChildren(); } };
+  return { load, refreshLabels, destroy() { destroyed = true; run.abort(); matchRun.abort(); put(host, ); } };
 }
 
 /** Metadata's advertised filter values with their counts. */

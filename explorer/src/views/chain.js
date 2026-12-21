@@ -45,11 +45,12 @@ export function chainFigure(steps, { label }) {
     const g = svg('g', { class: 'chain-step', 'data-step': step.id, tabindex: 0, role: 'link', 'aria-label': `${step.title}. ${step.note}` });
     g.append(mark(step, x, y));
     g.append(svg('text', { x: x + 26, y: y - 1, 'font-size': 15, 'font-weight': 600, fill: 'var(--ink)' }, step.title));
-    g.append(svg('text', { x: x + 26, y: y + 17, 'font-size': 12.5, fill: 'var(--muted)' }, step.note));
+    g.append(svg('text', { x: x + 26, y: y + 17, 'font-size': 13, fill: 'var(--ink-soft)' }, step.note));
     root.append(g);
   });
-  const el = h('figure', { class: 'chain', style: 'margin:0' }, root,
-    h('figcaption', { class: 'note' }, 'Filled: recorded in the snapshot. Hollow: only written down, or not recorded. Hatched: unknown. Red marks something a program ran; blue marks something written down.'));
+  const el = h('figure', { class: 'chain', style: 'margin:0' },
+    h('figcaption', { class: 'chain__key' }, 'Filled: recorded in the snapshot. Hollow: only written down, or not recorded. Hatched: unknown. Red marks something a program ran; blue marks something written down.'),
+    root);
   return {
     el,
     setCurrent(id) {

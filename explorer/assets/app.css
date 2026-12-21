@@ -57,21 +57,13 @@ code, .code { font-family: var(--font-mono); font-size: 0.86em; }
    --fam-ink), so it follows the page's theme switch. */
 .fam-lockup { display: inline-flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .fam-lockup__home {
-  position: relative; display: inline-flex; align-items: center; gap: 0.5rem; flex: none;
-  height: 2.1rem; padding: 0 0.55rem 0 0.25rem; margin-left: -0.25rem; border-radius: 9px;
-  color: var(--fam-ink); text-decoration: none;
+  position: relative; display: inline-grid; place-items: center; flex: none;
+  width: 2rem; height: 2rem; border-radius: 8px;
   transition: background-color 160ms var(--fam-ease);
 }
-.fam-lockup__home img { display: block; flex: none; width: 1.6rem; height: 1.6rem; }
-/* "Will Cook" beside the plait (19 November 2026): every site names whose it
-   is, as the home page's own header does. Sans, heavier than the site's serif
-   name, so the two links read as owner then site. */
-.fam-lockup__owner {
-  font-family: var(--fam-sans); font-size: 1.02rem; font-weight: 650; line-height: 1;
-  letter-spacing: 0.005em; white-space: nowrap; color: var(--fam-ink);
-}
+.fam-lockup__home img { display: block; width: 1.6rem; height: 1.6rem; }
 @media (hover: hover) and (pointer: fine) {
-  .fam-lockup__home:hover { background: color-mix(in srgb, var(--fam-ink) 8%, transparent); text-decoration: none; }
+  .fam-lockup__home:hover { background: color-mix(in srgb, var(--fam-ink) 8%, transparent); }
 }
 .fam-lockup__home:focus-visible { outline: 2px solid var(--fam-accent); outline-offset: 2px; }
 .fam-lockup__rule { flex: none; width: 1px; height: 1.35rem; background: var(--fam-rule-strong); }
@@ -93,10 +85,8 @@ code, .code { font-family: var(--font-mono); font-size: 0.86em; }
 .fam-mark__warm-fill { fill: var(--fam-mark-warm, var(--fam-ink)); }
 .fam-mark__cool-fill { fill: var(--fam-mark-cool, var(--fam-accent)); }
 .fam-mark__page-fill { fill: var(--fam-page); }
-/* A phone keeps both links and both names; the site's mark and a long site
-   name give way first. */
-@media (max-width: 520px) { .fam-lockup__site .fam-mark { display: none; } }
-@media (max-width: 420px) { .fam-lockup { gap: 0.5rem; } .fam-lockup__name { font-size: 1.05rem; } .fam-lockup__owner { font-size: 0.95rem; } }
+/* A phone keeps both links; a long name gives way first. */
+@media (max-width: 420px) { .fam-lockup { gap: 0.55rem; } .fam-lockup__name { font-size: 1.05rem; } }
 @media (forced-colors: active) { .fam-lockup__rule { background: CanvasText; } }
 .fam-lockup a:hover { text-decoration: none; }
 .topbar .fam-lockup { flex: 0 1 auto; }
@@ -733,7 +723,9 @@ a.ref:hover { text-decoration: underline; }
 
 /* With the panel open it already lists every ring in its colour, so the
    corner key steps aside and the drawing takes the stage's full height. */
-.explorer__legend { font-size: 0.8rem; gap: 0.3rem 1rem; }
+.explorer__legend { font-size: 0.8rem; gap: 0.3rem 0.55rem; }
+/* Each legend entry sits on its own backing, so a zoomed map under it stays out of the words. */
+.explorer__legend > .key { padding: 0.12rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--page) 84%, transparent); }
 .readout__mark { font-weight: 650; color: var(--ink); }
 .explorer__head--compact { padding: 14px var(--explorer-pad) 8px; }
 .explorer__head--compact .find { margin-top: 0; }
@@ -1033,3 +1025,173 @@ a.ref:hover { text-decoration: underline; }
    lead still steps down there, stays larger than the small one, and its
    caption keeps a readable measure. */
 @container (max-width: 24rem) { .vid--mid { grid-template-columns: 10rem minmax(0, 1fr); gap: 0.85rem; } }
+
+/* ---- Proved contracts (Rattle) --------------------------------------------
+   The four contract kinds keep their inks (tokens.css --kind-*) on every
+   mark: the map's cells, the panel's swatches, stacks and rows. */
+.kind-swatch { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 2px; background: var(--kind-decisions); }
+.kind-swatch--decisions { background: var(--kind-decisions); }
+.kind-swatch--predicates { background: var(--kind-predicates); }
+.kind-swatch--outcomes { background: var(--kind-outcomes); }
+.kind-swatch--values { background: var(--kind-values); }
+.kind-swatch--shared { background: color-mix(in srgb, var(--ink) 80%, transparent); }
+.kind-fill--decisions { fill: var(--kind-decisions); }
+.kind-fill--predicates { fill: var(--kind-predicates); }
+.kind-fill--outcomes { fill: var(--kind-outcomes); }
+.kind-fill--values { fill: var(--kind-values); }
+.kind-fill--shared { fill: var(--ink); fill-opacity: 0.8; }
+.stack-glyph, .hosts-glyph, .limit-glyph { display: block; flex: none; overflow: visible; }
+.limit-glyph__all { fill: none; stroke: var(--muted); stroke-width: 1; }
+.limit-glyph__with { fill: var(--ink-soft); }
+.guide__mark .stack-glyph, .guide__mark .hosts-glyph { width: auto; height: auto; max-height: 30px; }
+.guide__mark .limit-glyph { width: 26px; height: 6px; }
+
+/* The headline figures, four across (two on a phone). */
+.figures-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1rem; margin: 0.6rem 0 1rem; }
+.figure { display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.45rem; border-top: 2px solid var(--ink); }
+.figure__n { font-family: var(--font-serif); font-size: 34px; line-height: 1; font-weight: 500; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; letter-spacing: -0.01em; }
+.figure__label { font-size: 13.5px; line-height: 1.3; color: var(--ink-soft); }
+.figure--limit { border-top-color: var(--muted); }
+.figure--limit .figure__n { color: var(--ink-soft); }
+.overview__lines { list-style: none; margin: 0 0 0.8rem; padding: 0; font-family: var(--font-serif); font-size: 16px; line-height: 23px; color: var(--ink); }
+.overview__lines li { padding: 0.18rem 0; }
+.overview__limit { margin-top: 0.3rem; padding: 0.45rem 0.7rem !important; border-left: 3px solid var(--muted); background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
+
+/* The kind keys: rows in the panel, buttons under the drawing. */
+.kind-keys { display: grid; gap: 0; border-top: 1px solid var(--home-line); }
+.kind-row {
+  display: grid; grid-template-columns: 14px 1fr auto; gap: 0.1rem 0.6rem; align-items: center; width: 100%; text-align: left;
+  padding: 0.5rem 0.25rem; border: 0; border-bottom: 1px solid var(--home-line); background: none; cursor: pointer; font: inherit; color: var(--ink);
+}
+.kind-row .kind-swatch { width: 12px; height: 12px; }
+.kind-row__name { font-weight: 600; font-size: 0.95rem; }
+.kind-row__n { font-size: 0.95rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.kind-row__plain { grid-column: 2 / -1; font-size: var(--fs-small); color: var(--muted); line-height: 1.4; }
+.kind-row:hover, .kind-row[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.kind-row[aria-pressed="true"] .kind-row__name { text-decoration: underline; text-underline-offset: 3px; }
+.explorer__kinds { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
+.kind-key {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 30px; padding: 0 0.65rem;
+  border: 0; border-radius: var(--r-pill); cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--ink);
+  background: color-mix(in srgb, var(--page) 80%, transparent); box-shadow: 0 0 0 1px var(--home-line);
+}
+.kind-key__n { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.kind-key:hover { box-shadow: 0 0 0 1px var(--home-line-strong); }
+.kind-key[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--ink); }
+.key--missing { font-style: italic; }
+
+/* Rings in their three groups. */
+.ring-group__name { margin: 0.9rem 0 0.2rem; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.family-row__stacks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; margin-top: 0.2rem; }
+
+/* A component's contracts, one row each. */
+.component-rattle { margin: 0.9rem 0 0.2rem; }
+.component-rattle .section-title { margin-top: 0.4rem; }
+.limit-line { display: flex; align-items: center; gap: 0.6rem; margin: 0.35rem 0 0.5rem; font-size: 0.92rem; color: var(--ink-soft); }
+.contracts { list-style: none; margin: 0.3rem 0 0.4rem; padding: 0; border-top: 1px solid var(--home-line); }
+.contract { border-bottom: 1px solid var(--home-line); }
+.contract__head {
+  display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 0.05rem 0.6rem; align-items: center;
+  padding: 0.42rem 0.2rem; cursor: pointer; list-style: none; font-size: 0.92rem;
+}
+.contract__head::-webkit-details-marker { display: none; }
+.contract__head:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.contract__name { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contract__fn { grid-column: 2; font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contract__fn:empty { display: none; }
+.contract[open] > .contract__head .contract__name { font-weight: 650; white-space: normal; }
+.contract__body { padding: 0.1rem 0.2rem 0.7rem calc(12px + 0.75rem); }
+.contract__claim { margin: 0.1rem 0 0.4rem; font-family: var(--font-serif); font-size: 1rem; line-height: 1.5; color: var(--ink); }
+.contract__inputs { margin: 0.2rem 0; color: var(--ink-soft); }
+.contract__label { font-weight: 650; color: var(--ink-soft); }
+.contract__links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.5rem 0 0; font-size: var(--fs-small); }
+.limit--small { margin-top: 0.4rem; padding: 0.45rem 0.65rem; font-size: 0.86rem; }
+.dock__fn { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.dock__fn code { font-size: 0.8rem; }
+.dock__kind .kind-swatch { width: 10px; height: 10px; }
+.row__go > .stack-glyph { align-self: end; }
+
+/* Coverage: the ring groups and the contracts by family. */
+.measures__group { margin: 2rem 0 0.4rem; }
+.kinds-table { max-width: 980px; }
+.kinds-table th .key { gap: 0.35rem; font-weight: 600; }
+.kinds-table__bar { width: 34%; min-width: 120px; }
+.kind-bar { display: flex; gap: 1px; height: 12px; width: calc(var(--share) * 100%); min-width: 4px; }
+.kind-bar__part { display: block; height: 100%; border-radius: 1px; }
+@media (max-width: 600px) {
+  .kind-key { min-height: 26px; padding: 0 0.5rem; font-size: 0.78rem; gap: 0.3rem; }
+  .kind-key .kind-swatch { width: 9px; height: 9px; }
+}
+.contract__kind { font-family: var(--font-sans); font-size: 0.8rem; }
+.guide__mark .hosts-glyph { width: 30px; height: auto; }
+.kinds-table td:first-child { min-width: 15em; }
+
+/* A phone's map: the canvas is as tall as the disc plus the controls above
+   it, and the kind key follows directly under the disc. */
+@media (max-width: 599px) and (orientation: portrait) {
+  .explorer[data-explorer-shown="map"] { height: auto; }
+  .explorer[data-explorer-shown="map"] .explorer__stage { display: flex; flex-direction: column; overflow: visible; }
+  .explorer[data-explorer-shown="map"] .explorer__stage > canvas { flex: none; height: calc(100vw + 64px); order: 2; }
+  /* The figures strip first, then the ring key and the tools in one row, then the disc. */
+  .explorer[data-explorer-shown="map"] .explorer__strip { order: 0; }
+  .explorer[data-explorer-shown="map"] .explorer__controls { order: 1; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px; padding: 8px 10px 0; }
+  .explorer[data-explorer-shown="map"] .explorer__controls > * { position: static; }
+  .explorer[data-explorer-shown="map"] .explorer__tools { flex-wrap: nowrap; gap: 4px; }
+  .explorer[data-explorer-shown="map"] .explorer__controls :is(button, .explorer-tool) { font-size: 12.5px; padding: 5px 9px; min-height: 32px; }
+  .explorer[data-explorer-shown="map"] .explorer__tools [data-explorer-fullscreen] { display: none; }
+  .explorer[data-explorer-shown="map"] .explorer__legend { order: 3; }
+  .explorer[data-explorer-shown="map"] .explorer__legend { position: static; padding: 2px 12px 18px; }
+}
+
+/* Coverage: the intro with the two films beside it as one compact row each
+   (thumbnail and title), so the first ring group follows on the first screen. */
+.coverage-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1.2rem 2.5rem; align-items: start; }
+.coverage-intro .page-lede { max-width: 62ch; }
+.coverage-intro .note.figures { margin-top: 0.7rem; }
+.films--compact { margin: 0.5rem 0 0; padding: 0.7rem 0; gap: 0.6rem; }
+.films--compact .vid, .films--compact .vid--mid, .films--compact .vid--small { grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; align-items: center; }
+.films--compact .vid__frame { --play: 24px; border-radius: 5px; }
+.films--compact .vid__time { font-size: 0.68rem; right: 0.3rem; bottom: 0.3rem; padding: 0.05rem 0.3rem; }
+.films--compact .vid__text { display: none; }
+.films--compact .vid a.vid__title { font-size: 0.98rem; line-height: 1.3; }
+@media (max-width: 760px) {
+  .coverage-intro { grid-template-columns: minmax(0, 1fr); }
+  .films--compact .vid, .films--compact .vid--mid, .films--compact .vid--small { grid-template-columns: 4.6rem minmax(0, 1fr); }
+  .films--compact .vid a.vid__title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; justify-self: stretch; min-width: 0; overflow-wrap: normal; }
+}
+.coverage-intro + .measures, .coverage-intro ~ .measures { margin-top: 0.4rem; }
+.measures > .measures__group { margin: 1.2rem 0 -0.6rem; }
+.measures > .measures__group:first-child { margin-top: 0.6rem; }
+/* Overview lists folded behind their headings. */
+.fold { margin: 0.9rem 0 0; border-top: 1px solid var(--home-line); }
+.fold__head { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.7rem 0 0.4rem; cursor: pointer; list-style: none; }
+.fold__head::-webkit-details-marker { display: none; }
+.fold__head::before { content: '▸'; color: var(--muted); font-size: 0.8em; transition: transform var(--motion-state, 160ms) var(--ease-out, ease); }
+.fold[open] > .fold__head::before { transform: rotate(90deg); }
+.fold__head .section-title { margin: 0; }
+.fold__n { color: var(--muted); font-size: var(--fs-small); }
+.explorer__legend > .key[hidden] { display: none; }
+/* The map's component list: the heading carries the count, so the list's
+   own status line is read out but not printed a second time. */
+.explorer-index > [role="status"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.contract-hint { margin: -0.2rem 0 0.6rem; color: var(--ink-soft); }
+.contract-hint:empty { display: none; }
+
+/* The phone's strip above the map: the four figures and the limit. */
+.explorer__strip { display: none; }
+.explorer__controls { display: contents; }
+@media (max-width: 599px) and (orientation: portrait) {
+  .explorer[data-explorer-shown="map"] .explorer__strip { display: block; flex: none; padding: 10px 14px 4px; border-bottom: 1px solid var(--home-line); }
+  .strip-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+  .strip-figure { display: flex; flex-direction: column; gap: 0.1rem; padding-top: 0.3rem; border-top: 2px solid var(--ink); min-width: 0; }
+  .strip-figure--limit { border-top-color: var(--muted); }
+  .strip-figure__n { font-family: var(--font-serif); font-size: 21px; line-height: 1.05; color: var(--ink); white-space: nowrap; }
+  .strip-figure__l { font-size: 11px; line-height: 1.25; color: var(--ink-soft); }
+  .strip-limit { margin: 0.5rem 0 0.3rem; font-size: 12.5px; line-height: 1.4; color: var(--ink); }
+}
+/* The chosen component's name stays in view while its contract rows scroll;
+   the body's top space moves onto its first child so nothing shows above it. */
+.explorer__body { padding-top: 0; }
+.explorer__body > :first-child { margin-top: 16px; }
+.component-card > .card-title { position: sticky; top: 0; z-index: 2; background: var(--page); padding-block: 0.2rem; box-shadow: 0 6px 6px -6px color-mix(in srgb, var(--ink) 25%, transparent); }
+.card-kind-gloss { margin: 0.35rem 0 0; }
