@@ -16,6 +16,7 @@ import { h, put, svg } from './dom.js';
 import { compileBody, wrongAt } from './instrument-check.js';
 import { domainWords, inputWords, num, show } from './instrument-words.js';
 import { EASE, MS, tween } from './motion.js';
+import { freeOf, heldFor, windowFor } from './pictures-window.js';
 import { U32_MAX } from './rattle-eval.js';
 import { ruleModel } from './thumb-layout.js';
 import { threadPitch, weaveInks, weavePicture } from './thumb-weave.js';
@@ -54,13 +55,19 @@ function wordings(level) {
     level.cells.map((c) => (c.from === c.to ? num(c.from) : c.to === U32_MAX ? `≥ ${num(c.from)}` : `${num(c.from)}–${num(c.to)}`))];
 }
 
+/** What the cells of a repeating axis are, in the order they are drawn. */
+function inTurn(level, room) {
+  return [...wordings(level).map((w) => `, ${w.join(', ')} in turn`), ', in turn'].find((t) => widthOf(t) <= room) ?? '';
+}
+
 export function inputPicture({ contract, examples, given: first, onPick, under = null, kind = 'other' }) {
   let given = first, changed = null, view = 'main', near = null, hold = null, model = null, wrong = null, inks = null;
+  let dragging = false;
   let box = { x: 0, y: 0, w: 0, h: 0 }, marker = null, glide = null, hovered = null, alive = true;
   const plain = compileBody(contract);
   const domain = domainWords(contract);
-  const free = (() => { const p = ruleModel(contract).plane; return p && p.kind !== 'order' ? [p.x, p.y, ...(p.held ?? [])].filter(Boolean) : []; })();
-  if (free.length > 2) hold = free.slice(2);
+  const free = freeOf(contract);
+  hold = heldFor(contract, examples, given);
 
   const canvas = h('canvas', { class: 'pic__fill', 'aria-hidden': 'true' });
   const over = svg('svg', { class: 'pic__over', 'aria-hidden': 'true' });
@@ -78,14 +85,25 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
   const views = free.length ? segmented({ label: 'Which part of the picture to draw', value: view, onChange: (v) => { view = v; near = null; rebuild(); },
     options: [{ value: 'main', label: 'Where the answer changes' }, { value: 'all', label: 'Every value' }, { value: 'near', label: 'Around this input' }] }) : null;
   const pairs = free.length > 2 ? free.flatMap((a, i) => free.slice(i + 1).map((b) => [a, b])) : [];
-  const axisPick = pairs.length ? segmented({ label: 'The two inputs drawn as axes', value: 0, onChange: (i) => { hold = free.filter((n) => !pairs[i].includes(n)); near = null; rebuild(); },
+  const axisPick = pairs.length ? segmented({ label: 'The two inputs drawn as axes', value: pairs.findIndex((p) => p.every((n) => !hold.includes(n))), onChange: (i) => { hold = free.filter((n) => !pairs[i].includes(n)); near = null; rebuild(); },
     options: pairs.map(([a, b], i) => ({ value: i, label: `${a}, ${b}` })) }) : null;
   if (views) tools.append(views);
   if (axisPick) tools.append(h('div', { class: 'pic__axes' }, h('span', {}, 'Axes'), axisPick));
 
+  // The stretch drawn first. It stays while it holds the input in the table; an
+  // example gets the stretch that opens for it, and a number typed outside
+  // moves or widens it. The ends of the axes say which one it is.
+  let stretch = { of: '', w: null };
+  function stretchNow() {
+    if (!free.length) return null;
+    const held = heldNow(), of = JSON.stringify(held), told = examples.some((e) => contract.inputs.every((x) => e[x.name] === given[x.name]));
+    if (stretch.of === of && (dragging || !told) && ruleModel(contract, { held, window: stretch.w }).place(given).inside) return stretch.w;
+    stretch = { of, w: windowFor(contract, examples, given, held, told ? undefined : 1 / 4) };
+    return stretch.w;
+  }
   function windowNow() {
     if (view === 'all') return { x: [0, U32_MAX], y: [0, U32_MAX] };
-    if (view !== 'near') return null;
+    if (view !== 'near') return stretchNow();
     const names = free.filter((n) => !hold?.includes(n));
     const inside = near && names.every((n, i) => given[n] >= near[i ? 'y' : 'x'][0] && given[n] <= near[i ? 'y' : 'x'][1]);
     if (!inside) {
@@ -108,7 +126,7 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
   // Each split of the picture has a track beside it: a bar over the part
   // where a true-or-false input is true, or the numbers a stretch covers,
   // with the input's name along it. The first input split on is outermost.
-  const TRACK = { bar: 7, text: 15 };
+  const TRACK = { bar: 7, text: 15 }, APART = 7;
   function tracks(axis, length) {
     const list = axis === 'x' ? model.columns : model.rows;
     const out = [];
@@ -116,8 +134,10 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
     for (const i of [...deep].reverse()) {
       const level = model.levels[i], runs = runsOf(list, model.levels, i);
       const words = wordings(level).find((w) => runs.every((r) => widthOf(w[r.k]) + 6 <= (r.end - r.start) * length)) ?? null;
-      const some = words ? null : level.kind === 'bool' ? null : wordings(level).at(-1);
-      out.push({ level, runs, words: words ?? some, crowded: !words && Boolean(some), name: level.name, size: TRACK.bar + (words || some ? TRACK.text : 0) + TRACK.text + 5 });
+      // Labels that repeat and do not fit are written once, after the name.
+      const turns = !words && runs.length > level.cells.length;
+      const some = words || turns || level.kind === 'bool' ? null : wordings(level).at(-1);
+      out.push({ level, runs, words: words ?? some, crowded: !words && Boolean(some), name: turns ? `${level.name}${inTurn(level, length - widthOf(level.name) - 12)}` : level.name, size: TRACK.bar + (words || some ? TRACK.text : 0) + TRACK.text + APART });
     }
     const { plane } = model;
     if (plane?.kind === 'order') {
@@ -126,7 +146,7 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
       const level = { kind: 'cut', cells: plane.cells };
       const words = wordings(level).find((w) => runs.every((r) => widthOf(w[r.k]) + 6 <= (r.end - r.start) * length));
       const alone = plane.cells.length === 1;
-      out.unshift({ level, runs, words: alone ? null : words ?? wordings(level).at(-1), crowded: !words, name: alone ? `${name}, 0 to ${num(U32_MAX)}` : `${name}, a whole number`, size: TRACK.bar + (alone ? 0 : TRACK.text) + TRACK.text + 5 });
+      out.unshift({ level, runs, words: alone ? null : words ?? wordings(level).at(-1), crowded: !words, name: alone ? `${name}, 0 to ${num(U32_MAX)}` : `${name}, a whole number`, size: TRACK.bar + (alone ? 0 : TRACK.text) + TRACK.text + APART });
     } else if (plane && (axis === 'x' || plane.kind === 'field')) {
       out.unshift({ scale: axis === 'x' ? plane.xScale : plane.yScale, name: `${axis === 'x' ? plane.x : plane.y}, a whole number`, size: 5 + TRACK.text * 2 + 4, list });
     } else if (plane) {
@@ -152,7 +172,7 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
     const long = axis === 'x' ? box.w : box.h;
     const g = svg('g', { transform: axis === 'x' ? `translate(${box.x} ${box.y + box.h + offset})` : `translate(${box.x - offset} ${box.y + box.h}) rotate(-90)` });
     const sign = axis === 'x' ? 1 : -1;
-    const text = (x, y, words, attrs = {}) => g.append(svg('text', { x, y: sign > 0 ? y + 9 : -y - 2, 'text-anchor': 'middle', ...attrs }, words));
+    const text = (x, y, words, attrs = {}) => g.append(svg('text', { x, y: sign > 0 ? y + 9 : -y - 4, 'text-anchor': 'middle', ...attrs }, words));
     const line = (a, b, y, cls) => g.append(svg('line', { x1: a, x2: b, y1: sign * y, y2: sign * y, class: cls }));
     let below = TRACK.bar;
     if (track.runs) {
@@ -181,10 +201,10 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
       }
       below += TRACK.text;
     }
-    const cut = track.name.indexOf(', '), caption = svg('text', { x: long / 2, y: sign > 0 ? below + 9 : -below - 2, 'text-anchor': 'middle', class: 'pic__name' });
+    const cut = track.name.indexOf(', '), caption = svg('text', { x: long / 2, y: sign > 0 ? below + 9 : -below - 4, 'text-anchor': 'middle', class: 'pic__name' });
     if (track.height) caption.append(svg('tspan', { class: 'pic__words' }, track.name));
     else if (cut < 0) caption.append(fit(track.name, long));
-    else caption.append(fit(track.name.slice(0, cut), long - 90), svg('tspan', { class: 'pic__words' }, track.name.slice(cut)));
+    else caption.append(fit(track.name.slice(0, cut), long - widthOf(track.name.slice(cut))), svg('tspan', { class: 'pic__words' }, track.name.slice(cut)));
     g.append(caption);
     axes.append(g);
   }
@@ -396,6 +416,17 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
   }
 
   /* What it says -------------------------------------------------------------- */
+  /** The numbers drawn: all of a stretch where each has a place of its own, and otherwise how many were sampled. */
+  function drawnWords() {
+    const { x, y, xScale, yScale } = model.plane, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const each = (s, room) => s.type === 'ends' || s.hi - s.lo < (room * dpr) / (view === 'near' ? 1 : model[s === xScale ? 'columns' : 'rows'].length) - 4;
+    if (!each(xScale, box.w) || (y && !each(yScale, box.h))) return `a sample of ${num(sampled)}${view === 'all' ? ' from the whole range' : ''}`;
+    const span = (s) => (s.type === 'ends' ? s.words.replace(' and ', ' and from ') : `${num(s.lo)} to ${num(s.hi)}`);
+    const others = model.levels.length ? ', for every case of the other inputs' : '';
+    if (!y) return `every whole number from ${span(xScale)}${others}`;
+    if (xScale.lo === yScale.lo && xScale.hi === yScale.hi) return `every pair from ${span(xScale)}${others}`;
+    return `every pair with ${x} from ${span(xScale)} and ${y} from ${span(yScale)}${others}`;
+  }
   const mark = (cls, style) => h('span', { class: `pic__key ${cls}`, style, 'aria-hidden': 'true' });
   function words() {
     const { plane } = model;
@@ -409,8 +440,7 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
     else if (!plane || plane.kind === 'order') what = `Every one of them is below, coloured by the result: the function only compares ${u32 === 1 ? 'its number' : 'its numbers'} with ${plane ? (plane.cells.length > 1 ? 'each other and with the numbers on the axes' : 'each other') : model.levels.some((l) => l.kind === 'relation') ? 'each other or with the numbers on the axes' : 'the numbers on the axes'}, so each ${plane ? 'part' : 'block'} has one result.`;
     else {
       const held = Object.entries(heldNow()).map(([k, v]) => `${k} = ${num(v)}`).join(' and ');
-      what = `Below, ${view === 'near' ? 'every pair of whole numbers near the input' : `a sample of ${num(sampled)}`}${plane.y ? '' : ', the result as the height'}${held ? `, with ${held}` : ''}${n && inside < n ? `; ${inside} of the worked examples ${inside === 1 ? 'is' : 'are'} in this part` : ''}.`;
-      if (view === 'near' && !plane.y) what = what.replace('every pair of whole numbers', 'every whole number');
+      what = `Below, ${drawnWords()}${plane.y ? '' : ', the result as the height'}${held ? `, with ${held}` : ''}${n && inside < n ? `; ${inside} of the worked examples ${inside === 1 ? 'is' : 'are'} in this part` : ''}.`;
     }
     const broken = !changed ? null : !plane || plane.kind === 'order' ? `Striped: the inputs on which the changed function breaks ${rule1}.` : seenWrong ? `Striped: inputs on which the changed function breaks ${rule1}.` : `In this part the changed function breaks no rule.`;
     put(says, lead, broken ? h('strong', { class: 'is-broken' }, broken) : what);
@@ -446,8 +476,9 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
       const q = point(p, 5.5), key = `${Math.round(q.x)},${Math.round(q.y)}`;
       if (at.has(key)) at.get(key).n += 1; else at.set(key, { ...q, n: 1, room: Math.min((p.box.x1 - p.box.x0) * box.w, (p.box.y1 - p.box.y0) * box.h) });
     }
+    const least = Math.min(...[...at.values()].map((q) => q.room || Infinity));
+    const r = Math.max(2.6, Math.min(4.6, least / 4));
     for (const q of at.values()) {
-      const r = Math.max(2.2, Math.min(4.6, q.room / 4 || 4.6));
       const many = q.n > 1 && q.room > 34 ? q.n : 1;
       for (let k = 0; k < many; k += 1) {
         const turn = k * 2.4, far = many === 1 ? 0 : 5.4 * Math.sqrt(k + 0.6);
@@ -462,10 +493,13 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
     const draw = (m) => {
       marker = m;
       const cells = !model.plane;
+      // The marked block is boxed; a thin one gets a wider box, so that its colour still shows inside.
+      const wide = Math.max(16, m.x1 - m.x0 + 2), tall = Math.max(16, m.y1 - m.y0 + 2);
+      const frame = { x: (m.x0 + m.x1 - wide) / 2, y: (m.y0 + m.y1 - tall) / 2, width: wide, height: tall };
       const small = Math.min(m.x1 - m.x0, m.y1 - m.y0) < 22;
       cross.replaceChildren(
-        ...(cells ? [svg('rect', { x: m.x0 - 1, y: m.y0 - 1, width: m.x1 - m.x0 + 2, height: m.y1 - m.y0 + 2, class: 'pic__cellbox pic__cellbox--under' }), svg('rect', { x: m.x0 - 1, y: m.y0 - 1, width: m.x1 - m.x0 + 2, height: m.y1 - m.y0 + 2, class: 'pic__cellbox' })] : []),
-        ...(!cells || small ? [svg('path', { d: `M${m.x} ${m.y + 9}V${box.y + box.h}M${m.x - 9} ${m.y}H${box.x}`, class: 'pic__lead' }), svg('rect', { x: m.x - 8, y: m.y - 8, width: 16, height: 16, class: 'pic__cellbox pic__cellbox--under' }), svg('rect', { x: m.x - 8, y: m.y - 8, width: 16, height: 16, class: 'pic__cellbox' })] : []));
+        ...(!cells || small ? [svg('path', { d: `M${m.x} ${cells ? frame.y + frame.height : m.y + 9}V${box.y + box.h}M${cells ? frame.x : m.x - 9} ${m.y}H${box.x}`, class: 'pic__lead' })] : []),
+        ...['pic__cellbox pic__cellbox--under', 'pic__cellbox'].map((cls) => svg('rect', cells ? { ...frame, class: cls } : { x: m.x - 8, y: m.y - 8, width: 16, height: 16, class: cls })));
     };
     if (animate && from) glide = tween((k) => draw(Object.fromEntries(Object.keys(to).map((key) => [key, from[key] + (to[key] - from[key]) * k]))), { ms: MS.reveal, ease: EASE.move });
     else draw(to);
@@ -497,7 +531,6 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
     for (const l of model.levels) if (l.kind === 'cut' && l.cells.some((c) => [at[l.name], given[l.name]].every((v) => v >= c.from && v <= c.to))) at[l.name] = given[l.name];
     return at;
   };
-  let dragging = false;
   stage.addEventListener('pointerdown', (e) => { const at = e.button === 0 && inputsAt(e); if (!at) return; dragging = e.pointerType !== 'touch' && Boolean(model.plane); if (dragging) stage.setPointerCapture(e.pointerId); if (e.pointerType !== 'touch') onPick(at, { animate: !model.plane }); });
   stage.addEventListener('click', (e) => { if (e.pointerType === 'touch') { const at = inputsAt(e); if (at) onPick(at, { animate: true }); } });
   stage.addEventListener('pointermove', (e) => {

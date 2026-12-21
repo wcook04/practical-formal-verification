@@ -44,13 +44,16 @@ main > .page .ins-h { margin: 0 0 4px; font-family: var(--font-serif); font-size
 .ins-table { width: 100%; border-collapse: collapse; }
 .ins-table th { padding: 5px 12px 5px 8px; text-align: left; font-weight: 400; vertical-align: middle; border-top: 1px solid var(--rule); }
 .ins-table .seg { flex-wrap: nowrap; }
+/* A long Python expression beside the input takes the room of the padding and of two digits. */
+.ins-table:has(.ins-in__plain) th { padding-inline: 0 6px; }
+.ins-table:has(.ins-in__plain) .numfield__input { width: 10ch; padding: 0; }
 .ins-table td { padding: 4px 0; vertical-align: middle; border-top: 1px solid var(--rule); text-align: right; white-space: nowrap; }
 .ins-table tbody tr { transition: background-color var(--motion-state) var(--ease-out); }
 .ins-in.is-used { background: var(--select-bg); }
 .ins-in__name { display: block; color: var(--ink); font-size: 0.875rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .ins-in__plain { display: block; color: var(--muted); font-size: 0.8125rem; line-height: 1.35; }
 .ins-in__plain code { font-size: 0.75rem; overflow-wrap: break-word; }
-.ins-in__note { display: block; max-width: 17ch; margin-left: auto; white-space: normal; min-height: 1.35em; padding-right: 4px; color: var(--muted); font-size: 0.8125rem; line-height: 1.35; }
+.ins-in__note { display: block; max-width: 18ch; margin-left: auto; white-space: normal; min-height: 1.35em; padding-right: 4px; color: var(--muted); font-size: 0.8125rem; line-height: 1.35; }
 .ins-table .seg__option { min-height: 26px; padding-block: 2px; }
 .ins-result th, .ins-result td { padding-block: 10px; border-top: 2px solid var(--rule-strong); }
 .ins-result th { font-weight: 650; font-size: 1rem; color: var(--ink); }
@@ -157,7 +160,7 @@ main .dafny.ins-code .dafny__text { display: block; min-width: 0; padding: 0 12p
 .ctp-excerpt__head { min-height: 44px; }
 main .ctp-excerpt .ctp-excerpt__head { align-items: center; padding: 6px 8px 6px 12px; }
 .ins-lines { color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
-.ins-headdo { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; min-height: 30px; }
+.ins-headdo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; min-height: 30px; }
 .ins-miss, .ins-back { min-height: 30px; padding: 3px 12px; border: 1px solid var(--home-ember); border-radius: var(--r-pill); background: color-mix(in oklab, var(--home-ember) 14%, transparent); color: var(--ink); font: 600 0.8125rem/1.3 var(--font-sans); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out); }
 .ins-back { border-color: var(--ink); background: var(--ink); color: var(--page); }
 .ins-miss:active, .ins-back:active { transform: scale(0.97); }
@@ -233,14 +236,14 @@ main .ctp-excerpt .ctp-excerpt__head { align-items: center; padding: 6px 8px 6px
 .ctp-reach li { padding: 7px 0; border-top: 1px solid var(--rule); color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.5; }
 .ctp-calls__lead { margin: 0 0 8px; color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.5; }
 .ctp-calls .facts__item > dd { font-size: 0.9375rem; }
-@media (forced-colors: active) { .ins-chip[aria-checked="true"], .ins-line.is-now, .ins-case__value.is-short { white-space: nowrap; }
-.ins-cases tr.is-here td { outline: 2px solid; outline-offset: -2px; } }
+@media (forced-colors: active) { .ins-chip[aria-checked="true"], .ins-line.is-now, .ins-cases tr.is-here td { outline: 2px solid; outline-offset: -2px; } }
 
 /* The worked examples in full. */
 .ctp-cases { margin-top: 44px; }
 .ins-col .ctp-cases { margin-top: 0; }
 main > .page .ctp-cases td { height: 30px; padding-top: 4px; padding-bottom: 4px; }
 main > .page .ct-paired .ct-py { min-width: 38ch; }
+main > .page .ct-paired .ct-split + * { padding-left: 14px; }
 main > .page .ct-paired td .ct-sub { min-width: 9ch; white-space: normal; }
 .ins-col:has(> .ctp-cases) { container: column / inline-size; }
 @container column (min-width: 760px) { .ctp-cases .ctp-ex { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 40px; align-items: start; } .ctp-cases .ctp-ex > .ct-dual { grid-column: 2; grid-row: 1 / span 3; } }
@@ -262,12 +265,14 @@ main > .page .ct-paired td .ct-sub { min-width: 9ch; white-space: normal; }
 .ins-pane .ins-note { max-width: none; margin: 0 0 10px; }
 .ins-pane .ins-headdo a { font-size: 0.8125rem; }
 main .dafny.ins-py { font-size: 0.78rem; line-height: 1.58; }
+.ins-arrow { white-space: nowrap; }
 main .dafny.ins-py .dafny__text { white-space: pre-wrap; overflow-wrap: break-word; }
 main .ins-py .dafny__line.is-call { background: var(--select-bg); box-shadow: inset 3px 0 0 var(--home-ember); }
 .ins-own { font-weight: 700; text-decoration: underline; text-decoration-color: var(--home-ember); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .ins-fold { display: flex; align-items: center; gap: 1.2ch; width: 100%; min-height: 26px; padding: 2px 12px 2px 2.6ch; border: 0; border-block: 1px solid var(--vs-line); background: color-mix(in oklab, var(--vs-fg) 5%, transparent); color: var(--muted); font: 0.8125rem/1.4 var(--font-sans); text-align: left; cursor: pointer; }
 @media (hover: hover) { .ins-fold:hover { color: var(--ink); background: color-mix(in oklab, var(--vs-fg) 11%, transparent); } }
 @media (pointer: coarse) { .ins-fold { min-height: 40px; } }
+.ins-pane__body > dl.ctp-facts.ctp-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
 .ctp-calls dl.ctp-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 0 32px; margin-top: 18px; }
 main .dafny.ins-py .dafny__line { grid-template-columns: 6.5ch minmax(0, 1fr); }
 main .dafny.ins-py { padding: 8px 0; }

@@ -5,6 +5,8 @@ import test from 'node:test';
 import { checkClauses, edgeValues, parseContract, runContract } from '../src/rattle-eval.js';
 import { breaksAt, mutants } from '../src/rattle-mutants.js';
 import { compileBody, compileRules, wrongAt } from '../src/instrument-check.js';
+import { freeOf, heldFor, windowFor } from '../src/pictures-window.js';
+import { ruleModel } from '../src/thumb-layout.js';
 import { caseAt, clauseHere, domainWords, inputWords, linesOf, ruleWords, show, textOf, traceOf } from '../src/instrument-words.js';
 
 const section = JSON.parse(readFileSync(new URL('../../receipts/code_lens/code_lens_join_index_v0.json', import.meta.url), 'utf8')).rattle;
@@ -87,4 +89,28 @@ test('the number of inputs is counted from their types', () => {
   assert.equal(domainWords(parsed.get('jsonl_blank_codepoint')).text, '4,294,967,296 whole numbers');
   assert.match(domainWords(parsed.get('json_prefix_encoding')).text, /^about 1\.4 × 10⁴⁸ /);
   assert.equal(show(true), 'true');
+});
+
+test('the picture opens on a stretch that holds the input in the table, whichever example is loaded', () => {
+  let drawn = 0, moved = 0, more = 0;
+  for (const r of rules) {
+    const c = parsed.get(r.name), examples = examplesOf(r), free = freeOf(c);
+    if (!free.length) continue;
+    drawn += 1;
+    const outer = [{ v: 0 }, { v: 5 }, { v: 700 }, { v: 65536 }, { v: 4294967295 }].map(({ v }) => Object.fromEntries(c.inputs.map((x) => [x.name, x.type === 'bool' ? true : v])));
+    for (const given of [...examples, ...outer, ...some(c, 12)]) {
+      const names = heldFor(c, examples, given), held = names ? Object.fromEntries(names.map((n) => [n, given[n]])) : {};
+      const window = windowFor(c, examples, given, held);
+      const model = ruleModel(c, { held, window }), usual = ruleModel(c, { held });
+      const where = `${r.name} ${JSON.stringify(given)} ${JSON.stringify(window)}`;
+      assert.ok(model.place(given).inside, where);
+      for (const range of window ? [window.x, window.y] : []) assert.ok(range[0] >= 0 && range[1] <= 4294967295 && range[1] - range[0] >= 1, where);
+      // It never shows fewer examples than the usual stretch when that one holds the input too.
+      const seen = (m) => examples.filter((e) => Object.entries(held).every(([n, v]) => e[n] === v) && m.place(e).inside).length;
+      if (usual.place(given).inside) assert.ok(seen(model) >= seen(usual), where);
+      if (window) moved += 1;
+      if (seen(model) > seen(usual)) more += 1;
+    }
+  }
+  assert.ok(drawn > 90 && moved > 100 && more > 50, `${drawn} ${moved} ${more}`);
 });

@@ -118,7 +118,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
       gapTo(k.at);
       const cls = paintOf(tokens, i, names);
       const list = at2swaps.get(k.at);
-      const el = list ? h('button', { type: 'button', class: `ins-sym ${cls}`, tabindex: '-1', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': `${k.t}, line ${start + n}: change this symbol`, onclick: () => openChoices(el, k) }, k.t) : h('span', { class: cls }, k.t);
+      const el = list ? h('button', { type: 'button', class: `ins-sym ${cls}`, tabindex: '-1', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': `${k.t}, line ${start + n}: change this symbol`, onclick: () => openChoices(el, k) }, k.t) : h('span', { class: cls }, k.t.length > 40 ? k.t.split(/(?<=_)/).flatMap((part, j) => (j ? [h('wbr'), part] : [part])) : k.t);
       if (list) symbols.push(el);
       if (k.at >= bodyFrom && k.at < bodyTo) tokenEls.set(k.at, { el, t: k.t });
       text.append(el);
@@ -200,7 +200,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
   }
   const swapAt = (at) => (change && at > change.at ? at + (change.to.length - change.from.length) : at);
   /** How many characters fit beside a line of the function. */
-  function roomBeside() { const el = traceEls.values().next().value; const w = el?.clientWidth ?? 0; return w ? Math.floor((w - 10) / 7.25) : 60; }
+  function roomBeside() { const el = traceEls.values().next().value; const w = el?.clientWidth ?? 0; return w ? Math.floor((w - 18) / 7.25) : 60; }
   function drawCode() {
     const room = roomBeside();
     const skip = unreached(run);
@@ -403,7 +403,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
         h('p', { class: 'ins-change__tally' }, tally ? [
           `${plural(tally.length, 'one-symbol change')} can be made here. The worked example${total === 1 ? '' : 's'} notice${total === 1 ? 's' : ''} ${noticed === tally.length ? (noticed === 1 ? 'it' : 'every one') : num(noticed)}.`,
           quiet ? ` For ${num(quiet)}, no input that breaks a rule was found.` : '',
-          missed.length ? h('b', {}, ` ${num(missed.length)} pass${missed.length === 1 ? 'es' : ''} every worked example and still break${missed.length === 1 ? 's' : ''} ${n === 1 ? 'the' : 'a'} rule:`) : ''] : 'Trying every one-symbol change…'),
+          missed.length ? h('b', {}, ` ${num(missed.length)} pass${missed.length === 1 ? 'es' : ''} every worked example and still break${missed.length === 1 ? 's' : ''} ${n === 1 ? 'the' : 'a'} rule:`) : ''] : `${plural(swaps.length, 'one-symbol change')} can be made here. Trying ${swaps.length === 1 ? 'it' : 'each one'} on the worked example${total === 1 ? '' : 's'}…`),
         missed.length ? h('div', { class: 'ins-slips' }, missed.slice(0, 6).map(({ index }) => { const m = swaps[index]; return h('button', { type: 'button', class: 'ins-slip', 'aria-label': `Line ${start + m.line}: change ${m.from} to ${m.to || 'nothing'}`, onclick: () => apply(index) }, h('span', {}, `line ${start + m.line}`), h('code', {}, slipWords(m))); }),
           missed.length > 6 ? h('span', { class: 'ins-slips__more' }, `and ${num(missed.length - 6)} more`) : null) : null);
       return;

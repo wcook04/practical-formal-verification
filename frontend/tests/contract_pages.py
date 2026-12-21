@@ -1,4 +1,4 @@
-"""Open every contract page once, at phone width, and check what the page works out.
+"""Open every contract page once, at phone width by default, and check what the page works out.
 
 For each contract: no error in the console, nothing wider than the window, the
 page runs the function (or says why it cannot), and for the first recorded
@@ -43,15 +43,27 @@ async def main(argv=None):
         async def work():
             context = await browser.new_context(viewport={"width": args.width, "height": 844}, color_scheme="dark")
             page = await context.new_page()
-            errors = []
+            errors, first = [], True
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             while not queue.empty():
                 name = queue.get_nowait()
                 errors.clear()
+                if queue.qsize() % 50 == 0:
+                    print(f"  {queue.qsize()} to go after {time.time() - started:.0f} s, {len(faults)} faults", file=sys.stderr, flush=True)
                 try:
-                    await page.goto(f"{args.base}/contracts/{name}", wait_until="load", timeout=90000)
-                    await page.wait_for_selector(".ins", timeout=60000)
+                    if first:
+                        await page.goto(f"{args.base}/contracts/{name}", wait_until="load", timeout=90000)
+                        first = False
+                    else:  # As a reader does it: by a link, in the page that is open.
+                        await page.evaluate("""(to) => {
+                          const a = Object.assign(document.createElement('a'), { href: to });
+                          a.setAttribute('data-route', '');
+                          document.body.append(a);
+                          a.click();
+                          a.remove();
+                        }""", f"/contracts/{name}")
+                    await page.wait_for_function("(n) => document.querySelector('.ctp-name__code')?.textContent === n && document.querySelector('.ins')", arg=name, timeout=60000)
                     if texts[name]["cases"]:
                         chip = page.locator(".ins-chip").first
                         if await chip.count():

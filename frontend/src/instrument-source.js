@@ -79,6 +79,12 @@ export function callerOf(text, functions, line, { target = 20 } = {}) {
 /** One line of Python in the editor's colours. */
 export function pythonLine(line, { quoted = false, names = [] } = {}) {
   if (quoted) return [h('span', { class: 'tok-s' }, line)];
+  // The arrow before a result type stays in one piece where the line wraps.
+  const arrow = line.lastIndexOf('->');
+  if (/^\s*(?:async )?def |^\s*\)/.test(line) && arrow > 0) return [...paint(line.slice(0, arrow), names), h('span', { class: 'ins-arrow' }, '->'), ...paint(line.slice(arrow + 2), names)];
+  return paint(line, names);
+}
+function paint(line, names) {
   return [...line.matchAll(TOKEN)].map(([tok, comment, str, number, word]) => {
     const own = str ? names.includes(str.slice(1, -1)) : names.includes(word);
     const cls = own ? 'ins-own' : comment ? 'tok-c' : str ? 'tok-s' : number ? 'tok-n' : word && KEYWORDS.has(word) ? 'tok-k' : '';

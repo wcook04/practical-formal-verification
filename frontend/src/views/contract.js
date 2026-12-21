@@ -96,10 +96,10 @@ export async function mountContract(root, { id: name, url, signal }) {
   live?.attach(bench);
   // The Python file is asked for with the contract; a slow one is drawn when it comes.
   const guards = callSection(rule, owner, ownerLink, source);
-  const drawn = Promise.resolve(caller).then((file) => { if (!signal?.aborted) guards.show(file); });
+  const drawn = Promise.resolve(caller).then((file) => { if (!signal?.aborted) guards.show(file, !small && order.length < 4 && cases.length > 24 ? examples : null); });
   await Promise.race([drawn, new Promise((done) => setTimeout(done, 500))]);
   if (signal?.aborted) { live?.destroy(); return () => {}; }
-  put(page, top, header, bench, guards.el, small ? null : examples);
+  put(page, top, header, bench, guards.el, small || examples.closest('.ins-pane') ? null : examples);
   let packed = 0;
   const pack = () => {
     const width = bench.clientWidth;
@@ -170,28 +170,34 @@ function callSection(rule, owner, ownerLink, source) {
   const posts = rule.postconditions || [];
   const built = rule.generated_python?.text ? rule.generated_python : null;
   const pane = (title, says, file, a, b, block) => h('div', { class: 'ins-pane' }, h('h3', {}, title), h('p', { class: 'ins-note' }, says),
-    h('div', { class: 'excerpt ctp-excerpt' }, h('p', { class: 'ctp-excerpt__head' }, h('code', { class: 'excerpt__name', title: file }, file.split('/').at(-1)), h('span', { class: 'ins-lines' }, a === b ? `line ${a}` : `lines ${a} to ${b}`), h('span', { class: 'ins-headdo' }, link(file, [a, b], 'source'))), block));
+    h('div', { class: 'ins-pane__body' }, h('div', { class: 'excerpt ctp-excerpt' }, h('p', { class: 'ctp-excerpt__head' }, h('code', { class: 'excerpt__name', title: file }, file.split('/').at(-1)), h('span', { class: 'ins-lines' }, a === b ? `line ${a}` : `lines ${a} to ${b}`), h('span', { class: 'ins-headdo' }, link(file, [a, b], 'source'))), block)));
   const where = [h('code', { class: 'ctp-symbol' }, rule.symbol || 'not recorded'), ' in ', ownerLink, owner?.type === 'component' ? '' : ', code that every component shares,'];
   const made = Boolean(rule.expression);
   const callBox = h('div', { class: 'ins-pane' }), panes = h('div', { class: 'ins-panes' }, callBox,
     built ? pane('What runs', 'This Python was generated from the proved function. Tests compare the two; the generator has no proof. On a Mac with an Apple chip, a compiled library can run instead.', built.source, built.line_start, built.line_end,
       pythonBlock(built.text.trimEnd().split('\n').map((text, i) => ({ no: built.line_start + i, text })), { label: 'The generated Python version', names: [rule.name] })) : null);
   const lead = made ? ['The Python function ', ...where, ' holds the line. Calls to it run the proved contract.'] : ['The Python function ', ...where, ' works out the inputs, calls this function and uses its answer.'];
+  const facts = h('dl', { class: 'facts ctp-facts' },
+    fact('What the Python does itself', h('span', { class: 'ctp-outside' }, rule.outside || 'The records name nothing further.')),
+    owner?.type !== 'component' && rule.in_ordinary_replay == null ? null : fact('When the component is run again', rule.in_ordinary_replay === true ? 'This function is called.'
+      : rule.in_ordinary_replay === false ? ['This function is not called. ', h('span', { class: 'muted' }, 'It is used only when a saved result is reused, on another way into the program, or on an input the program must refuse.')] : 'Not recorded.'),
+    rule.shared_implementation ? fact('Arithmetic', h('code', {}, rule.shared_implementation), ', proved once and called by several contracts') : null,
+    rule.kind === 'values' && posts.length ? fact('Proved properties', posts.map((p, i) => [i ? ', ' : '', codeName(p)])) : null);
   const el = h('section', { id: 's-guards', class: 'pg-section ctp-calls', 'aria-labelledby': 'h-guards' },
-    h('h2', { id: 'h-guards' }, 'Where Python uses it'), panes,
-    h('dl', { class: 'facts ctp-facts' },
-      fact('What the Python does itself', h('span', { class: 'ctp-outside' }, rule.outside || 'The records name nothing further.')),
-      owner?.type !== 'component' && rule.in_ordinary_replay == null ? null : fact('When the component is run again', rule.in_ordinary_replay === true ? 'This function is called.'
-        : rule.in_ordinary_replay === false ? ['This function is not called. ', h('span', { class: 'muted' }, 'It is used only when a saved result is reused, on another way into the program, or on an input the program must refuse.')] : 'Not recorded.'),
-      rule.shared_implementation ? fact('Arithmetic', h('code', {}, rule.shared_implementation), ', proved once and called by several contracts') : null,
-      rule.kind === 'values' && posts.length ? fact('Proved properties', posts.map((p, i) => [i ? ', ' : '', codeName(p)])) : null));
+    h('h2', { id: 'h-guards' }, 'Where Python uses it'), panes, facts);
   const bare = () => put(callBox, h('h3', {}, 'What calls it'), h('p', { class: 'ins-note ctp-calls__lead' }, lead), rule.source ? h('p', { class: 'ctp-where' }, link(rule.source, rule.line ? [rule.line] : null, `${rule.source}${rule.line ? `, line ${rule.line}` : ''}`)) : null);
   bare();
-  return { el, show(file) {
+  return { el, show(file, spare) {
     if (!file?.text || !Array.isArray(file.functions)) { panes.classList.toggle('ins-panes--bare', !built); return; }
     // As much of a long caller is open as the version that runs beside it is long.
     const c = callerOf(file.text, file.functions, rule.line, { target: built ? built.line_end - built.line_start + 1 : 20 });
-    callBox.replaceWith(pane('What calls it', lead, rule.source, c.from, c.to, pythonBlock(c.rows, { label: `Python source of ${c.name || rule.symbol}`, names: [rule.name] })));
+    const calls = pane('What calls it', lead, rule.source, c.from, c.to, pythonBlock(c.rows, { label: `Python source of ${c.name || rule.symbol}`, names: [rule.name] }));
+    callBox.replaceWith(calls);
+    // Beside a much longer pane the facts stand under the shorter one, and a folded table of examples after them.
+    const longer = built ? c.rows.length - (built.line_end - built.line_start + 1) : 0;
+    const shorter = (longer > 0 ? panes.lastElementChild : calls).lastElementChild;
+    if (Math.abs(longer) > 7) shorter.append(facts);
+    if (Math.abs(longer) > 20 && spare) shorter.append(spare);
   } };
 }
 
