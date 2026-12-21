@@ -126,7 +126,25 @@ export function createPhoneScene(host) {
     const c = end(cam), p = D && c.p !== undefined ? D.programs[c.p] : null;
     return { level: c.v, family: c.v === 'whole' || p?.aside ? null : c.f ?? null, comp: p?.comp ? p.id : null, contract: c.v === 'contract' ? c.c : null, line: c.v === 'lines' ? L.lineAt(c, L.top + (H - L.top - L.bottom) * 0.34) : null };
   }
-  const panned = (cam, dx, dy) => (!L || cam.t !== undefined ? cam : kept({ ...cam, y: (cam.y || 0) - dy, x: (cam.x || 0) - dx, k: undefined }));
+  // A finger on the picture of a contract: up and down scrolls the page, as
+  // anywhere else; sideways, or a tap, moves the box.
+  let grip = null;
+  function touch(event, cam, phase, spot) {
+    if (phase === 'key') return focus.input(event, boxFor(cam), phase, spot);
+    if (phase === 'move') return event.pointerType === 'mouse' && !event.buttons && focus.input(event, boxFor(cam), phase, spot);
+    if (phase === 'down') grip = focus.point(spot, boxFor(cam), true) ? { x: spot[0], y: spot[1], way: null } : null;
+    if (phase === 'up' && grip && !grip.way) focus.point(spot, boxFor(cam));
+    return false;
+  }
+  function panned(cam, dx, dy) {
+    if (grip && cam.v === 'contract') {
+      grip.way ||= Math.abs(dx) > Math.abs(dy) ? 'box' : 'page';
+      grip.x += dx; grip.y += dy;
+      if (grip.way === 'box') { focus.point([grip.x, grip.y], boxFor(cam)); return cam; }
+    }
+    return scrolled(cam, dx, dy);
+  }
+  const scrolled = (cam, dx, dy) => (!L || cam.t !== undefined ? cam : kept({ ...cam, y: (cam.y || 0) - dy, x: (cam.x || 0) - dx, k: undefined }));
   const zoomed = (cam, k, x, y) => ({ ...end(cam), k: clamp((cam.k ?? 1) * k, 0.6, 1.7), kx: x, ky: y });
   /** A pinch let go of: one level closer to what is under it, or one level back. */
   function rested(cam) {
@@ -397,8 +415,8 @@ export function createPhoneScene(host) {
     ready, resize, palette, draw, pick, boxOf, home, cameraFor, between, panned, zoomed, rested, placeOf, next,
     isHome: (cam) => cam.t === undefined && cam.v === 'whole' && cam.y < 4,
     scaleOf: (cam) => ({ whole: 1, family: 2, program: 3, lines: 4, contract: 5 })[end(cam).v],
-    scrolled: (cam, dx, dy) => panned(cam, -dx, -dy),
-    input: (event, cam, phase, spot) => (L && cam.v === 'contract' ? focus.input(event, boxFor(cam), phase, spot) : false),
+    scrolled: (cam, dx, dy) => scrolled(cam, -dx, -dy),
+    input: (event, cam, phase, spot) => (L && cam.v === 'contract' ? touch(event, cam, phase, spot) : false),
     give: (name, inputs) => focus.give(name, inputs),
     destroy() { destroyed = true; focus.destroy(); cloth.destroy(); },
   };

@@ -6,6 +6,7 @@
 //   draw(name, box, t, from)      t from 0 (the cell at `from`) to 1 (open)
 //   input(event, box, phase, spot)   true when the cursor used the event
 //   height(name, box)             how tall the view is, for a page that scrolls
+//   point(spot, box, look)        move the cursor to a place on the picture; true when it is on it
 //   give(name, inputs)            stand the cursor at these inputs, now or once it is open
 //   close()                       takes its words away
 
@@ -156,7 +157,7 @@ export function createContractView(host, cloth) {
     const left = host.narrow ? box.x : box.x + L.right + GAP;
     Object.assign(root.style, {
       opacity: String(words), left: `${left}px`, top: `${host.narrow ? box.y + L.bottom + 14 + said(L, box).length * 16 + 12 : box.y - 4}px`,
-      width: `${host.narrow ? box.w : Math.min(1000, box.x + box.w - left)}px`, maxHeight: host.narrow ? 'none' : `${box.h + 4}px`, // On a phone a drag that begins on the words scrolls, as one on the picture's axes does.
+      width: `${host.narrow ? box.w : box.x + box.w - left}px`, maxHeight: host.narrow ? 'none' : `${box.h + 4}px`, // On a phone a drag that begins on the words scrolls, as one on the picture's axes does.
       pointerEvents: t >= 1 && !host.narrow ? 'auto' : 'none',
     });
     if (!host.narrow) fill(box, L);
@@ -289,15 +290,21 @@ export function createContractView(host, cloth) {
     }
     if (!event.type.startsWith('pointer')) return false;
     if (/up|cancel/.test(event.type)) { const was = held; held = false; return was; }
-    const r = spot ?? (({ left, top }) => [event.clientX - left, event.clientY - top])(host.canvas.getBoundingClientRect());
-    const { pic } = open.L, u = (r[0] - box.x - pic.x) / pic.w, v = 1 - (r[1] - box.y - pic.y) / pic.h;
-    const inside = u >= 0 && u < 1 && v >= 0 && v < 1;
+    const at = spot ?? (({ left, top }) => [event.clientX - left, event.clientY - top])(host.canvas.getBoundingClientRect());
+    const inside = point(at, box, true);
     if (event.type === 'pointerdown') held = inside;
     if (!inside && !held) return false;
-    move(open.model.at(clamp(u, 0, 0.999), clamp(v, 0, 0.999)));
+    point(at, box);
     return true;
+  }
+  /** Is this place on the picture? The cursor goes there, or to the nearest edge, unless one only looks. */
+  function point([x, y], box, look = false) {
+    if (!open?.model || !open.L) return false;
+    const { pic } = open.L, u = (x - box.x - pic.x) / pic.w, v = 1 - (y - box.y - pic.y) / pic.h;
+    if (!look) move(open.model.at(clamp(u, 0, 0.999), clamp(v, 0, 0.999)));
+    return u >= 0 && u < 1 && v >= 0 && v < 1;
   }
   const height = (name, box) => { if (open?.name !== name || !open.model) return box.h; const L = layoutOf(box); return L.bottom + 26 + said(L, box).length * 16 + root.offsetHeight; };
   function close() { if (asked?.name === open?.name) asked = null; open = null; held = false; root.hidden = true; }
-  return { draw, input, height, give, close, get given() { return open?.given ?? null; }, destroy() { stop(); root.remove(); } };
+  return { draw, input, point, height, give, close, get given() { return open?.given ?? null; }, destroy() { stop(); root.remove(); } };
 }
