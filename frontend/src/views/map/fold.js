@@ -15,7 +15,13 @@ export function makeFold(explorer, { cover, engine, onUp, onFind, busy }) {
   const find = h('button', { type: 'button', class: 'mfindbtn', 'aria-label': 'Search programs and contracts', onclick: onFind });
   const bar = h('div', { class: 'mbar', hidden: true }, up, name, find);
   explorer.append(bar);
-  let folded = false, top = 0, bottom = 0, down = false, timer = 0, y = 0;
+  let folded = false, top = 0, bottom = 0, timer = 0, y = 0;
+
+  const down = new Set();    // the fingers on the page
+  let lifted = -1e9;
+  // After a finger the drawing comes to rest within 180 ms; told of a new
+  // size before that, it would go back to where the touch began.
+  const REST = 260;
 
   const tall = () => Math.round(cover.reduce((n, el) => n + el.offsetHeight, 0));
   /** Tell the drawing what covers it, and keep the same thing under the same place on the screen. */
@@ -36,16 +42,16 @@ export function makeFold(explorer, { cover, engine, onUp, onFind, busy }) {
     explorer.classList.toggle('is-folded', bare);
   }
   function settle() {
-    if (!narrow.matches || down || busy()) return;
+    if (!narrow.matches || down.size || busy()) return;
     const full = tall();
     if (!folded && y >= full - BAR) { folded = true; inset(BAR); }
     else if (y <= 0) { folded = false; inset(full); }
     else if (!folded) inset(full);
     place();
   }
-  const soon = () => { clearTimeout(timer); timer = setTimeout(settle, 180); };
-  const press = () => { down = true; }, lift = () => { down = false; soon(); };
-  const heights = new ResizeObserver(() => { if (narrow.matches && !folded && y <= 0) inset(tall()); place(); });
+  const soon = () => { clearTimeout(timer); timer = setTimeout(settle, REST); };
+  const press = (e) => { down.add(e.pointerId); }, lift = (e) => { if (down.delete(e.pointerId)) { lifted = performance.now(); soon(); } };
+  const heights = new ResizeObserver(() => { if (narrow.matches && !folded && y <= 0) { if (down.size || performance.now() - lifted < REST) soon(); else inset(tall()); } place(); });
   cover.forEach((el) => heights.observe(el));
   const again = () => {
     folded = false; y = 0;

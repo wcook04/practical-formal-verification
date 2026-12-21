@@ -19,6 +19,7 @@ const ENTRIES = {
   values: ['computed values', 'a number by formula'], shared: ['in shared code', 'running, reading, saving'], dafny: ['larger computations', 'proved in Dafny'],
 };
 const SHORT = { decisions: 'decisions', predicates: 'predicates', outcomes: 'outcomes', values: 'values', shared: 'shared', dafny: 'in Dafny' };
+const SHORT_ONE = { decisions: 'decision', predicates: 'predicate', outcomes: 'outcome', values: 'value' };
 
 const ONE = { decisions: 'decision', predicates: 'compiled predicate', outcomes: 'outcome rule', values: 'computed value', dafny: 'larger computation' };
 const nameFor = (id, n) => (n === 1 && ONE[id]) || ENTRIES[id][0];
@@ -40,8 +41,8 @@ export function makeStrip({ onKind, onHint, onZoom, onWhole, onFull, onView }) {
   const full = tool('full', 'Full screen', onFull, { 'data-tool': 'full', 'aria-pressed': 'false' });
   const views = [['principles', 'Design rules'], ['about', 'About this map']].map(([id, text]) => h('button', { type: 'button', class: 'mtool mtool--word', 'data-view': id, 'aria-pressed': 'false', disabled: true, onclick: () => onView(id) }, h('span', {}, text)));
   const tools = h('div', { class: 'mtools', role: 'group', 'aria-label': 'Map view' }, whole, tool('out', 'Zoom out', () => onZoom(-1), { 'data-tool': 'out' }), tool('in', 'Zoom in', () => onZoom(1), { 'data-tool': 'in' }), full, views);
-  const el = h('div', { class: 'mkey' }, lead,
-    h('div', { class: 'mkey__kinds', role: 'group', 'aria-label': 'What the marks mean. Press one to light all of its kind' }, [...buttons.values()]));
+  const kinds = h('div', { class: 'mkey__kinds', role: 'group', 'aria-label': 'What the marks mean. Press one to light all of its kind' }, [...buttons.values()]);
+  const el = h('div', { class: 'mkey' }, lead, kinds);
   // At rest the first entry says how many proved functions are on the screen,
   // and where: all of them, one family's, or one program's.
   let here = { contracts: 877, href: '/contracts', where: 'each for every possible input' };
@@ -57,7 +58,8 @@ export function makeStrip({ onKind, onHint, onZoom, onWhole, onFull, onView }) {
       here = next;
       totals = next.kinds;
       for (const v of views) v.disabled = false;
-      for (const [id, b] of buttons) { b.disabled = !totals[id]; put(b.querySelector('[data-n]'), nf(totals[id] || 0)); put(b.querySelector('.mkind__long'), nameFor(id, totals[id])); b.setAttribute('aria-label', `${nf(totals[id] || 0)} ${nameFor(id, totals[id])}, ${ENTRIES[id][1]}`); }
+      for (const [id, b] of buttons) { b.disabled = !totals[id]; put(b.querySelector('[data-n]'), nf(totals[id] || 0)); put(b.querySelector('.mkind__long'), nameFor(id, totals[id])); put(b.querySelector('.mkind__short'), (totals[id] === 1 && SHORT_ONE[id]) || SHORT[id]); b.setAttribute('aria-label', `${nf(totals[id] || 0)} ${nameFor(id, totals[id])}, ${ENTRIES[id][1]}`); }
+      kinds.classList.toggle('is-many', [...buttons.values()].filter((b) => !b.disabled).length > 4);
       rest();
     },
     /** Which kind is lit; the first entry then says so and links to the list of them. */

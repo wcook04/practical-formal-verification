@@ -112,3 +112,10 @@ test('a word is found and marked whichever apostrophe it was typed with', () => 
     assert.deepEqual(marked(hit.sub, typed).filter(([, on]) => on), [['walk’s', true]]);
   }
 });
+
+test('every name the page’s scripts import is there', async () => {
+  // Node joins the scripts before it runs them, so a missing name is a SyntaxError; without a document they then stop.
+  for (const file of ['explorer', 'map/find', 'map/parts', 'map/lists']) {
+    await import(`../src/views/${file}.js`).catch((e) => assert.notEqual(e.name, 'SyntaxError', `${file}: ${e.message}`));
+  }
+});

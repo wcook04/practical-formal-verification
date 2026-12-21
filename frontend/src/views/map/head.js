@@ -6,7 +6,7 @@ import { contractGlyph, h, put } from '../../dom.js';
 import { count } from '../../evidence.js';
 import { term } from '../../glossary.js';
 import { kindOne } from '../../rattle.js';
-import { contractTitle, familyName, label, nf, questionOf } from '../readout.js';
+import { contractTitle, countsAt, familyName, label, nf, questionOf } from '../readout.js';
 import { mapBack } from './state.js';
 
 // The records describe the families in the project's own shorthand; these
@@ -86,8 +86,9 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
       if (level === 'family') {
         const members = model.components.filter((c) => c.family === place.family);
         const contracts = members.reduce((n, c) => n + (c.rattle?.contracts || 0), 0);
+        const shared = countsAt(model, place).kinds.shared;
         put(title, familyName(place.family));
-        put(facts, link(`/catalogue?family=${encodeURIComponent(place.family)}`, count(members.length, 'program')), ', ', link(`/contracts?family=${encodeURIComponent(place.family)}`, count(contracts, 'proved contract')));
+        put(facts, link(`/catalogue?family=${encodeURIComponent(place.family)}`, count(members.length, 'program')), ', ', link(`/contracts?family=${encodeURIComponent(place.family)}`, count(contracts, 'proved contract')), shared ? ` and ${nf(shared)} in shared code` : null);
         put(line, FAMILY_PLAIN[place.family] || '');
         put(acts, steppers, link(`/catalogue?family=${encodeURIComponent(place.family)}`, 'Open the list', 'btn'));
         return;
@@ -100,7 +101,7 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
         const asks = questionOf(model, o.id), named = contractTitle(o.id, o.comp?.id);
         put(title, contractGlyph(o.contract.kind), ' ', asks || named);
         title.title = asks;
-        if (asks) { crumbs.firstChild.append(h('li', { 'aria-current': 'page' }, `${named}, ${kindOne(o.contract.kind).toLowerCase()}`)); crumbs.firstChild.scrollLeft = 9999; }
+        if (asks) { crumbs.firstChild.append(h('li', { 'aria-current': 'page' }, `${named}, ${kindOne(o.contract.kind).toLowerCase()}`)); }
         else put(facts, kindOne(o.contract.kind));
         // What is proved and for how many inputs, then where the Python uses it.
         const at = model.programs?.line?.(o.id);
@@ -126,6 +127,7 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
       }
       const r = comp.rattle;
       put(title, comp.title);
+      title.classList.toggle('is-long', comp.title.length > 46);
       const used = model.programs?.of?.(comp.id)?.contracts || 0;
       put(facts, r ? link(`/contracts?owner=${encodeURIComponent(comp.id)}`, count(r.contracts, 'proved contract')) : 'No recorded contract',
         used > (r?.contracts || 0) ? ` and ${used - r.contracts} in shared code` : null,
