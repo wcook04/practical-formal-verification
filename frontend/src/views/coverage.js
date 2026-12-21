@@ -4,7 +4,7 @@
 // own count out of every component; the rows overlap and are never added.
 
 import { getModel } from '../data.js';
-import { backingGlyph, filmsBlock, h, put, putIf, ringStyle, ringSwatch } from '../dom.js';
+import { backingGlyph, filmsBlock, h, pageToc, put, putIf, ringStyle, ringSwatch } from '../dom.js';
 import { BACKING_ORDER, CLASS_OF_BACKING, FAMILY_ORDER, KIND_ORDER, PROVED_WORDS, TRACK_GROUPS, TRACKS, classDescription, classWords, count, familyName, kindLabel, setLabels } from '../evidence.js';
 import { failure } from './component.js';
 
@@ -113,7 +113,15 @@ export async function mountCoverage(root, { signal } = {}) {
       item('With a Dafny-proved computation', `${kernels} of ${total}`),
       item('Proved end to end', 'None', null, 'facts__item--no')),
     h('div', { class: 'limit' }, h('span', { class: 'limit__label' }, 'What is not proved'), PROVED_WORDS.limit),
-    h('section', { class: 'pg-section pg-late' }, h('h2', { class: 'pg-h' }, 'Films'), filmsBlock('films--compact')));
+    h('section', { class: 'pg-section pg-late cov-classes', id: 's-classes' }, h('h2', { class: 'pg-h' }, 'What kinds of component there are'), classRows),
+    // Kept in view beside the chart and the table: the sections, then the films.
+    h('div', { class: 'pg-stick pg-late' },
+      h('div', { class: 'pg-toc-wide' }, pageToc([
+        { id: 's-checks', title: 'Checks, kind by kind', n: TRACKS.length },
+        kinds ? { id: 's-kinds', title: 'Proved contracts by family', n: families.length } : null,
+        { id: 's-classes', title: 'What kinds of component there are', n: BACKING_ORDER.length },
+      ])),
+      h('section', { class: 'pg-section' }, h('h2', { class: 'pg-h' }, 'Films'), filmsBlock('films--compact'))));
 
   put(page, [
     h('div', { class: 'pg-top' }, h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' }, h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, 'Coverage'))),
@@ -126,11 +134,9 @@ export async function mountCoverage(root, { signal } = {}) {
       h('div', { class: 'pg-main' },
         rt ? null : h('p', { class: 'pg-note' }, 'This index has no Rattle records, so the three Rattle rows are unknown.'),
         h('section', { class: 'pg-section', id: 's-checks' }, h('h2', { class: 'pg-h' }, 'Checks, kind by kind'), chart),
-        h('div', { class: 'pg-cols cov-tables' },
-          kinds ? h('section', { class: 'pg-section', id: 's-kinds' }, h('h2', { class: 'pg-h' }, 'Proved contracts by family'),
-            h('p', { class: 'pg-note' }, `${rt.totals.component_contracts ?? ''} contracts inside components, counted by kind. ${PROVED_WORDS.domain}`),
-            kinds) : null,
-          h('section', { class: 'pg-section', id: 's-classes' }, h('h2', { class: 'pg-h' }, 'What kinds of component there are'), classRows)))),
+        kinds ? h('section', { class: 'pg-section cov-kinds', id: 's-kinds' }, h('h2', { class: 'pg-h' }, 'Proved contracts by family'),
+          h('p', { class: 'pg-note' }, `${rt.totals.component_contracts ?? ''} contracts inside components, counted by kind. ${PROVED_WORDS.domain}`),
+          kinds) : null)),
   ].filter(Boolean));
   return () => {};
 }

@@ -1486,7 +1486,7 @@ main .dafny .tok-o { color: var(--vs-op); font-weight: 400; }
   .pg-grid--head > .pg-side { align-self: stretch; }
   .pg-side .pc-toc, .pg-side .pg-stick { position: sticky; top: calc(var(--topbar-h) + var(--sp-2)); align-self: start; display: grid; gap: var(--sp-3); }
 }
-@media (max-width: 1199px) { .pc-toc { display: none; } }
+@media (max-width: 1199px) { .pc-toc, .pg-toc-wide { display: none; } }
 
 /* ---- Catalogue (agent PAGES) -------------------------------------------- */
 .cat .pg-head { margin: 0; }
@@ -1633,3 +1633,10 @@ main > .page .table th .th-sub { display: block; margin-top: 2px; font-size: 0.6
 .gr-end__type { margin-right: 6px; font-size: var(--pg-small); color: var(--muted); }
 .gr-end__id { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--code-ink); }
 a .gr-end__id { color: var(--accent); }
+/* Coverage, second pass: the family table takes the whole main column; the
+   kinds of component sit in the side column as a compact table. */
+.cov .cov-kinds { max-width: none; }
+.cov .cov-kinds .table { width: 100%; }
+.cov .kinds-table th { white-space: nowrap; }
+.cov .cov-classes .table td, .cov .cov-classes .table th { padding-left: 0; }
+.cov .cov-classes .cell-sub { font-size: var(--pg-small); }
