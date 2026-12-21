@@ -1,6 +1,7 @@
 // The page round the map: what the address, the search, the way back and the
 // phone's card do, without a browser.
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { build } from '../src/data.js';
 import { around, buildIndex, find } from '../src/views/map/find.js';
@@ -89,4 +90,15 @@ test('a label gives a name, the kind of thing and one fact, with no score', () =
   }
   assert.equal(contractTitle('budget_fits', 'budget_replay')[0], contractTitle('budget_fits', 'budget_replay')[0].toUpperCase());
   assert.match(combinationWords({ a: 'bool', b: 'bool' }), /^4\b/);
+});
+
+test('the first picture waits for no script it can do without', () => {
+  const src = new URL('../src/', import.meta.url);
+  const wants = (file) => [...readFileSync(file, 'utf8').matchAll(/^\s*(?:import|export)\b[^;'"]*?\bfrom\s*['"](\.[^'"]+)['"]|^\s*import\s*['"](\.[^'"]+)['"]/gm)].map((m) => new URL(m[1] || m[2], file).href);
+  const seen = new Set(), queue = [new URL('views/explorer.js', src).href];
+  while (queue.length) { const f = queue.pop(); if (!seen.has(f)) { seen.add(f); queue.push(...wants(new URL(f))); } }
+  const names = [...seen].map((f) => f.slice(src.href.length));
+  for (const later of ['tour.js', 'markdown.js', 'lists.js', 'instrument-words.js', 'views/map/find.js', 'views/map/lists.js', 'views/map/parts.js', 'views/map/principles.js', 'views/map/dafny-card.js']) {
+    assert.ok(!names.includes(later), `${later} is read before the picture stands`);
+  }
 });

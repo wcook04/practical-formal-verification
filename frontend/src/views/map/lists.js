@@ -8,19 +8,6 @@ import { fold, head, hoverOn } from './parts.js';
 
 const title = (text) => h('h2', { class: 'mv__title', tabindex: '-1' }, text);
 
-// The records describe the families in the project's own shorthand; these
-// say the same in words a stranger can read.
-const FAMILY_PLAIN = {
-  entry_and_reveal: 'Programs behind the project’s first commands: the short guided path a newcomer runs, and what that path shows.',
-  architecture_and_navigation: 'Programs that check how the project is put together: its patterns, its written rules, its standards and the routes between them.',
-  agent_reliability_and_safety: 'Programs that check records of artificial intelligence agents at work: attempts to escape a sandbox, misuse of a tool, poisoned memory, a rigged benchmark.',
-  research_and_science_replays: 'Programs that run small stored examples of scientific and forecasting work again and check the results.',
-  import_projection_and_drift: 'Programs that check copied material against its source, so a copy cannot quietly differ from the original.',
-  work_landing_and_continuity: 'Programs that check how work is recorded, saved and picked up again after a stop.',
-  formal_math_and_proof: 'Programs that prepare, run and check proofs written in Lean, a proof assistant for mathematics.',
-};
-export const familyPlain = (id) => FAMILY_PLAIN[id] || '';
-
 export function checksView(page) {
   const { model } = page;
   const total = model.totals.components;

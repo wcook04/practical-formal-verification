@@ -5,18 +5,17 @@
 
 import { contractGlyph, h, keyGlyph, put, backingGlyph, ruleGlyph, svg } from '../../dom.js';
 import { count } from '../../evidence.js';
-import { around, find, marked } from './find.js';
 
 const glyphOf = (e) => (e.type === 'contract' ? contractGlyph(e.kind) : e.type === 'component' ? backingGlyph(e.comp.backing, 'mark') : e.type === 'rule' ? ruleGlyph(e.kind)
   : e.type === 'dafny' ? keyGlyph('kernel') : svg('svg', { viewBox: '0 0 12 12', width: 12, height: 12, 'aria-hidden': 'true' }, svg('path', { d: e.type === 'family' ? 'M1.5 9.5A5.4 5.4 0 0 1 10.5 9.5' : 'M3 1.5v9M6 4v6.5M9 6.5v4', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round' })));
-const mark = (text, q) => marked(text, q).map(([part, on]) => (on ? h('mark', {}, part) : part));
+const mark = ({ marked }, text, q) => marked(text, q).map(([part, on]) => (on ? h('mark', {}, part) : part));
 
 /**
- * hooks: index() the entries now, onText(words) on every change, onFound({
+ * hooks: finder() the module find.js once it has been read, index() the entries now, onText(words) on every change, onFound({
  * query, keys }), onPreview(key|null), onPick(key), listLink(query) -> { href,
  * n } of the contracts' own page, or null.
  */
-export function searchBox({ results, value = '', index, onText, onFound, onPreview, onPick, onFocus, listLink }) {
+export function searchBox({ results, value = '', finder, index, onText, onFound, onPreview, onPick, onFocus, listLink }) {
   const input = h('input', { type: 'text', id: 'map-find', class: 'msearch__input', role: 'combobox', placeholder: 'Search programs and contracts', value, maxlength: '160', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'search',
     'aria-label': 'Search the programs, contracts and families', 'aria-expanded': 'false', 'aria-controls': 'map-found', 'aria-autocomplete': 'list' });
   const wipe = h('button', { type: 'button', class: 'msearch__clear', 'aria-label': 'Clear the search', hidden: true, onclick: () => { set(''); input.focus(); } },
@@ -34,7 +33,9 @@ export function searchBox({ results, value = '', index, onText, onFound, onPrevi
     shown = q;
     input.setAttribute('aria-expanded', String(Boolean(q)));
     if (!q) { rows = []; at = -1; input.removeAttribute('aria-activedescendant'); put(results); onFound({ query: '', keys: null }); return; }
-    const found = find(index(), q);
+    const tools = finder(), list0 = index();
+    if (!tools || !list0) { put(results, h('p', { class: 'mfound__count', role: 'status' }, 'Reading the names…')); return; }
+    const found = tools.find(list0, q);
     rows = [];
     const link = listLink(q);
     const list = h('div', { id: 'map-found', role: 'listbox', 'aria-label': 'Matches' }, found.groups.map((g) => {
@@ -46,7 +47,7 @@ export function searchBox({ results, value = '', index, onText, onFound, onPrevi
           const i = rows.length;
           const row = h('div', { class: 'mfound__row', role: 'option', id: `found-${i}`, 'aria-selected': 'false', 'data-key': entry.key, onclick: () => choose(i), onpointermove: () => { if (at !== i) point(i, false); } },
             h('span', { class: `mfound__mark${entry.type === 'contract' ? ` kind--${entry.kind}` : ''}` }, glyphOf(entry)),
-            h('span', { class: 'mfound__text' }, h('span', { class: 'mfound__name' }, mark(entry.title, q)), h('span', { class: 'mfound__sub' }, mark(around(entry.sub, q), q)), entry.owner && entry.type === 'contract' ? h('span', { class: 'mfound__owner' }, 'in ', mark(entry.owner, q)) : null));
+            h('span', { class: 'mfound__text' }, h('span', { class: 'mfound__name' }, mark(tools, entry.title, q)), h('span', { class: 'mfound__sub' }, mark(tools, tools.around(entry.sub, q), q)), entry.owner && entry.type === 'contract' ? h('span', { class: 'mfound__owner' }, 'in ', mark(tools, entry.owner, q)) : null));
           rows.push({ key: entry.key, el: row });
           return row;
         }),

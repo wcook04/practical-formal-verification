@@ -14,11 +14,9 @@ import { getModel } from '../data.js';
 import { announce, h, put, svg } from '../dom.js';
 import { count, setLabels } from '../evidence.js';
 import { fullScreen } from '../frame.js';
-import { selectContracts } from '../lists.js';
 import { createMap } from '../map/host.js';
 import { createScene } from '../map/programs.js';
 import { allContracts, contractHref } from '../rattle.js';
-import { buildIndex } from './map/find.js';
 import { makeHead } from './map/head.js';
 import { hoverLabel } from './map/hoverlabel.js';
 import { searchBox } from './map/searchbox.js';
@@ -52,9 +50,9 @@ const cut = (text, n) => (text.length > n ? `${text.slice(0, n - 1).trimEnd()}â€
 export async function mountExplorer(root, { url, navigate, signal, pushPlace = null }) {
   const at = new URL(url || window.location.href);
   const S = { query: at.searchParams.get('q') || '', side: [], kind: null, check: null, place: placeFor(null), chosen: '', fitted: true, found: null, rows: null };
-  let model = null, map = null, walk = null, waiting = false, walkIs = null;
-  const walkReady = new Promise((done) => { walkIs = done; });
-  let destroyed = false, run = 0, index = [], indexed = false, moving = 0, returning = false;
+  let model = null, map = null, walk = null, waiting = false, walkReady = null, modelIs = null;
+  const modelReady = new Promise((done) => { modelIs = done; });
+  let destroyed = false, run = 0, finder = null, lists = null, index = null, indexed = false, moving = 0, returning = false;
 
   /* ---- The page ------------------------------------------------------------- */
   const status = h('div', { class: 'explorer__status', role: 'status' }, 'Loading the mapâ€¦');
@@ -62,7 +60,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   const stage = h('div', { class: 'explorer__stage' }, canvas, status);
   const keys = h('p', { class: 'sr-only', id: 'map-keys' }, 'Arrow keys move to the neighbour, Enter goes in, Escape comes back out a step, plus and minus zoom, and 0 shows the whole map. The search box finds everything on the map by name.');
   const head = makeHead({
-    onWalk: startWalk, onWarm: () => walk?.warm?.(), onGo: (key) => go(key), onWhole: () => goWhole(),
+    onWalk: startWalk, onWarm: () => loadWalk().then((w) => w?.warm?.()), onGo: (key) => go(key), onWhole: () => goWhole(),
     onStep: (by) => map?.step(by),
   });
   const strip = makeStrip({
@@ -76,15 +74,15 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   const results = h('div', { class: 'mresults', hidden: true });
   const search = searchBox({
     results, value: S.query,
-    index: () => index,
+    finder: () => finder, index: () => index,
     onText: (text) => { S.query = text; if (text) wantIndex(); },
     onFound: ({ keys: found }) => { S.found = found; if (model) { draw(); relight(); address(); } },
     onPreview: (key) => preview(key),
     onPick: (key) => { finding(false); clearSearch(); search.input.blur(); go(key, { from: 'search' }); },
     onFocus: wantIndex,
     listLink: (q) => {
-      if (!S.rows) return null;
-      const n = selectContracts(S.rows, { q }).length;
+      if (!S.rows || !lists) return null;
+      const n = lists.selectContracts(S.rows, { q }).length;
       return n ? { n, href: `/contracts?${new URLSearchParams({ q })}` } : null;
     },
   });
@@ -156,12 +154,21 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   };
 
   /* ---- Search ------------------------------------------------------------------ */
+  // The names of the programs first, so that a search answers at once; every
+  // contract's sentence as soon as the list of contracts has come.
   function wantIndex() {
     if (indexed || !model) return;
     indexed = true;
-    rattle().then((data) => {
+    const names = import('./map/find.js').then((m) => {
+      finder = m;
       if (destroyed) return;
-      index = buildIndex(model, data.rule_index);
+      index ??= m.buildIndex(model);
+      if (S.query.trim()) search.draw();
+    });
+    Promise.all([rattle(), import('../lists.js'), names]).then(([data, m]) => {
+      if (destroyed) return;
+      lists = m;
+      index = finder.buildIndex(model, data.rule_index);
       S.rows = allContracts({ byId: new Map(model.components.map((c) => [c.id, { title: c.title, family: c.family }])) }, data);
       if (S.query.trim()) search.draw();
     }).catch(() => { indexed = false; });
@@ -364,6 +371,17 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     strip.fitted(S.fitted && S.place.level === 'whole');
     fold.show(S.place.level === 'whole' ? count(model?.components.length ?? 88, 'Python program') : head.title.textContent, S.place.level === 'whole' ? 'Back to the top' : 'Up one level');
   }
+  /** The walk, read once: with the picture up, or sooner when its door is reached for. Null when it cannot run. */
+  function loadWalk() {
+    walkReady ??= Promise.all([import('../tour.js'), modelReady]).then(async ([m, drawn]) => {
+      if (destroyed || !drawn) return null;
+      await map.ready;
+      if (destroyed) return null;
+      walk = m.mountTour(explorer, { engine: map, data: model, onStart: () => hover.hide(), onEnd: ({ left }) => { if (!left) relight(); } });
+      return walk;
+    }).catch(() => null);
+    return walkReady;
+  }
   async function startWalk() {
     closeSide({ keep: true });
     clearSearch();
@@ -374,7 +392,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     if (waiting) return;
     waiting = true;
     head.waiting(true);
-    const ready = await walkReady;
+    const ready = await loadWalk();
     waiting = false;
     if (destroyed) return;
     head.waiting(false);
@@ -385,12 +403,16 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   // Asked for together with the overview, so the drawing does not wait for one after the other.
   const programs = getEnvelope(apiPath('programs'), { signal });
   programs.catch(() => {});
+  // A phone held upright has a drawing of its own, and only a phone reads it.
+  const drawing = matchMedia('(max-width: 699px)').matches ? import('../map/cloth-phone.js').then((m) => m.createPhoneScene) : createScene;
+  let scene = null;
   try {
     model = await getModel({ signal });
+    scene = await drawing;
     setLabels(model.filters);
   } catch (error) {
     if (destroyed) return () => {};
-    walkIs(null);
+    modelIs(false);
     put(status, errorBlock(error, () => navigate(window.location.href, { replace: true })));
     return dispose;
   }
@@ -400,12 +422,11 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   status.hidden = true;
   put(status);
   strip.fill(countsAt(model, S.place));
-  index = buildIndex(model);
   explorer.dataset.level = 'whole';
   head.show(page, S.place);
 
   map = createMap(canvas, model, {
-    scene: createScene, programs,
+    scene, programs,
     skipReveal: revealPlayed,
     layerNames: !sheet.narrow,
     onHover,
@@ -429,6 +450,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     onView: ({ fitted, k, cam }) => { fold.moved(cam); S.fitted = fitted !== false; strip.fitted(S.fitted && S.place.level === 'whole'); if (S.zoom !== k) { S.zoom = k; hover.hide(); } },
   });
   revealPlayed = true;
+  modelIs(true);
   Promise.resolve(map.ready).then(() => { if (!destroyed) { head.show(page, S.place); strip.fill(countsAt(model, S.place)); draw(); } }).catch((error) => { if (!destroyed) { put(status, errorBlock(error, () => navigate(window.location.href, { replace: true }))); status.hidden = false; } });
   watch.observe(stage);
   fold.start();
@@ -438,12 +460,11 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   if (at.hash) goToAddress(at.hash);
   else if (family && lookup(model, `family:${family}`)) { goToAddress(hashFor(`family:${family}`)); address(); }
   draw(); relight();
-  idle(() => { if (destroyed) return; wantIndex(); CARDS.kernel().catch(() => {}); VIEWS.principles.load().catch(() => {}); });
-  import('../tour.js').then((m) => {
+  // Everything the first picture can do without is read once it stands.
+  Promise.resolve(map.ready).then(() => requestAnimationFrame(() => idle(() => {
     if (destroyed) return;
-    walk = m.mountTour(explorer, { engine: map, data: model, onStart: () => hover.hide(), onEnd: ({ left }) => { if (!left) relight(); } });
-    return Promise.resolve(map.ready).then(() => walkIs(walk));
-  }).catch(() => walkIs(null));
+    loadWalk(); wantIndex(); CARDS.kernel().catch(() => {}); VIEWS.principles.load().catch(() => {});
+  }))).catch(() => {});
   return dispose;
 }
 
