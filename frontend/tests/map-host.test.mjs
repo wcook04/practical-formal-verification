@@ -286,6 +286,42 @@ test('the wheel zooms, scrolls once the source can be read, and a drag is not a 
   assert.equal(f.map.selectedKey(), null);
 });
 
+test('a finger that lets go while moving leaves the drawing running on; a touch stops it and presses nothing', (t) => {
+  let at = 0;
+  const f = fixture(t, { hooks: { scene: (host) => { const s = standIn([])(host); return { ...s, panned: (cam, dx) => { at = Math.max(-2000, Math.min(0, at + dx)); return { ...cam, x: at }; } }; } } });
+  f.settle();
+  const touch = (type, x, ms) => f.canvas.emit(type, { pointerId: 3, pointerType: 'touch', button: 0, clientX: x, clientY: 60, timeStamp: ms });
+  const flick = (t0) => { touch('pointerdown', 400, t0); for (let i = 1; i <= 5; i += 1) touch('pointermove', 400 - 16 * i, t0 + 16 * i); touch('pointerup', 320, t0 + 82); };
+  flick(1000);
+  assert.equal(at, -64);
+  for (let i = 0; i < 12; i += 1) f.tick();
+  const mid = at;
+  assert.ok(mid < -120, 'it runs on');
+  const before = f.map.selectedKey();
+  touch('pointerdown', 150, 2000); touch('pointerup', 150, 2040);
+  f.settle();
+  assert.equal(at, mid, 'and stops under a finger');
+  assert.equal(f.map.selectedKey(), before);
+  flick(3000); f.settle();
+  assert.ok(at < mid - 360 && at > mid - 400, `one push of 1 px a millisecond ends about 325 px on: ${mid - at}`);
+  touch('pointerdown', 400, 5000); touch('pointermove', 300, 5016); touch('pointerup', 300, 5200);
+  const rest = at; f.settle();
+  assert.equal(at, rest, 'a finger that waits before it lifts does not throw');
+});
+
+test('crossing to a phone\'s width makes the other drawing, at the same place', async (t) => {
+  let made = 0, gone = 0;
+  const f = fixture(t, { hooks: { scene: (host) => { made += 1; const s = standIn([])(host); return { ...s, ready: Promise.resolve(), destroy() { gone += 1; } }; } } });
+  await Promise.resolve(); await Promise.resolve();
+  f.map.select('comp:a'); f.settle();
+  f.size(600, 700); f.window.emit('resize');
+  await Promise.resolve(); await Promise.resolve(); f.settle();
+  assert.deepEqual([made, gone], [2, 1]);
+  assert.deepEqual([f.map.place().level, f.map.place().comp, f.map.selectedKey()], ['program', 'a', 'comp:a']);
+  f.size(500, 700); f.window.emit('resize'); f.settle();
+  assert.equal(made, 2);
+});
+
 test('held for the walk: pointer, wheel and keys do nothing, calls still move it, the address stays', (t) => {
   const places = [];
   const f = fixture(t, { hooks: { onPlace: (p) => places.push(p.level) } });

@@ -133,7 +133,8 @@ export function createMap(canvas, model, hooks = {}) {
   };
   measure();
   readInks();
-  const scene = hooks.scene(host);
+  // A phone has a drawing of its own, so crossing this width makes a new one.
+  let scene = hooks.scene(host), isNarrow = host.narrow;
   cam = scene.home();
 
   /* ---- One frame at most ------------------------------------------------------------ */
@@ -179,7 +180,7 @@ export function createMap(canvas, model, hooks = {}) {
   const pickOf = (o, ...names) => Object.fromEntries(names.map((n) => [n, o[n]]));
 
   /* ---- Moving ----------------------------------------------------------------------------- */
-  function stopFlight() { if (!flight) return; const f = flight; flight = null; f.run.cancel(); f.landed(false); }
+  function stopFlight() { stopGlide(); if (!flight) return; const f = flight; flight = null; f.run.cancel(); f.landed(false); }
   function move(to, { ms = 0, whole = false, step = true } = {}) {
     stopFlight();
     if (!to || destroyed) return Promise.resolve(false);
@@ -203,11 +204,32 @@ export function createMap(canvas, model, hooks = {}) {
     cam = to; fitted = scene.isHome?.(cam) || false;
     tellView(); tellPlace(); request(); settle();
   }
+  // A finger that lets go while still moving: the drawing runs on and slows.
+  const GLIDE = 325;
+  let glide = null, trail = [];
+  const stopGlide = () => { glide?.cancel(); glide = null; };
+  function runOn(e) {
+    const now = e.timeStamp, from = trail.find((q) => now - q[0] <= 80), end = trail.at(-1);
+    if (!from || reduced() || document.hidden || end[0] - from[0] < 8 || now - end[0] > 40) return;
+    const dt = end[0] - from[0], vx = (end[1] - from[1]) / dt, vy = (end[2] - from[2]) / dt;
+    if (Math.hypot(vx, vy) < 0.15) return;
+    let gone = 0;
+    const ms = GLIDE * 5;
+    const run = tween((k) => {
+      if (glide !== run && glide) return;
+      const at = GLIDE * (1 - Math.exp(-k * ms / GLIDE)), by = at - gone, to = scene.panned(cam, vx * by, vy * by);
+      gone = at;
+      if (by > 0.01 && Object.keys(to).every((n) => to[n] === cam[n])) { stopGlide(); settle(); return; }
+      cam = to; fitted = scene.isHome?.(cam) || false;
+      tellView(); tellPlace(); request();
+    }, { ms, ease: EASE.linear, done: () => { glide = null; settle(); } });
+    glide = run;
+  }
   let settling = 0;
   function settle() {
     clearTimeout(settling);
     settling = setTimeout(() => {
-      if (destroyed || flight || pointers.size) return;
+      if (destroyed || flight || glide || pointers.size) return;
       const to = scene.rested?.(cam);
       if (to) move(to, { ms: 320, whole: scene.isHome?.(to) || false, step: false });
       followPlace();
@@ -230,7 +252,7 @@ export function createMap(canvas, model, hooks = {}) {
     return scene.cameraFor(one, how);
   }
   // Asked to go somewhere before the drawing has read its data: it opens there.
-  let isReady = !scene.ready?.then, later = null;
+  let isReady = false, later = null;
   function flyTo(key, { ms = 0, ...how } = {}) {
     if (!isReady) return new Promise((ok) => { later?.ok(false); later = { key, how, ok }; });
     const to = targetFor(key, how);
@@ -275,8 +297,7 @@ export function createMap(canvas, model, hooks = {}) {
   function up() {
     const p = place();
     if (p.level === 'contract' || p.level === 'lines') {
-      if (p.comp) { select(`comp:${p.comp}`, { source: 'up' }); return true; }
-      const from = p.trail.at(-2)?.key;
+      const from = p.comp ? `comp:${p.comp}` : p.owner;
       select(from && scene.cameraFor(from, { insets }) ? from : null, { camera: from ? true : 'fit', source: 'up' });
       return true;
     }
@@ -322,7 +343,7 @@ export function createMap(canvas, model, hooks = {}) {
   const undo = [];
   const on = (target, type, fn, opts) => { target?.addEventListener?.(type, fn, opts); undo.push(() => target?.removeEventListener?.(type, fn, opts)); };
   const pointers = new Map();
-  let drag = null, pinch = null, moved = false, last = { t: -1e9, key: null };
+  let drag = null, pinch = null, pinched = false, moved = false, last = { t: -1e9, key: null };
   const spot = (e) => { const r = origin(); return [e.clientX - r.left, e.clientY - r.top]; };
   const used = (e, phase) => Boolean(scene.input?.(e, cam, phase, spot(e)));
   on(canvas, 'pointerdown', (e) => {
@@ -332,8 +353,12 @@ export function createMap(canvas, model, hooks = {}) {
     endOpening();
     canvas.setPointerCapture?.(e.pointerId);
     const [x, y] = spot(e);
+    // A touch on a drawing that is running on stops it, and presses nothing.
+    const caught = Boolean(glide);
+    stopGlide();
+    trail = [[e.timeStamp, x, y]];
     pointers.set(e.pointerId, [x, y]);
-    moved = pointers.size > 1;
+    moved = pointers.size > 1 || caught;
     drag = pointers.size === 1 ? { x, y, x0: x, y0: y } : null;
     if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; }
   });
@@ -344,7 +369,7 @@ export function createMap(canvas, model, hooks = {}) {
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
       handMove(scene.panned(scene.zoomed(cam, d / Math.max(1, pinch.d), cx, cy), cx - pinch.x, cy - pinch.y));
-      pinch = { d, x: cx, y: cy }; moved = true;
+      pinch = { d, x: cx, y: cy }; moved = pinched = true;
       return;
     }
     if (drag) {
@@ -352,6 +377,8 @@ export function createMap(canvas, model, hooks = {}) {
       if (!moved) { moved = true; drag.x = x; drag.y = y; setHover(null, 'pointer'); if (canvas.style) canvas.style.cursor = 'grabbing'; }
       const dx = x - drag.x, dy = y - drag.y;
       drag.x = x; drag.y = y;
+      trail.push([e.timeStamp, x, y]);
+      if (trail.length > 24) trail.shift();
       if (dx || dy) handMove(scene.panned(cam, dx, dy));
       return;
     }
@@ -371,7 +398,7 @@ export function createMap(canvas, model, hooks = {}) {
     if (used(e, 'up') || !pointers.has(e.pointerId)) return;
     const was = moved, [x, y] = spot(e);
     release(e);
-    if (was) { settle(); return; }
+    if (was) { if (e.pointerType === 'touch' && !pointers.size && !pinched) runOn(e); pinched = pinched && pointers.size > 0; if (!glide) settle(); return; }
     // During a flight a press means what stands there now.
     const hit = scene.pick(cam, x, y, e.pointerType === 'touch' ? 12 : 4);
     const again = hit && last.key === hit.key && e.timeStamp - last.t < 380;
@@ -446,10 +473,23 @@ export function createMap(canvas, model, hooks = {}) {
   // A change of size keeps the reader where they are.
   function resize() {
     if (destroyed) return;
-    const p = place(), whole = fitted, was = size;
+    const p = place(), whole = fitted;
     measure();
-    if (was.w === size.w && was.h === size.h && was.dpr === size.dpr) { relay(p, whole); return; }
+    if (host.narrow !== isNarrow) { redraw(p, whole); return; }
     relay(p, whole);
+  }
+  /** The other drawing, at the same place. */
+  function redraw(p, whole) {
+    stopFlight(); stopGlide();
+    isNarrow = host.narrow;
+    scene.destroy?.();
+    isReady = false;
+    scene = hooks.scene(host);
+    cam = scene.home();
+    fitted = true;
+    const key = whole ? '' : keyOf(p);
+    if (key && !later) later = { key, how: { level: p.level, line: p.line || undefined }, ok() {} };
+    begin();
   }
   function relay(p, whole) {
     stopFlight();
@@ -478,17 +518,23 @@ export function createMap(canvas, model, hooks = {}) {
   document.fonts?.ready?.then(facesIn);
   on(document.fonts, 'loadingdone', facesIn);
   request();
-  if (scene.ready?.then) scene.ready.then(() => {
-    if (destroyed) return;
-    isReady = true;
-    relay(place(), fitted);
-    const first = later;
-    later = null;
-    const to = first && targetFor(first.key, first.how);
-    if (!to || scene.isHome?.(to)) { first?.ok(Boolean(to)); open(); return; }
-    opening = 1;
-    jump(to, false).then(first.ok);
-  }, () => { opening = 1; request(); }); else open();
+  /** What waits for the drawing's data: the opening, or the place asked for. */
+  function begin() {
+    const mine = scene;
+    const arrive = () => {
+      if (destroyed || mine !== scene) return;
+      isReady = true;
+      relay(place(), fitted);
+      const first = later;
+      later = null;
+      const to = first && targetFor(first.key, first.how);
+      if (!to || scene.isHome?.(to)) { first?.ok(Boolean(to)); open(); return; }
+      opening = 1;
+      jump(to, false).then(first.ok);
+    };
+    if (scene.ready?.then) scene.ready.then(arrive, () => { opening = 1; request(); }); else arrive();
+  }
+  begin();
   told = place();
 
   const address = () => hashOf(place(), selected || '');
@@ -522,7 +568,7 @@ export function createMap(canvas, model, hooks = {}) {
     },
     level: () => LEVEL_NUMBER[placeAt().level], isFitted: () => fitted,
     setView(v, { animate = true } = {}) { if (!v?.cam) return Promise.resolve(false); return animate ? move({ ...v.cam }, { whole: Boolean(v.fitted), step: false }) : jump({ ...v.cam }, Boolean(v.fitted)); },
-    hold(state) { held = Boolean(state); if (held) { setHover(null, 'pointer'); pointers.clear(); drag = pinch = null; } else { clearTimeout(settling); settling = setTimeout(() => { if (!destroyed) tellPlace(); }, 250); } },
+    hold(state) { held = Boolean(state); if (held) { stopGlide(); setHover(null, 'pointer'); pointers.clear(); drag = pinch = null; } else { clearTimeout(settling); settling = setTimeout(() => { if (!destroyed) tellPlace(); }, 250); } },
     objectFor: (key) => all.get(key),
     resize, refreshPalette: repaint,
     paintStats: () => ({ ...stats, mean: stats.paints ? stats.total / stats.paints : 0 }),
