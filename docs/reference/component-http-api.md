@@ -15,7 +15,7 @@ access require a separate deployment design.
 ```sh
 plectis serve-components
 plectis serve-components --index /path/to/curated-index.json --port 8766
-curl http://127.0.0.1:8766/api/v1/components?limit=10
+curl 'http://127.0.0.1:8766/api/v1/components?limit=10'
 ```
 
 Only `GET` and `HEAD` are accepted. All other methods return JSON status `405`
@@ -31,7 +31,7 @@ references in responses identify public repository material. Local
 | `/api/v1` | Snapshot metadata, graph semantics, limits and evidence boundaries |
 | `/api/v1/overview` | Complete overview by default; optional `view=map` selects the smaller initial-map projection |
 | `/api/v1/openapi.json` | Standard OpenAPI 3.1 document, without the data envelope |
-| `/api/v1/components` | Component summaries; optional `q`, `family`, `evidence_class`, `real_substrate_disposition`, `truth_accounting_bucket`, `limit`, `cursor` |
+| `/api/v1/components` | Component summaries; optional `q`, `family`, `evidence_class`, `real_substrate_disposition`, `truth_accounting_bucket`, `rattle_kind`, `limit`, `cursor` |
 | `/api/v1/components/<organ_id>` | Claim, primary guide, declared replay, modeled subclaims, retained proofs, indexed artifacts and evidence state |
 | `/api/v1/claims` | Claim records; optional `limit`, `cursor` |
 | `/api/v1/claims/<claim_id>` | One stable `claim::<organ_id>` record |
@@ -570,7 +570,7 @@ treats `'` and `’` as the same character. An index saved without the file has 
 maps the name of each called Rattle function to its text. Each contract has
 `text`, `helpers` (names), `input_order`, `inputs`, `result`, `kind`, `owner` and
 `cases` (the first 12 examples of the rule detail, in the same form). The
-encoded object is at most 900,000 bytes.
+encoded object is at most 1,000,000 bytes.
 
 `/api/v1/programs` has `files`, `programs` and `shared`:
 

@@ -77,7 +77,7 @@ The notation is small:
 Every contract also has a question in everyday words, and the explorer shows it above
 the rules. For a true-or-false function, "yes" means that the function returns true.
 The questions are in [`core/plain_words.json`](../../core/plain_words.json). They were
-written for readers and compared with the rules in a second pass.
+written for readers and then compared with the rules. No prover checks the wording.
 
 The question is no part of the proof. Rattle never reads it, and what was proved is the
 `ensures` text. A question can also be less exact than the rule: this one does not say

@@ -513,7 +513,8 @@ make check   # run this first: hashes, generated Python and registry; no install
 make ci      # the public test suite, command smoke tests and a fresh package installation
 ```
 
-The public test suite has thousands of tests and can take hours on a laptop.
+The public test suite has thousands of tests. GitHub runs it on every pull request, so on
+your computer you can start with the tests for the code you changed.
 
 `make ci` creates temporary environments and installs build and test
 dependencies, so it may need network access. `make help` lists narrower checks.

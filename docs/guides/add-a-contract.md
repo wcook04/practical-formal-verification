@@ -246,9 +246,10 @@ If it stops, the message says what to put right:
 | `invalid program files: hash differs from the artifact record` | Run the first command before the second. |
 | `retained Rattle evidence differs from its manifest` | Update `sha256` and `rows` in `evidence/manifest.json`. |
 
-Later, if you change only a question or an example, the second command is enough. The
+Later, if you change only a question, the second command is enough. The examples are
+proved too, so if you change one, repeat step 2 first. The
 [script guide](../../scripts/README.md#component-explorer-snapshot) says more about the
-first.
+first command.
 
 The totals are pinned on purpose, so a new contract makes some tests fail until you
 update them. These hold totals:
