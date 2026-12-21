@@ -19,6 +19,7 @@ import tokenize
 
 MAX_FILES = 160
 MAX_FILE_BYTES = 1024 * 1024
+MAX_PROOF_BYTES = 128 * 1024
 MAX_LINES = 20_000
 MAX_COLUMN = 119
 COMMENT_FLAG = 128
@@ -27,6 +28,7 @@ GENERATED = "src/plectis/rattle/_generated.py"
 REASONS = ("not_loaded", "missing", "sha256_differs", "text_not_public")
 MODULE = re.compile(r"[a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*){0,7}\Z")
 _PATH = re.compile(r"src/[a-z_][a-z0-9_]*(?:/[a-z_][a-z0-9_]*){0,7}\.py\Z")
+_DAFNY = re.compile(r"formal/(?:components/)?[a-z][a-z0-9_]*/[A-Za-z][A-Za-z0-9_]*\.dfy\Z")
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _HOME = re.compile(r"(?<![\w/])/(?:Users|home)/(?!example(?![A-Za-z0-9._-]))[A-Za-z0-9._-]+")
 _CREDENTIAL = re.compile(r"sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{40,}"
@@ -106,6 +108,45 @@ def public_source(text):
         hashlib.sha256(match.group().encode()).hexdigest() in _INVENTED for match in _CREDENTIAL.finditer(text))
 
 
+def proof_files(index):
+    """Name the Dafny source files of each component proof and workflow computation, with their recorded SHA-256."""
+    proofs = {}
+    for row in index["nodes"]["proof"]:
+        ref = row["entry_theorem_refs"][0].partition("#")[0]
+        proofs[row["proof_id"]] = [(ref, row["current_binding"]["source_sha256"])]
+    cores = {}
+    for row in index.get("explorer", {}).get("cores", []):
+        base = row["metadata_ref"].rpartition("/")[0] + "/"
+        cores[row["core_id"]] = [(base + name, digest) for name, digest in row["current_binding"]["source_sha256"].items()]
+    return proofs, cores
+
+
+def _read_text(path, digest, limit):
+    """Return (text, None), or (None, the reason the text is not served)."""
+    try:
+        data = b"" if path.is_symlink() or not path.is_file() else path.read_bytes()
+    except OSError:
+        data = b""
+    if not data:
+        return None, "missing"
+    if len(data) > limit or hashlib.sha256(data).hexdigest() != digest:
+        return None, "sha256_differs"
+    text = data.decode("utf-8")
+    return (text, None) if public_source(text) else (None, "text_not_public")
+
+
+def load_proof_sources(files, root):
+    """Read the named Dafny files once; ``root`` None states that they were not read."""
+    rows = []
+    for ref, digest in files:
+        if not _DAFNY.fullmatch(ref):
+            raise ValueError("invalid Dafny source reference")
+        text, reason = (None, "not_loaded") if root is None else _read_text(Path(root) / ref, digest, MAX_PROOF_BYTES)
+        rows.append({"ref": ref, "sha256": digest, "lines": None if text is None else len(text.splitlines()),
+                     "availability": "unavailable" if text is None else "available", "reason": reason, "text": text})
+    return rows
+
+
 def load_sources(index, root=CODE_ROOT):
     """Read each recorded file once; return {path: (text or None, reason or None)}."""
     section = index.get("rattle", {})
@@ -115,18 +156,7 @@ def load_sources(index, root=CODE_ROOT):
     result = {}
     for path, digest in wanted.items():
         target = Path(root) / path.removeprefix("src/")
-        limit = MAX_FILE_BYTES * (4 if path == GENERATED else 1)
-        try:
-            data = b"" if target.is_symlink() or not target.is_file() else target.read_bytes()
-        except OSError:
-            data = b""
-        if not data:
-            result[path] = None, "missing"
-        elif len(data) > limit or hashlib.sha256(data).hexdigest() != digest:
-            result[path] = None, "sha256_differs"
-        else:
-            text = data.decode("utf-8")
-            result[path] = (text, None) if public_source(text) else (None, "text_not_public")
+        result[path] = _read_text(target, digest, MAX_FILE_BYTES * (4 if path == GENERATED else 1))
     return result
 
 

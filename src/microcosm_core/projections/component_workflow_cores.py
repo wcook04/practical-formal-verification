@@ -7,7 +7,7 @@ from pathlib import Path
 import runpy
 import re
 
-from microcosm_core.projections.component_proof_excerpts import build_core_enrichments
+from microcosm_core.projections.component_proof_excerpts import QUOTED_IN_CORES, build_core_enrichments
 
 _TRUSTED_ROOT = Path(__file__).resolve().parents[3]
 _MAX_ARTIFACT_BYTES = 2 * 1024 * 1024
@@ -152,7 +152,8 @@ def build_workflow_cores(root: Path) -> list[dict]:
                                       'fresh_result': {'status': 'not_run_by_index'}} for p, digest, result in negatives]}
         details = build_core_enrichments(root, {base + ref: digest for ref, digest in sources.items()},
                                          row['entry_theorem_refs'],
-                                         {n['source_ref']: n['source_sha256'] for n in row['negative_controls']})
+                                         {n['source_ref']: n['source_sha256'] for n in row['negative_controls']},
+                                         QUOTED_IN_CORES.get(name, ()))
         row['excerpts'] = details['excerpts']
         for control in row['negative_controls']:
             control.update(details['negative_control_details'][control['source_ref']])

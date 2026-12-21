@@ -86,6 +86,31 @@ def test_call_lines_are_the_only_calls_in_the_served_files(outline):
     assert all(recorded[name] in kinds for name in set(recorded) - set(found)) and len(recorded) - len(found) == 250
 
 
+def test_use_lines_equal_the_published_rule_lines(outline, index):
+    """A use has the file and line of the contract's record, and the call that begins there quotes the name."""
+    paths = [row["path"] for row in outline["files"]]
+    uses = {name: (paths[file], line) for item in [*outline["programs"], outline["shared"]]
+            for file, line, name in item["uses"]}
+    section = index["rattle"]
+    details = {row["name"]: row for item in [*section["components"].values(), *section["shared"]] for row in item["rules"]}
+    assert uses == {name: (row["source"], row["line"]) for name, row in details.items()}
+    assert len(uses) == len(set(uses.values())) == 877
+    trees = {path: ast.parse((ROOT / path).read_text(encoding="utf-8")) for path in paths}
+    calls = {}
+    for path, tree in trees.items():
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                calls.setdefault((path, node.lineno), []).append(node)
+    for name, row in details.items():
+        if row["kind"] == "predicates":
+            assert any(isinstance(node, ast.FunctionDef) and node.lineno == row["line"]
+                       and any(isinstance(item, ast.Name) and item.id == "verified" for item in node.decorator_list)
+                       for node in ast.walk(trees[row["source"]])), name
+        else:
+            assert any(isinstance(item, ast.Constant) and item.value == name
+                       for node in calls[uses[name]] for item in node.args), name
+
+
 def test_computations_name_the_definition_line(outline):
     rows = [(outline["files"][file]["path"], line, proof) for item in [*outline["programs"], outline["shared"]]
             for file, line, proof in item["computations"]]
@@ -217,3 +242,49 @@ def test_a_changed_file_record_fails_closed(index, attack):
         component_programs.validate_program_files(index)
     del index["rattle"]["program_files"]
     component_programs.validate_program_files(index)
+
+
+def test_whole_dafny_files_are_served_on_the_detail_routes_only(snapshot, index):
+    expected = {"/proofs/" + row["proof_id"]: 1 for row in index["nodes"]["proof"]}
+    expected |= {"/cores/" + row["core_id"]: len(row["specification_refs"]) for row in index["explorer"]["cores"]}
+    assert len(expected) == 16 and expected["/cores/compatibility"] == 2 and sum(expected.values()) == 17
+    for path, count in expected.items():
+        status, _, body = call(snapshot, path)
+        payload = json.loads(body)
+        data = payload["data"]["proof"] if path.startswith("/proofs/") else payload["data"]
+        assert status == 200 and len(data["source_files"]) == count
+        validate("ProofResponse" if path.startswith("/proofs/") else "CoreResponse", payload)
+        texts = {row["ref"]: row for row in data["source_files"]}
+        for ref, row in texts.items():
+            assert row["availability"] == "available" and row["reason"] is None
+            assert row["text"].encode() == (ROOT / ref).read_bytes()
+            assert hashlib.sha256(row["text"].encode()).hexdigest() == row["sha256"]
+            assert row["lines"] == len(row["text"].splitlines())
+        for excerpt in data["excerpts"]:
+            lines = texts[excerpt["ref"].split("#")[0]]["text"].splitlines(keepends=True)
+            assert "".join(lines[excerpt["line_start"] - 1:excerpt["line_end"]]) == excerpt["text"]
+        # Every line changed in an altered copy lies inside an excerpt.
+        for control in data["negative_controls"]:
+            source = control.get("changed_from_ref") or data["source_files"][0]["ref"]
+            spans = [(row["line_start"], row["line_end"]) for row in data["excerpts"] if row["ref"].split("#")[0] == source]
+            for change in control["changed_lines"]:
+                if change["original"] is not None and not change["original"].startswith("include "):
+                    assert any(start <= change["line"] <= end for start, end in spans), (path, change)
+    for path, query in (("/overview", ""), ("/overview", "view=map"), ("/proofs", ""), ("/cores", "")):
+        assert b'"availability":"available","lines"' not in call(snapshot, path, query)[2]
+
+
+def test_a_changed_dafny_file_is_never_served(tmp_path, index):
+    files, _ = component_programs.proof_files(index)
+    ref, digest = files["proof::dafny::mcp_authority"][0]
+    target = tmp_path / ref
+    target.parent.mkdir(parents=True)
+    target.write_bytes((ROOT / ref).read_bytes() + b"\n")
+    assert component_programs.load_proof_sources([(ref, digest)], tmp_path)[0]["reason"] == "sha256_differs"
+    target.unlink()
+    for root, reason in ((tmp_path, "missing"), (None, "not_loaded")):
+        row = component_programs.load_proof_sources([(ref, digest)], root)[0]
+        assert row == {"ref": ref, "sha256": digest, "lines": None, "availability": "unavailable",
+                       "reason": reason, "text": None}
+    with pytest.raises(ValueError):
+        component_programs.load_proof_sources([("formal/../secrets.dfy", digest)], tmp_path)

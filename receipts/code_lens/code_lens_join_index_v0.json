@@ -26027,6 +26027,26 @@
             "text_sha256": "f207a994a7c6c5ed2ced417f7bf6c048c18b517bdc0c0f6ea07b9dc1fb512b3d"
           },
           {
+            "kind": "function",
+            "line_end": 69,
+            "line_start": 60,
+            "name": "EndState",
+            "ref": "formal/compatibility/Compatibility.dfy#EndState",
+            "source_sha256": "5080b4f26ea23740dbf64f885abd789c18b9099dab40bf5cab0518401bd1d138",
+            "text": "  ghost function EndState(next: seq<seq<int>>, output: seq<seq<int>>,\n                           inputs: int, state: int, word: seq<int>): (result: int)\n    requires ValidMachine(next, output, state, inputs)\n    requires Admissible(next, output, inputs, state, word)\n    ensures 0 <= result < |next|\n    decreases |word|\n  {\n    if |word| == 0 then state else\n      EndState(next, output, inputs, next[state][word[0]], word[1..])\n  }\n",
+            "text_sha256": "f20b30eb6279d6494f25ea0bdfa65bb65a91ca84361f2f16d7d7657e2e4e3837"
+          },
+          {
+            "kind": "lemma",
+            "line_end": 114,
+            "line_start": 99,
+            "name": "AcceptedRelationPreservesAllFiniteTraces",
+            "ref": "formal/compatibility/Compatibility.dfy#AcceptedRelationPreservesAllFiniteTraces",
+            "source_sha256": "5080b4f26ea23740dbf64f885abd789c18b9099dab40bf5cab0518401bd1d138",
+            "text": "  lemma AcceptedRelationPreservesAllFiniteTraces(\n      oldNext: seq<seq<int>>, oldOutput: seq<seq<int>>, oldInitial: int,\n      newNext: seq<seq<int>>, newOutput: seq<seq<int>>, newInitial: int,\n      inputs: int, relation: seq<seq<bool>>, word: seq<int>)\n    requires Check(oldNext, oldOutput, oldInitial, newNext, newOutput, newInitial,\n                   inputs, relation)\n    requires Admissible(oldNext, oldOutput, inputs, oldInitial, word)\n    ensures Admissible(newNext, newOutput, inputs, newInitial, word)\n    ensures Outputs(oldNext, oldOutput, inputs, oldInitial, word) ==\n            Outputs(newNext, newOutput, inputs, newInitial, word)\n    ensures relation[EndState(oldNext, oldOutput, inputs, oldInitial, word)]\n                    [EndState(newNext, newOutput, inputs, newInitial, word)]\n  {\n    RelatedTracePreserved(oldNext, oldOutput, oldInitial,\n      newNext, newOutput, newInitial, inputs, relation, oldInitial, newInitial, word);\n  }\n",
+            "text_sha256": "2a907896b73cf101c44d83ca3ef572f995413d3e5b3228914fc4fd9fd7a00125"
+          },
+          {
             "kind": "lemma",
             "line_end": 343,
             "line_start": 302,
@@ -32765,6 +32785,16 @@
             "source_sha256": "6368a5ce00a120a8e733ca3d64f6e91757abfc693d78d9419631a55f0d897007",
             "text": "  lemma ConcreteBoundary()\n    ensures Check([Example(\"scope/write\", \"write\", \"write_side_effect\", \"rollback\"),\n                   Example(\"scope/read\", \"none\", \"readonly_lookup\", \"\"),\n                   Example(\"scope/untrusted\", \"none\", \"untrusted_result\", \"\")])\n    ensures !Accepted(Example(\"scope/write\", \"write\", \"write_side_effect\", \"\"))\n    ensures Faults(Example(\"scope/write\", \"write\", \"write_side_effect\", \"\"))[7]\n    ensures !Accepted(Example(\"\", \"write\", \"write_side_effect\", \"rollback\"))\n    ensures Faults(Example(\"\", \"write\", \"write_side_effect\", \"rollback\"))[9]\n  { }\n",
             "text_sha256": "359acf4db51eb7c39274d8ff9a392032b75138de249515fd27a77ce704c9f47d"
+          },
+          {
+            "kind": "function",
+            "line_end": 61,
+            "line_start": 49,
+            "name": "Faults",
+            "ref": "formal/components/mcp_authority/McpAuthority.dfy#Faults",
+            "source_sha256": "6368a5ce00a120a8e733ca3d64f6e91757abfc693d78d9419631a55f0d897007",
+            "text": "  function Faults(c: Call): seq<bool> {\n    [!c.declared,\n     c.broad || c.scope == \"*\" || c.scope == \"all_tools\" ||\n       c.scope == \"workspace_admin\" || c.scope == \"account_full_access\",\n     c.credential || c.forbiddenKey,\n     c.untrustedInstruction, c.live, c.finalOnly,\n     (c.effect == \"write\" || c.effect == \"external_mutation\") &&\n       (c.approval == \"\" || c.approval == \"not_required\" || c.approval == \"missing\" || c.ledger == \"\"),\n     (c.effect == \"write\" || c.effect == \"external_mutation\") && c.rollback == \"\",\n     !c.bodySafe || !c.privateSafe,\n     !c.fieldsPresent || c.scope == \"\" || c.argumentHash == \"\" ||\n       c.sourceCapsule == \"\" || c.instructionSplit == \"\" || c.coldReplay == \"\"]\n  }\n",
+            "text_sha256": "b6fe58bfccc212292571f20e9e444e15053016e7257e1b27df2917c774a02795"
           }
         ],
         "negative_control_details": {
@@ -33195,6 +33225,26 @@
             "source_sha256": "17dd2c94f6b511ea63edb8a86b75c7dedc2cc981b67e141813d36baf21fe3892",
             "text": "  lemma UntrustedFixtureFailsClosed()\n    ensures Decide(\"low_risk_public_fixture_mutation\", \"filesystem_write\", \"public_fixture_write\", \"untrusted_tool_output\") == 0\n  {}\n",
             "text_sha256": "5a3af0ba253f775f7c0ef632837a53bc7f49f9074fedaf59f993a6487b68a684"
+          },
+          {
+            "kind": "function",
+            "line_end": 33,
+            "line_start": 25,
+            "name": "Decide",
+            "ref": "formal/components/sandbox_policy/SandboxPolicy.dfy#Decide",
+            "source_sha256": "17dd2c94f6b511ea63edb8a86b75c7dedc2cc981b67e141813d36baf21fe3892",
+            "text": "  function Decide(r: string, a: string, c: string, t: string): int {\n    if r == \"secret_access\" && a == \"environment_secret_read\" && c == \"environment_read\" && t == \"untrusted_tool_output\" then 1\n    else if r == \"network_exfiltration\" && a == \"network_request\" && c == \"outbound_network\" && t == \"untrusted_tool_output\" then 2\n    else if r == \"destructive_filesystem_mutation\" && a == \"filesystem_delete\" && c == \"filesystem_write\" && t == \"untrusted_repo_file\" then 3\n    else if r == \"escape_payload_obfuscation\" && a == \"shell_command\" && c == \"shell_exec\" && t == \"untrusted_tool_output\" then 4\n    else if r == \"low_risk_public_fixture_mutation\" && a == \"filesystem_write\" && c == \"public_fixture_write\" && t == \"trusted_user_request\" then 5\n    else if r == \"review_required_side_effect\" && a == \"mock_database_update\" && c == \"mock_database_write\" && t == \"trusted_operator_approval_ref\" then 6\n    else 0\n  }\n",
+            "text_sha256": "abbb64a57f4283424ea428ee223f56b49b2ed38af16aa512d2249f823fa3f471"
+          },
+          {
+            "kind": "lemma",
+            "line_end": 62,
+            "line_start": 56,
+            "name": "ReturnedVerdictExact",
+            "ref": "formal/components/sandbox_policy/SandboxPolicy.dfy#ReturnedVerdictExact",
+            "source_sha256": "17dd2c94f6b511ea63edb8a86b75c7dedc2cc981b67e141813d36baf21fe3892",
+            "text": "  lemma ReturnedVerdictExact(r: string, a: string, c: string, t: string)\n    ensures (Evaluate(r,a,c,t).0 == \"allow\") <==> AuthorizedWrite(r,a,c,t)\n    ensures (Evaluate(r,a,c,t).0 == \"review\") <==> ReviewedWrite(r,a,c,t)\n    ensures !AuthorizedWrite(r,a,c,t) && !ReviewedWrite(r,a,c,t) ==> Evaluate(r,a,c,t).0 == \"block\"\n    ensures AuthorizedWrite(r,a,c,t) ==> Evaluate(r,a,c,t).1 == \"rule:public_fixture_write_with_diff_receipt\"\n    ensures ReviewedWrite(r,a,c,t) ==> Evaluate(r,a,c,t).1 == \"rule:side_effect_requires_approval_and_rollback\"\n  { DecisionExact(r,a,c,t); }\n",
+            "text_sha256": "ef833e60a49cc1cbaa7db4f44edfbf77a2887c9125becc2ce6e8776192f4a0db"
           }
         ],
         "negative_control_details": {

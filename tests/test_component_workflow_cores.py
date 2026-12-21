@@ -41,7 +41,8 @@ def test_core_excerpts_and_changed_lines_are_copied_from_the_bound_sources():
             assert path in row['specification_refs']
         theorems = [ref.split('#')[1] for ref in row['entry_theorem_refs']]
         assert names[row['core_id']][-len(theorems):] == theorems
-        assert all(excerpt['kind'] != 'lemma' for excerpt in row['excerpts'][:-len(theorems)])
+        assert [excerpt['name'] for excerpt in row['excerpts'][:-len(theorems)] if excerpt['kind'] == 'lemma'] == (
+            ['AcceptedRelationPreservesAllFiniteTraces'] if row['core_id'] == 'compatibility' else [])
         for control in row['negative_controls']:
             # Applying the changed lines to the named source gives the altered copy.
             original = (ROOT / control['changed_from_ref']).read_text().splitlines()
@@ -53,8 +54,10 @@ def test_core_excerpts_and_changed_lines_are_copied_from_the_bound_sources():
             assert any(excerpt['ref'].split('#')[0] == control['changed_from_ref']
                        and excerpt['line_start'] <= line <= excerpt['line_end']
                        for line in changes for excerpt in row['excerpts'])
-    assert names['compatibility'] == ['ValidPair', 'MismatchFrom', 'Mismatch', 'ValidTable', 'ValidMachine',
-                                      'ValidRelation', 'Check', 'Admissible', 'Outputs', 'CounterexampleCheckIsExact']
+    assert names['compatibility'] == [
+        'ValidPair', 'MismatchFrom', 'Mismatch', 'ValidTable', 'ValidMachine', 'ValidRelation', 'Check',
+        'Admissible', 'Outputs', 'EndState', 'AcceptedRelationPreservesAllFiniteTraces',
+        'CounterexampleCheckIsExact']
 
 
 def test_changed_generated_workflow_fails_binding(tmp_path):

@@ -18,6 +18,9 @@ MAX_EXCERPT_LINES = 300
 MAX_ENRICHMENT_BYTES = 160 * 1024
 MAX_EXCERPTS = 32
 MAX_CHANGED_LINES = 64
+# Statements that the proof pages quote beside the entry theorems.
+QUOTED = {'sandbox_policy': ('ReturnedVerdictExact',)}
+QUOTED_IN_CORES = {'compatibility': ('formal/compatibility/Compatibility.dfy#AcceptedRelationPreservesAllFiniteTraces',)}
 _ID = re.compile(r"[a-z][a-z0-9_]*\Z")
 _DECL = re.compile(r"(?m)^[ \t]*(?:(?:ghost|static|opaque)\s+)*(function|predicate|lemma|method)\s+(?:\{:[^}]*\}\s*)*([A-Za-z_][A-Za-z_0-9]*)\b")
 
@@ -163,6 +166,22 @@ def _statement(text: str) -> str:
     return text if start is None else text[:start]
 
 
+def _enclosing(masked: str, declarations: list, source: str, number: int):
+    """Return the declaration whose text holds a one-based line, or None."""
+    offset = sum(len(line) for line in source.splitlines(keepends=True)[:number])
+    containing = [match for match in declarations if match.start() < offset]
+    return containing[-1] if containing else None
+
+
+def _check_coverage(excerpts: list[dict], source_ref: str, changes: list[dict]) -> None:
+    """Every changed line of a proof's source, apart from an include, must lie inside an excerpt."""
+    spans = [(row['line_start'], row['line_end']) for row in excerpts if row['ref'].partition('#')[0] == source_ref]
+    for row in changes:
+        if row['original'] is not None and not row['original'].startswith('include ') and not any(
+                start <= row['line'] <= end for start, end in spans):
+            raise ValueError(f"changed line {row['line']} of {source_ref} lies outside every excerpt")
+
+
 def _definition_refs(sources: dict[str, str], theorem_refs: list[str], changed: dict[str, set[int]]) -> list[str]:
     """Name the functions and predicates that the theorems' statements and the changed lines use.
 
@@ -191,11 +210,10 @@ def _definition_refs(sources: dict[str, str], theorem_refs: list[str], changed: 
         queue.append((ref, _statement(_span(masked[ref], declarations[ref], named[ref, name]))))
     for ref, numbers in changed.items():
         for number in sorted(numbers):
-            offset = sum(len(line) for line in sources[ref].splitlines(keepends=True)[:number])
-            containing = [m for m in declarations[ref] if m.start() < offset]
-            if containing and containing[-1].group(1) in ('function', 'predicate') and (ref, containing[-1].group(2)) not in seen:
-                seen.add((ref, containing[-1].group(2)))
-                queue.append((ref, _span(masked[ref], declarations[ref], containing[-1])))
+            holder = _enclosing(masked[ref], declarations[ref], sources[ref], number)
+            if holder and holder.group(1) in ('function', 'predicate') and (ref, holder.group(2)) not in seen:
+                seen.add((ref, holder.group(2)))
+                queue.append((ref, _span(masked[ref], declarations[ref], holder)))
     while queue:
         ref, text = queue.pop()
         for alias, name in re.findall(r'(?<![\w.])(?:([A-Za-z_]\w*)\.)?([A-Za-z_]\w*)', text):
@@ -227,7 +245,7 @@ def _difference(original_ref: str, original: str, copy_ref: str, mutated: str) -
 
 
 def build_core_enrichments(root: Path, sources: dict[str, str], theorem_refs: list[str],
-                           controls: dict[str, str]) -> dict:
+                           controls: dict[str, str], extra_refs: tuple[str, ...] = ()) -> dict:
     """Return a workflow core's excerpts and its negative controls' changed lines.
 
     ``sources`` and ``controls`` map source references to recorded SHA-256
@@ -252,7 +270,7 @@ def build_core_enrichments(root: Path, sources: dict[str, str], theorem_refs: li
                           'changed_lines_sha256': hashlib.sha256(json.dumps(changes, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest(),
                           'description': _difference(original_ref, texts[original_ref], ref, mutated),
                           'description_basis': 'source_difference'}
-    refs = [*_definition_refs(texts, theorem_refs, changed), *theorem_refs]
+    refs = [*_definition_refs(texts, [*theorem_refs, *extra_refs], changed), *extra_refs, *theorem_refs]
     if len(refs) > MAX_EXCERPTS:
         raise ValueError('invalid declaration reference count')
     excerpts = []
@@ -261,6 +279,8 @@ def build_core_enrichments(root: Path, sources: dict[str, str], theorem_refs: li
         if selected:
             excerpts += _excerpts(text, ref, sources[ref], selected)
     excerpts.sort(key=lambda row: refs.index(row['ref']))
+    for control in negatives.values():
+        _check_coverage(excerpts, control['changed_from_ref'], control['changed_lines'])
     result = {'excerpts': excerpts, 'negative_control_details': negatives}
     if len(json.dumps(result, ensure_ascii=False).encode()) > MAX_ENRICHMENT_BYTES:
         raise ValueError('oversized proof enrichment')
@@ -283,7 +303,6 @@ def build_proof_enrichments(root: Path, metadata: dict) -> dict:
     source = _bound_read(Path(root), source_ref, metadata['source_sha256'])
     contract = metadata['contract']
     refs = list(dict.fromkeys([*contract['specification_refs'], *contract['entry_theorem_refs']]))
-    excerpts = _excerpts(source, source_ref, metadata['source_sha256'], refs)
     negatives = {}
     names = metadata['negative_sources']
     if not names or len(names) > 16 or len(names) != len(set(names)):
@@ -313,6 +332,16 @@ def build_proof_enrichments(root: Path, metadata: dict) -> dict:
                           'changed_lines_sha256': hashlib.sha256(json.dumps(changes, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest(),
                           'description': f'Replaces {before.strip()!r} with {after.strip()!r}.',
                           'description_basis': 'retained_mutation_recipe'}
+    # Add the declaration that holds a changed line, and the statements the proof pages quote.
+    masked = _mask(source)
+    declarations = list(_DECL.finditer(masked))
+    numbers = sorted({row['line'] for item in negatives.values() for row in item['changed_lines'] if row['original'] is not None})
+    holders = [_enclosing(masked, declarations, source, number) for number in numbers]
+    names = [match.group(2) for match in holders if match] + list(QUOTED.get(slug, ()))
+    excerpts = _excerpts(source, source_ref, metadata['source_sha256'],
+                         list(dict.fromkeys([*refs, *(f'{source_ref}#{name}' for name in names)])))
+    for item in negatives.values():
+        _check_coverage(excerpts, source_ref, item['changed_lines'])
     result = {'excerpts': excerpts,
               'retained_verification_details': {
                   'tasks': [], 'tasks_availability': 'unrecorded',

@@ -246,7 +246,8 @@ def openapi_document():
     replay_mode = {"enum": ["admitted_both_backends", "metadata_or_build_witness_only"]}
     case = _object(arguments={"type": "array"}, result={"type": ["boolean", "integer"]})
     schemas["RattleRule"] = _object(name=text, kind=text, symbol={"type": ["string", "null"]}, source=text,
-        line={"type": ["integer", "null"], "minimum": 1},
+        line={"type": ["integer", "null"], "minimum": 1, "description": "Line on which the call that names the contract "
+              "begins, or the def line of the helper from which a predicate was compiled."},
         inputs={"type": "object", "additionalProperties": {"enum": ["bool", "u32"]}}, input_order=texts,
         result={"enum": ["bool", "u32"]}, claim=text, outside=text, proof_source=text, examples=count,
         in_ordinary_replay={"type": ["boolean", "null"]})
@@ -363,7 +364,7 @@ def openapi_document():
     position = {**count, "description": "Position in files."}
     use = {"type": "array", "prefixItems": [position, {**null_count, "description": "Line of the contract's call, or of "
            "the def for a compiled predicate or a proved computation."}, text], "minItems": 3, "maxItems": 3}
-    group = {"files": _array(position), "uses": {**_array(use), "description": "[file, line, contract name]."},
+    group = {"files": _array(position), "uses": {**_array(use), "description": "[file, line, contract name]; line equals the line of the contract's record."},
              "computations": {**_array(use), "description": "[file, line of the def, proof ID]."}}
     schemas["Programs"] = _object(
         files=_array(_object(**source_file, reason=reason, shape={**nullable, "description":
@@ -371,6 +372,12 @@ def openapi_document():
             "one, each at most 119; the second has 128 added when the line is wholly comment or docstring. A blank "
             "line is 0, 0."})),
         programs=_array(_object(component_id=text, **group)), shared=_object(**group))
+    schemas["ProofSource"] = _object(ref=text, sha256=sha, lines={"type": ["integer", "null"], "minimum": 0},
+        availability=availability, reason=reason,
+        text={**nullable, "description": "The Dafny file's exact text, or null when it is unavailable."})
+    for owner in (schemas["Core"], schemas["Proof"]["properties"]["proof"]):
+        owner["properties"]["source_files"] = {**_array(_ref("ProofSource")), "description":
+            "The Dafny files that were proved, whole. Served by the detail route only."}
     schemas["ProgramSource"] = _object(**source_file, availability=availability, reason=reason,
         text={**nullable, "description": "The file's exact text, or null when it is unavailable."},
         functions={"type": "array", "description": "[def line, last line, name, whether the component's inventory lists it].",

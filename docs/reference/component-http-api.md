@@ -1,9 +1,9 @@
 # Component index HTTP API
 
 `plectis serve-components` exposes the existing validated public component index
-on `127.0.0.1:8766`. It serves JSON for a future website or another local client.
+on `127.0.0.1:8766`. It serves JSON for the component explorer or another local client.
 It creates no project state and executes no component, command or prover.
-For the client to build, use the [frontend implementation brief](../guides/frontend-implementation.md).
+To write a client, use the [client guide](../guides/frontend-implementation.md).
 
 The library entrypoint is `microcosm_core.component_http.ComponentApplication`.
 Create it from `load_snapshot()` for the packaged index, or from an explicitly
@@ -19,9 +19,11 @@ curl http://127.0.0.1:8766/api/v1/components?limit=10
 ```
 
 Only `GET` and `HEAD` are accepted. All other methods return JSON status `405`
-with `Allow: GET, HEAD`. The service has no raw-file or source-body route and no
-project root parameter. References in responses identify public repository
-material; they do not permit reading those files through this service. Local
+with `Allow: GET, HEAD`. One route, `/api/v1/programs/source/<module>`, returns
+the text of the 108 listed Python files, and the detail routes of the Dafny
+proofs and workflow computations include the text of their 17 Dafny files. No
+other file can be requested, and there is no project root parameter. Other
+references in responses identify public repository material. Local
 `.microcosm` receipts are never discovered or served automatically.
 
 | Route | Result and parameters |
@@ -192,6 +194,13 @@ has `changed_lines`, `changed_lines_sha256`, `changed_from_ref` (the source file
 the copy was compared with), `description` and `description_basis`
 (`source_difference`: computed from the two files). An excerpt contains no
 datatype definitions.
+
+From 1.10.0 the excerpts of a component kernel also include each declaration
+that contains a line changed in an altered copy. `/api/v1/proofs/<proof_id>`
+(under `proof`) and `/api/v1/cores/<core_id>` have `source_files`: the whole
+Dafny files that were proved, each with `ref`, `sha256`, `lines`,
+`availability`, `reason` and `text`. They are read and refused in the same way
+as the Python source files below. The overview and the lists do not have them.
 
 
 Explicit local saved-run evidence is opt-in:
@@ -450,8 +459,10 @@ A rule has `name`, `kind`, `symbol`, `source`, `line`, `inputs` (name to
 order lives in `input_order`; each case is `{"arguments": [...], "result": ...}`
 in that order. Predicates add `expression` and `parameters`; values add
 `postconditions`, `shared_implementation` (or `null`) and `arguments` (the
-Python argument expressions). `line` is the line of the rule's call in its
-Python caller (the definition line for a compiled predicate).
+Python argument expressions). `line` is the line of
+`source` on which the call that names the contract begins, or the `def` line of
+the helper from which a predicate was compiled; a `uses` entry of
+`/api/v1/programs` has the same number.
 `in_ordinary_replay` is `null` for the 41 shared rules the evidence does not label.
 
 Seven shared rules also have `value_names`: `write_transition`,

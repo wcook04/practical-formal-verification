@@ -123,17 +123,17 @@ def _proof_detail(detail, proof, specification_refs):
     rows = detail['excerpts']
     _list(rows, 32)
     expected = set(specification_refs + proof['entry_theorem_refs'])
-    _require(len(rows) == len(expected), 'missing proof excerpts')
     seen = set()
     prefix = proof['metadata_ref'].rsplit('/', 1)[0] + '/'
     source_paths = set()
     for row in rows:
         _keys(row, {'ref', 'kind', 'name', 'line_start', 'line_end', 'text', 'source_sha256', 'text_sha256'})
         _ref(row['ref'])
-        _require(row['ref'] in expected and row['ref'] not in seen and row['ref'].startswith(prefix), 'unbound excerpt reference')
+        _require(row['ref'] not in seen and row['ref'].startswith(prefix), 'unbound excerpt reference')
         seen.add(row['ref'])
         source_paths.add(row['ref'].split('#')[0])
         _excerpt(row, proof['current_binding']['source_sha256'])
+    _require(expected <= seen, 'missing proof excerpts')
     _require(len(source_paths) == 1, 'mixed excerpt sources')
     retained = detail['retained_verification_details']
     _keys(retained, {'tasks', 'tasks_availability', 'tasks_reason'})

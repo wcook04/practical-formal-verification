@@ -292,6 +292,11 @@ class ComponentSnapshot:
         organs = {row["organ_id"]: row for row in index["nodes"]["organ"]}
         rattle = index.get("rattle")
         self.programs = None
+        # Dafny texts are read once, here, for the detail routes; the overview and the lists do not carry them.
+        proof_root = resource_root.microcosm_root() if source_root is not None else None
+        self.proof_sources = {(kind, identity): component_programs.load_proof_sources(files, proof_root)
+                              for kind, owners in zip(("proofs", "cores"), component_programs.proof_files(index), strict=True)
+                              for identity, files in owners.items()}
         if rattle is not None:
             for identity, view in views["by_component"].items():
                 view["rattle"] = component_rattle.component_detail(rattle, identity)
@@ -650,7 +655,10 @@ def _dispatch(snapshot, path, query):
             _bad("malformed resource ID")
         if identity not in store:
             raise APIError(404, "unknown_id", "unknown resource ID")
-        return json.loads(store[identity])
+        view = json.loads(store[identity])
+        if (resource, identity) in snapshot.proof_sources:
+            (view["proof"] if resource == "proofs" else view)["source_files"] = snapshot.proof_sources[resource, identity]
+        return view
     if resource == "components":
         _allowed(query, {*_CLASSIFICATION_FIELDS, "q", "limit", "cursor"})
         ids = set(snapshot.ids)
