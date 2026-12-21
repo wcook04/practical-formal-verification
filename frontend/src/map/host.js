@@ -486,10 +486,12 @@ export function createMap(canvas, model, hooks = {}) {
   }, () => { opening = 1; request(); }); else open();
   told = place();
 
+  const address = () => hashOf(place(), selected || '');
+
   return {
     select, flyTo, fit, up, goTo, place, boxOf, setLayer, zoomBy, view,
     step: (by) => step(Math.sign(by), 0),
-    hash: () => hashOf(place(), selected || ''),
+    address, hash: address,
     focus: (key) => flyTo(key),
     ready: Promise.resolve(scene.ready),
     selectedKey: () => selected,
