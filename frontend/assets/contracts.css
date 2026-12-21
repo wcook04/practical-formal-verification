@@ -139,26 +139,11 @@
   color: var(--ink); font-size: 0.88rem; font-weight: 600; text-decoration: none;
 }
 .back-pill:hover { border-color: var(--home-ember); color: var(--ink); text-decoration: none; }
-.back-pill:focus-visible, .ct-row > summary:focus-visible, .ctl-host > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.back-pill:focus-visible, .ct-row > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 
-/* ---- Every contract ---------------------------------------------------- */
 .chip .kind-mark { width: 11px; height: 11px; }
 .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ct-list__name { font-size: 0.86rem; font-weight: 600; color: var(--code-ink); overflow-wrap: anywhere; }
-.ct-list .row:target > a, .ct-list .row.is-target > a { box-shadow: inset 2px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
-.ctl-hosts { margin-top: 2.6rem; }
-.ctl-hosts__lede { max-width: var(--ct-measure); }
-.ctl-hosts__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 0.8rem 1.2rem; margin-top: 1rem; align-items: start; }
-.ctl-host { border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--home-line-strong); scroll-margin-top: calc(var(--topbar-h) + 16px); }
-.ctl-host[open] { grid-column: 1 / -1; }
-.ctl-host > summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.8rem 1rem; cursor: pointer; list-style: none; border-radius: var(--r-lg); }
-.ctl-host > summary::-webkit-details-marker { display: none; }
-.ctl-host > summary:hover { background: color-mix(in srgb, var(--ink) 3.5%, transparent); }
-.ctl-host__label { font-family: var(--font-serif); font-size: 1.12rem; font-weight: 600; }
-.ctl-host__n { font-size: var(--fs-meta); color: var(--muted); }
-.ctl-host__body { padding: 0 1rem 1rem; }
-.ctl-host__body > h3:first-child { margin-top: 0.2rem; }
 
 /* ---- Catalogue: each component's contract tally ------------------------- */
 .ct-tally { display: inline-flex; align-items: center; gap: 0.55rem; font-size: 0.78rem; color: var(--ink-soft); white-space: nowrap; }
@@ -166,32 +151,21 @@
 .ct-tally__k { display: inline-flex; align-items: center; gap: 0.18rem; font-variant-numeric: tabular-nums; }
 .ct-tally__k svg { width: 9px; height: 9px; margin: 0 !important; }
 .ct-tally__k.is-zero { opacity: 0.4; }
-.row--tally a { grid-template-columns: 14px minmax(0, 1fr) auto !important; }
-.row--tally .row__sub { grid-column: 2 / 4; }
-.row--tally .ct-tally { grid-column: 3; grid-row: 1; align-self: center; }
-@media (max-width: 600px) {
-  .row--tally a { grid-template-columns: 14px minmax(0, 1fr) !important; }
-  .row--tally .ct-tally { grid-column: 2; grid-row: auto; }
-  .row--tally .row__sub { grid-column: 2; }
-}
-.cat-note { max-width: var(--ct-measure); }
 
 /* ---- Proof (Dafny) page: the line to the component's Rattle contracts ---- */
 .rattle-link { margin: 0.9rem 0 0; padding: 0.6rem 0.8rem; border-radius: var(--r-md); box-shadow: 0 0 0 1px var(--home-line-strong); font-size: 0.93rem; line-height: 1.5; max-width: 72ch; }
 .rattle-link .kind-mark { vertical-align: -1px; margin-right: 0.4rem; }
 
-@media (prefers-reduced-motion: reduce) { .ct-row > summary, .ctl-host > summary { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ct-row > summary { transition: none; } }
 
 /* Long paths and names wrap instead of widening a column. */
 .ct-row__grid > div, .cp-steps, .cp-steps > section { min-width: 0; }
 .ct-row__body p.small code, .cp .writeup code { overflow-wrap: anywhere; }
 .cp-side > .cp-checks { align-self: start; }
-.ctl-hostlinks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.15rem 1rem; font-size: 0.9rem; }
-.ctl-hostlinks li { padding: 0.2rem 0; border-bottom: 1px solid var(--home-line); }
 /* The Dafny proof pages: long test names wrap and code scrolls in its box. */
 .reader > *, .reader--proof .spec, .reader--proof section { min-width: 0; }
 .note code, .inline-list code { overflow-wrap: anywhere; }
-.ct-row, .ct-list .row, .ctl-host, .cp-rattle, .cp-steps > section { scroll-margin-top: calc(var(--topbar-h) + 16px); }
+.ct-row, .cp-rattle, .cp-steps > section { scroll-margin-top: calc(var(--topbar-h) + 16px); }
 
 /* ---- Related records: the drawing stays in view beside its list -------- */
 @media (min-width: 1000px) {
@@ -209,7 +183,6 @@
 .ct-tag { display: inline-block; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 650; line-height: 1.2; padding: 0.12rem 0.45rem;
   border: 1px solid var(--home-line); border-radius: 999px; color: var(--ink-soft); background: color-mix(in srgb, var(--ink) 5%, transparent); white-space: nowrap; }
 p.small .ct-tag { margin-right: 0.3rem; }
-.ct-list .row__title { line-height: 1.4; }
 .ct-sub { display: block; font-size: var(--fs-small); line-height: 1.35; margin-top: 0.15rem; }
 /* Inputs: cells wrap instead of being cut off. */
 .ct-inputs td, .ct-inputs th { white-space: normal; }
@@ -223,20 +196,10 @@ p.small .ct-tag { margin-right: 0.3rem; }
 /* The one "What is not proved" block, at body size. */
 .ct-limit--body { font-size: 1rem; line-height: 1.55; max-width: 76ch; margin-top: 0.6rem; }
 .ct-limit--body li { margin: 0.4rem 0; }
-/* Selected filter chips: filled, so the choice reads at a glance. */
-.ctl .chip[aria-pressed="true"], .cat .chip[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
-.ctl .chip[aria-pressed="true"] .chip__n, .cat .chip[aria-pressed="true"] .chip__n { color: inherit; opacity: 0.8; }
 .facet__note { margin: -0.2rem 0 0.5rem; }
-/* Contracts: the introduction beside the figures; search and filters come
-   before the list in reading order and sit in the right column. */
 
 
 /* Catalogue: the introduction beside the key for its marks. */
-.cat-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem 3rem; align-items: start; }
-@media (min-width: 1100px) { .cat-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-.cat-key .cat-note { margin: 0.5rem 0 0; line-height: 1.6; color: var(--ink-soft); }
-.cat-mark { white-space: nowrap; }
-.cat-mark .glyph { vertical-align: -1px; }
 /* Prose code in write-ups never pushes the page sideways. */
 .writeup code, .reader code, .page-lede code { overflow-wrap: anywhere; }
 /* The proof page's step key: above the steps, at reading size. */
@@ -371,117 +334,7 @@ main .rt-code { max-height: none; }
 .ctp-blocks .table-frame { width: auto; }
 .ctp-nowrap { white-space: nowrap; }
 
-/* ==== Visual pass: every contract ======================================== */
-.ctl-intro .ctl-head__note { margin-top: var(--sp-2); }
-.ctl-kindkey { margin-top: var(--sp-3); }
-.ctl-kindkey .pg-sub { margin-top: 0; }
-.ct-kinds { margin: 0 0 var(--sp-1); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--sp-2) var(--sp-3); }
-.ct-kinds__row { min-width: 0; padding-top: var(--sp-1); border-top: 2px solid var(--ct-ink, var(--rule-strong)); }
-.ct-kinds__row dt { display: flex; align-items: center; gap: var(--sp-1); font-weight: 650; font-size: 0.9375rem; }
-.ct-kinds__row dt .chip__n { margin-left: auto; font-weight: 600; }
-.ct-kinds__row dd { margin: 4px 0 0; font-size: var(--pg-small); color: var(--ink-soft); line-height: 1.5; }
-main > .page .ctl-head { margin-top: var(--sp-2); }
-main > .page .ctl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-main > .page .ctl-stats .facts__item--key { grid-column: 1 / -1; }
-.ctl-stats .ct-figure__n { font-size: inherit; font-family: inherit; color: inherit; line-height: inherit; }
-.ctl-stats .facts__item--key .ct-figure__n { color: var(--weave-red); }
-:root[data-theme="dark"] .ctl-stats .facts__item--key .ct-figure__n { color: var(--weave-red-glow); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ctl-stats .facts__item--key .ct-figure__n { color: var(--weave-red-glow); } }
-.ctl-hostnav .pg-sub { margin-top: 0; }
-.ctl-hostlinks { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 0.875rem; }
-.ctl-hostlinks li { display: flex; justify-content: space-between; gap: var(--sp-1); padding: 6px 0; border-bottom: 1px solid var(--rule); }
-.ctl-hostlinks .chip__n { font-size: var(--pg-small); }
 
-/* The filter bar: search, family, owner, then the kinds with their counts.
-   It stays under the header while the list scrolls. */
-.ctl-main { margin-top: var(--sp-5); }
-.ctl-bar { display: grid; gap: 12px; padding: var(--sp-2) 0 12px; background: var(--page); border-bottom: 1px solid var(--rule-strong); z-index: 5; }
-@media (min-width: 900px) { .ctl-bar { position: sticky; top: var(--topbar-h); } }
-.ctl-bar__row { display: flex; flex-wrap: wrap; align-items: end; gap: 12px var(--sp-2); }
-.ctl-find.find { flex: 1 1 22rem; margin: 0; }
-.ctl-find input { min-height: 40px; }
-.ctl-selects { display: flex; flex-wrap: wrap; align-items: end; gap: 12px var(--sp-2); flex: 1 1 auto; }
-.ctl-field { display: grid; gap: 4px; flex: 1 1 14rem; max-width: 24rem; min-width: 0; }
-.ctl-label { font-size: var(--pg-small); font-weight: 600; color: var(--muted); }
-.ct-select { width: 100%; min-height: 40px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--rule-control); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.9375rem; text-overflow: ellipsis; }
-.ct-select:focus-visible, .ctl-find input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.ctl-reset { min-height: 40px; }
-.ctl-reset[disabled] { opacity: 0.45; cursor: default; }
-.ctl-reset[disabled]:hover { border-color: var(--rule-control); }
-.ctl-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.ctl-kinds .ctl-label { margin-right: 4px; }
-.ctl-chip .kind-mark { color: var(--ct-ink); width: 11px; height: 11px; }
-.ctl-chip .chip__n { min-width: 3ch; text-align: right; }
-.ctl-chip[disabled] { opacity: 0.45; cursor: default; }
-.ctl .chip[aria-pressed="true"] .kind-mark { color: inherit; }
-.ctl-bar__status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--sp-2); min-height: 1.5em; }
-.ctl-status { margin: 0; font-size: var(--pg-small); font-weight: 650; color: var(--ink-soft); }
-.ctl-sentence { margin: 0; font-size: var(--pg-small); color: var(--muted); }
-
-/* The list: the sentence first, the function and name small beneath; in
-   columns on a wide window so the window is used. */
-main > .page .ct-list { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--pg-gap); }
-@media (min-width: 1200px) { main > .page .ct-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 2200px) { main > .page .ct-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.ct-list .ctl-row { border-bottom: 1px solid var(--rule); min-width: 0; }
-.ct-list .ctl-row > a { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px 12px; padding: 12px 8px 12px 4px; min-width: 0; border-radius: var(--r-sm); }
-.ct-list .ctl-row > a > svg { width: 12px; height: 12px; margin-top: 0.3rem; color: var(--ct-ink); }
-.ct-list .ctl-row > a:hover { background: color-mix(in srgb, var(--ink) 3.5%, transparent); }
-.ct-list .ctl-row .row__title { font-size: var(--pg-body); line-height: 1.45; color: var(--ink); max-width: var(--pg-measure); }
-.ctl-meta { grid-column: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font-size: var(--pg-small); line-height: 1.45; color: var(--muted); min-width: 0; }
-code.ctl-meta__fn { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 650; color: var(--code-ink); }
-code.ctl-meta__name { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
-.ctl-meta__kind { font-weight: 600; color: var(--ink-soft); }
-.ctl-meta .ct-tag { font-size: 0.6875rem; }
-.ctl-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
-.ctl-more__left { font-size: var(--pg-small); color: var(--muted); }
-.ctl-empty { width: 100%; max-width: 60ch; margin: var(--sp-2) 0; padding: var(--sp-3); border: 1px dashed var(--rule-control); border-radius: var(--r-md); }
-main > .page .ctl-empty__title { margin: 0 0 var(--sp-1); font-family: var(--font-serif); font-size: var(--pg-head); font-weight: 500; }
-.ctl-empty p { margin: 0; color: var(--ink-soft); line-height: 1.55; }
-
-/* Shared code parts below the list. */
-main > .page .ctl-hosts { margin-top: var(--sp-6); }
-.ctl-host__open { margin-top: var(--sp-2); }
-.ctl-host__open ul { margin: 0; padding-left: 1.1rem; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-soft); max-width: var(--pg-measure); }
-/* Head: the introduction, the four kinds and the figures share one band. */
-.ctl-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4) var(--pg-gap); margin-top: var(--sp-2); align-items: start; }
-.ctl-top > .pg-head { margin: 0; }
-.ctl-top > .ctl-kindkey { margin: 0; }
-.ctl-top > .ctl-side { gap: var(--sp-2); }
-@media (min-width: 1200px) {
-  .ctl-top { grid-template-columns: minmax(0, 1fr) var(--pg-side); grid-template-areas: 'intro side' 'kinds side'; }
-  .ctl-top > .pg-head { grid-area: intro; }
-  .ctl-top > .ctl-kindkey { grid-area: kinds; }
-  .ctl-top > .ctl-side { grid-area: side; }
-}
-@media (min-width: 2000px) {
-  .ctl-top { grid-template-columns: minmax(0, 75ch) minmax(0, 1fr) var(--pg-side); grid-template-areas: 'intro kinds side'; }
-  .ctl-top .ct-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ctl-kindkey .pg-sub { margin-top: var(--sp-5); }
-}
-main > .page .ctl-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-main > .page .ctl-stats .facts__item--key { grid-column: auto; }
-main > .page .ctl-stats .facts__item--key > dd { font-size: 1.75rem; }
-.ctl-stats .facts__item { padding-right: 12px; }
-@media (min-width: 1200px) { main > .page .ctl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* Keep the head short so the list starts on the first screen. */
-@media (min-width: 1200px) {
-  .ctl-top { grid-template-rows: auto 1fr; row-gap: var(--sp-3); }
-  .ctl-top .ct-kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-1) var(--sp-2); }
-  main > .page .ctl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  main > .page .ctl-stats .facts__item--key { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-  main > .page .ctl-stats .facts__item--key > dt { flex: 1 1 100%; }
-  main > .page .ctl-stats .facts__item--key > dd { display: flex; align-items: baseline; gap: 12px; }
-  .ctl-stats .facts__item { padding-top: 6px; padding-bottom: 6px; }
-}
-@media (min-width: 2000px) { .ctl-top { grid-template-rows: auto; } .ctl-top .ct-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-main > .page .ctl-kindkey .pg-sub { margin-top: 0; }
-@media (min-width: 2000px) { main > .page .ctl-kindkey .pg-sub { margin-top: var(--sp-5); } }
-main > .page .ctl-lede { font-size: var(--pg-body); line-height: 1.6; }
-main > .page .ctl-main { margin-top: var(--sp-4); }
-.ctl-bar { gap: 10px; padding-top: 12px; padding-bottom: 10px; }
-.ctl-bar__row { align-items: center; }
-.ctl-field { gap: 0; }
 /* A contract row's open body: sentence-case labels, one rhythm. */
 main .ct-row__body h4 { margin: var(--sp-2) 0 var(--sp-1); font-family: var(--font-sans); font-size: 0.875rem; font-weight: 650; text-transform: none; letter-spacing: 0; color: var(--ink); }
 main .ct-row__body { padding: 4px 8px var(--sp-3) 20px; }
@@ -496,37 +349,8 @@ main > .page .ct-cases:not(.ct-paired) td.ct-expect, main > .page .ct-cases:not(
    one limit, beside the figures; the kinds key follows the list (the filter
    chips carry the same marks). The search bar and the first rows are on the
    first screen at 1440x900. */
-main > .page .ctl-head__note { font-size: var(--pg-body); max-width: 90ch; }
-main > .page .ctl-lede { margin: 0; font-size: 0.9375rem; line-height: 1.55; color: var(--ink-soft); max-width: 110ch; }
-main > .page .ctl-limit { margin: 0; max-width: 110ch; }
-main > .page .ctl-top { row-gap: var(--sp-2); }
-@media (min-width: 1200px) {
-  .ctl-top { grid-template-columns: minmax(0, 1fr) var(--pg-side); grid-template-areas: 'intro side' 'lede side' 'limit side'; grid-template-rows: auto auto 1fr; }
-  .ctl-top > .ctl-lede { grid-area: lede; }
-  .ctl-top > .ctl-limit { grid-area: limit; align-self: start; }
-}
-@media (min-width: 2000px) {
-  .ctl-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--pg-side); grid-template-areas: 'intro lede side' 'limit limit side'; grid-template-rows: auto 1fr; }
-}
-main > .page .ctl-main { margin-top: var(--sp-3); }
-main > .page .ctl-kindkey { margin-top: var(--sp-5); }
-main > .page .ctl-kindkey .pg-h { margin-top: 0; }
-main > .page .ctl-kindkey .ct-kinds { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
 /* Phones: the title and the count, the limit, then the search and the list;
    what Rattle is, the kinds key and the figures follow the list. */
-@media (max-width: 899px) {
-  .page.ctl { display: flex; flex-direction: column; }
-  .page.ctl > .ctl-top, .page.ctl > .ctl-main { display: contents; }
-  .page.ctl > .pg-top { order: 0; }
-  .page.ctl .ctl-intro { order: 1; }
-  .page.ctl .ctl-limit { order: 2; margin-top: var(--sp-2); }
-  .page.ctl .ctl-bar { order: 3; margin-top: var(--sp-3); }
-  .page.ctl .ctl-main > :not(.ctl-bar):not(.ctl-kindkey) { order: 4; }
-  .page.ctl .ctl-lede { order: 5; margin-top: var(--sp-5); }
-  .page.ctl .ctl-kindkey { order: 6; margin-top: var(--sp-4); }
-  .page.ctl .ctl-side { order: 7; margin-top: var(--sp-4); }
-  .page.ctl > .ctl-hosts { order: 8; }
-}
 /* Narrow windows: inputs and worked examples as cards, so nothing needs sideways scrolling. */
 .ct-dual__narrow { display: none; }
 @media (max-width: 760px) {
