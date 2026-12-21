@@ -22,7 +22,7 @@ export function kernelCard(page, o) {
   const comp = k.componentId ? model.byId.get(k.componentId) : null;
   const own = model.ownership && model.ownership.proof_id === k.id;
   const el = card(h('span', {}, 'Computation proved in ', term('dafny')), proofShortName(k),
-    h('p', { class: 'mc__lead' }, comp ? ['Called in ', goButton(page, `comp:${comp.id}`, comp.title), '. The proof covers this one computation, and the rest of the component is outside it.'] : 'No component calls it.'),
+    h('p', { class: 'mc__lead' }, comp ? ['Called in ', goButton(page, `comp:${comp.id}`, comp.title), '. The proof covers this one computation, and the rest of the program is outside it.'] : 'No program calls it.'),
     proofCounts(k), statement(k), covers(k),
     own ? [head('Why the rule had to change'), ownershipFigure(model.ownership, model.source)] : null,
     head('What else is recorded'),
@@ -44,11 +44,11 @@ export function coreCard(page, o) {
   const admitted = c.admitted.map((a) => model.byId.get(a.componentId)).filter(Boolean);
   const routes = new Map(c.admitted.map((a) => [a.componentId, a.route]));
   const el = card(h('span', {}, 'Computation proved in ', term('dafny')), coreName(c.id),
-    h('p', { class: 'mc__lead' }, `It ${CORE_WORDS[c.id]?.[1] || 'is part of the shared system'}. It belongs to the system that runs the components, and to no single one of them.`),
+    h('p', { class: 'mc__lead' }, `It ${CORE_WORDS[c.id]?.[1] || 'is part of the shared system'}. It belongs to the system that runs the programs, and to no single one of them.`),
     proofCounts(c), statement(c), covers(c),
     head('What else is recorded'),
     h('div', { class: 'mfolds' },
-      admitted.length ? fold('Components with a rerun set up', `${admitted.length} of ${model.totals.components}`, () => componentRows(page, admitted, { sub: (x) => routes.get(x.id) }), { note: 'Each has its inputs, its command and what to compare written down. Nothing is rerun on this page.' }) : null,
+      admitted.length ? fold('Programs with a rerun set up', `${admitted.length} of ${model.totals.components}`, () => componentRows(page, admitted, { sub: (x) => routes.get(x.id) }), { note: 'Each has its inputs, its command and what to compare written down. Nothing is rerun on this page.' }) : null,
       fold('Broken copies Dafny rejected', String(c.mutants.length), () => variantsPart(c, model.source)),
       fold('Where Python calls it', String(c.callers.length), () => h('ul', { class: 'mlist' }, c.callers.map((ref) => {
         const { api, fn } = callerWords(ref); const href = sourceHref(model.source, ref);
@@ -66,7 +66,7 @@ export function hostCard(page, o) {
   const x = o.host;
   const list = h('div', {});
   const el = card(h('span', {}, 'Shared code'), x.label,
-    h('p', { class: 'mc__lead' }, `It belongs to no single component. It calls ${count(x.contracts, 'proved contract')}: ${kindCounts(x.byKind)}.`),
+    h('p', { class: 'mc__lead' }, `It belongs to no single program. It calls ${count(x.contracts, 'proved contract')}: ${kindCounts(x.byKind)}.`),
     head('Its proved contracts', h('a', { href: `/contracts?owner=${encodeURIComponent(x.id)}`, 'data-route': '' }, `All ${x.contracts} in the list`)),
     list,
     x.flow.length + x.open.length ? [head('What else is recorded'), h('div', { class: 'mfolds' },

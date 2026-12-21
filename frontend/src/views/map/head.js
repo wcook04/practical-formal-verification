@@ -3,11 +3,11 @@
 // It keeps one height at every level, so the drawing under it never moves.
 
 import { contractGlyph, h, put } from '../../dom.js';
-import { count, familyName } from '../../evidence.js';
+import { count } from '../../evidence.js';
 import { term } from '../../glossary.js';
 import { long } from '../../instrument-words.js';
 import { kindOne } from '../../rattle.js';
-import { contractTitle, label, nf } from '../readout.js';
+import { contractTitle, familyName, label, nf } from '../readout.js';
 import { familyPlain } from './lists.js';
 import { mapBack } from './state.js';
 

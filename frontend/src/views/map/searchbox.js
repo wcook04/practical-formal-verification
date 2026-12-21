@@ -56,7 +56,7 @@ export function searchBox({ results, value = '', index, onText, onFound, onPrevi
         })() : null);
     }));
     put(results,
-      h('p', { class: 'mfound__count figures', role: 'status' }, found.total ? `${count(found.total, 'match', 'matches')}, lit on the map` : `Nothing here matches “${q}”.`),
+      h('p', { class: 'mfound__count figures', role: 'status' }, found.total ? `${count(found.total, 'match', 'matches')}` : `Nothing here matches “${q}”.`),
       found.total ? list : h('p', { class: 'mc__small' }, 'Try a word from what a program does, such as cache, budget or replay.'),
       link ? h('p', { class: 'mfound__link' }, h('a', { href: link.href, 'data-route': '' }, `Open ${count(link.n, 'matching contract')} in the contracts list`)) : null);
     results.scrollTop = 0;

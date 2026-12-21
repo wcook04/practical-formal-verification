@@ -227,15 +227,15 @@ html.is-map-fullscreen .topbar { display: none; }
   .mhead__line { font-size: 1.125rem; } .mhead__facts, .mtool, .mcrumbs ol { font-size: 0.9375rem; }
   .mfind { width: 400px; } .mtool { height: 32px; min-width: 34px; }
   .mkey { height: 60px; font-size: 1rem; gap: 26px; } .mkey__lead { min-width: 260px; } .mkind { min-height: 52px; padding: 3px 12px; gap: 11px; } .mkind__gloss { font-size: 0.875rem; }
-  .mkey__kinds { justify-content: flex-start; gap: 18px; } .mkind__sign { width: 16px; height: 16px; }
+  .mkind__sign { width: 16px; height: 16px; }
 }
 @media (max-width: 1399px) and (min-width: 900px) {
-  .mfind { width: 232px; } .mhead__title { font-size: 1.5rem; } .mhead__line { font-size: var(--fs-meta); } .mhead { gap: 2px 18px; }
+  .mfind { width: 262px; } .msearch__key { display: none; } .mhead__title { font-size: 1.5rem; } .mhead__line { font-size: var(--fs-meta); } .mhead { gap: 2px 18px; }
   .mkey { font-size: var(--fs-micro); gap: 4px; } .mkey__lead { min-width: 190px; } .mkind { padding: 2px 6px; gap: 6px; } .mkind__gloss { font-size: 0.75rem; }
 }
 @media (max-width: 1199px) and (min-width: 900px) {
   .mkind__gloss, .mhead__facts, [data-view="principles"] { display: none; } .mkind__long { display: none; } .mkind__short { display: inline; }
-  .mfind { width: 200px; }
+  .mfind { width: 246px; }
   .mhead { height: 112px; grid-template-rows: minmax(0, 1fr) 42px; } .mhead__line { white-space: normal; }
 }
 @media (max-width: 899px) {
@@ -243,11 +243,11 @@ html.is-map-fullscreen .topbar { display: none; }
   .explorer .mhead { height: auto; grid-template: auto auto auto / minmax(0, 1fr); gap: 6px; padding: 12px 16px 12px; }
   .mhead__title, .explorer:not([data-level="whole"]) .mhead__title { font-size: 1.25rem; white-space: normal; }
   .mhead__row { flex-wrap: wrap; }
-  .mhead__line { grid-row: 2; font-size: var(--fs-meta); white-space: normal; }
+  .mhead__line { grid-row: 2; font-size: var(--fs-meta); white-space: normal; text-wrap: pretty; }
   .mhead__side { flex-wrap: wrap; margin-top: 4px; } .mhead__acts { flex: 1 1 0; order: -1; }
   .mhead__acts .btn { flex: 1 1 auto; justify-content: center; min-height: 44px; }
   .mstep { width: 44px; height: 44px; }
-  .mcrumbs ol { overflow-x: auto; scrollbar-width: none; } .mcrumbs .linkish { min-height: 32px; }
+  .mcrumbs ol { overflow-x: auto; scrollbar-width: none; } .mcrumbs li:last-child { min-width: max-content; } .mcrumbs .linkish { min-height: 32px; }
   .mfindbtn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--rule-control); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); }
   .mfindbtn[aria-expanded="true"] { background: color-mix(in oklab, var(--ink) 11%, var(--surface)); }
   .mfind { flex: 1 0 100%; width: 100%; } .explorer:not(.is-finding) .mfind { display: none; }
@@ -265,7 +265,7 @@ html.is-map-fullscreen .topbar { display: none; }
   .mkey__lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-height: 20px; padding: 0 6px; font-size: var(--fs-meta); } .mkey__what { display: inline; }
   .mkey__lead .mkind__gloss { font-size: inherit; }
   .mkey__kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
-  .mkind { min-height: 40px; padding: 0 6px; gap: 7px; } .mkind .mkind__gloss, .mkind__long { display: none; } .mkind__short { display: inline; }
+  .mkind { min-height: 44px; padding: 0 6px; gap: 7px; } .mkind .mkind__gloss, .mkind__long { display: none; } .mkind__short { display: inline; }
   .kind--dafny.mkind { margin-left: 0; } .kind--dafny.mkind::before { display: none; }
   .mtools { display: none; }
   /* Further in, the drawing needs the height: the key folds to its marks and
@@ -277,6 +277,20 @@ html.is-map-fullscreen .topbar { display: none; }
   .explorer:not([data-level="whole"]) .mkey { padding: 1px 10px; }
   .explorer:not([data-level="whole"]) .mkey__kinds { grid-template-columns: repeat(6, auto); justify-content: space-between; }
   .explorer:not([data-level="whole"]) .mkind { min-width: 44px; } .explorer:not([data-level="whole"]) .mkind__short { display: none; }
+}
+/* On a phone the head and the key lie over the drawing and leave with it as it
+   is scrolled (src/views/map/fold.js); then one row of 52px stays. */
+.mbar { display: none; }
+@media (max-width: 699px) {
+  .explorer.is-over .explorer__stage { grid-area: 1 / 1 / -1 / -1; }
+  .is-over .mhead, .is-over .mkey { transform: translateY(var(--gone, 0px)); background: var(--page); }
+  .is-over .mkey { z-index: 5; }
+  .is-over.is-folded .mhead, .is-over.is-folded .mkey { visibility: hidden; }
+  .mbar:not([hidden]) { position: absolute; z-index: 7; inset: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-bottom: 1px solid var(--home-line-strong); background: var(--page); }
+  .mbar > button { flex: none; }
+  .mbar__name { flex: 1 1 auto; min-width: 0; margin: 0; font-family: var(--font-serif); font-size: 1.125rem; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .is-over.is-folded.is-finding .mhead { visibility: visible; transform: none; top: 52px; height: max-content; padding: 0 16px 10px; border-bottom: 1px solid var(--home-line-strong); }
+  .is-over.is-folded.is-finding :is(.mhead__words, .mhead__line, .mhead__acts, .mhead .mfindbtn) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .explorer * { transition: none !important; } }
 @media (forced-colors: active) { .mkind[aria-pressed="true"], .mfound__row[aria-selected="true"] { outline: 2px solid; outline-offset: -2px; } }

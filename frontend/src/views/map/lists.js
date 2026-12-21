@@ -55,7 +55,7 @@ export function sharedView(page) {
   const { model } = page;
   const hosts = [...(model.rattle?.shared || [])].sort((a, b) => b.contracts - a.contracts);
   return [title(`${model.rattle?.totals.shared_contracts ?? ''} contracts in shared code`),
-    h('p', { class: 'mc__lead' }, 'Code that belongs to no single component, such as the part that writes a saved result. These are the pieces of it that call a proved contract.'),
+    h('p', { class: 'mc__lead' }, 'Code that belongs to no single program, such as the part that writes a saved result. These are the pieces of it that call a proved contract.'),
     h('ul', { class: 'mrows' }, hosts.map((x) => h('li', {}, h('button', { type: 'button', class: 'mrow mrow--plain', onclick: () => page.go(`host:${x.id}`), ...hoverOn(page, `host:${x.id}`) },
       h('span', { class: 'mrow__text' }, h('span', { class: 'mrow__name' }, x.label), h('span', { class: 'mrow__sub' }, kindCounts(x.byKind))), h('span', { class: 'mrow__n figures' }, count(x.contracts, 'contract'))))))];
 }
@@ -67,7 +67,7 @@ export function aboutView(page) {
   const row = (name, value, run) => h('button', { type: 'button', class: 'mlink', onclick: run }, h('span', { class: 'mfold__name' }, name), h('span', { class: 'mfold__value figures' }, value));
   return [title('About this map'),
     h('dl', { class: 'mterms mterms--wide' }, [
-      ['A tower', 'One of the 88 components: a Python program, drawn from its own source file, as tall as the file is long.'],
+      ['A tower', 'One of the 88 Python programs, which this site also calls components, drawn from its own source file, as tall as the file is long.'],
       ['A bright line in it', 'A line of the Python that calls a contract: a small function proved, in Rattle, to follow its written rule for every combination of its inputs. The rest of the program is ordinary, unproved Python.'],
       ['A cell under it', 'The same contract, as a picture of its rule: its inputs run across and down, and each point has the colour of the answer.'],
       ['A red ring', 'A larger computation, written and proved in Dafny. The program runs Python generated from it.'],

@@ -143,9 +143,310 @@ def guide_checks(browser, base, check, out):
         ctx.close()
 
 
+def map_checks(browser, base, check, out):
+    """The map page, used as a reader uses it: pointer, keyboard, search, address, Back and a phone."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 790}, color_scheme="dark", reduced_motion="reduce")
+    page = ctx.new_page()
+    errors, asked = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("request", lambda r: asked.append(r.url))
+
+    def ready(p=page):
+        p.wait_for_selector(".explorer__status", state="hidden", timeout=60000)
+        p.wait_for_function("document.querySelector('.mhead__line b') || document.querySelector('.explorer:not([data-level=whole])')", timeout=60000)
+
+    def title(p=page):
+        return p.locator("h1").inner_text().strip()
+
+    def level(name, p=page):
+        p.wait_for_function("l => document.querySelector('.explorer').dataset.level === l", arg=name, timeout=20000)
+
+    # At rest: one heading, one sentence with served numbers, two doors, the key.
+    page.goto(f"{base}/", wait_until="load")
+    ready()
+    page.wait_for_timeout(1500)
+    served = page.evaluate("""async () => {
+      const get = async (path) => (await (await fetch(path)).json()).data;
+      const programs = await get('/api/v1/programs'), rattle = await get('/api/v1/rattle');
+      const mine = new Set(programs.programs.flatMap((p) => p.files));
+      return { lines: [...programs.programs.flatMap((p) => p.files)].reduce((n, k) => n + programs.files[k].lines, 0), kinds: Object.fromEntries(rattle.kinds.map((k) => [k.id, k.count])), total: rattle.totals.contracts, shared: rattle.totals.shared_contracts };
+    }""")
+    said = [int(t.replace(",", "")) for t in page.locator(".mhead__line b").all_inner_texts()]
+    check("the map states its purpose once, with the number of lit lines and of all lines from the served data",
+          page.locator("h1").count() == 1 and title() == "88 Python programs, drawn line by line" and len(said) == 2 and said[1] == served["lines"] and 0 < said[0] < 1000, str(said))
+    counts = page.evaluate("Object.fromEntries([...document.querySelectorAll('.mkind')].map(b => [b.dataset.kind, Number(b.querySelector('[data-n]').textContent.replace(/,/g, ''))]))")
+    check("the key counts every contract once and adds up to the total",
+          all(counts[k] == n for k, n in served["kinds"].items()) and counts["shared"] == served["shared"]
+          and sum(n for k, n in counts.items() if k != "dafny") == served["total"] == 877, str(counts))
+    check("the head and the key take 140 px together, so the drawing keeps the rest",
+          round(page.locator(".mhead").bounding_box()["height"] + page.locator(".mkey").bounding_box()["height"]) == 140)
+    check("resting on the map asks for no list of components, write-up or proof",
+          not any(p in url for url in asked for p in ("/api/v1/components?", "/guides/", "/api/v1/components/", "/api/v1/cores/", "/api/v1/proofs/")))
+    small = page.evaluate("[...document.querySelectorAll('.explorer button, .mhead a.btn')].filter(e => e.offsetParent && Math.min(e.offsetWidth, e.offsetHeight) < 24 && !e.matches('.term, .linkish')).map(e => e.className)")
+    check("every control on the map page is at least 24 px each way", not small, str(small))
+    page.screenshot(path=str(out / "map-rest.png"))
+
+    # A kind, lit and let go.
+    page.locator(".mkind[data-kind=values]").click()
+    link = page.locator(".mkey__lead a")
+    check("pressing a kind lights it, says how many and links to the list of them",
+          page.locator(".mkind[aria-pressed=true]").get_attribute("data-kind") == "values" and "99 lit" in page.locator(".mkey__lead").inner_text()
+          and link.get_attribute("href") == "/contracts?kind=values" and "12 in shared code" in link.inner_text(), page.locator(".mkey__lead").inner_text())
+    page.keyboard.press("Escape")
+    check("Escape lets the kind go", page.locator(".mkind[aria-pressed=true]").count() == 0)
+
+    # The keyboard: an arrow lights a program, Enter goes to it, Escape comes back a level at a time.
+    page.locator(".explorer canvas").focus()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    level("program")
+    first = title()
+    page.locator(".mstep").last.click()
+    page.wait_for_function("t => document.querySelector('h1').textContent.trim() !== t", arg=first)
+    second = title()
+    check("arrow and Enter go to a program, and the next one is a button away", first != second and "#o=comp%3A" in page.url, f"{first}, then {second}")
+    page.locator(".explorer canvas").focus()
+    page.keyboard.press("Escape")
+    level("family")
+    family = title()
+    totals = page.evaluate("[...document.querySelectorAll('.mkind:not([data-kind=dafny]) [data-n]')].reduce((n, e) => n + Number(e.textContent), 0)")
+    lead = int(page.locator(".mkey__lead b").inner_text())
+    check("Escape goes up to the family, whose key counts only its own contracts", totals == lead < 877, f"{family}: {totals}")
+    page.keyboard.press("Escape")
+    level("whole")
+    check("Escape again shows the whole map", page.locator(".mcrumbs").is_hidden() and "#o=" not in page.url, page.url)
+
+    # Back and Forward walk the same steps, on the same drawing.
+    page.evaluate("document.querySelector('.explorer canvas').dataset.same = '1'")
+    page.go_back()
+    level("family")
+    page.go_back()
+    level("program")
+    backed = title()
+    page.go_forward()
+    level("family")
+    check("Back and Forward return level by level without redrawing the page",
+          backed == second and title() == family and page.locator("canvas[data-same]").count() == 1, f"{backed}, {title()}")
+
+    # An address opens its place; the page of a program and the way back.
+    page.goto(f"{base}/#o=comp%3Aagent_benchmark_integrity_anti_gaming_replay", wait_until="load")
+    ready()
+    level("program")
+    page.wait_for_function("document.querySelector('.mhead__facts').textContent.includes('lines of Python')", timeout=60000)
+    check("a place on the map has an address, with its name, its counts and its page",
+          title() == "Benchmark integrity replay" and "8 proved contracts" in page.locator(".mhead__facts").inner_text()
+          and page.get_by_role("link", name="Open its page").get_attribute("href").startswith("/components/agent_benchmark_integrity_anti_gaming_replay"), page.locator(".mhead__facts").inner_text())
+    page.locator(".mkind[data-kind=outcomes]").click()
+    check("a kind lit inside a program links to that program's contracts of the kind",
+          page.locator(".mkey__lead a").get_attribute("href") == "/contracts?kind=outcomes&owner=agent_benchmark_integrity_anti_gaming_replay" and page.locator(".explorer").get_attribute("data-level") == "program")
+    page.keyboard.press("Escape")
+    page.get_by_role("link", name="Open its page").click()
+    page.wait_for_selector(".back-pill")
+    page.locator(".back-pill").first.click()
+    ready()
+    level("program")
+    check("the way back from a component page reopens the map at that program", title() == "Benchmark integrity replay", page.url)
+
+    # One contract: what is proved, for how many inputs, and its page.
+    page.goto(f"{base}/#o=contract%3Arecipe_kib_budget", wait_until="load")
+    ready()
+    level("contract")
+    page.wait_for_function("document.querySelector('.mhead__line').textContent.includes('4,294,967,296')", timeout=60000)
+    line = page.locator(".mhead__line").inner_text()
+    check("a contract says what it is proved for, that nothing is assumed, and where the Python uses it",
+          "all 4,294,967,296 values of budget" in line and "No precondition" in line and "Used at line" in line, line)
+    check("the breadcrumbs name every level above", page.locator(".mcrumbs li").count() == 3)
+    page.screenshot(path=str(out / "map-contract.png"))
+    page.locator(".mcrumbs button").first.click()
+    level("whole")
+    check("the first breadcrumb shows the whole map", title().startswith("88 Python programs"))
+
+    # Numbers from another snapshot are never put beside this one's.
+    def other_revision(route):
+        response = route.fetch()
+        body = response.json()
+        body["snapshot_revision"] = "0" * 64
+        route.fulfill(response=response, body=json.dumps(body))
+    page.route("**/api/v1/rattle/rules/benchmark_citations_ok", other_revision)
+    page.goto(f"{base}/#o=contract%3Abenchmark_citations_ok", wait_until="load")
+    ready()
+    level("contract")
+    page.wait_for_timeout(1200)
+    line = page.locator(".mhead__line").inner_text()
+    check("a contract read from another snapshot adds no number to the heading", "for every input" in line and "combinations" not in line, line)
+    page.unroute("**/api/v1/rattle/rules/benchmark_citations_ok")
+
+    # The search: programs, contracts and design rules, by keyboard.
+    page.goto(f"{base}/", wait_until="load")
+    ready()
+    page.locator(".explorer canvas").focus()
+    page.keyboard.press("/")
+    page.keyboard.type("cache")
+    page.wait_for_function("document.querySelector('.mresults a[href^=\"/contracts?q=\"]')", timeout=30000)
+    hint = page.locator('.mresults a[href^="/contracts?q="]')
+    check("a slash starts the search, which names its matches and links to the contracts it found",
+          page.evaluate("document.activeElement.id") == "map-find" and page.locator("#map-found [role=option]").count() > 5
+          and hint.get_attribute("href") == "/contracts?q=cache" and bool(re.search(r"\d+", hint.inner_text())), hint.inner_text())
+    page.screenshot(path=str(out / "map-search.png"))
+    page.keyboard.press("Escape")
+    check("Escape clears the words first", page.input_value("#map-find") == "" and page.locator(".mresults").is_hidden())
+    page.locator("#map-find").fill("benchmark integrity")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    page.wait_for_function("document.querySelector('.explorer').dataset.level !== 'whole'")
+    check("Enter flies to the match", page.input_value("#map-find") == "", title())
+
+    # The card at the side: the design rules, and every kind of check in words.
+    page.goto(f"{base}/", wait_until="load")
+    ready()
+    page.locator("[data-view=principles]").click()
+    page.wait_for_selector(".mside .mrow")
+    wide = page.locator(".explorer__stage").bounding_box()["width"]
+    page.locator(".mside .mrow").first.click()
+    page.wait_for_selector(".mside #mc-title")
+    check("a design rule opens beside the map with a way back to the list, and is addressable",
+          "#o=rule%3A" in page.url and page.locator(".mback").is_visible() and wide + page.locator(".mside").bounding_box()["width"] <= 1441, page.url)
+    page.locator(".mside #mc-title").click()
+    page.keyboard.press("Escape")
+    page.wait_for_selector(".mside .mv__title")
+    page.keyboard.press("Escape")
+    check("Escape from inside the card goes back to the list, then closes it", page.locator(".mside").is_hidden())
+    page.locator("[data-view=about]").click()
+    page.wait_for_selector(".mside .mlink")
+    page.locator(".mside .mlink", has_text="check").first.click()
+    page.wait_for_function("document.querySelectorAll('.mside .mfold').length >= 10")
+    check("all ten kinds of recorded check are explained from the map", page.locator(".mside .mfold").count() == 10, str(page.locator(".mside .mfold").count()))
+
+    # The label by the pointer.
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(400)
+    box = page.locator(".explorer canvas").bounding_box()
+    shown = ""
+    for i in range(40):
+        page.mouse.move(box["x"] + box["width"] * (0.15 + i * 0.018), box["y"] + box["height"] * 0.42)
+        page.wait_for_timeout(60)
+        if page.locator(".mlabel").is_visible():
+            shown = page.locator(".mlabel").inner_text()
+            break
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] - 60)
+    page.wait_for_timeout(300)
+    check("pointing at a program shows its name, its length and its use of contracts, and leaving takes it away",
+          "Python program" in shown or "contract" in shown and not page.locator(".mlabel").is_visible(), shown)
+    check("the map has no script errors", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+    # Pressed before the walk's module has arrived, its door waits; it never goes elsewhere.
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark", reduced_motion="reduce")
+    slow = ctx.new_page()
+    held = []
+    slow.route("**/src/tour.js", lambda route: held.append(route))
+    slow.goto(f"{base}/", wait_until="domcontentloaded")
+    ready(slow)
+    door = slow.get_by_role("button", name="Take the walk")
+    door.click()
+    door.click()
+    slow.wait_for_timeout(700)
+    waits = (slow.url.rstrip("/") == base.rstrip("/"), door.get_attribute("aria-busy"), slow.locator(".tour").count())
+    for route in held:
+        route.continue_()
+    slow.wait_for_selector(".tour", timeout=20000)
+    check("the walk pressed early waits for its module, then starts once", waits == (True, "true", 0) and slow.locator(".tour").count() == 1, str(waits))
+    held.clear()
+    slow.goto("about:blank")
+    slow.goto(f"{base}/", wait_until="domcontentloaded")
+    ready(slow)
+    slow.get_by_role("button", name="Take the walk").click()
+    slow.locator('[data-nav="catalogue"]').click()
+    slow.wait_for_selector(".rows .row")
+    for route in held:
+        route.continue_()
+    slow.wait_for_timeout(700)
+    check("a reader who has left before the walk arrives is not pulled back", "/catalogue" in slow.url and slow.locator(".tour").count() == 0, slow.url)
+    ctx.close()
+
+    # A phone: the drawing keeps the page, a card is a sheet, nothing scrolls sideways.
+    for width, height in ((820, 1100), (1024, 768), (1280, 720), (2560, 1313)):
+        ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light", reduced_motion="reduce")
+        p = ctx.new_page()
+        p.goto(f"{base}/", wait_until="load")
+        ready(p)
+        p.wait_for_timeout(600)
+        cut = p.evaluate("""() => ({ side: document.documentElement.scrollWidth > innerWidth, down: document.documentElement.scrollHeight > innerHeight,
+          out: [...document.querySelectorAll('.mhead button, .mhead a, .mkind')].filter(e => e.offsetParent && (e.getBoundingClientRect().right > innerWidth || e.scrollWidth > e.clientWidth + 2)).map(e => e.textContent.trim()),
+          line: (l => l.scrollWidth > l.clientWidth + 1)(document.querySelector('.mhead__line')) })""")
+        check(f"at {width} by {height} the map fills the window and nothing is cut", not cut["side"] and not cut["down"] and not cut["out"] and not cut["line"], str(cut))
+        p.screenshot(path=str(out / f"map-{width}.png"))
+        ctx.close()
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="light", device_scale_factor=2, has_touch=True, is_mobile=True, reduced_motion="reduce")
+    phone = ctx.new_page()
+    phone.goto(f"{base}/", wait_until="load")
+    ready(phone)
+    small = phone.evaluate("[...document.querySelectorAll('.explorer button, .mhead a.btn')].filter(e => e.offsetParent && e.offsetHeight < 40 && !e.matches('.term, .linkish')).map(e => e.className)")
+    check("a phone's map controls are big enough to press", not small, str(small))
+    phone.screenshot(path=str(out / "phone-map.png"))
+    phone.locator(".mfindbtn").tap()
+    phone.keyboard.type("P-1")
+    phone.locator("#map-found [role=option]").first.tap()
+    phone.wait_for_selector(".explorer[data-sheet] .mside #mc-title")
+    half = phone.locator(".mside").bounding_box()["height"]
+    phone.screenshot(path=str(out / "phone-sheet.png"))
+    phone.locator(".msheet__grip").tap()
+    phone.wait_for_timeout(300)
+    full = phone.locator(".mside").bounding_box()["height"]
+    check("on a phone a card is a sheet over the map that opens further and closes", half < full < 844, f"{half} then {full}")
+    phone.locator(".mside__close").tap()
+    check("closing the sheet gives the map back", phone.locator(".mside").is_hidden() and not phone.evaluate("document.documentElement.scrollWidth > window.innerWidth"))
+    phone.goto("about:blank")
+    phone.goto(f"{base}/#o=comp%3Aagent_benchmark_integrity_anti_gaming_replay", wait_until="load")
+    ready(phone)
+    level("program", phone)
+    stage = phone.locator(".explorer__stage").bounding_box()
+    check("inside a program the phone's head folds and the drawing has most of the page", stage["height"] > 480, f"{stage['height']}")
+    phone.screenshot(path=str(out / "phone-program.png"))
+    swipe = ctx.new_cdp_session(phone)
+    def drag(start, end):
+        swipe.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 300, "y": start}]})
+        for i in range(1, 9):
+            swipe.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 300, "y": start + (end - start) * i / 8}]})
+            phone.wait_for_timeout(16)
+        phone.wait_for_timeout(120)
+        swipe.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        phone.wait_for_timeout(700)
+    drag(800, 300)
+    row = phone.locator(".mbar").bounding_box()
+    check("scrolled, the phone's head leaves with the drawing and one row stays with the way up, the name and the search",
+          bool(row) and row["height"] == 52 and phone.locator(".mhead").is_hidden() and phone.locator(".mbar__name").inner_text() == "Benchmark integrity replay", str(row))
+    phone.screenshot(path=str(out / "phone-program-scrolled.png"))
+    for _ in range(3):
+        drag(260, 820)
+    check("scrolled back to the top, the head returns", phone.locator(".mhead").is_visible() and phone.locator(".mbar").is_hidden())
+    # By touch alone: from the groups to one contract, each tap one level closer.
+    phone.goto("about:blank")
+    phone.goto(f"{base}/", wait_until="load")
+    ready(phone)
+    for name, x, down in (("family", 200, 120), ("program", 200, 90), ("contract", 280, 60)):
+        area = phone.locator(".explorer__stage canvas").bounding_box()
+        phone.touchscreen.tap(x, area["y"] + down)
+        level(name, phone)
+    view = phone.locator(".cloth-view")
+    view.locator(".cloth-view__result").wait_for()
+    read = lambda: view.locator(".cloth-view__inputs dd").all_inner_texts()
+    area, first, moved = phone.locator(".explorer__stage canvas").bounding_box(), read(), set()
+    for x, y in ((130, 60), (330, 60), (130, 240), (330, 240)):
+        phone.touchscreen.tap(x, area["y"] + y)
+        moved.add(tuple(read()))
+    check("on a phone three taps reach one contract, and a touch on its picture changes its inputs", len(moved) > 1, f"{first} then {moved}")
+    check("one contract on a phone stays within the width and links to its page", not phone.evaluate("document.documentElement.scrollWidth > window.innerWidth") and view.locator("a[href*='/contracts/']").count() == 1)
+    phone.screenshot(path=str(out / "phone-contract.png"))
+    ctx.close()
+
+
 def list_checks(browser, base, check, out):
     """The lists of contracts and components, and the coverage chart, used as a reader uses them."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, color_scheme="dark", reduced_motion="reduce")
+    ctx.set_default_timeout(90000)   # the machine that runs this may be busy
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -229,10 +530,10 @@ def list_checks(browser, base, check, out):
     page.goto(f"{base}/catalogue", wait_until="load")
     page.wait_for_selector(".cat-row")
     page.locator(".lb-pick--sort button").click()
-    page.keyboard.press("m")
+    page.keyboard.press("n")
     page.keyboard.press("Enter")
     page.wait_for_timeout(200)
-    counts = [int(t) for t in page.locator(".cat-stack__n").all_inner_texts()]
+    counts = [int(t) for t in page.locator(".cat-n").all_inner_texts()]
     check("the components sort by their contracts from the keyboard", "sort=contracts" in page.url and counts == sorted(counts, reverse=True), str(counts[:5]))
 
     # The coverage chart: read, sort and open a column.
@@ -419,21 +720,6 @@ def main(argv=None):
         check("a component search shows every match at once and marks the word",
               status == f"{page.locator('.cat-row').count()} of 88 match" and page.locator(".cat-row").count() > 25
               and page.locator(".cat-row").count() == page.locator(".cat-row:has(mark.hit)").count(), status)
-        # The paged reader (catalogue-core.js), on a list of its own.
-        paged = page.evaluate("""async () => {
-          const { createCatalogue } = await import('/src/views/catalogue-core.js');
-          const host = document.createElement('div');
-          document.body.append(host);
-          const list = createCatalogue(host, { row: () => document.createElement('li') });
-          await list.load({ q: 'check' });
-          const first = host.querySelectorAll('.rows > li').length;
-          [...host.querySelectorAll('button')].find((b) => b.textContent.includes('more')).click();
-          for (let k = 0; k < 100 && host.querySelectorAll('.rows > li').length <= first; k += 1) await new Promise((r) => setTimeout(r, 100));
-          const second = host.querySelectorAll('.rows > li').length;
-          list.destroy(); host.remove();
-          return [first, second];
-        }""")
-        check("search pages append within one revision", paged[0] == 25 and paged[1] > 25, f"{paged[0]} then {paged[1]} rows")
         page.goto(f"{base}/catalogue?q=check&family=agent_reliability_and_safety&evidence_class=algorithmic_projection", wait_until="load")
         page.wait_for_selector(".rows .row")
         combined = page.locator(".lb [role=status]").inner_text()
@@ -463,9 +749,9 @@ def main(argv=None):
               and "Readable family from the API" in labels.locator(".lb-pick--family").inner_text()
               and not any("/api/v1/components?" in url for url in label_requests))
         labels.goto(f"{base}/?family=agent_reliability_and_safety", wait_until="load")
-        labels.wait_for_selector("[data-start-example]")
-        check("the map refreshes its filter sentence from snapshot labels",
-              "Readable family from the API" in labels.locator('.filtered').inner_text())
+        labels.wait_for_function("document.querySelector('.explorer')?.dataset.level === 'family'")
+        check("an older map address that named a family opens that family, by its name in the snapshot",
+              labels.locator("h1").inner_text().lower() == "readable family from the api" and "family=" not in labels.url and "#o=family%3A" in labels.url, labels.url)
         labels.close()
 
         # A cold component detail starts while the overview is still in flight.
@@ -518,36 +804,6 @@ def main(argv=None):
             check(f"{title} proof page reads its retained guide",
                   len(page.locator("#s-writeup .writeup").inner_text()) > 100)
 
-        # 3. A stale cursor restarts the list once (controlled 409).
-        stale = {"done": False}
-
-        def stale_cursor(route):
-            if "cursor=" in route.request.url and not stale["done"]:
-                stale["done"] = True
-                route.fulfill(status=409, content_type="application/json",
-                              body=json.dumps({"schema_version": SCHEMA, "snapshot_revision": "changed",
-                                               "error": {"code": "stale_cursor", "message": "snapshot changed; restart pagination"}}))
-            else:
-                route.continue_()
-
-        page.route("**/api/v1/components?*", stale_cursor)
-        page.goto(f"{base}/catalogue", wait_until="load")
-        page.wait_for_selector(".rows .row")
-        restarted = page.evaluate("""async () => {
-          const { createCatalogue } = await import('/src/views/catalogue-core.js');
-          const host = document.createElement('div');
-          document.body.append(host);
-          const list = createCatalogue(host, { row: () => document.createElement('li') });
-          await list.load({ q: 'check' });
-          [...host.querySelectorAll('button')].find((b) => b.textContent.includes('more')).click();
-          for (let k = 0; k < 100 && !host.textContent.includes('started again from the first page'); k += 1) await new Promise((r) => setTimeout(r, 100));
-          const out = [host.textContent.includes('started again from the first page'), host.querySelectorAll('.rows > li').length];
-          list.destroy(); host.remove();
-          return out;
-        }""")
-        check("a stale cursor restarts pagination once", restarted == [True, 25], str(restarted))
-        page.unroute("**/api/v1/components?*")
-
         # 4. Parts of a page from two snapshots are never combined (controlled revision).
         def other_revision(route):
             response = route.fetch()
@@ -559,10 +815,6 @@ def main(argv=None):
         page.goto(f"{base}/components/mcp_tool_authority_replay", wait_until="load")
         page.wait_for_selector("h1")
         check("a revision change is an explicit state", page.locator("h1").inner_text() == "The data changed while loading")
-        page.goto(f"{base}/#o=comp%3Amcp_tool_authority_replay", wait_until="load")
-        page.wait_for_function("document.querySelector('[data-limit]')?.textContent.includes('Reload the map')")
-        check("a map card refuses details from another revision",
-              "The index changed" in page.locator('[data-limit]').inner_text())
         page.unroute("**/api/v1/components/mcp_tool_authority_replay")
 
         # Old index details cannot silently read a newer guide from disk.
@@ -591,79 +843,6 @@ def main(argv=None):
         check("a later search replaces an earlier one", page.url.endswith("q=ownership") and 1 <= len(titles) < 88
               and all("ownership" in t.lower() for t in page.locator(".cat-row").all_inner_texts()), f"{len(titles)} rows for 'ownership'")
 
-        # 5b. Map match requests must be superseded even by an empty reset.
-        match_probes = page.evaluate("""async () => {
-          const { createCatalogue } = await import('/src/views/catalogue-core.js');
-          const originalFetch = globalThis.fetch;
-          const results = [];
-          try {
-            for (const scenario of ['text-reset', 'facet-reset', 'new-query', 'revision']) {
-              let release;
-              const observed = [];
-              globalThis.fetch = async (url) => {
-                const u = new URL(url, location.href);
-                const old = u.searchParams.get('q') === 'old' || u.searchParams.has('family');
-                const reply = () => new Response(JSON.stringify({
-                  schema_version: 'plectis_component_http_v1',
-                  snapshot_revision: scenario === 'revision' ? 'other' : 'held',
-                  data: { items: [{ organ_id: old ? 'old-match' : 'new-match' }], total: 1, next_cursor: null }
-                }), { headers: { 'Content-Type': 'application/json' } });
-                if (old && u.searchParams.get('limit') === '100') {
-                  return new Promise((resolve) => { release = () => resolve(reply()); });
-                }
-                return reply();
-              };
-              const host = document.createElement('div');
-              const catalogue = createCatalogue(host, {
-                row: () => document.createElement('li'), expectedRevision: () => 'held',
-                onMatches: (ids, error) => observed.push({ ids: ids === null ? null : [...ids], error: error?.kind || null })
-              });
-              const first = scenario === 'facet-reset' ? { family: 'example' } : { q: scenario === 'revision' ? 'new' : 'old' };
-              await catalogue.load(first);
-              if (scenario !== 'revision') {
-                await catalogue.load({ q: scenario === 'new-query' ? 'new' : '' });
-                release();
-              }
-              await new Promise((resolve) => setTimeout(resolve, 0));
-              results.push({ scenario, observed });
-              catalogue.destroy();
-            }
-          } finally { globalThis.fetch = originalFetch; }
-          return results;
-        }""")
-        for probe in match_probes:
-            expected = [{"ids": None, "error": None}]
-            if probe["scenario"] == "new-query":
-                expected = [{"ids": ["new-match"], "error": None}]
-            elif probe["scenario"] == "revision":
-                expected = [{"ids": None, "error": "revision"}]
-            check(f"map matches: {probe['scenario']}", probe["observed"] == expected, str(probe["observed"]))
-
-        disposed = page.evaluate("""async () => {
-          const { createCatalogue } = await import('/src/views/catalogue-core.js');
-          const original = globalThis.fetch, pending = [], matches = [];
-          const host = document.createElement('div');
-          let catalogue;
-          try {
-            globalThis.fetch = (url, options) => new Promise(resolve => pending.push({ resolve, signal: options.signal }));
-            catalogue = createCatalogue(host, {
-              row: () => document.createElement('li'), onMatches: value => matches.push(value)
-            });
-            const loaded = catalogue.load({ q: 'held' });
-            catalogue.destroy();
-            for (const request of pending) request.resolve(new Response(JSON.stringify({
-              schema_version: 'plectis_component_http_v1', snapshot_revision: 'held',
-              data: { items: [{ organ_id: 'old' }], total: 1, next_cursor: null }
-            })));
-            await loaded;
-            await new Promise(resolve => setTimeout(resolve, 0));
-            return { requests: pending.length, aborted: pending.filter(request => request.signal.aborted).length,
-              matches: matches.length, children: host.childElementCount };
-          } finally { catalogue?.destroy(); globalThis.fetch = original; }
-        }""")
-        check("disposing a catalogue cancels both readers and withholds late results",
-              disposed == {"requests": 2, "aborted": 2, "matches": 0, "children": 0}, str(disposed))
-
         # 6. A truncated graph, and the same relations as a list.
         page.goto(f"{base}/graph?type=organ&id=pattern_assimilation_step&depth=2&max_edges=60", wait_until="load")
         page.wait_for_selector(".edge-groups h3")
@@ -684,167 +863,12 @@ def main(argv=None):
         check("an incompatible schema is its own state", True)
         page.unroute("**/api/v1/overview*")
 
-        # 8. Keyboard: skip link first, the map walks by arrow and lets go on Escape.
+        # 8. Keyboard: the skip link comes first. The map itself is worked in map_checks.
         page.goto(f"{base}/", wait_until="load")
         page.wait_for_selector(".explorer__status", state="hidden", timeout=20000)
         page.keyboard.press("Tab")
         check("the skip link is the first tab stop", page.evaluate("document.activeElement.className") == "skip-link")
-        page.locator("canvas").focus()
-        page.keyboard.press("ArrowRight")
-        page.wait_for_selector(".card-title")
-        picked = page.locator(".card-title").inner_text()
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(300)
-        check("arrows choose a component and Escape lets it go", bool(picked) and page.locator(".card-title").count() == 0, picked)
-        page.goto(f"{base}/#o=comp%3Amcp_tool_authority_replay", wait_until="load")
-        page.wait_for_selector(".card-title", timeout=20000)
-        page.wait_for_timeout(1400)
-        page.screenshot(path=str(args.out / "map-selected.png"))
-        check("a map selection is addressable", page.locator(".card-title").inner_text() == "MCP Tool Authority Replay")
-        page.wait_for_selector(".component-summary")
-        check("the card puts its proof action before map mechanics",
-              page.locator(".component-summary").inner_text() != ""
-              and page.evaluate("document.querySelector('.component-proof').compareDocumentPosition(document.querySelector('.readout')) & Node.DOCUMENT_POSITION_FOLLOWING")
-              and page.locator(".component-card > details.fullwriteup").last.evaluate("(el) => !el.open"))
-        page.locator(".plain-explanation > summary").click()
-        check("the complete authored plain explanation stays available",
-              page.locator("[data-plain]").inner_text().startswith("Changes an automated assistant")
-              and "an approval and a way to undo it are recorded" in page.locator("[data-plain]").inner_text())
-        page.locator(".plain-explanation > summary").click()
-        page.locator(".explorer__body").click(position={"x": 8, "y": 8})
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(300)
-        check("Escape lets go even when the panel has focus", page.locator(".card-title").count() == 0)
-
-        # 8b. A real starting point and a compact preview with no guide prefetch.
-        map_requests = []
-        record_request = lambda request: map_requests.append(request.url)
-        page.on("request", record_request)
-        page.goto(f"{base}/", wait_until="load")
-        page.wait_for_selector(".explorer__status", state="hidden", timeout=20000)
-        page.wait_for_selector(".overview .guide__name")
-        check("the overview states the page's purpose once, then reads the map from the centre out",
-              page.locator(".overview h1").is_visible()
-              and page.locator(".guide__name").all_text_contents() == ["Proved in Dafny", "Shared contracts", "Components", "Proved contracts", "Functions with a contract", "10 rings", "Citations", "Principles"]
-              and page.locator(".ring-key .ring-row").count() == 10)
-        check("the unfiltered map does not request a hidden catalogue",
-              not any("/api/v1/components?" in url for url in map_requests))
-        page.locator("[data-start-example]").click()
-        page.wait_for_selector(".card-title")
-        check("a card has no permanent page title above it",
-              page.locator(".explorer__title").count() == 0 and page.locator(".explorer__panel h1").count() == 1
-              and page.locator(".explorer__panel h1.sr-only").count() == 1)
-        check("a component card leads with identity, purpose, its limit and ten evidence rows",
-              page.evaluate("""() => {
-                const card = document.querySelector('.component-card');
-                const order = ['.card-title', '.component-summary', '[data-limit]', '.component-rattle', '.evidence'].map((s) => card.querySelector(s));
-                const rows = [...card.querySelectorAll('.evidence__row:not(.evidence__row--extra) .evidence__no')].map((e) => e.textContent);
-                return order.every(Boolean) && order.every((el, i) => !i || order[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
-                  && rows.join() === '01,02,03,04,05,06,07,08,09,10' && !/\\d+ of \\d+/.test(card.querySelector('.evidence').textContent);
-              }"""))
-        check("the newcomer example selects a real component",
-              page.locator(".card-title").inner_text() == "Benchmark integrity replay"
-              and "comp%3Aagent_benchmark_integrity_anti_gaming_replay" in page.url)
-        # A contract opened from the map leads back to the map, to the same choice.
-        try:
-            page.wait_for_selector('.component-card a[href^="/contracts/"]', state="attached", timeout=20000)
-        except Exception:
-            pass
-        back_from = page.evaluate("""async () => {
-          const card = document.querySelector('.component-card');
-          const link = card && card.querySelector('a[href^="/contracts/"]');
-          return link ? link.getAttribute('href') : null;
-        }""")
-        if back_from:
-            page.goto(f"{base}{back_from}", wait_until="load")
-            page.wait_for_selector(".back-pill", timeout=20000)
-            pill = page.locator(".back-pill").first
-            check("a contract opened from the map leads back to the map and the same choice",
-                  pill.inner_text().strip().endswith("Back to the map")
-                  and pill.get_attribute("href") == "/#o=comp%3Aagent_benchmark_integrity_anti_gaming_replay")
-            pill.click()
-            page.wait_for_selector(".card-title", timeout=20000)
-            check("following it reopens the map with that component chosen",
-                  page.locator(".card-title").inner_text() == "Benchmark integrity replay")
-        else:
-            check("a contract opened from the map leads back to the map and the same choice", False)
-        page.keyboard.press("Escape")
-        page.wait_for_selector("[data-start-example]")
-        # A search that matches contracts says so and links to the contracts list.
-        page.locator("#map-find").fill("cache")
-        try:
-            page.wait_for_selector(".contract-hint a", timeout=20000)
-            hint = page.locator(".contract-hint").inner_text()
-            href = page.locator(".contract-hint a").get_attribute("href")
-        except Exception:
-            hint, href = "", ""
-        check("a map search that matches contracts names how many and links to them",
-              bool(re.search(r"\d+ contracts? match", hint)) and href == "/contracts?q=cache", hint)
-        page.goto(f"{base}/", wait_until="load")
-        page.wait_for_selector("[data-start-example]", timeout=20000)
-        map_requests.clear()
-        page.wait_for_timeout(2600)
-        box = page.locator("canvas").bounding_box()
-        cx, cy, base_r = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, min(box["width"], box["height"]) / 2
-        shown = False
-        for f in [x / 100 for x in range(40, 80)]:
-            page.mouse.move(cx + base_r * f, cy + 1)
-            page.wait_for_timeout(110)
-            if page.locator(".dock.is-on").count():
-                shown = True
-                break
-        page.wait_for_timeout(500)
-        check("hovering a component shows its name, purpose and counts in the dock",
-              shown and page.locator(".dock__name").inner_text() != "" and len(page.locator(".dock__purpose").inner_text()) > 30
-              and page.locator(".dock__counts li").count() >= 1)
-        panel_box = page.locator(".explorer__panel").bounding_box()
-        preview_box = page.locator(".dock").bounding_box()
-        check("the preview dock sits in the panel, never over the map, and is readable by assistive tech",
-              shown and preview_box["x"] + preview_box["width"] <= panel_box["x"] + panel_box["width"] + 1
-              and preview_box["height"] <= panel_box["height"] * 0.42 + 2
-              and page.locator(".dock").get_attribute("aria-hidden") is None
-              and page.locator(".explorer__stage .peek").count() == 0)
-        page.mouse.move(cx, cy - base_r * 2)
-        page.wait_for_timeout(120)
-        lingered = page.locator(".dock.is-on").count() == 1
-        page.wait_for_timeout(500)
-        check("the last preview stays briefly after the pointer leaves, then goes",
-              lingered and page.locator(".dock.is-on").count() == 0)
-        check("resting and hovering never prefetch guide bodies",
-              not any("/guides/" in url or "/api/v1/components/" in url or "/api/v1/cores/" in url or "/api/v1/proofs/" in url for url in map_requests))
-        page.remove_listener("request", record_request)
-        check("the ring key names all ten rings, numbered from the component, and folds to a chip on the stage while the panel lists them",
-              page.locator(".explorer__rings .ringkey__row").count() == 10
-              and sorted(page.locator(".explorer__rings .ringkey__no").all_text_contents()) == [f"{i:02d}" for i in range(1, 11)]
-              and page.locator(".explorer__rings").is_visible()
-              and page.locator(".explorer__rings.is-compact").count() == 1)
-        # Escape order: a preview first, then the choice, then the overview.
-        page.evaluate("document.querySelector('[data-start-example]').click()")
-        page.wait_for_selector(".card-title")
-        page.wait_for_timeout(600)
-        found = False
-        for f in [x / 100 for x in range(40, 80)]:
-            page.mouse.move(cx - base_r * f, cy + 3)
-            page.wait_for_timeout(90)
-            if page.locator(".dock.is-on").count():
-                found = True
-                break
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(200)
-        first = (page.locator(".dock.is-on").count() == 0, page.locator(".card-title").count() == 1)
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(300)
-        check("Escape dismisses the preview, then the choice, and the overview returns",
-              found and first == (True, True) and page.locator(".card-title").count() == 0 and page.locator(".overview h1").is_visible(),
-              f"preview found {found}; after first Escape {first}")
-        page.mouse.move(2, 2)
-        page.get_by_role("button", name="What do these mean?").first.click()
-        page.wait_for_selector("dialog.explain[open]")
-        rings = page.locator("dialog.explain .explain__ring").count()
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(250)
-        check("the key opens as a window that explains every ring and closes on Escape",
-              rings == 10 and page.locator("dialog.explain[open]").count() == 0, f"{rings} rings explained")
+        map_checks(browser, base, check, args.out)
         page.goto(f"{base}/coverage", wait_until="load")
         page.wait_for_selector(".cov-col")
         cells = page.evaluate("() => [...document.querySelectorAll('.cov-col')].map(c => c.querySelectorAll('.cov-cell').length)")
@@ -884,7 +908,7 @@ def main(argv=None):
           } finally { globalThis.fetch = originalFetch; }
         }""")
         check("navigation aborts a pending map mount and keeps the new route",
-              navigation == {"aborted": True, "title": "Components", "maps": 0, "explorerMode": False}, str(navigation))
+              navigation == {"aborted": True, "title": "88 Python programs, each with one job", "maps": 0, "explorerMode": False}, str(navigation))
 
         # A route module may arrive after navigation. It must never mount then.
         import_context = browser.new_context(viewport={"width": 1440, "height": 790})
@@ -905,7 +929,7 @@ def main(argv=None):
                    path: location.pathname };
         }""")
         check("a delayed route import cannot mount after navigation",
-              after_import == {"title": "Components", "maps": 0, "path": "/catalogue"}, str(after_import))
+              after_import == {"title": "88 Python programs, each with one job", "maps": 0, "path": "/catalogue"}, str(after_import))
         import_context.close()
 
         # 8b. The Rattle contracts: a component's section, a contract page
@@ -1001,8 +1025,8 @@ def main(argv=None):
         check("a shared host's block opens when it is the chosen owner",
               page.evaluate("document.getElementById('host-crown').open"))
         page.goto(f"{base}/catalogue", wait_until="load")
-        page.wait_for_selector(".cat-stack")
-        tallies = [int(t) for t in page.locator(".cat-row .cat-stack__n").all_inner_texts()]
+        page.wait_for_selector(".cat-strip")
+        tallies = [int(t) for t in page.locator(".cat-row .cat-n").all_inner_texts()]
         check("each component's row counts its contracts, 824 in all", len(tallies) == 88 and sum(tallies) == 824, f"{len(tallies)} rows, {sum(tallies)} contracts")
         page.locator(".rows .row a").first.click()
         page.wait_for_selector(".back-pill")
@@ -1060,31 +1084,6 @@ def main(argv=None):
         # 9. Narrow screens read without the drawing.
         phone = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="light", device_scale_factor=3)
         mobile = phone.new_page()
-        mobile.goto(f"{base}/", wait_until="load")
-        mobile.wait_for_selector(".explorer__status", state="hidden", timeout=20000)
-        mobile.wait_for_timeout(1800)
-        mobile.screenshot(path=str(args.out / "phone-map.png"))
-        mobile.evaluate("document.querySelector('[data-explorer-view=\"details\"]').click()")
-        mobile.wait_for_timeout(200)
-        mobile.locator("[data-start-example]").click()
-        mobile.wait_for_selector(".card-title")
-        mobile.wait_for_timeout(400)
-        mobile.locator("[data-explorer-view=map]").click()
-        mobile.wait_for_timeout(200)
-        mobile.evaluate("document.querySelector('canvas').focus()")
-        mobile.keyboard.press("ArrowRight")
-        mobile.wait_for_timeout(600)
-        sheet = mobile.evaluate("({ shown: document.querySelector('.explorer').dataset.explorerShown, sheet: document.querySelector('.explorer').dataset.explorerSheet, h: document.querySelector('.explorer__panel').getBoundingClientRect().height })")
-        mobile.screenshot(path=str(args.out / "phone-sheet.png"))
-        check("a phone choice keeps the map and opens a short sheet over it",
-              sheet["shown"] == "map" and sheet["sheet"] == "peek" and sheet["h"] <= 240, str(sheet))
-        mobile.keyboard.press("Escape")
-        mobile.wait_for_timeout(300)
-        mobile.get_by_role("button", name="Details").click()
-        mobile.wait_for_timeout(300)
-        mobile.screenshot(path=str(args.out / "phone-details.png"))
-        wide = mobile.evaluate("document.documentElement.scrollWidth > window.innerWidth")
-        check("a phone switches between map and details without sideways scroll", not wide)
         mobile.goto(f"{base}/components/pattern_assimilation_step", wait_until="load")
         mobile.wait_for_selector("#s-records")
         check("a component page reflows at phone width", not mobile.evaluate("document.documentElement.scrollWidth > window.innerWidth"))

@@ -3,8 +3,12 @@
 // covers, and what two chosen things have to do with each other. Every line
 // is a count or a relation the overview already carries.
 
-import { CORE_NAMES, KIND_ORDER, contractWords, count, familyName, kindLabel, membersOf, moduleWords, proofShortName, ruleKindWords } from '../evidence.js';
+import { CORE_NAMES, KIND_ORDER, contractWords, count, familyName as familyLabel, kindLabel, membersOf, moduleWords, proofShortName, ruleKindWords } from '../evidence.js';
 import { kindCount, kindOne, listWords } from '../rattle.js';
+import { phrase } from '../map/programs-data.js';
+
+/** A family's name as the drawing writes it: "Agent reliability and safety replays". */
+export const familyName = (family) => phrase(familyLabel(family));
 
 const nf = (n) => Number(n).toLocaleString('en-GB');
 export const capital = (s) => { const t = String(s || ''); return t.slice(0, 1).toUpperCase() + t.slice(1); };

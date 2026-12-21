@@ -12,7 +12,7 @@ import { ApiError, apiPath, getEnvelope } from '../api.js';
 import { STATIC_EXPORT } from '../base.js';
 import { getModel } from '../data.js';
 import { announce, h, put, svg } from '../dom.js';
-import { setLabels } from '../evidence.js';
+import { count, setLabels } from '../evidence.js';
 import { fullScreen } from '../frame.js';
 import { selectContracts } from '../lists.js';
 import { createMap } from '../map/host.js';
@@ -22,6 +22,7 @@ import { buildIndex } from './map/find.js';
 import { makeHead } from './map/head.js';
 import { hoverLabel } from './map/hoverlabel.js';
 import { searchBox } from './map/searchbox.js';
+import { makeFold } from './map/fold.js';
 import { makeSheet } from './map/sheet.js';
 import { SIDE_TYPES, addressFor, hashFor, keyInHash, lookup, mapBack, nextSide, placeFor, stepBack } from './map/state.js';
 import { makeStrip } from './map/strip.js';
@@ -89,19 +90,26 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   });
   // On a phone the search waits behind its button, so the drawing keeps the height.
   const finding = (on) => { explorer.classList.toggle('is-finding', on); findBtn.setAttribute('aria-expanded', String(on)); if (on) search.focus(); else clearSearch(); };
-  const findBtn = h('button', { type: 'button', class: 'mfindbtn', 'aria-label': 'Search programs and contracts', 'aria-expanded': String(Boolean(S.query)), onclick: () => finding(!explorer.classList.contains('is-finding')) },
-    svg('svg', { viewBox: '0 0 16 16', width: 18, height: 18, 'aria-hidden': 'true' }, svg('path', { d: 'M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10ZM10.7 10.7 14 14', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' })));
+  const lens = () => svg('svg', { viewBox: '0 0 16 16', width: 18, height: 18, 'aria-hidden': 'true' }, svg('path', { d: 'M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10ZM10.7 10.7 14 14', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' }));
+  const findBtn = h('button', { type: 'button', class: 'mfindbtn', 'aria-label': 'Search programs and contracts', 'aria-expanded': String(Boolean(S.query)), onclick: () => finding(!explorer.classList.contains('is-finding')) }, lens());
   const back = h('button', { type: 'button', class: 'mback', onclick: () => sideBack() }, h('span', { 'aria-hidden': 'true' }, '←'), h('span', { class: 'mback__to' }));
   const body = h('div', { class: 'mside__body mv', tabindex: '-1' });
   const footBar = h('div', { class: 'mfoot', hidden: true });
   const side = h('aside', { class: 'mside', 'aria-label': 'Details', hidden: true },
     h('div', { class: 'mside__head' }, back, h('button', { type: 'button', class: 'mside__close', 'aria-label': 'Close this card', title: 'Close (Esc)', onclick: () => closeSide() }, '×')), body, footBar);
+  const top = h('header', { class: 'mhead' }, head.words, h('div', { class: 'mhead__side' }, findBtn, h('div', { class: 'mfind' }, search.el, results), head.acts), head.line, strip.tools);
   const explorer = h('div', { class: `explorer${S.query ? ' is-finding' : ''}` },
-    h('header', { class: 'mhead' }, head.words, h('div', { class: 'mhead__side' }, findBtn, h('div', { class: 'mfind' }, search.el, results), head.acts), head.line, strip.tools),
+    top,
     stage, side, strip.el, keys);
   root.append(explorer);
   const hover = hoverLabel();
-  const sheet = makeSheet(explorer, side, { onChange: (_, { covered }) => map?.setInsets({ top: 0, right: 0, bottom: covered, left: 0 }) });
+  const fold = makeFold(explorer, {
+    cover: [top, strip.el], engine: () => map, busy: () => Boolean(walk?.running),
+    onUp: () => (S.place.level === 'whole' ? map?.fit() : map?.up()),
+    onFind: () => finding(!explorer.classList.contains('is-finding')),
+  });
+  put(fold.find, lens());
+  const sheet = makeSheet(explorer, side, { onChange: (_, { covered }) => fold.covered(covered) });
   const screen = fullScreen(explorer, (on) => { strip.screen(on); requestAnimationFrame(resize); });
   const resize = () => { if (!destroyed) map?.resize(); };
   const watch = new ResizeObserver(resize);
@@ -114,6 +122,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     watch.disconnect();
     screen.destroy();
     sheet.destroy();
+    fold.destroy();
     hover.destroy();
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('plectis:place', onReturn);
@@ -353,6 +362,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
       return h('a', { href: `/contracts?${to}`, 'data-route': '' }, more ? `List them, with ${more} in shared code` : `List all ${n}`);
     });
     strip.fitted(S.fitted && S.place.level === 'whole');
+    fold.show(S.place.level === 'whole' ? count(model?.components.length ?? 88, 'Python program') : head.title.textContent, S.place.level === 'whole' ? 'Back to the top' : 'Up one level');
   }
   async function startWalk() {
     closeSide({ keep: true });
@@ -372,6 +382,9 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   }
 
   /* ---- Reading the data, then the drawing ----------------------------------------------------- */
+  // Asked for together with the overview, so the drawing does not wait for one after the other.
+  const programs = getEnvelope(apiPath('programs'), { signal });
+  programs.catch(() => {});
   try {
     model = await getModel({ signal });
     setLabels(model.filters);
@@ -392,7 +405,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   head.show(page, S.place);
 
   map = createMap(canvas, model, {
-    scene: createScene,
+    scene: createScene, programs,
     skipReveal: revealPlayed,
     layerNames: !sheet.narrow,
     onHover,
@@ -413,11 +426,12 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
       if (o.type === 'kernel') navigate(`/proofs/${encodeURIComponent(o.id)}?${from}`);
       if (o.type === 'core') navigate(`/proofs/${encodeURIComponent(o.core.proofId || o.id)}?${from}`);
     },
-    onView: ({ fitted, k }) => { S.fitted = fitted !== false; strip.fitted(S.fitted && S.place.level === 'whole'); if (S.zoom !== k) { S.zoom = k; hover.hide(); } },
+    onView: ({ fitted, k, cam }) => { fold.moved(cam); S.fitted = fitted !== false; strip.fitted(S.fitted && S.place.level === 'whole'); if (S.zoom !== k) { S.zoom = k; hover.hide(); } },
   });
   revealPlayed = true;
   Promise.resolve(map.ready).then(() => { if (!destroyed) { head.show(page, S.place); strip.fill(countsAt(model, S.place)); draw(); } }).catch((error) => { if (!destroyed) { put(status, errorBlock(error, () => navigate(window.location.href, { replace: true }))); status.hidden = false; } });
   watch.observe(stage);
+  fold.start();
   if (S.query.trim()) { wantIndex(); search.draw(); }
   // An older address named a family among filters; it opens that family's place.
   const family = at.searchParams.get('family');

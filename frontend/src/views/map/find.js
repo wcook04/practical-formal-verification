@@ -4,15 +4,15 @@
 // somewhere in the same entry. Adapted from the Frontier Essay Reader's
 // search palette (web/src/SearchPalette.tsx, buildSearchIndex, findMatches).
 
-import { classDescription, contractWords, count, familyName, proofShortName, ruleKindWords } from '../../evidence.js';
-import { capital, contractTitle, coreName } from '../readout.js';
+import { classDescription, contractWords, count, proofShortName, ruleKindWords } from '../../evidence.js';
+import { capital, contractTitle, coreName, familyName } from '../readout.js';
 
 export const fold = (text) => String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[’']/g, '');
 const wordsOf = (text) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 export const GROUPS = [
   { type: 'family', title: 'Families', show: 3 },
-  { type: 'component', title: 'Components', show: 5 },
+  { type: 'component', title: 'Programs', show: 5 },
   { type: 'contract', title: 'Contracts', show: 7 },
   { type: 'dafny', title: 'Computations proved in Dafny', show: 3 },
   { type: 'host', title: 'Shared code', show: 2 },
@@ -32,7 +32,7 @@ export function buildIndex(model, rules = null) {
   const families = [...new Set(model.components.map((c) => c.family))];
   for (const f of families) {
     const n = model.components.filter((c) => c.family === f).length;
-    add(`family:${f}`, 'family', familyName(f), count(n, 'component'), [[familyName(f), 8], [classDescription('family', f), 1]]);
+    add(`family:${f}`, 'family', familyName(f), count(n, 'program'), [[familyName(f), 8], [classDescription('family', f), 1]]);
   }
   for (const c of model.components) {
     add(`comp:${c.id}`, 'component', c.title, c.summary, [[c.title, 8], [c.id, 6], [c.summary, 3], [c.plain, 1]], { comp: c });
@@ -51,9 +51,9 @@ export function buildIndex(model, rules = null) {
   }
   for (const k of model.kernels) {
     const comp = k.componentId ? model.byId.get(k.componentId) : null;
-    add(`kernel:${k.id}`, 'dafny', proofShortName(k), comp ? `Called in ${comp.title}` : 'Called by no component', [[proofShortName(k), 8], [k.module, 5], [k.statement, 3], [comp?.title, 2], ['Dafny', 2]]);
+    add(`kernel:${k.id}`, 'dafny', proofShortName(k), comp ? `Called in ${comp.title}` : 'Called by no program', [[proofShortName(k), 8], [k.module, 5], [k.statement, 3], [comp?.title, 2], ['Dafny', 2]]);
   }
-  for (const c of model.cores) add(`core:${c.id}`, 'dafny', coreName(c.id), 'Used by the system that runs the components', [[coreName(c.id), 8], [c.module, 5], [c.statement, 3], ['Dafny', 2]]);
+  for (const c of model.cores) add(`core:${c.id}`, 'dafny', coreName(c.id), 'Used by the system that runs the programs', [[coreName(c.id), 8], [c.module, 5], [c.statement, 3], ['Dafny', 2]]);
   for (const x of model.rattle?.shared || []) add(`host:${x.id}`, 'host', x.label, count(x.contracts, 'contract'), [[x.label, 8], [x.id, 5], ['shared code', 3]]);
   for (const r of model.rules) add(`rule:${r.id}`, 'rule', r.title, `${ruleKindWords(r.kind)} ${r.id}`, [[r.title, 6], [r.id, 9], [ruleKindWords(r.kind, { plural: true }), 3], [r.reader?.plain || r.plain, 1]], { kind: r.kind });
   return out;
@@ -78,6 +78,9 @@ function scoreOf(entry, words, phrase) {
   return total;
 }
 
+// Design rules stand last, unless one was typed by its name or number.
+const aside = (g) => (g.type === 'rule' && g.hits[0].score < 200 ? 1 : 0);
+
 /** Matching entries, best first within groups, and the groups in order of their best match. */
 export function find(index, query) {
   const phrase = fold(query).trim().replace(/\s+/g, ' ');
@@ -87,8 +90,10 @@ export function find(index, query) {
   index.forEach((entry, i) => { const score = scoreOf(entry, words, phrase); if (score) hits.push({ entry, score, i }); });
   hits.sort((a, b) => b.score - a.score || a.i - b.i);
   const groups = GROUPS.map((g) => ({ ...g, hits: hits.filter((x) => x.entry.type === g.type) })).filter((g) => g.hits.length)
-    .sort((a, b) => b.hits[0].score - a.hits[0].score || GROUPS.findIndex((g) => g.type === a.type) - GROUPS.findIndex((g) => g.type === b.type));
-  return { groups, total: hits.length, keys: hits.map((x) => x.entry.key) };
+    .sort((a, b) => aside(a) - aside(b) || b.hits[0].score - a.hits[0].score || GROUPS.findIndex((g) => g.type === a.type) - GROUPS.findIndex((g) => g.type === b.type));
+  // A design rule has no place of its own: it lights the programs that cite it, and only when nothing else was found.
+  const placed = hits.filter((x) => x.entry.type !== 'rule');
+  return { groups, total: hits.length, keys: (placed.length ? placed : hits).map((x) => x.entry.key) };
 }
 
 /** Text cut into [part, isMatch] pairs, so a row can mark what was typed. */
