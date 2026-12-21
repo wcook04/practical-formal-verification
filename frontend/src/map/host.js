@@ -263,8 +263,9 @@ export function createMap(canvas, model, hooks = {}) {
     const to = scene.next(flight?.to || cam, from, dx, dy);
     if (!to || to === from) return false;
     const p = place(), o = all.get(to);
-    // Along the contracts of the program in view, the level stays as it is.
-    select(to, { source: 'key', level: o?.type === 'contract' ? (p.level === 'lines' || p.level === 'contract' ? p.level : 'program') : undefined });
+    // On the whole map a key lights the next thing where it stands; Enter goes
+    // to it. Closer in, the view goes along and the level stays as it is.
+    select(to, { source: 'key', camera: p.level !== 'whole', level: o?.type === 'contract' ? (p.level === 'lines' || p.level === 'contract' ? p.level : 'program') : undefined });
     return true;
   }
   function goTo(where, { animate = true } = {}) {
@@ -379,7 +380,7 @@ export function createMap(canvas, model, hooks = {}) {
   function closer() {
     const p = place(), o = selected && all.get(selected);
     if (!o) { step(1, 0); return; }
-    if (o.type === 'contract') { if (p.level === 'contract') hooks.onOpen?.(o); else select(o.key, { source: 'key', level: 'contract' }); return; }
+    if (o.type === 'contract') { if (p.level === 'contract') hooks.onOpen?.(o); else select(o.key, { source: 'key', level: p.level === 'whole' && o.comp ? 'program' : 'contract' }); return; }
     if (o.type === 'component' && p.comp === o.id && LEVEL_NUMBER[p.level] >= 2) { hooks.onOpen?.(o); return; }
     if (o.type === 'family') { step(1, 0); return; }
     if (o.type === 'component') { select(o.key, { source: 'key' }); return; }

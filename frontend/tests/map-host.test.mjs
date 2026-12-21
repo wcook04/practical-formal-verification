@@ -234,6 +234,9 @@ test('by keyboard: arrows to the neighbour, Enter closer and then to its page, E
   assert.ok(f.key('ArrowRight')); f.settle();
   const first = f.map.selectedKey();
   assert.ok(first.startsWith('comp:'));
+  assert.equal(f.map.place().level, 'whole', 'on the whole map an arrow lights the next program where it stands');
+  f.key('Enter'); f.settle();
+  assert.equal(f.map.place().level, 'program', 'Enter goes to it');
   assert.equal(f.map.step(1), true); f.settle();
   assert.notEqual(f.map.selectedKey(), first);
   f.map.select('comp:c'); f.settle();
