@@ -546,3 +546,38 @@ main .ct-row > summary { padding: 10px 8px 10px 4px; }
 }
 main > .page .ct-cases:not(.ct-paired) td.ct-expect, main > .page .ct-cases:not(.ct-paired) th.ct-expect { box-shadow: 12px 0 0 var(--page); }
 @media (max-width: 700px) { main > .page .ct-cases:not(.ct-paired) td.ct-expect, main > .page .ct-cases:not(.ct-paired) th.ct-expect { position: static; box-shadow: none; } }
+/* Second pass: the head is the title, the count, what Rattle is and the
+   one limit, beside the figures; the kinds key follows the list (the filter
+   chips carry the same marks). The search bar and the first rows are on the
+   first screen at 1440x900. */
+main > .page .ctl-head__note { font-size: var(--pg-body); max-width: 90ch; }
+main > .page .ctl-lede { margin: 0; font-size: 0.9375rem; line-height: 1.55; color: var(--ink-soft); max-width: 110ch; }
+main > .page .ctl-limit { margin: 0; max-width: 110ch; }
+main > .page .ctl-top { row-gap: var(--sp-2); }
+@media (min-width: 1200px) {
+  .ctl-top { grid-template-columns: minmax(0, 1fr) var(--pg-side); grid-template-areas: 'intro side' 'lede side' 'limit side'; grid-template-rows: auto auto 1fr; }
+  .ctl-top > .ctl-lede { grid-area: lede; }
+  .ctl-top > .ctl-limit { grid-area: limit; align-self: start; }
+}
+@media (min-width: 2000px) {
+  .ctl-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--pg-side); grid-template-areas: 'intro lede side' 'limit limit side'; grid-template-rows: auto 1fr; }
+}
+main > .page .ctl-main { margin-top: var(--sp-3); }
+main > .page .ctl-kindkey { margin-top: var(--sp-5); }
+main > .page .ctl-kindkey .pg-h { margin-top: 0; }
+main > .page .ctl-kindkey .ct-kinds { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+/* Phones: the title and the count, the limit, then the search and the list;
+   what Rattle is, the kinds key and the figures follow the list. */
+@media (max-width: 899px) {
+  .page.ctl { display: flex; flex-direction: column; }
+  .page.ctl > .ctl-top, .page.ctl > .ctl-main { display: contents; }
+  .page.ctl > .pg-top { order: 0; }
+  .page.ctl .ctl-intro { order: 1; }
+  .page.ctl .ctl-limit { order: 2; margin-top: var(--sp-2); }
+  .page.ctl .ctl-bar { order: 3; margin-top: var(--sp-3); }
+  .page.ctl .ctl-main > :not(.ctl-bar):not(.ctl-kindkey) { order: 4; }
+  .page.ctl .ctl-lede { order: 5; margin-top: var(--sp-5); }
+  .page.ctl .ctl-kindkey { order: 6; margin-top: var(--sp-4); }
+  .page.ctl .ctl-side { order: 7; margin-top: var(--sp-4); }
+  .page.ctl > .ctl-hosts { order: 8; }
+}
