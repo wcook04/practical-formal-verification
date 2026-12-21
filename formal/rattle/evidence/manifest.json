@@ -1,6 +1,6 @@
 {
   "schema_version": "plectis_rattle_evidence_v1",
-  "basis": "Retained results from the Rattle coverage run at commit f01812d0b783f49ddfca7f3f02c727cb4af9e7d7. These record observed test and replay runs that the checked proof records do not hold. The component index reads them only when it is built.",
+  "basis": "Retained results from the Rattle coverage run at commit f01812d0b783f49ddfca7f3f02c727cb4af9e7d7. These record observed test and replay runs that the checked proof records do not hold. They are read only when the component index is built.",
   "origin": {
     "report": "Rattle-coverage.md",
     "report_sha256": "b5d4e5a7c3ef052dae6b2e7a45e35cfc1acfb1c34026e4c12170ff710fe2e03c"
@@ -9,7 +9,7 @@
     "Rattle-calculations.csv": {
       "sha256": "3cc0c765dd14ce39e1e426beeecfa2233468e0056493f2b19ee15ef0510535b8",
       "rows": 111,
-      "describes": "One row per computed-value contract: host function, observed arguments, postconditions, shared implementation, whether an ordinary public replay ran it and the outputs seen in focused caller tests. Copied unchanged from the run outputs."
+      "describes": "One row per computed-value contract: host function, observed arguments, postconditions, shared implementation, whether it ran in an ordinary public replay, and the outputs seen in focused caller tests. Copied unchanged from the run outputs."
     },
     "Rattle-rule-exercise.csv": {
       "sha256": "1236bb6f0d09af9ad0a2b913acec1e8ec727cb7df8547246664b6553977d6341",

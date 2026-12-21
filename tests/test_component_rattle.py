@@ -248,3 +248,21 @@ def test_rule_index_lists_every_rule_with_its_claim(snapshot):
     assert all(rule["claim"] and "symbol" in rule for rule in detail)
     assert "rule_index" not in json.loads(snapshot.map_overview)["data"]["rattle"]
     assert "rule_index" not in json.loads(snapshot.overview)["data"]["rattle"]
+
+
+def test_cases_origin_says_where_examples_come_from(snapshot):
+    producer = data(snapshot, "/api/v1/rattle/rules/replay_producer")
+    assert producer["cases_origin"] == "exhaustive" and "128 rows" in producer["cases_note"]
+    value = data(snapshot, "/api/v1/rattle/rules/recipe_round_up_token_groups")
+    assert value["cases_origin"] == "authored_examples" and "formal/rattle/values.json" in value["cases_note"]
+    assert "replay run" in value["cases_note"]
+    predicate = data(snapshot, "/api/v1/rattle/rules/"
+                     "body_agent_benchmark_integrity_anti_gaming_replay_cached_bundle_schema_matches")
+    assert predicate["cases_origin"] == "projected_python_examples"
+    assert "formal/rattle/bodies.json" in predicate["python_cases_note"]
+    assert data(snapshot, "/api/v1/rattle/rules/packed_total")["cases_origin"] == "checker_examples"
+    rows = data(snapshot, "/api/v1/rattle")["rule_index"]
+    for row in rows[::40]:
+        detail = data(snapshot, "/api/v1/rattle/rules/" + row["name"])
+        assert detail["cases_note"].endswith(".") and "\u2014" not in detail["cases_note"]
+        assert ("python_cases_note" in detail) == (detail["kind"] == "predicates")

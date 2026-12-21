@@ -282,8 +282,11 @@ def openapi_document():
         owner=_object(type={"enum": ["component", "shared"]}, id=text),
         contract_text=_object(source=text, line_start={"type": "integer", "minimum": 1},
                               line_end={"type": "integer", "minimum": 1}, text=text, source_sha256=sha, sha256=sha),
-        cases=_array(case), case_count=count)]}
-    schemas["RattleRuleDetail"]["allOf"][1]["properties"].update(python_cases=_array(case), python_case_count=count)
+        cases=_array(case), case_count=count,
+        cases_origin={"enum": ["authored_examples", "projected_python_examples", "exhaustive", "checker_examples"]},
+        cases_note=text)]}
+    schemas["RattleRuleDetail"]["allOf"][1]["properties"].update(python_cases=_array(case), python_case_count=count,
+                                                                     python_cases_note=text)
     for name in ("Overview", "MapOverview"):
         schemas[name]["properties"]["rattle"] = _ref("RattleOverview")
     for name in ("OverviewComponent", "MapOverviewComponent"):

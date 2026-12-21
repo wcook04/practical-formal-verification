@@ -21,6 +21,7 @@ MAX_CASES = 64
 MAX_PYTHON_CASES = 32
 MAX_RULE_BYTES = 48 * 1024
 REPLAY_MODES = ("admitted_both_backends", "metadata_or_build_witness_only")
+CASES_ORIGINS = ("authored_examples", "projected_python_examples", "exhaustive", "checker_examples")
 # Counts stated by formal/rattle/verification.json and the coverage run. A
 # rebuilt section that disagrees fails the build and fails snapshot loading.
 EXPECTED = {"components": 88, "component_contracts": 824, "shared_contracts": 53, "values": 111,
@@ -111,9 +112,14 @@ def _cases(rows, kinds, result, maximum, arity):
 
 
 def _detail(name, detail, row, owner):
-    _require(type(detail) is dict and {"contract_text", "cases", "case_count", "owner"} <= set(detail)
-             and set(detail) <= {"contract_text", "cases", "case_count", "owner", "python_cases", "python_case_count"},
+    _require(type(detail) is dict and {"contract_text", "cases", "case_count", "cases_origin", "cases_note",
+                                       "owner"} <= set(detail)
+             and set(detail) <= {"contract_text", "cases", "case_count", "cases_origin", "cases_note", "owner",
+                                 "python_cases", "python_case_count", "python_cases_note"},
              "rule detail fields: " + name)
+    _require(detail["cases_origin"] in CASES_ORIGINS and _text(detail["cases_note"], 600), "cases origin: " + name)
+    _require((detail["cases_origin"] == "projected_python_examples") == (row["kind"] == "predicates"),
+             "predicate cases origin: " + name)
     _require(detail["owner"] == owner, "rule owner: " + name)
     text = detail["contract_text"]
     _require(type(text) is dict and set(text) == {"source", "line_start", "line_end", "text", "source_sha256", "sha256"},
@@ -129,13 +135,15 @@ def _detail(name, detail, row, owner):
     _cases(detail["cases"], [row["inputs"][key] for key in row["input_order"]], row["result"], MAX_CASES,
            len(row["input_order"]))
     _require(len(detail["cases"]) == min(MAX_CASES, row["examples"]), "retained cases: " + name)
-    _require(("python_cases" in detail) == ("python_case_count" in detail) == (row["kind"] == "predicates"),
+    _require(("python_cases" in detail) == ("python_case_count" in detail) == ("python_cases_note" in detail)
+             == (row["kind"] == "predicates"),
              "python cases: " + name)
     if "python_cases" in detail:
         _cases(detail["python_cases"], None, "bool", MAX_PYTHON_CASES, len(row["parameters"]))
         _require(type(detail["python_case_count"]) is int and len(detail["python_cases"]) == min(
             MAX_PYTHON_CASES, detail["python_case_count"]), "python case count: " + name)
-        _require(all(type(case["result"]) is bool for case in detail["python_cases"]), "python case results: " + name)
+        _require(all(type(case["result"]) is bool for case in detail["python_cases"])
+                 and _text(detail["python_cases_note"], 600), "python case results: " + name)
 
 
 def validate_rattle_section(section, component_ids):
@@ -321,7 +329,8 @@ def coverage_facets(section, denominator):
     return {
         "rattle_contracts": metric(
             [organ for organ, item in components.items() if item["contracts"]],
-            "components whose backend calls at least one proved Rattle contract, not whole-component proof",
+            "components with at least one proved Rattle contract called from their backend code; whole-component "
+            "proof is separate and absent",
             record_count=sum(item["contracts"] for item in components.values())),
         "rattle_values": metric(
             [organ for organ, item in components.items() if item["by_kind"]["values"]],
@@ -329,6 +338,6 @@ def coverage_facets(section, denominator):
             record_count=sum(item["by_kind"]["values"] for item in components.values())),
         "rattle_replay_both_backends": metric(
             [organ for organ, item in components.items() if item["replay"] == REPLAY_MODES[0]],
-            "public replay admitted under both the native and the portable Rattle backend in the retained run, "
-            "not a fresh replay"),
+            "public replay admitted under both the native and the portable Rattle backend in the retained run; "
+            "the server runs no replay"),
     }
