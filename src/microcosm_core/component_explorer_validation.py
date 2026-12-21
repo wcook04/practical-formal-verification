@@ -549,6 +549,13 @@ def public_text_view(index: dict) -> dict:
             guide['plain'] = 'VALIDATED_PUBLIC_GUIDE_PLAIN'
     if result.get('explorer', {}).get('source_revision', {}).get('repository') is not None:
         result['explorer']['source_revision']['repository'] = 'VALIDATED_PUBLIC_REPOSITORY_URL'
+    if 'rattle' in result:
+        # Rattle rule text is source syntax (it carries // comments); its bytes
+        # are bound by hash to the retained .rt source by the Rattle validator.
+        from microcosm_core.component_rattle import validate_index_rattle
+        validate_index_rattle(index)
+        for detail in result['rattle']['rule_details'].values():
+            detail['contract_text']['text'] = 'VALIDATED_PUBLIC_RATTLE_RULE'
     for detail in result.get('explorer', {}).get('proof_details', {}).values():
         for row in detail['excerpts']:
             row['text'] = 'VALIDATED_PUBLIC_DAFNY_EXCERPT'

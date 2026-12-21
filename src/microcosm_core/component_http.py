@@ -25,7 +25,7 @@ from types import MappingProxyType
 from urllib.parse import parse_qsl
 from wsgiref.simple_server import ServerHandler, WSGIRequestHandler, WSGIServer, make_server
 
-from microcosm_core import component_api_contract, component_index, resource_root
+from microcosm_core import component_api_contract, component_index, component_rattle, resource_root
 from microcosm_core.schemas import loads_json_strict
 
 API_SCHEMA = component_api_contract.API_SCHEMA
@@ -44,6 +44,7 @@ _CORE = re.compile(r"[a-z][a-z0-9_]*\Z")
 _PROOF = re.compile(r"proof::dafny::[a-z][a-z0-9_]*\Z")
 _CLAIM = re.compile(r"claim::[a-z][a-z0-9_]*\Z")
 _RULE = re.compile(r"(?:AX|P|AP)-[0-9]{1,3}\Z")
+_RATTLE_RULE = re.compile(r"[a-z][a-z0-9_]{0,159}\Z")
 _RULE_KINDS = ("axiom", "principle", "anti_principle")
 _CITATION_FIELDS = {"axiom": "axiom_refs", "principle": "principle_refs"}
 _BAD_ESCAPE = re.compile(r"%(?![a-fA-F0-9]{2})")
@@ -289,6 +290,17 @@ class ComponentSnapshot:
         self.revision = hashlib.sha256(revision_bytes).hexdigest()
         summaries = views["list"]
         organs = {row["organ_id"]: row for row in index["nodes"]["organ"]}
+        rattle = index.get("rattle")
+        if rattle is not None:
+            for identity, view in views["by_component"].items():
+                view["rattle"] = component_rattle.component_detail(rattle, identity)
+            self.rattle = _json(component_rattle.listing(rattle))
+            self.rattle_rules = {name: _json(row) for name, row in component_rattle.rule_index(rattle).items()}
+            for name, encoded in self.rattle_rules.items():
+                if len(encoded) > component_rattle.MAX_RULE_BYTES:
+                    raise ValueError("Rattle rule view exceeds its response limit: " + name)
+        else:
+            self.rattle, self.rattle_rules = None, {}
         self.components, self.summaries = {}, {}
         for row in summaries:
             identity = row["organ_id"]
@@ -353,6 +365,8 @@ class ComponentSnapshot:
                        doctrine_ref_ids=sorted({edge["to"] for edge in outgoing
                                                 if edge["to_type"] == "doctrine_ref"}),
                        route_ids=sorted(routes_by_component[identity]))
+            if rattle is not None:
+                row["rattle"] = component_rattle.component_summary(rattle, identity)
             overview_components.append(row)
         overview = {"components": overview_components,
                     "kernels": [_overview_record(views["by_proof"][key]) for key in sorted(self.proofs)],
@@ -362,6 +376,8 @@ class ComponentSnapshot:
                     "cores": [_overview_record(views["cores"][key]) for key in sorted(self.cores)],
                     "local_runs": local_runs,
                     "explorer": _overview_explorer(views.get("explorer", index.get("explorer", {})))}
+        if rattle is not None:
+            overview["rattle"] = component_rattle.overview(rattle)
         self.overview = _json(self.envelope(overview))
         if len(self.overview) > MAX_OVERVIEW_BYTES:
             raise ValueError("component overview exceeds encoded response limit")
@@ -436,7 +452,7 @@ class ComponentSnapshot:
         self.filters = {key: MappingProxyType({value: frozenset(ids) for value, ids in lookup.items()})
                         for key, lookup in self.filters.items()}
         for name in ("components", "summaries", "claims", "proofs", "filters",
-                     "nodes", "receipts", "receipts_by_component", "adjacency", "cores", "rules"):
+                     "nodes", "receipts", "receipts_by_component", "adjacency", "cores", "rules", "rattle_rules"):
             setattr(self, name, MappingProxyType(getattr(self, name)))
         self._sealed = True
 
@@ -571,6 +587,19 @@ def _dispatch(snapshot, path, query):
     if path == API_PREFIX + "/doctrine":
         _allowed(query, {})
         return json.loads(snapshot.doctrine)
+    if path == API_PREFIX + "/rattle":
+        _allowed(query, {})
+        if snapshot.rattle is None:
+            raise APIError(404, "not_found", "no Rattle records in this snapshot")
+        return json.loads(snapshot.rattle)
+    if path.startswith(API_PREFIX + "/rattle/rules/"):
+        _allowed(query, {})
+        identity = path.removeprefix(API_PREFIX + "/rattle/rules/")
+        if not _RATTLE_RULE.fullmatch(identity):
+            _bad("malformed resource ID")
+        if identity not in snapshot.rattle_rules:
+            raise APIError(404, "unknown_id", "unknown resource ID")
+        return json.loads(snapshot.rattle_rules[identity])
     parts = path.removeprefix(API_PREFIX + "/").split("/")
     if not path.startswith(API_PREFIX + "/") or len(parts) not in (1, 2):
         raise APIError(404, "not_found", "unknown API route")

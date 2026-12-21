@@ -1,0 +1,321 @@
+"""Validated read views of the retained Rattle section of the component index.
+
+The section is produced when the index is built
+(``microcosm_core.projections.component_rattle_index``). This module performs
+no file reads, imports no checker and runs no Rattle decision. It checks that
+the retained records agree with each other and with the counts the proof record
+states, then projects bounded views for the HTTP API.
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import re
+
+SCHEMA = "plectis_component_rattle_v1"
+COMPONENT_KINDS = ("decisions", "predicates", "outcomes", "values")
+KIND_ORDER = COMPONENT_KINDS
+SHARED_KINDS = ("decisions", "protocol", "priority", "projection", "packing", "values")
+MAX_CONTRACT_TEXT_BYTES = 8 * 1024
+MAX_CASES = 64
+MAX_PYTHON_CASES = 32
+MAX_RULE_BYTES = 48 * 1024
+REPLAY_MODES = ("admitted_both_backends", "metadata_or_build_witness_only")
+# Counts stated by formal/rattle/verification.json and the coverage run. A
+# rebuilt section that disagrees fails the build and fails snapshot loading.
+EXPECTED = {"components": 88, "component_contracts": 824, "shared_contracts": 53, "values": 111,
+            "kinds": {"decisions": 176, "predicates": 250, "outcomes": 299, "values": 99}}
+_NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
+_SHA = re.compile(r"[0-9a-f]{64}\Z")
+_TOP = {"schema", "status", "section_schema", "totals", "kinds", "shared_kinds", "proof_domain", "authority_ceiling",
+        "anti_claim", "open", "replay_limited", "shared", "hashes", "source_refs", "evidence", "components",
+        "rule_details", "source_sha256"}
+_TOTALS = {"components", "contracts", "component_contracts", "shared_contracts", "values", "value_postconditions",
+           "arithmetic_helpers", "function_bodies", "bodies_with_contract", "verified_helpers",
+           "components_proved_end_to_end", "examples", "tests_per_backend", "replays_admitted", "replays_total"}
+_RULE = {"name", "kind", "symbol", "source", "line", "inputs", "input_order", "result", "claim", "outside", "proof_source",
+         "examples", "in_ordinary_replay"}
+_COMPONENT = {"contracts", "by_kind", "postconditions", "function_bodies", "bodies_with_contract", "verified_helpers",
+              "replay", "proved_end_to_end", "entry", "runner", "flow", "open", "rules"}
+_HOST = {"host_id", "label", "contracts", "values", "by_kind", "sources", "flow", "open", "rule_names", "rules"}
+SUMMARY_FIELDS = ("contracts", "by_kind", "postconditions", "function_bodies", "bodies_with_contract",
+                  "verified_helpers", "replay", "proved_end_to_end")
+
+
+class UnknownRule(ValueError):
+    """The requested name is not a retained Rattle rule."""
+
+
+def _require(ok, message):
+    if not ok:
+        raise ValueError("invalid Rattle section: " + message)
+
+
+def _text(value, limit=4000):
+    return type(value) is str and value.strip() == value and 0 < len(value) <= limit and "\u2014" not in value
+
+
+def _texts(value, maximum=32, limit=4000):
+    return type(value) is list and len(value) <= maximum and all(_text(item, limit) for item in value)
+
+
+def _count(value):
+    return type(value) is int and 0 <= value < 2 ** 31
+
+
+def _rule(row, kinds):
+    _require(type(row) is dict and _RULE <= set(row) and set(row) <= _RULE | {
+        "expression", "parameters", "postconditions", "shared_implementation", "arguments"}, "rule fields")
+    name = row["name"]
+    _require(type(name) is str and _NAME.fullmatch(name) and len(name) <= 160, "rule name")
+    _require(row["kind"] in kinds, "rule kind: " + name)
+    _require(row["symbol"] is None or (type(row["symbol"]) is str and _NAME.fullmatch(row["symbol"].lstrip("_"))),
+             "rule symbol: " + name)
+    _require(_text(row["source"], 300) and row["source"].endswith(".py") and ".." not in row["source"]
+             and row["source"].split("/", 1)[0] in {"src", "examples"}, "rule source: " + name)
+    _require(row["line"] is None or (type(row["line"]) is int and row["line"] > 0), "rule line: " + name)
+    _require(type(row["inputs"]) is dict and 0 < len(row["inputs"]) <= 16 and all(
+        _NAME.fullmatch(key) and value in {"bool", "u32"} for key, value in row["inputs"].items())
+        and type(row["input_order"]) is list and sorted(row["input_order"]) == sorted(row["inputs"])
+        and len(set(row["input_order"])) == len(row["input_order"]), "rule inputs: " + name)
+    _require(row["result"] in {"bool", "u32"}, "rule result: " + name)
+    _require(_text(row["claim"]) and _text(row["outside"]), "rule text: " + name)
+    _require(type(row["proof_source"]) is str and row["proof_source"].startswith("formal/rattle/")
+             and row["proof_source"].endswith(".rt") and ".." not in row["proof_source"], "proof source: " + name)
+    _require(type(row["examples"]) is int and row["examples"] > 0, "rule examples: " + name)
+    _require(row["in_ordinary_replay"] in (None, True, False), "rule replay: " + name)
+    _require(("expression" in row) == (row["kind"] == "predicates") == ("parameters" in row), "predicate fields: " + name)
+    if "expression" in row:
+        _require(_text(row["expression"], 2000) and _texts(row["parameters"], 16, 80), "predicate expression: " + name)
+    is_value = row["kind"] == "values"
+    _require(("postconditions" in row) == is_value == ("arguments" in row) == ("shared_implementation" in row),
+             "value fields: " + name)
+    if is_value:
+        _require(type(row["postconditions"]) is list and row["postconditions"] and all(
+            type(item) is str and _NAME.fullmatch(item) for item in row["postconditions"]), "postconditions: " + name)
+        _require(row["shared_implementation"] is None or (type(row["shared_implementation"]) is str
+                 and _NAME.fullmatch(row["shared_implementation"])), "shared implementation: " + name)
+        _require(_texts(row["arguments"], 16, 400) and len(row["arguments"]) == len(row["inputs"]), "arguments: " + name)
+        _require(type(row["in_ordinary_replay"]) is bool, "value replay evidence: " + name)
+
+
+def _cases(rows, kinds, result, maximum, arity):
+    _require(type(rows) is list and 0 < len(rows) <= maximum, "case count")
+    for row in rows:
+        _require(type(row) is dict and set(row) == {"arguments", "result"} and type(row["arguments"]) is list
+                 and len(row["arguments"]) == arity, "case")
+        if kinds is not None:
+            for value, kind in zip([*row["arguments"], row["result"]], [*kinds, result]):
+                _require(type(value) is bool if kind == "bool" else type(value) is int and 0 <= value < 2 ** 32,
+                         "case value type")
+
+
+def _detail(name, detail, row, owner):
+    _require(type(detail) is dict and {"contract_text", "cases", "case_count", "owner"} <= set(detail)
+             and set(detail) <= {"contract_text", "cases", "case_count", "owner", "python_cases", "python_case_count"},
+             "rule detail fields: " + name)
+    _require(detail["owner"] == owner, "rule owner: " + name)
+    text = detail["contract_text"]
+    _require(type(text) is dict and set(text) == {"source", "line_start", "line_end", "text", "source_sha256", "sha256"},
+             "contract text fields: " + name)
+    _require(text["source"] == row["proof_source"] and type(text["line_start"]) is int and type(text["line_end"]) is int
+             and 0 < text["line_start"] <= text["line_end"], "contract text lines: " + name)
+    _require(type(text["text"]) is str and len(text["text"].encode("utf-8")) <= MAX_CONTRACT_TEXT_BYTES
+             and text["text"].count("\n") == text["line_end"] - text["line_start"] + 1
+             and f"fn {name}(" in text["text"], "contract text body: " + name)
+    _require(_SHA.fullmatch(text["source_sha256"] or "") and
+             hashlib.sha256(text["text"].encode("utf-8")).hexdigest() == text["sha256"], "contract text hash: " + name)
+    _require(detail["case_count"] == row["examples"], "case count: " + name)
+    _cases(detail["cases"], [row["inputs"][key] for key in row["input_order"]], row["result"], MAX_CASES,
+           len(row["input_order"]))
+    _require(len(detail["cases"]) == min(MAX_CASES, row["examples"]), "retained cases: " + name)
+    _require(("python_cases" in detail) == ("python_case_count" in detail) == (row["kind"] == "predicates"),
+             "python cases: " + name)
+    if "python_cases" in detail:
+        _cases(detail["python_cases"], None, "bool", MAX_PYTHON_CASES, len(row["parameters"]))
+        _require(type(detail["python_case_count"]) is int and len(detail["python_cases"]) == min(
+            MAX_PYTHON_CASES, detail["python_case_count"]), "python case count: " + name)
+        _require(all(type(case["result"]) is bool for case in detail["python_cases"]), "python case results: " + name)
+
+
+def validate_rattle_section(section, component_ids):
+    """Check the retained section against itself and the registered component IDs."""
+    _require(type(section) is dict and set(section) == _TOP, "root fields")
+    _require(section["section_schema"] == SCHEMA and section["schema"] == "plectis.rattle.decisions.v5"
+             and section["status"] == "pass", "schema or status")
+    components, details = section["components"], section["rule_details"]
+    _require(type(components) is dict and set(components) == set(component_ids)
+             and len(components) == len(component_ids), "component coverage")
+    _require(type(details) is dict, "rule details")
+    names = []
+    for organ, item in components.items():
+        _require(type(item) is dict and set(item) == _COMPONENT, "component fields: " + organ)
+        rules = item["rules"]
+        _require(type(rules) is list and 6 <= len(rules) <= 32, "component rule count: " + organ)
+        for row in rules:
+            _rule(row, COMPONENT_KINDS)
+            _detail(row["name"], details.get(row["name"]), row, {"type": "component", "id": organ})
+            names.append(row["name"])
+        kinds = [row["kind"] for row in rules]
+        _require(kinds == sorted(kinds, key=KIND_ORDER.index), "component rule order: " + organ)
+        _require(item["by_kind"] == {kind: kinds.count(kind) for kind in COMPONENT_KINDS}, "by_kind: " + organ)
+        _require(item["contracts"] == len(rules) and item["by_kind"]["values"] >= 1, "contracts: " + organ)
+        _require(item["postconditions"] == sum(len(row.get("postconditions", [])) for row in rules), "postconditions")
+        _require(all(_count(item[key]) for key in ("function_bodies", "bodies_with_contract", "verified_helpers"))
+                 and item["bodies_with_contract"] <= item["function_bodies"]
+                 and item["verified_helpers"] <= item["function_bodies"], "function inventory: " + organ)
+        _require(item["replay"] in REPLAY_MODES and item["proved_end_to_end"] is False, "replay or whole proof: " + organ)
+        _require(_text(item["entry"], 200) and _text(item["runner"], 200) and _texts(item["flow"]) and _texts(item["open"]),
+                 "component flow: " + organ)
+    hosts = section["shared"]
+    _require(type(hosts) is list and hosts, "shared hosts")
+    for host in hosts:
+        _require(type(host) is dict and set(host) == _HOST and _NAME.fullmatch(host["host_id"])
+                 and _text(host["label"], 80), "shared host fields")
+        for row in host["rules"]:
+            _rule(row, SHARED_KINDS)
+            _detail(row["name"], details.get(row["name"]), row, {"type": "shared", "id": host["host_id"]})
+            names.append(row["name"])
+        _require(host["rule_names"] == [row["name"] for row in host["rules"]]
+                 and host["contracts"] == len(host["rules"])
+                 and host["values"] == sum(row["kind"] == "values" for row in host["rules"]), "host counts")
+        _require(host["by_kind"] == {kind: sum(row["kind"] == kind for row in host["rules"]) for kind in SHARED_KINDS
+                                     if any(row["kind"] == kind for row in host["rules"])}, "host kinds")
+        _require(host["sources"] == sorted({row["source"] for row in host["rules"]}), "host sources")
+        _require(_texts(host["flow"]) and _texts(host["open"]), "host flow")
+    _require(len({host["host_id"] for host in hosts}) == len(hosts), "duplicate host")
+    _require(len(names) == len(set(names)) and set(details) == set(names), "rule identity")
+    all_rules = [row for item in components.values() for row in item["rules"]] + [
+        row for host in hosts for row in host["rules"]]
+    totals = section["totals"]
+    _require(type(totals) is dict and set(totals) == _TOTALS and all(_count(value) for value in totals.values()), "totals")
+    recomputed = {
+        "components": len(components), "contracts": len(all_rules),
+        "component_contracts": sum(item["contracts"] for item in components.values()),
+        "shared_contracts": sum(host["contracts"] for host in hosts),
+        "values": sum(row["kind"] == "values" for row in all_rules),
+        "value_postconditions": sum(len(row.get("postconditions", [])) for row in all_rules),
+        "function_bodies": sum(item["function_bodies"] for item in components.values()),
+        "bodies_with_contract": sum(item["bodies_with_contract"] for item in components.values()),
+        "verified_helpers": sum(item["verified_helpers"] for item in components.values()),
+        "components_proved_end_to_end": sum(item["proved_end_to_end"] for item in components.values()),
+        "examples": sum(row["examples"] for row in all_rules),
+        "replays_admitted": sum(item["replay"] == REPLAY_MODES[0] for item in components.values()),
+        "replays_total": len(components)}
+    _require(all(totals[key] == value for key, value in recomputed.items()), "totals disagree with records")
+    _require(totals["contracts"] == totals["component_contracts"] + totals["shared_contracts"], "contract sum")
+    for key in ("components", "component_contracts", "shared_contracts", "values"):
+        _require(totals[key] == EXPECTED[key], "count mismatch for " + key)
+    kinds = section["kinds"]
+    _require(type(kinds) is list and [row.get("id") for row in kinds] == list(COMPONENT_KINDS), "kinds")
+    for row in kinds:
+        _require(set(row) == {"id", "label", "description", "count"} and _text(row["label"], 80)
+                 and _text(row["description"], 400), "kind fields")
+        _require(row["count"] == EXPECTED["kinds"][row["id"]] == sum(
+            item["by_kind"][row["id"]] for item in components.values()), "count mismatch for kind " + row["id"])
+    shared_kinds = section["shared_kinds"]
+    _require(type(shared_kinds) is list and [row.get("id") for row in shared_kinds] == list(SHARED_KINDS), "shared kinds")
+    for row in shared_kinds:
+        _require(set(row) == {"id", "label", "description", "count"} and _text(row["label"], 80)
+                 and _text(row["description"], 400) and row["count"] == sum(
+                     r["kind"] == row["id"] for host in hosts for r in host["rules"]), "shared kind fields")
+    _require(sum(row["count"] for row in shared_kinds) == totals["shared_contracts"], "shared kind sum")
+    _require(section["replay_limited"] == sorted(organ for organ, item in components.items()
+                                                  if item["replay"] != REPLAY_MODES[0]), "replay limited")
+    _require(all(_text(section[key], 600) for key in ("proof_domain", "authority_ceiling", "anti_claim")), "ceilings")
+    _require(_texts(section["open"], 16, 400), "open")
+    hashes = section["hashes"]
+    _require(type(hashes) is dict and set(hashes) == {"scope_sha256", "predicate_sha256", "linux_theorem",
+                                                      "macos_theorem", "library_theorem"}
+             and all(_SHA.fullmatch(value or "") for value in hashes.values()), "hashes")
+    _require(_texts(section["source_refs"], 64, 300), "source refs")
+    sources = section["source_sha256"]
+    _require(type(sources) is dict and set(section["source_refs"]) <= set(sources)
+             and all(_SHA.fullmatch(value or "") for value in sources.values()), "source hashes")
+    for row in details.values():
+        text = row["contract_text"]
+        _require(sources.get(text["source"]) == text["source_sha256"], "contract source binding")
+    evidence = section["evidence"]
+    _require(type(evidence) is dict and set(evidence) == {"basis", "origin", "files"} and _text(evidence["basis"], 800)
+             and type(evidence["files"]) is list and all(
+                 type(row) is dict and set(row) == {"ref", "sha256", "rows"} and sources.get(row["ref"]) == row["sha256"]
+                 for row in evidence["files"]), "evidence bindings")
+    return section
+
+
+def validate_index_rattle(index):
+    """Validate the optional section of a component index; no I/O."""
+    if "rattle" not in index:
+        return
+    validate_rattle_section(index["rattle"], [row["organ_id"] for row in index["nodes"]["organ"]])
+
+
+def overview(section):
+    """The top-level object served in /overview (both views)."""
+    result = {key: copy.deepcopy(section[key]) for key in (
+        "schema", "status", "totals", "kinds", "shared_kinds", "proof_domain", "authority_ceiling", "anti_claim",
+        "open", "replay_limited", "hashes", "source_refs")}
+    result["shared"] = [{key: copy.deepcopy(value) for key, value in host.items() if key != "rules"}
+                        for host in section["shared"]]
+    result["evidence"] = copy.deepcopy(section["evidence"])
+    return result
+
+
+def component_summary(section, organ):
+    item = section["components"][organ]
+    result = {key: copy.deepcopy(item[key]) for key in SUMMARY_FIELDS}
+    result["rule_names"] = [row["name"] for row in item["rules"]]
+    result["rule_kinds"] = [row["kind"] for row in item["rules"]]
+    return result
+
+
+def component_detail(section, organ):
+    item = section["components"][organ]
+    result = component_summary(section, organ)
+    result.update({key: copy.deepcopy(item[key]) for key in ("entry", "runner", "flow", "open", "rules")})
+    return result
+
+
+def listing(section):
+    """The /rattle object: the overview object plus each shared host's rules."""
+    result = overview(section)
+    result["shared"] = copy.deepcopy(section["shared"])
+    return result
+
+
+def rule_index(section):
+    """Map every rule name to its full detail view."""
+    rows = {}
+    for organ, item in section["components"].items():
+        for row in item["rules"]:
+            rows[row["name"]] = row
+    for host in section["shared"]:
+        for row in host["rules"]:
+            rows[row["name"]] = row
+    return {name: {**copy.deepcopy(rows[name]), **copy.deepcopy(detail)}
+            for name, detail in section["rule_details"].items()}
+
+
+def coverage_facets(section, denominator):
+    """Three component-presence facets in the existing metric shape."""
+    components = section["components"]
+
+    def metric(ids, kind, **extra):
+        ids = sorted(ids)
+        return {"numerator": len(ids), "denominator": denominator, "percentage": round(100 * len(ids) / denominator, 1),
+                "component_ids": ids, "kind": kind, **extra}
+
+    return {
+        "rattle_contracts": metric(
+            [organ for organ, item in components.items() if item["contracts"]],
+            "components whose backend calls at least one proved Rattle contract, not whole-component proof",
+            record_count=sum(item["contracts"] for item in components.values())),
+        "rattle_values": metric(
+            [organ for organ, item in components.items() if item["by_kind"]["values"]],
+            "components with at least one proved computed-value contract",
+            record_count=sum(item["by_kind"]["values"] for item in components.values())),
+        "rattle_replay_both_backends": metric(
+            [organ for organ, item in components.items() if item["replay"] == REPLAY_MODES[0]],
+            "public replay admitted under both the native and the portable Rattle backend in the retained run, "
+            "not a fresh replay"),
+    }

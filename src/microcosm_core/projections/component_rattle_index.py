@@ -1,0 +1,418 @@
+"""Build the retained Rattle section of the component index.
+
+Maintenance only. This reads the checked Rattle records, the installed rule
+inventory and the retained run evidence once, when the index is built. It never
+runs a prover, a replay or a Rattle decision. Requests read the result from the
+validated snapshot.
+"""
+from __future__ import annotations
+
+import ast
+import csv
+import hashlib
+import io
+import json
+from pathlib import Path
+import runpy
+
+from microcosm_core.component_rattle import (
+    COMPONENT_KINDS, KIND_ORDER, MAX_CASES, MAX_CONTRACT_TEXT_BYTES, MAX_PYTHON_CASES, SCHEMA,
+    SHARED_KINDS, validate_rattle_section,
+)
+
+EVIDENCE = "formal/rattle/evidence/"
+REPLAY_MODES = {"admitted and traced": "admitted_both_backends",
+                "metadata tests only": "metadata_or_build_witness_only"}
+GROUP_KIND = {"decisions": "decisions", "behavior": "decisions", "bodies": "predicates",
+              "outcomes": "outcomes", "values": "values"}
+
+KINDS = {
+    "decisions": ("Decision", "A yes-or-no decision the component makes, proved for every value of its declared "
+                  "Boolean and unsigned 32-bit inputs."),
+    "predicates": ("Compiled predicate", "The body of a Boolean helper function, compiled to Rattle and proved equal "
+                   "to the rule stated from its Python expression."),
+    "outcomes": ("Outcome rule", "A yes-or-no stage result such as source admission, cache reuse or final report "
+                 "acceptance."),
+    "values": ("Computed value", "A number the component computes, proved equal to an exact equation and to further "
+               "named postconditions."),
+}
+SHARED_KIND_TEXT = {
+    "decisions": ("Shared decision", "A yes-or-no stage result in the common component harness or the replay "
+                  "admission path."),
+    "protocol": ("Effect protocol", "The next step of a receipt write, queue update, worker capture, JSON read or "
+                 "control-flow check, decided from observations Python supplies."),
+    "priority": ("Replay priority", "The first failing check, in a fixed order, that decides a replay result."),
+    "projection": ("Input projection", "The mapping from an observed Python field to the Boolean or unsigned 32-bit "
+                   "input a contract reads."),
+    "packing": ("Budget packing", "One step of the ordered budget packing loop."),
+    "values": ("Computed value", "A number shared code computes, proved equal to an exact equation and to further "
+               "named postconditions."),
+}
+# Shared hosts in reading order: label, the rules each holds and the record that
+# carries its execution path. Every one of the 53 shared rules has one host.
+HOSTS = (
+    ("crown", "Component harness", "shared", ("shared:crown", "values:harness")),
+    ("replay", "Replay admission", "shared", ("shared:replay", "values:replay")),
+    ("priority", "Replay priority", None, ("priority",)),
+    ("worker", "Replay worker", "effects", ("effects:worker", "values:worker")),
+    ("writes", "Receipt writes", "effects", ("effects:writes", "values:receipt")),
+    ("queue", "Queue updates in SQLite", "effects", ("effects:queue", "values:queue")),
+    ("json", "JSON reading", "effects", ("effects:json", "values:schema")),
+    ("projection", "Input projection", None, ("projection", "values:projection")),
+    ("trace", "Control-flow tracing", "effects", ("effects:trace",)),
+    ("budget", "Budget packing", None, ("packing",)),
+)
+PRIORITY = ("replay_state", "replay_report", "replay_producer", "replay_drift")
+OPEN = [
+    "Python supplies every input a contract reads: field access, exact type checks, string comparisons, "
+    "lengths and the conversion of unbounded numbers are trusted observations.",
+    "Parsing, loops, numerical work outside the models, callbacks, exceptions and dynamic dispatch run as Python.",
+    "Time, process scheduling, filesystem durability and the database implementation lie outside the proofs.",
+    "No Python function body has a proof of its own semantics, and no component is proved end to end.",
+    "The proofs assume that the Rattle compiler, the checker and the imported logic are sound; tests check "
+    "the generated Python and the native machine code.",
+    "Four public replays were limited to metadata or existing build-witness tests.",
+]
+SOURCE_REFS = ["formal/rattle/verification.json", "formal/rattle/claims.json", "formal/rattle/behavior.json",
+               "formal/rattle/outcomes.json", "formal/rattle/bodies.json", "formal/rattle/values.json",
+               "formal/rattle/shared.json", "formal/rattle/effects.json", "formal/rattle/replay_cases.json",
+               "src/plectis/rattle/_scope.json", "src/plectis/rattle/_generated.py",
+               EVIDENCE + "manifest.json", EVIDENCE + "Rattle-calculations.csv",
+               EVIDENCE + "Rattle-rule-exercise.csv", EVIDENCE + "Rattle-replay-modes.csv"]
+
+
+def _sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _read(root, ref):
+    path = root / ref
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("missing Rattle record: " + ref)
+    return path.read_bytes()
+
+
+def _json(root, ref):
+    return json.loads(_read(root, ref).decode("utf-8"))
+
+
+def _csv(root, ref, digest):
+    data = _read(root, ref)
+    if _sha(data) != digest:
+        raise ValueError("retained Rattle evidence differs from its manifest: " + ref)
+    return list(csv.DictReader(io.StringIO(data.decode("utf-8"))))
+
+
+def _evidence(root):
+    manifest = _json(root, EVIDENCE + "manifest.json")
+    files = manifest["files"]
+    calculations = _csv(root, EVIDENCE + "Rattle-calculations.csv", files["Rattle-calculations.csv"]["sha256"])
+    exercise = _csv(root, EVIDENCE + "Rattle-rule-exercise.csv", files["Rattle-rule-exercise.csv"]["sha256"])
+    modes = _csv(root, EVIDENCE + "Rattle-replay-modes.csv", files["Rattle-replay-modes.csv"]["sha256"])
+    for name, rows in (("Rattle-calculations.csv", calculations), ("Rattle-rule-exercise.csv", exercise),
+                       ("Rattle-replay-modes.csv", modes)):
+        if len(rows) != files[name]["rows"]:
+            raise ValueError("retained Rattle evidence row count differs: " + name)
+    replay = {}
+    for row in calculations:
+        if row["ordinary_replay"] not in {"True", "False"} or row["calculation"] in replay:
+            raise ValueError("invalid calculation evidence row")
+        replay[row["calculation"]] = row["ordinary_replay"] == "True"
+    exercised = {}
+    for row in exercise:
+        if row["exercise"] not in {"Replay", "Caller test"} or row["rule"] in exercised:
+            raise ValueError("invalid rule exercise row")
+        exercised[row["rule"]] = (row["component"], row["exercise"] == "Replay")
+    mode = {}
+    for row in modes:
+        if row["replay"] not in REPLAY_MODES or row["component"] in mode:
+            raise ValueError("invalid replay mode row")
+        mode[row["component"]] = REPLAY_MODES[row["replay"]]
+    bindings = [{"ref": EVIDENCE + name, "sha256": item["sha256"], "rows": item["rows"]}
+                for name, item in sorted(files.items())]
+    return manifest, replay, exercised, mode, bindings
+
+
+def _proof_ref(decision):
+    if decision.details and decision.details.get("proof_source"):
+        return decision.details["proof_source"]
+    if decision.name in PRIORITY[1:]:
+        return "formal/rattle/lifecycle.rt"
+    return {"replay_state": "formal/rattle/replay.rt", "packed_total": "formal/rattle/packing.rt",
+            "project_json_value": "formal/rattle/projection.rt",
+            "project_integer_rank": "formal/rattle/projection.rt"}[decision.name]
+
+
+def _contract_text(files, ref, code, name):
+    source = files[ref]
+    block = code.strip("\n")
+    if source.count(block) != 1:
+        raise ValueError("Rattle rule text is missing or repeated in its source: " + name)
+    start = source.index(block)
+    line_start = source.count("\n", 0, start) + 1
+    line_end = line_start + block.count("\n")
+    text = "\n".join(source.splitlines()[line_start - 1:line_end]) + "\n"
+    if f"fn {name}(" not in text or len(text.encode("utf-8")) > MAX_CONTRACT_TEXT_BYTES:
+        raise ValueError("unbounded Rattle rule text: " + name)
+    return {"source": ref, "line_start": line_start, "line_end": line_end, "text": text,
+            "source_sha256": _sha(source.encode("utf-8")), "sha256": _sha(text.encode("utf-8"))}
+
+
+def _line(parsed, root, decision):
+    """Return the line of the rule's call, or the definition line of a compiled helper."""
+    details = decision.details or {}
+    if "line" in details:
+        return details["line"]
+    source = details.get("source") or decision.source
+    symbol = _symbol(decision)
+    if source not in parsed:
+        parsed[source] = ast.parse(_read(root, source).decode("utf-8"))
+    tree = parsed[source]
+    nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == symbol]
+    if not nodes:
+        return None
+    if details.get("group") == "bodies":
+        return nodes[0].lineno
+    for node in nodes:
+        for call in ast.walk(node):
+            if (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+                    and call.func.id in {"decide", "dispatch"} and call.args
+                    and isinstance(call.args[0], ast.Constant) and call.args[0].value == decision.name):
+                return call.lineno
+    return nodes[0].lineno if len(nodes) == 1 else None
+
+
+def _symbol(decision):
+    details = decision.details or {}
+    if details.get("symbol"):
+        return details["symbol"]
+    if decision.name in PRIORITY[1:]:
+        return decision.code.splitlines()[0][3:]
+    return {"replay_state": "_component_execution_state", "packed_total": "_recipe_projection",
+            "project_json_value": "project", "project_integer_rank": "project"}.get(decision.name)
+
+
+def _claim(decision, packets):
+    details = decision.details or {}
+    if details.get("claim"):
+        return details["claim"], details["outside"]
+    return packets[decision.name]
+
+
+def _cases(decision, result):
+    return [{"arguments": list(case[:-1]), "result": case[-1]} for case in decision.cases[:MAX_CASES]]
+
+
+def build_rattle_section(root, inventory=None):
+    """Return the validated Rattle section. ``inventory`` lets tests pass decisions."""
+    root = Path(root).resolve()
+    if inventory is None:
+        inventory = runpy.run_path(str(root / "scripts/check/check_rattle.py"))["inventory"](root)
+    import sys
+    sys.path.insert(0, str(root / "src"))
+    from plectis.rattle import behavior, coverage
+    scope, rules_by_component = behavior(), coverage()
+    verification = _json(root, "formal/rattle/verification.json")
+    manifest, calc_replay, exercised, replay_mode, evidence = _evidence(root)
+    registry = [row["organ_id"] for row in _json(root, "core/organ_registry.json")["implemented_organs"]]
+    by_name = {decision.name: decision for decision in inventory}
+    if len(by_name) != len(inventory):
+        raise ValueError("duplicate Rattle rule name")
+    proof_refs = sorted({_proof_ref(decision) for decision in inventory})
+    files = {ref: _read(root, ref).decode("utf-8") for ref in proof_refs}
+    for ref, text in files.items():
+        expected = verification["sources_sha256"].get(ref)
+        if expected is not None and expected != _sha(text.encode("utf-8")):
+            raise ValueError("Rattle source differs from the verification record: " + ref)
+    claims = _claims_without_details(root)
+    parsed = {}
+    calculations = {row["calculation"]: row for row in _calc_rows(root, manifest)}
+
+    def rule(decision, kind):
+        details = decision.details or {}
+        claim, outside = _claim(decision, claims)
+        result_type = details.get("result", "bool" if decision.code.split("->", 1)[1].strip().startswith("bool") else "u32")
+        row = {"name": decision.name, "kind": kind, "symbol": _symbol(decision),
+               "source": details.get("source") or decision.source, "line": _line(parsed, root, decision),
+               "inputs": dict(decision.args), "input_order": list(decision.args), "result": result_type, "claim": claim, "outside": outside,
+               "proof_source": _proof_ref(decision), "examples": len(decision.cases),
+               "in_ordinary_replay": None}
+        if kind == "predicates":
+            row["expression"] = details["expression"]
+            row["parameters"] = list(details["parameters"])
+        if details.get("group") == "values":
+            row.update(postconditions=list(details["postconditions"]),
+                       shared_implementation=details.get("calculation"),
+                       arguments=list(details["arguments"]))
+            row["in_ordinary_replay"] = calc_replay[decision.name]
+            evidence_row = calculations[decision.name]
+            if evidence_row["postconditions"].split() != row["postconditions"] or (
+                    (evidence_row["shared_implementation"] or None) != row["shared_implementation"]):
+                raise ValueError("calculation evidence disagrees with the checked record: " + decision.name)
+        if decision.name in exercised:
+            component, replayed = exercised[decision.name]
+            if decision.organ != component or (row["in_ordinary_replay"] not in (None, replayed)):
+                raise ValueError("rule exercise evidence disagrees: " + decision.name)
+            row["in_ordinary_replay"] = replayed
+        detail = {"contract_text": _contract_text(files, row["proof_source"], decision.code, decision.name),
+                  "cases": _cases(decision, result_type), "case_count": len(decision.cases)}
+        if decision.raw is not None:
+            detail["python_cases"] = [{"arguments": list(case[:-1]), "result": case[-1]}
+                                      for case in decision.raw[:MAX_PYTHON_CASES]]
+            detail["python_case_count"] = len(decision.raw)
+        return row, detail
+
+    components, details = {}, {}
+    for organ in registry:
+        packet = scope["components"][organ]
+        rows = rules_by_component[organ]
+        ordered = sorted(rows, key=lambda item: KIND_ORDER.index(GROUP_KIND[item["group"]]))
+        component_rules = []
+        for item in ordered:
+            decision = by_name[item["name"]]
+            if decision.organ != organ:
+                raise ValueError("Rattle rule owner differs: " + item["name"])
+            row, detail = rule(decision, GROUP_KIND[item["group"]])
+            component_rules.append(row)
+            details[row["name"]] = {**detail, "owner": {"type": "component", "id": organ}}
+        functions = packet["functions"]
+        by_kind = {kind: sum(row["kind"] == kind for row in component_rules) for kind in COMPONENT_KINDS}
+        components[organ] = {
+            "contracts": len(component_rules), "by_kind": by_kind,
+            "postconditions": sum(len(row.get("postconditions", [])) for row in component_rules),
+            "function_bodies": len(functions),
+            "bodies_with_contract": sum(bool(row["rattle_calls"]) for row in functions.values()),
+            "verified_helpers": sum(bool(row["verified_helper"]) for row in functions.values()),
+            "replay": replay_mode[organ], "proved_end_to_end": packet["whole_component_proved"],
+            "entry": packet["entry"], "runner": packet["runner"], "flow": list(packet["flow"]),
+            "open": list(packet["open"]), "rules": component_rules}
+
+    shared_owner = {}
+    for decision in inventory:
+        if decision.organ:
+            continue
+        details_ = decision.details or {}
+        if decision.name in PRIORITY:
+            key, kind = "priority", "priority"
+        elif decision.name == "packed_total":
+            key, kind = "packing", "packing"
+        elif decision.name in {"project_json_value", "project_integer_rank"}:
+            key, kind = "projection", "projection"
+        elif details_.get("group") == "values":
+            key, kind = "values:" + details_["scope"], "values"
+        elif details_.get("group") == "effects":
+            key, kind = "effects:" + details_["scope"], "protocol"
+        else:
+            key, kind = "shared:" + details_["scope"], "decisions"
+        shared_owner.setdefault(key, []).append((decision, kind))
+    records = {"shared": _json(root, "formal/rattle/shared.json"), "effects": _json(root, "formal/rattle/effects.json")}
+    shared = []
+    used = set()
+    for host_id, label, record, keys in HOSTS:
+        host_rules = []
+        for key in keys:
+            used.add(key)
+            for decision, kind in shared_owner.get(key, []):
+                row, detail = rule(decision, kind)
+                host_rules.append(row)
+                details[row["name"]] = {**detail, "owner": {"type": "shared", "id": host_id}}
+        packet = records[record][host_id] if record else {"flow": [], "open": []}
+        shared.append({"host_id": host_id, "label": label, "contracts": len(host_rules),
+                       "values": sum(row["kind"] == "values" for row in host_rules),
+                       "by_kind": {kind: sum(row["kind"] == kind for row in host_rules) for kind in SHARED_KINDS
+                                   if any(row["kind"] == kind for row in host_rules)},
+                       "sources": sorted({row["source"] for row in host_rules}),
+                       "flow": list(packet["flow"]), "open": list(packet["open"]),
+                       "rule_names": [row["name"] for row in host_rules], "rules": host_rules})
+    if set(shared_owner) != used:
+        raise ValueError("shared Rattle rules without a host: " + ", ".join(sorted(set(shared_owner) - used)))
+
+    results = verification["results"]
+    all_rules = [row for item in components.values() for row in item["rules"]] + [
+        row for host in shared for row in host["rules"]]
+    kind_counts = {kind: sum(item["by_kind"][kind] for item in components.values()) for kind in COMPONENT_KINDS}
+    section = {
+        "schema": verification["schema"], "status": verification["status"],
+        "section_schema": SCHEMA,
+        "totals": {
+            "components": len(components), "contracts": len(all_rules),
+            "component_contracts": sum(item["contracts"] for item in components.values()),
+            "shared_contracts": sum(host["contracts"] for host in shared),
+            "values": sum(row["kind"] == "values" for row in all_rules),
+            "value_postconditions": sum(len(row.get("postconditions", [])) for row in all_rules),
+            "arithmetic_helpers": len(verification["arithmetic_helpers"]),
+            "function_bodies": sum(item["function_bodies"] for item in components.values()),
+            "bodies_with_contract": sum(item["bodies_with_contract"] for item in components.values()),
+            "verified_helpers": sum(item["verified_helpers"] for item in components.values()),
+            "components_proved_end_to_end": sum(bool(item["proved_end_to_end"]) for item in components.values()),
+            "examples": sum(row["examples"] for row in all_rules),
+            "tests_per_backend": manifest["report_facts"]["tests_per_backend"],
+            "replays_admitted": sum(item["replay"] == "admitted_both_backends" for item in components.values()),
+            "replays_total": len(components)},
+        "kinds": [{"id": kind, "label": KINDS[kind][0], "description": KINDS[kind][1], "count": kind_counts[kind]}
+                  for kind in COMPONENT_KINDS],
+        "shared_kinds": [{"id": kind, "label": SHARED_KIND_TEXT[kind][0], "description": SHARED_KIND_TEXT[kind][1],
+                          "count": sum(row["kind"] == kind for host in shared for row in host["rules"])}
+                         for kind in SHARED_KINDS],
+        "proof_domain": "Every value of the declared Boolean and unsigned 32-bit inputs, at Rattle's intermediate "
+                        "representation (MIR). Python supplies the observations.",
+        "authority_ceiling": verification["authority_ceiling"], "anti_claim": verification["anti_claim"],
+        "open": list(OPEN),
+        "replay_limited": sorted(organ for organ, item in components.items()
+                                 if item["replay"] != "admitted_both_backends"),
+        "shared": shared,
+        "hashes": {"scope_sha256": verification["scope_sha256"], "predicate_sha256": verification["predicate_sha256"],
+                   "linux_theorem": results["linux_theorem"], "macos_theorem": results["macos_theorem"],
+                   "library_theorem": results["library_theorem"]},
+        "source_refs": list(SOURCE_REFS),
+        "evidence": {"basis": manifest["basis"], "origin": dict(manifest["origin"]), "files": evidence},
+        "components": components,
+        "rule_details": dict(sorted(details.items())),
+        "source_sha256": {ref: _sha(_read(root, ref)) for ref in sorted({*SOURCE_REFS, *proof_refs})},
+    }
+    validate_rattle_section(section, registry)
+    return section
+
+
+def _calc_rows(root, manifest):
+    return _csv(root, EVIDENCE + "Rattle-calculations.csv", manifest["files"]["Rattle-calculations.csv"]["sha256"])
+
+
+def _claims_without_details(root):
+    """Claims for the seven shared rules whose checker records carry no text.
+
+    Each restates the rule's own Rattle contract; the validator binds the
+    contract text by hash, so a reader can compare the two.
+    """
+    return {
+        "replay_state": ("Classify replay evidence by the first condition that holds, in this order: an accepted "
+                         "pass, a changed source, a changed input, a changed receipt, a missing input, an "
+                         "unavailable tool, a missing native witness, a rejected admission and a runner error. "
+                         "With none of them the result is 9.",
+                         "Python normalizes the evidence and supplies each condition. The proof covers the "
+                         "precedence order."),
+        "replay_report": ("Return the position of the first report condition that holds, in the order missing, "
+                          "nonpass, inconsistent, missing_lab and missing_lake, or 5 when none holds.",
+                          "Python reads the report and observes each condition."),
+        "replay_producer": ("Return the position of the first producer condition that holds, in the order missing, "
+                            "duplicate, runner_id, receipt_id, status_differs, payload_differs and verdict_differs, "
+                            "or 7 when none holds.",
+                            "Python reads the producer rows and compares each field."),
+        "replay_drift": ("Return the position of the first difference that holds, in the order source, receipt and "
+                         "input, or 3 when none holds.",
+                         "Python computes and compares the digests."),
+        "packed_total": ("One packing step adds an item to the running total exactly when the sum fits the budget "
+                         "and otherwise leaves the total unchanged. An over-budget total stays unchanged and an "
+                         "in-budget total stays in budget.",
+                         "Python measures the section sizes and runs the ordered packing loop."),
+        "project_json_value": ("Map an observed field to the single code a compiled predicate reads. A missing field "
+                               "or an unknown type family gives zero, an empty value keeps its family code, a "
+                               "nonempty value takes a separate code for its family, and a nonempty family 4 value "
+                               "keeps its literal spelling rank from 12 upwards.",
+                               "Python observes the key, the exact built-in type, the extent and membership among the "
+                               "expression's string literals. Unsupported inputs use the original Python expression."),
+        "project_integer_rank": ("Zero represents every negative integer. A nonnegative magnitude below 2^32 - 2 maps "
+                                 "to itself plus one, and larger magnitudes share the final rank 4294967295, above "
+                                 "every permitted comparison literal.",
+                                 "Python supplies the sign and a magnitude capped to fit an unsigned 32-bit word."),
+    }

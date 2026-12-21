@@ -170,15 +170,25 @@ def _coverage_from_facets(index):
                       "Host-test links, retained metadata, byte binding and fresh verification are distinct facets."]}
 
 
+def _coverage_with_rattle(index):
+    """Retained assurance coverage plus the Rattle presence facets, when recorded."""
+    result = copy.deepcopy(_coverage_from_facets(index))
+    if "rattle" in index:
+        from microcosm_core.component_rattle import coverage_facets
+        result["component_presence"].update(coverage_facets(index["rattle"], result["denominator"]["count"]))
+    return result
+
+
 def coverage_view(index):
     validate_index(index)
-    return copy.deepcopy(_coverage_from_facets(index))
+    return _coverage_with_rattle(index)
 
 
 def _nested_schema(index):
     _keys(index, {"schema_version", "export_band", "source_bodies_exported", "generated_from", "nodes", "edges",
                   "graph", "rollup", "authority_ceiling", "non_goals", "assurance"}
-          | ({"explorer"} if "explorer" in index else set()), "index fields")
+          | ({"explorer"} if "explorer" in index else set())
+          | ({"rattle"} if "rattle" in index else set()), "index fields")
     _keys(index["graph"], {"edge_kinds", "edge_kind_counts", "edge_semantics", "resolved_edge_classes",
                           "deferred_edge_classes", "atlas_plane_present", "route_plane_present", "leak_guard"}, "graph fields")
     if set(index["generated_from"]) - {"python_lens", "organ_registry", "organ_atlas", "agent_task_routes", "claim_assurance", "component_descriptions"}:
@@ -523,6 +533,8 @@ def validate_index(index):
         raise ValueError("coverage aggregates disagree with component facets")
     from microcosm_core.component_annotations import validate_annotations
     validate_annotations(index)
+    from microcosm_core.component_rattle import validate_index_rattle
+    validate_index_rattle(index)
     return index
 
 
@@ -663,7 +675,7 @@ def compile_views(index):
                              for row in index["nodes"]["claim"]},
             "by_proof": {row["proof_id"]: _proof_view_validated(index, row["proof_id"])
                          for row in index["nodes"]["proof"]},
-            "coverage": copy.deepcopy(_coverage_from_facets(index)),
+            "coverage": _coverage_with_rattle(index),
             "cores": {row["core_id"]: {**copy.deepcopy(row), "guide": _guide_view_validated(index, row["guide_ref"])}
                       for row in index.get("explorer", {}).get("cores", [])},
             "explorer": copy.deepcopy(index.get("explorer", {}))}
