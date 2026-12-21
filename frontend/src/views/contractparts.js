@@ -112,7 +112,7 @@ export function postconditionList(names, text = '', fnName = '') {
 
 /** The recorded examples: a column per argument in declared order, then the expected result. */
 export function examplesTable(cases, order = [], { resultLabel = 'Expected result', label = 'Recorded examples' } = {}) {
-  const rows = (cases || []).map(exampleOf);
+  const rows = (cases || []).map((c) => ({ ...exampleOf(c), fixture: c?.fixture || null }));
   if (!rows.length) return h('p', { class: 'small muted' }, 'No examples are recorded with this snapshot.');
   const positional = rows.some((r) => Array.isArray(r.args));
   let cols;
@@ -133,7 +133,13 @@ export function examplesTable(cases, order = [], { resultLabel = 'Expected resul
       h('tbody', {}, rows.map((r, i) => h('tr', {},
         h('td', { class: 'num muted figures' }, String(i + 1)),
         cell(r.expected, 'ct-expect'),
-        cols.map((c, j) => cell(positional ? (Array.isArray(r.args) ? r.args[j] : undefined) : r.args?.[c])))))));
+        cols.map((c, j) => {
+          const v = positional ? (Array.isArray(r.args) ? r.args[j] : undefined) : r.args?.[c];
+          // From a negative fixture: the argument is Python text, shown as code with its file named.
+          return r.fixture && typeof v === 'string'
+            ? h('td', { class: 'figures' }, h('code', {}, v), h('div', { class: 'small muted ct-fixture' }, `From the negative fixture ${r.fixture.source}`))
+            : cell(v);
+        }))))));
 }
 
 /** The small mark for a contract off the component's ordinary run. */

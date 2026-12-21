@@ -331,3 +331,6 @@ p.small .ct-tag { margin-right: 0.3rem; }
 
 /* Machine names break only at the <wbr> after each underscore, never mid-word. */
 code.ct-wbr, .ct-row__meta code.ct-wbr, .row__sub code.ct-wbr { overflow-wrap: normal; word-break: normal; }
+
+/* Where a Python example's value comes from: wraps, so the path never widens the table. */
+.ct-fixture { white-space: normal; overflow-wrap: anywhere; max-width: 46ch; font-family: var(--font-sans, inherit); }

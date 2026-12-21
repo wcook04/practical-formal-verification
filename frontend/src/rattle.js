@@ -133,7 +133,11 @@ export function predicateSources(rule) {
   }
   if (ops.length !== order.length) return null;
   const valueAt = (pyCase, op) => {
-    const args = Object.fromEntries(params.map((p, i) => [p, (pyCase.arguments || [])[i]]));
+    // An example taken from a negative fixture carries its argument as Python
+    // text; its value is the fixture's one field.
+    const fx = pyCase.fixture;
+    const held = fx && (fx.value_python === 'True' || fx.value_python === 'False') ? { [fx.field]: fx.value_python === 'True' } : undefined;
+    const args = Object.fromEntries(params.map((p, i) => [p, fx ? held : (pyCase.arguments || [])[i]]));
     const base = Object.hasOwn(args, op.param) ? args[op.param] : MISSING;
     if (op.field == null) return base;
     return base && typeof base === 'object' && !Array.isArray(base) && Object.hasOwn(base, op.field) ? base[op.field] : MISSING;
