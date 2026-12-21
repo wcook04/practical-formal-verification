@@ -23,7 +23,7 @@ const field = (text, weight) => { const folded = fold(text); return { folded, st
 
 /**
  * Entries: { key, type, kind, title, sub, fields }. `rules` is the Rattle
- * overview's rule_index (name, claim, symbol, owner, kind) once it has
+ * overview's rule_index (name, question, claim, symbol, owner, kind) once it has
  * loaded; before that the contracts are found by name only.
  */
 export function buildIndex(model, rules = null) {
@@ -35,10 +35,10 @@ export function buildIndex(model, rules = null) {
     add(`family:${f}`, 'family', familyName(f), count(n, 'program'), [[familyName(f), 8], [classDescription('family', f), 1]]);
   }
   for (const c of model.components) {
-    add(`comp:${c.id}`, 'component', c.title, c.summary, [[c.title, 8], [c.id, 6], [c.summary, 3], [c.plain, 1]], { comp: c });
+    add(`comp:${c.id}`, 'component', c.title, c.does, [[c.title, 8], [c.id, 6], [c.does, 4], [c.summary, 3], [c.plain, 1]], { comp: c });
   }
-  const contract = (r, ownerTitle, componentId) => add(`contract:${r.name}`, 'contract', contractTitle(r.name, componentId), r.claim || `Called in ${ownerTitle}`,
-    [[contractWords(r.name, componentId), 7], [r.name, 6], [r.symbol, 5], [r.claim, 3], [ownerTitle, 2]], { kind: r.kind, name: r.name, owner: ownerTitle });
+  const contract = (r, ownerTitle, componentId) => add(`contract:${r.name}`, 'contract', contractTitle(r.name, componentId), r.question || r.claim || `Called in ${ownerTitle}`,
+    [[contractWords(r.name, componentId), 7], [r.name, 6], [r.symbol, 5], [r.question, 5], [r.claim, 3], [ownerTitle, 2]], { kind: r.kind, name: r.name, owner: ownerTitle });
   if (rules?.length) {
     const hosts = new Map((model.rattle?.shared || []).map((x) => [x.id, x.label]));
     for (const r of rules) {

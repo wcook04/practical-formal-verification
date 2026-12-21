@@ -98,7 +98,8 @@ test('the first picture waits for no script it can do without', () => {
   const seen = new Set(), queue = [new URL('views/explorer.js', src).href];
   while (queue.length) { const f = queue.pop(); if (!seen.has(f)) { seen.add(f); queue.push(...wants(new URL(f))); } }
   const names = [...seen].map((f) => f.slice(src.href.length));
-  for (const later of ['tour.js', 'markdown.js', 'lists.js', 'instrument-words.js', 'views/map/find.js', 'views/map/lists.js', 'views/map/parts.js', 'views/map/principles.js', 'views/map/dafny-card.js']) {
+  for (const later of ['tour.js', 'markdown.js', 'lists.js', 'instrument-words.js', 'views/map/find.js', 'views/map/lists.js', 'views/map/parts.js', 'views/map/principles.js', 'views/map/dafny-card.js',
+    'map/cloth-phone.js', 'map/cloth-contract.js', 'map/cloth-axes.js', 'views/contractparts.js', 'thumbs.js', 'thumb-studio.js', 'thumb-weave.js', 'thumb-layout.js', 'rattle-eval.js', 'proofclauses.js']) {
     assert.ok(!names.includes(later), `${later} is read before the picture stands`);
   }
 });

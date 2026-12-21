@@ -43,15 +43,15 @@ export function fold(title, value, fill, { open = false, note = '' } = {}) {
   return el;
 }
 
-/** A contract as a link to its page: the picture of its rule, its name, and what it says. */
+/** A contract as a link to its page: the picture of its rule, the question it answers, and its name. */
 export function contractLink(page, rule, { owner = '', back }) {
   const key = `contract:${rule.name}`;
   return h('li', {}, h('a', { class: `mrow kind--${rule.kind}`, href: contractHref(rule.name, mapBack(back)), 'data-route': '', 'data-contract': rule.name, ...hoverOn(page, key) },
     picture(rule.name, rule.kind, 44),
-    h('span', { class: 'mrow__text' }, h('span', { class: 'mrow__name' }, contractTitle(rule.name, owner)), h('span', { class: 'mrow__claim', 'data-claim': rule.name }))));
+    h('span', { class: 'mrow__text' }, h('span', { class: 'mrow__name', 'data-asks': rule.name }, contractTitle(rule.name, owner)), h('span', { class: 'mrow__claim' }))));
 }
 
-/** Contracts under their kinds, in the drawing's order; the claims arrive after. */
+/** Contracts under their kinds, in the drawing's order; the questions arrive after. */
 export function contractList(page, rules, { owner = '', back } = {}) {
   const kinds = [...new Set([...KIND_ORDER, ...rules.map((r) => r.kind)])];
   const wrap = h('div', { class: 'mgroups' }, kinds.map((kind) => {
@@ -62,8 +62,12 @@ export function contractList(page, rules, { owner = '', back } = {}) {
       h('ul', { class: 'mrows' }, list.map((r) => contractLink(page, r, { owner, back }))));
   }));
   page.rules().then((all) => {
-    const claims = new Map(all.map((r) => [r.name, r.claim]));
-    for (const el of wrap.querySelectorAll('[data-claim]')) el.textContent = claims.get(el.dataset.claim) || '';
+    const said = new Map(all.map((r) => [r.name, r]));
+    for (const el of wrap.querySelectorAll('[data-asks]')) {
+      const { question, claim } = said.get(el.dataset.asks) || {};
+      el.nextSibling.textContent = question ? el.textContent : claim || '';
+      if (question) el.textContent = question;
+    }
   }).catch(() => {});
   return wrap;
 }

@@ -55,7 +55,7 @@ export function aboutView(page) {
   return [title('About this map'),
     h('dl', { class: 'mterms mterms--wide' }, [
       ['A tower', 'One of the 88 Python programs, which this site also calls components, drawn from its own source file, as tall as the file is long.'],
-      ['A bright line in it', 'A line of the Python that calls a contract: a small function proved, in Rattle, to follow its written rule for every combination of its inputs. The rest of the program is ordinary, unproved Python.'],
+      ['A bright line in it', 'A line of the Python that uses a contract: a small function proved, in Rattle, to follow its written rule for every combination of its inputs. The rest of the program is ordinary, unproved Python. It is drawn thicker than one line, so that it can be seen.'],
       ['A cell under it', 'The same contract, as a picture of its rule: its inputs run across and down, and each point has the colour of the answer.'],
       ['A red ring', 'A larger computation, written and proved in Dafny. The program runs Python generated from it.'],
     ].map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])),

@@ -6,7 +6,7 @@ import { contractGlyph, h, put } from '../../dom.js';
 import { count } from '../../evidence.js';
 import { term } from '../../glossary.js';
 import { kindOne } from '../../rattle.js';
-import { contractTitle, familyName, label, nf } from '../readout.js';
+import { contractTitle, familyName, label, nf, questionOf } from '../readout.js';
 import { mapBack } from './state.js';
 
 // The records describe the families in the project's own shorthand; these
@@ -40,7 +40,7 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
   const acts = h('div', { class: 'mhead__acts' });
   const doors = [
     h('button', { type: 'button', class: 'btn btn--ink', onclick: onWalk, onpointerenter: onWarm }, 'Take the walk'),
-    h('a', { class: 'btn', href: '/guide', 'data-route': '' }, 'How it works')];
+    h('a', { class: 'btn', href: '/break', 'data-route': '', title: 'Change one symbol of a proved function and see what notices' }, 'Break a function')];
   const step = (by, word, arrow) => h('button', { type: 'button', class: 'mstep', 'aria-label': word, title: word, onclick: () => onStep(by) }, arrow);
   const facts = h('p', { class: 'mhead__facts figures' });
   const words = h('div', { class: 'mhead__words' }, crumbs, h('div', { class: 'mhead__row' }, title, facts));
@@ -54,7 +54,8 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
     put(title, `${count(model?.components.length ?? 88, 'Python program')}, drawn line by line`);
     put(line, lines && lit ? [h('b', { class: 'figures' }, nf(lit)), ' of their ', h('b', { class: 'figures' }, nf(lines)), ' lines use a small function proved in ']
       : 'The lit lines of Python use a small function proved in ', term('rattle', 'Rattle'), ' to follow its written rule for every input.', lines && lit ? ' Those lines are lit.' : null);
-    put(acts, doors);
+    // The same doors stay where they are, so a door just pressed keeps the keyboard.
+    if (doors[0].parentNode !== acts) put(acts, doors);
   }
   whole(null);
 
@@ -69,6 +70,7 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
       const level = place.level;
       crumbs.hidden = level === 'whole';
       put(facts);
+      title.title = '';
       if (level === 'whole') { whole(model); return; }
       const comp = place.comp ? model.byId.get(place.comp) : null;
       const steps = place.trail.slice(0, -1);
@@ -91,12 +93,18 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
       if (level === 'contract') {
         const o = page.lookup(`contract:${place.contract}`);
         if (!o) return;
-        put(title, contractGlyph(o.contract.kind), ' ', contractTitle(o.id, o.comp?.id));
-        put(facts, kindOne(o.contract.kind));
+        // The question it answers is the heading, and its name and kind end the
+        // way there; until the questions have come the name is the heading.
+        const asks = questionOf(model, o.id), named = contractTitle(o.id, o.comp?.id);
+        put(title, contractGlyph(o.contract.kind), ' ', asks || named);
+        title.title = asks;
+        if (asks) { crumbs.firstChild.append(h('li', { 'aria-current': 'page' }, `${named}, ${kindOne(o.contract.kind).toLowerCase()}`)); crumbs.firstChild.scrollLeft = 9999; }
+        else put(facts, kindOne(o.contract.kind));
         // What is proved and for how many inputs, then where the Python uses it.
         const at = model.programs?.line?.(o.id);
         const where = at ? `line ${nf(at.line)} of ${at.file}` : 'its Python program';
         const used = [' Used at ', o.comp ? link(`/components/${encodeURIComponent(o.comp.id)}?${new URLSearchParams({ from: mapBack(o.key) })}`, where) : where, '.'];
+        if (at && o.comp) used[1].title = `${at.file}, line ${nf(at.line)}`;
         put(line, 'Proved in Rattle for every input. No ', term('precondition'), '.', used);
         page.rule(o.id).then((r) => { if (mine === run) put(line, `Proved in Rattle for ${domainOf(r.inputs)}. No `, term('precondition'), '.', used); }).catch(() => {});
         put(acts, steppers);
@@ -121,7 +129,7 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
         used > (r?.contracts || 0) ? ` and ${used - r.contracts} in shared code` : null,
         comp.kernelId ? [', ', h('button', { type: 'button', class: 'linkish', onclick: () => onGo(`kernel:${comp.kernelId}`) }, '1 computation proved in Dafny')] : null,
         model.programs?.of?.(comp.id) ? `, ${count(model.programs.of(comp.id).lines, 'line')} of Python` : null);
-      put(line, comp.summary);
+      put(line, comp.does);
       put(acts, steppers, link(`/components/${encodeURIComponent(comp.id)}?${new URLSearchParams({ from: mapBack(`comp:${comp.id}`) })}`, 'Open its page', 'btn btn--ink'));
     },
   };

@@ -168,6 +168,8 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     Promise.all([rattle(), import('../lists.js'), names]).then(([data, m]) => {
       if (destroyed) return;
       lists = m;
+      model.questions = new Map((data.rule_index || []).filter((r) => r.question).map((r) => [r.name, r.question]));
+      if (S.place.level === 'contract') { head.show(page, S.place); draw(); }
       index = finder.buildIndex(model, data.rule_index);
       S.rows = allContracts({ byId: new Map(model.components.map((c) => [c.id, { title: c.title, family: c.family }])) }, data);
       if (S.query.trim()) search.draw();
@@ -426,7 +428,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   head.show(page, S.place);
 
   map = createMap(canvas, model, {
-    scene, programs,
+    scene, programs, rattle,
     skipReveal: revealPlayed,
     layerNames: !sheet.narrow,
     onHover,
@@ -460,6 +462,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   if (at.hash) goToAddress(at.hash);
   else if (family && lookup(model, `family:${family}`)) { goToAddress(hashFor(`family:${family}`)); address(); }
   draw(); relight();
+  if (S.place.level === 'contract') wantIndex();
   // Everything the first picture can do without is read once it stands.
   Promise.resolve(map.ready).then(() => requestAnimationFrame(() => idle(() => {
     if (destroyed) return;

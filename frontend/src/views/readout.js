@@ -16,6 +16,9 @@ export const capital = (s) => { const t = String(s || ''); return t.slice(0, 1).
 /** A contract's name in words, without its component's own name: "Cached bundle schema matches". */
 export const contractTitle = (name, componentId = '') => capital(contractWords(name, componentId));
 
+/** The plain question a contract answers, once the list of contracts has come: "How far apart are two times of day?" */
+export const questionOf = (model, name) => model.questions?.get(name) || '';
+
 // The four computations of the shared system: name, then what it works out.
 export const CORE_WORDS = {
   replay_admission: ['Replay checker', 'works out whether a rerun of every component may be accepted'],
@@ -56,8 +59,9 @@ export function label(model, o) {
   if (o.type === 'contract') {
     const owner = ownerOf(o);
     const at = model.programs?.line?.(o.contract.name);
-    return { name: contractTitle(o.contract.name, o.comp?.id), what: `Proved contract: ${kindOne(o.contract.kind).toLowerCase()}`,
-      fact: at ? at.call ? `Called at line ${nf(at.line)} of ${at.file}` : `The helper at line ${nf(at.line)} of ${at.file} takes its answer from this contract` : owner ? `Called in ${owner.name}` : '' };
+    const asks = questionOf(model, o.contract.name), named = contractTitle(o.contract.name, o.comp?.id), kind = kindOne(o.contract.kind).toLowerCase();
+    return { name: asks || named, what: asks ? `${named}, proved contract: ${kind}` : `Proved contract: ${kind}`,
+      fact: at ? `${at.call ? `Called at line ${nf(at.line)} of ${at.file}` : `The helper at line ${nf(at.line)} of ${at.file} takes its answer from this contract`}${owner ? `, in ${owner.name}` : ''}` : owner ? `Called in ${owner.name}` : '' };
   }
   if (o.type === 'host') return { name: o.host.label, what: 'Shared code', fact: `Calls ${count(o.host.contracts, 'proved contract')}` };
   if (o.type === 'family') {

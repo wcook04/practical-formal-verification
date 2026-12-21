@@ -216,6 +216,8 @@ export function build(data, revision) {
       id: s.organ_id,
       title: british(s.title || s.organ_id),
       summary: british(s.summary || ''),
+      // One plain sentence: what the program does. The older one-line summary where a record has none.
+      does: british(s.does || s.summary || ''),
       plain: s.plain_availability === 'available' && typeof s.plain === 'string' ? british(s.plain) : null,
       plainAvailability: s.plain_availability || 'unrecorded',
       family,
