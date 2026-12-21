@@ -155,7 +155,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
     tell('found', [h('span', { class: 'is-wrong' }, c.head), ' ', h('span', { class: 'bk-big__of' }, c.of)], [
       h('p', {}, 'At ', inputHere(s.input), ', ', requires(s.broken), '. ', s.broken.result === undefined ? 'So no proof of the changed function exists.' : 'The rule is false at this input, so no proof of the changed function exists.'),
       c.rare ? h('p', { class: 'bk-rare' }, `That is ${c.rare.words}${c.rare.time ? `, like ${c.rare.time}` : ''}.${s.count.every ? ` The slice drawn holds ${big(s.count.wrong)} of them.` : ''}`) : null,
-    ], [numbers ? button('Try random inputs', () => startRace(), true) : null, s.model.cols ? null : button('Play it again', () => play()), back(), copyLink(), showOne('Another change')]);
+    ], [numbers ? button('Try random inputs', () => startRace(), true) : null, s.model.cols ? null : button('Play it again', () => { bringIn(right); play(); }), back(), copyLink(), showOne('Another change')]);
     point(null);
   }
   /** The address holds the function and the change: whoever opens it lands on the end. */
@@ -223,10 +223,10 @@ export async function mountBreak(root, { url, navigate, signal }) {
     if (study.fate === 'caught') { point(null); await picture.redden(); }
   }
   /** One column: the function's own lines go to the top, so that the picture stands under them while it moves. */
-  function bringIn() {
-    if (matchMedia('(min-width: 1080px)').matches || right.getBoundingClientRect().bottom <= window.innerHeight) return;
-    const line = pane.querySelector('.bk-line--body'), bar = document.querySelector('.topbar')?.getBoundingClientRect();
-    window.scrollBy({ top: line.getBoundingClientRect().top - Math.max(0, bar?.bottom ?? 0) - 8, behavior: 'smooth' });
+  function bringIn(top = pane.querySelector('.bk-line--body')) {
+    const bar = Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0), seen = right.getBoundingClientRect();
+    if (matchMedia('(min-width: 1080px)').matches || (seen.top >= bar && seen.bottom <= window.innerHeight)) return;
+    window.scrollBy({ top: top.getBoundingClientRect().top - bar - 8, behavior: reduced() ? 'auto' : 'smooth' });
   }
   const skip = () => button('Go to the end', () => { run += 1; examples.forEach((_, i) => tick(i, true)); outcome = Object.fromEntries(examples.map((_, i) => [i + 1, true])); tests(); picture.arrive(); found(); announce(head.textContent); });
   async function play(mine = (run += 1)) {
@@ -257,6 +257,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
     const counter = h('span', { class: 'bk-count' }, '0'), speed = h('p', {}, 'Each speck on the picture is an input that was tried.');
     tell('race', [counter, h('span', { class: 'bk-big__of' }, ` random ${units} tried, none wrong`)], speed, button('Stop', () => finish('stopped'), true));
     if (!model.cols) picture.go(ALL);
+    bringIn(right);
     point(null);
     const placeOfTry = (v) => {
       const input = Object.fromEntries(order.map((n, i) => [n, v[i]]));

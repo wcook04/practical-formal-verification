@@ -182,6 +182,7 @@ def main() -> int:
         page.wait_for_function(f"{WIDTH} === 4294967296 && Number(document.querySelector('.bk-count').textContent.replace(/\\D/g, '')) > 1e7", timeout=90000)
         page.wait_for_timeout(500)
         shot(page, "race-390-dark")
+        check("at 390 the race shows its whole picture and its count together", page.evaluate("(() => { const top = document.querySelector('.topbar').getBoundingClientRect().bottom, a = document.querySelector('.bk-pic__stage').getBoundingClientRect(), b = document.querySelector('.bk-big').getBoundingClientRect(); return a.top >= top && b.bottom <= innerHeight; })()"))
         check("no sideways scroll at 390 in any frame of the race", page.evaluate("widest") <= 390, str(page.evaluate("widest")))
         if args.shots:
             page.screenshot(path=str(args.out / "found-390-full.png"), full_page=True)
