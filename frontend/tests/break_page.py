@@ -2,7 +2,7 @@
 the end, the race of random inputs, the address, keys, reduced motion, the
 narrow page, and that nothing moves under the reader.
 
-    python frontend/tests/break_page.py --base http://127.0.0.1:8941 --out DIR [--shots]
+    python frontend/tests/break_page.py --base http://127.0.0.1:8767 --out DIR [--shots]
 
 --shots also keeps the pictures of each state in both themes and sizes.
 """
@@ -23,7 +23,7 @@ WIDTH = "Number(document.querySelector('.bk-wide__n').textContent.replace(/\\D/g
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://127.0.0.1:8941")
+    ap.add_argument("--base", default="http://127.0.0.1:8767")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--shots", action="store_true")
     args = ap.parse_args()

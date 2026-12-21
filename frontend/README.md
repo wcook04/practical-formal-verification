@@ -108,6 +108,10 @@ screenshots and `report.json` to the `--out` folder. It needs Playwright for Pyt
 its Chromium browser. It checks search, paging, direct links, missing records, slow and
 failed requests, keyboard use and phone width.
 
+Three more scripts in the same folder look closely at one kind of page: `break_page.py`,
+`component_pages.py` and `contract_pages.py`. The first line of each says what it checks,
+and all take `--base`; `break_page.py` also needs `--out`.
+
 ## Make and publish the static copy
 
 ```sh
