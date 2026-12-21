@@ -137,9 +137,14 @@ class Lowering:
         if type(right.value) is str and isinstance(op, (ast.Eq, ast.NotEq)):
             return Test(compare[type(op)], (self.column(left), self.spelling(right)))
         if type(right.value) is int and 0 <= right.value <= 2**32 - 3:
-            column = (self.column(left.args[0], "length") if _plain_call(left, {"len"}, 1)
-                      else self.column(left, "number"))
-            return Test(compare[type(op)], (column, right.value if _plain_call(left, {"len"}, 1) else right.value + 1))
+            operator = compare[type(op)]
+            if _plain_call(left, {"len"}, 1):
+                return Test(operator, (self.column(left.args[0], "length"), right.value))
+            # With an integer bound n, x < n iff floor(x) < n. The
+            # inclusive comparison instead uses ceil(x) <= n.
+            operation = {"<": "number_floor", ">=": "number_floor",
+                         ">": "number_ceil", "<=": "number_ceil"}.get(operator, "number_exact")
+            return Test(operator, (self.column(left, operation), right.value + 1))
         raise ValueError("unsupported comparison operand")
 
 

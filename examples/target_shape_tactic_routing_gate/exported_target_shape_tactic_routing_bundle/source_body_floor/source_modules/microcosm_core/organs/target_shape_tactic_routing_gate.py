@@ -640,20 +640,30 @@ def _shape_preferred_selection(
     selected = candidates[index] if index >= 0 else ""
     prefix = preferred_tactic_ids[:preference] if preference >= 0 else preferred_tactic_ids
     skipped_preferred = [decision_by_tactic[item] for item in prefix if item in decision_by_tactic]
-    if preference >= 0:
-        if not known_shape:
-            selection_basis = "unknown_shape_default_preference"
-            fallback_reason = "target shape has no specific preference map; used the default safe tactic order"
-        elif skipped_preferred:
-            selection_basis = "preferred_tactic_fallback"
-            fallback_reason = "earlier preferred tactics were not selectable; used the next available allowed tactic"
-        else:
-            selection_basis = "shape_preferred_available"
-            fallback_reason = ""
-    else:
-        selection_basis = "no_preferred_available_candidate_order_fallback" if selected else "no_available_allowed_tactic"
-        fallback_reason = ("no preferred tactic was selectable; used the first available allowed candidate"
-                           if selected else "no candidate was both available and allowed")
+    has_preference = preference >= 0
+    explanation = decide(
+        "tactic_selection_explanation",
+        has_preference,
+        known_shape,
+        bool(skipped_preferred),
+        False if has_preference else bool(selected),
+    )
+    selection_basis, fallback_reason = (
+        ("no_available_allowed_tactic", "no candidate was both available and allowed"),
+        (
+            "no_preferred_available_candidate_order_fallback",
+            "no preferred tactic was selectable; used the first available allowed candidate",
+        ),
+        ("shape_preferred_available", ""),
+        (
+            "preferred_tactic_fallback",
+            "earlier preferred tactics were not selectable; used the next available allowed tactic",
+        ),
+        (
+            "unknown_shape_default_preference",
+            "target shape has no specific preference map; used the default safe tactic order",
+        ),
+    )[explanation]
     return {
         "computed_selected_tactic_id": selected,
         "selection_basis": selection_basis,

@@ -51,7 +51,7 @@ def trial_program(decisions, reference):
     return "\n\n".join(trials) + "\n"
 
 
-def check_rejections(exit_code, log, names):
+def check_rejections(exit_code, log, names, *, numeric=False):
     # A crash, parse error, timeout, hole or a failed main is not a caught defect.
     blocks = re.split("^error: ", log, flags=re.M)[1:]
     failures = set()
@@ -59,6 +59,8 @@ def check_rejections(exit_code, log, names):
         message = re.match(r".([a-z0-9_]+). has goals that its tactic doesn't prove\n", block)
         expected = ("goal returns-then-source_changed-clause-exact," if names == {"replay_state"}
                     else "goal returns,")
+        if numeric:
+            expected = "goal returns-clause-exact,"
         if (not message or expected not in block
                 or "The hypotheses hold, and the goal fails" not in block):
             raise ValueError(f"unexpected negative diagnostic: {block[:500]}")
@@ -67,7 +69,7 @@ def check_rejections(exit_code, log, names):
         raise ValueError(f"wrong proof failures, missing {sorted(names - failures)}: {log[-600:]}")
 
 
-def run(root, work, label, code, *, native=False, library=False, reject=None):
+def run(root, work, label, code, *, native=False, library=False, reject=None, numeric=False):
     directory = work / label
     directory.mkdir()
     source = directory / "main.rt"
@@ -87,7 +89,7 @@ def run(root, work, label, code, *, native=False, library=False, reject=None):
     proc = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, timeout=600)
     if reject is not None:
-        check_rejections(proc.returncode, proc.stdout, reject)
+        check_rejections(proc.returncode, proc.stdout, reject, numeric=numeric)
         return
     theorem = directory / "plectis.theorem"
     if (proc.returncode or "[prove] theorem PROVED" not in proc.stdout
@@ -179,7 +181,10 @@ def verify(root, study, decisions):
         def assemble(parts):
             return "\n\n".join(["#![total]", *parts])
 
-        code = assemble(d.code for d in decisions)
+        arithmetic = (study / "arithmetic.rt").read_text().strip()
+        # Only the host entry points need C symbols. Keep the shared
+        # arithmetic implementations internal to the proved library.
+        code = assemble([arithmetic, *(d.code for d in decisions)])
         program = code + "\n" + tests
         elf, linux = run(root, work, "linux", program)
         binary, mac = run(root, work, "macos", program, native=True)
@@ -195,7 +200,10 @@ def verify(root, study, decisions):
             raise RuntimeError(f"interpreter failure: {result.read_bytes()[:150]!r}")
         # Reprove the exact exports. Use a fixed install name so the private
         # directory used for this run never enters the Mach-O identity.
-        exports = code.replace("\nfn ", '\n#[unsafe(no_mangle)]\npub extern "C" fn ')
+        exports = assemble([arithmetic, *(
+            re.sub(r"^fn ", '#[unsafe(no_mangle)]\npub extern "C" fn ', d.code, flags=re.M)
+            for d in decisions
+        )])
         library, proof = run(root, work, "library", exports, native=True, library=True)
         comparisons, body_counts = compare_library(library, decisions)
         names = {d.name for d in decisions if type(d.cases[0][-1]) is bool}
@@ -208,6 +216,14 @@ def verify(root, study, decisions):
                          for d in decisions if d.name in group]
                 attempt = "\n\n".join(["#![total]", *parts, "fn main() -> u8 { 0 }"])
                 run(root, work, f"always_{answer}_{start}", attempt, reject=group)
+        computed = [d for d in decisions if d.details and d.details["group"] == "values"]
+        # A constant result cannot satisfy the exact postcondition of any
+        # computation with two different witnessed results.
+        for start in range(0, len(computed), 48):
+            batch = computed[start:start + 48]
+            parts = [d.code.split("\n{", 1)[0] + "\n{\n    0\n}" for d in batch]
+            run(root, work, f"zero_value_{start}", assemble([*parts, "fn main() -> u8 { 0 }"]),
+                reject={d.name for d in batch}, numeric=True)
         original = "item <= budget - used"
         if code.count(original) != 1:
             raise ValueError("remaining-budget mutation no longer targets one branch")
@@ -228,6 +244,7 @@ def verify(root, study, decisions):
         return {
             "library_program": sha256(exports.encode()).hexdigest(),
             "library": checksum(library), "library_theorem": proof,
+            "rejected_value_returns": len(computed),
             "body_parity": body_counts, "native_comparisons": comparisons, "replay_priority_mutant_rejected": True,
             "linux_executable": checksum(elf), "linux_theorem": linux,
             "macos_executable": checksum(binary), "macos_theorem": mac,

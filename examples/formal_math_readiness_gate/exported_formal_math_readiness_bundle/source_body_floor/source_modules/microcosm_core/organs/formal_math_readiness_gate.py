@@ -1258,6 +1258,20 @@ def validate_provider_context_recipes(
     }
 
 
+def _count_readiness_source_copies(imports: list[dict[str, Any]]) -> int:
+    count = 0
+    for row in imports:
+        exists = bool(row["exists"])
+        target_matches = exists and bool(row["digest_match"])
+        path_matches = target_matches and bool(row["target_ref_matches_path"])
+        source_ok = path_matches and row.get("source_digest_match") is not False
+        if count < 0xFFFFFFFF:
+            count = decide("tally_readiness_source_copy", count, exists, target_matches, path_matches, source_ok)
+        elif source_ok:
+            count += 1
+    return count
+
+
 def validate_source_module_imports(
     input_dir: Path,
     *,
@@ -1452,14 +1466,7 @@ def validate_source_module_imports(
                 )
             )
 
-    copied_count = sum(
-        1
-        for row in imports
-        if row["exists"]
-        and row["digest_match"]
-        and row["target_ref_matches_path"]
-        and row.get("source_digest_match") is not False
-    )
+    copied_count = _count_readiness_source_copies(imports)
     source_modules_pass = not findings
     return {
         "source_module_manifest_ref": manifest_ref,

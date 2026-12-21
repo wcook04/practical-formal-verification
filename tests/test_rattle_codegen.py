@@ -106,3 +106,34 @@ def test_calls_are_checked_against_the_callee_signature(tmp_path):
     assert rules["step"][1](0) == 0
     with pytest.raises(ValueError, match="expected u32 expression"):
         render([positive, decision("wrong", "{ positive(flag) }")])
+
+
+def test_checked_multiplication_unsigned_quotient_and_remainder(tmp_path):
+    def numeric(name, expression):
+        return decision(name, "{ " + expression + " }", {"n": "u32"}, "u32")
+
+    rules = emitted_rules(
+        tmp_path,
+        numeric("precedence", "1 + n * 3 / 2 % 7"),
+        numeric("divide", "4294967295 / n"),
+        numeric("remainder", "4294967295 % n"),
+    )
+    for n in (0, 1, 3, 4, 15, 1431655765):
+        assert rules["precedence"][1](n) == 1 + n * 3 // 2 % 7
+    with pytest.raises(OverflowError, match="u32 arithmetic"):
+        rules["precedence"][1](1431655766)
+    assert rules["divide"][1](4) == 1073741823
+    assert rules["remainder"][1](4) == 3
+    for name in ("divide", "remainder"):
+        with pytest.raises(ZeroDivisionError):
+            rules[name][1](0)
+
+
+def test_shared_arithmetic_is_private_but_usable(tmp_path):
+    helper = decision("halve", "{ n / 2 }", {"n": "u32"}, "u32")
+    user = decision("half_size", "{ halve(n) }", {"n": "u32"}, "u32")
+    path = tmp_path / "generated.py"
+    path.write_text(render([user], arithmetic=[helper]), encoding="utf-8")
+    rules = runpy.run_path(str(path))["RULES"]
+    assert list(rules) == ["half_size"]
+    assert rules["half_size"][1](5) == 2

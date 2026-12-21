@@ -19,7 +19,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     PASS,
@@ -327,9 +327,11 @@ def _candidate_packet_subprocess(
     """
     candidate_limit = int(policy.get("max_candidate_count", 2))
     witness = _campaign_builder_witness(public_root, max_targets=candidate_limit)
-    candidate_count = min(
-        candidate_limit,
-        int(witness.get("candidate_target_count") or 0),
+    offered_count = int(witness.get("candidate_target_count") or 0)
+    candidate_count = (
+        int(decide("bound_campaign_draft_count", candidate_limit, offered_count))
+        if is_u32(candidate_limit) and is_u32(offered_count)
+        else min(candidate_limit, offered_count)
     )
     gap_rows = [row for row in gaps.get("gaps", []) if isinstance(row, dict)]
     candidates = []
@@ -470,7 +472,13 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
         for row in failed.get("failed_digests", [])
         if _is_failed_digest_record(row)
     ]
-    repeat_count = len(failed_digests) - len(set(failed_digests))
+    failed_count = len(failed_digests)
+    unique_count = len(set(failed_digests))
+    repeat_count = (
+        int(decide("count_repeat_campaign_failures", failed_count, unique_count))
+        if is_u32(failed_count)
+        else failed_count - unique_count
+    )
     if repeat_count:
         findings.append(
             finding(

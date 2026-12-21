@@ -15,13 +15,14 @@ import os
 from pathlib import Path
 import secrets
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 from typing import Any, Callable, Sequence
 
-from plectis.rattle import decide
+from plectis.rattle import decide, is_u32
 from microcosm_core.receipts import normalize_public_receipt_paths, observe_receipt_writes, receipt_payload_digest
 from microcosm_core.schemas import loads_json_strict, read_json_strict
 
@@ -196,6 +197,26 @@ def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+_RECEIPT_DIGEST_WORDS = 8
+_RECEIPT_DIGEST_LAYOUT = struct.Struct(f">{_RECEIPT_DIGEST_WORDS}I")
+
+
+def _matching_receipt_digest_words(captured: str, readback: str) -> int:
+    """Count the common prefix of the two independently observed receipt digests."""
+    before = _RECEIPT_DIGEST_LAYOUT.unpack(bytes.fromhex(captured))
+    after = _RECEIPT_DIGEST_LAYOUT.unpack(bytes.fromhex(readback))
+    matched = 0
+    for index in range(0, len(before), 2):
+        paired = decide(
+            "replay_matching_digest_word_pair",
+            before[index], after[index], before[index + 1], after[index + 1],
+        )
+        matched += paired
+        if paired != 2:
+            break
+    return matched
+
+
 def _json_digest(value: Any) -> str:
     return _digest(json.dumps(value, sort_keys=True, separators=(",", ":"),
                               ensure_ascii=False, allow_nan=False).encode())
@@ -242,14 +263,33 @@ def _confined(path: Path, parent: Path) -> None:
         raise ValueError("path is outside its declared parent")
 
 
-def _receipt_bytes(path: Path, parent: Path) -> bytes:
+def _receipt_bytes(path: Path, parent: Path, *, max_bytes: int | None = None) -> bytes:
+    """Read a confined file, optionally stopping one byte past the size limit."""
+    if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 0):
+        raise ValueError("receipt byte limit must be a nonnegative integer")
     _confined(path, parent)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     descriptor = os.open(path, flags)
-    with os.fdopen(descriptor, "rb") as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-            raise ValueError("receipt must be a regular file")
-        captured = stream.read()
+    try:
+        # Keep the descriptor owned here even if stream construction fails.
+        buffering = -1 if max_bytes is None else 0
+        with os.fdopen(descriptor, "rb", buffering=buffering, closefd=False) as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError("receipt must be a regular file")
+            if max_bytes is None:
+                captured = stream.read()
+            else:
+                chunks = []
+                remaining = max_bytes + 1
+                while remaining:
+                    chunk = stream.read(min(remaining, 64 * 1024))
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    remaining -= len(chunk)
+                captured = b"".join(chunks)
+    finally:
+        os.close(descriptor)
     _confined(path, parent)
     return captured
 
@@ -425,10 +465,22 @@ def _replay_row(spec: dict, source: str, row: dict) -> bool:
 def _replay_batch(specs: list[dict], source: str, rows: list[dict], admitted: bool) -> bool:
     # Rows are produced in spec order in this host. The independent worker
     # checks the general unordered sequence contract, including token encoding.
+    unique = len({spec["component_id"] for spec in specs}) == len(specs)
+    pair_count = min(len(specs), len(rows))
+    bounded = is_u32(pair_count)
+    accepted_prefix = 0
+    for spec, row in zip(specs, rows):
+        accepted = _replay_row(spec, source, row)
+        if bounded:
+            next_prefix = decide("replay_advance_accepted_prefix", accepted_prefix, pair_count, accepted)
+        else:
+            next_prefix = accepted_prefix + int(accepted)
+        if next_prefix == accepted_prefix:
+            break
+        accepted_prefix = next_prefix
     return decide(
         "replay_batch", admitted, bool(specs), len(specs) == len(rows),
-        len({s["component_id"] for s in specs}) == len(specs),
-        all(_replay_row(s, source, r) for s, r in zip(specs, rows)),
+        unique, accepted_prefix == pair_count,
     )
 
 
@@ -577,7 +629,8 @@ def replay_components(root: Path, out: Path, declared_steps: Sequence[Any], *,
             receipt_changed = False
             if index in receipts:
                 path, digest, parent = receipts[index]
-                receipt_changed = _digest(_receipt_bytes(path, parent)) != digest
+                readback = _digest(_receipt_bytes(path, parent))
+                receipt_changed = _matching_receipt_digest_words(digest, readback) != _RECEIPT_DIGEST_WORDS
             change = decide("replay_drift", source_identity != after_identity, receipt_changed,
                             observation["input_before"] != observation["input_after"])
             if change < 3:

@@ -757,7 +757,11 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
         )
         if kind_id and live_count is not None:
             materialized_count = int(materialized_count_by_kind.get(kind_id, 0))
-            debt_count = max(live_count - materialized_count, 0)
+            bounded_counts = is_u32(live_count) and is_u32(materialized_count)
+            if bounded_counts:
+                debt_count = decide("kind_atlas_coverage_debt", live_count, materialized_count)
+            else:
+                debt_count = max(live_count - materialized_count, 0)
             live_row_count_by_kind[kind_id] = live_count
             count_debt_rows.append(
                 {
@@ -768,7 +772,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                     "debt_basis": "live_kind_atlas_row_count_minus_system_atlas_materialized_entity_count",
                 }
             )
-            if is_u32(live_count) and is_u32(materialized_count):
+            if bounded_counts:
                 has_debt = decide("records_coverage_debt", live_count, materialized_count)
             else:
                 has_debt = bool(debt_count)

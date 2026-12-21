@@ -206,6 +206,21 @@ def _reports_negative_fixture(case_type: str) -> bool:
     return case_type == "negative"
 
 
+def _negative_fixture_reports(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+    reports: list[dict[str, Any]] = []
+    count = 0
+    for row in rows:
+        negative = _reports_negative_fixture(row["case_type"])
+        if negative:
+            reports.append(row)
+        evidence_observed = negative and bool(row["observed_ok"])
+        if count < 0xFFFFFFFF:
+            count = decide("count_denominator_rejection_reports", count, negative, evidence_observed)
+        elif evidence_observed:
+            count += 1
+    return reports, count
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize
@@ -218,9 +233,9 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     rows = [_evaluate_case(case) for case in cases]
 
     positive_rows = [row for row in rows if _reports_positive_fixture(row["case_type"])]
-    negative_rows = [row for row in rows if _reports_negative_fixture(row["case_type"])]
+    negative_rows, observed_negative_count = _negative_fixture_reports(rows)
     positive_pass = all(row["observed_ok"] for row in positive_rows)
-    negative_observed = all(row["observed_ok"] for row in negative_rows)
+    negative_observed = observed_negative_count == len(negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
     status = (
@@ -250,7 +265,7 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
         "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "observed_negative_case_count": observed_negative_count,
         "expected_negative_cases": {k: list(v) for k, v in EXPECTED_NEGATIVE_CASES.items()},
         "cases": rows,
         "body_in_receipt": False,

@@ -64,6 +64,12 @@ derives their AnTT contracts. The installed [adapter](../../src/plectis/rattle/_
 reads built-in values and calls the selected backend. Unsupported objects
 run the original helper. Receipt writing, queue updates and worker control
 stay with their Python owners, which follow the [protocols](../../formal/rattle/effects.rt).
+The [value contracts](../../formal/rattle/values.rt) own bounded arithmetic
+and classify observed writes. The host reads staged bytes and database rows
+back before proceeding. The [value catalog](../../formal/rattle/values.json)
+records the trusted observations and wider Python fallbacks. Private
+[arithmetic helpers](../../formal/rattle/arithmetic.rt) share implementations
+across contracts without expanding the dispatcher interface.
 The optional [trace audit](../../src/plectis/rattle/trace.py) consumes only
 the calling thread's observed transfers. Static and observed transfers
 leave Python value semantics and external effects open. The replay host requires both independent admission

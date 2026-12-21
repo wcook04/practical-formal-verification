@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from plectis.rattle import decide
+from plectis.rattle import decide, is_u32
 
 SCHEMA_VERSION = "engine_room_demo_v1"
 ORGAN_ID = "engine_room_demo"
@@ -378,7 +378,13 @@ def run_demo(*, root: Path | None = None, capsule_ids: Sequence[str] = ()) -> di
     exercises = [exercise for exercise in CAPSULES if not selected or exercise.capsule_id in selected]
     rows = [run_capsule(exercise, root=base) for exercise in exercises]
     target_ids = sorted({target for exercise in exercises for target in exercise.jewel_targets})
-    passed = sum(1 for row in rows if row.get("status") == "pass")
+    passed = 0
+    for row in rows:
+        capsule_passed = row.get("status") == "pass"
+        if is_u32(passed) and passed < 2**32 - 1:
+            passed = decide("engine_room_capsule_pass_step", passed, capsule_passed)
+        elif capsule_passed:
+            passed += 1
     exercise_passes = decide("engine_room_exercises_outcome", bool(rows), passed == len(rows))
     return {
         "schema_version": SCHEMA_VERSION,

@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.validators.source_module_boundary import (
     copied_source_identity,
@@ -1584,6 +1584,19 @@ def _card_receipt_paths(paths: object) -> list[str]:
     return paths
 
 
+def _inventory_receipt_ref_count(rows: list[dict[str, Any]]) -> int:
+    count = 0
+    for row in rows:
+        if not isinstance(row.get("receipt_refs", []), list):
+            continue
+        refs = len(row.get("receipt_refs", []))
+        if is_u32(refs) and count <= 0xFFFFFFFF - refs:
+            count = decide("total_standards_receipt_refs", count, refs)
+        else:
+            count += refs
+    return count
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -1660,11 +1673,7 @@ def _build_result(
     )
     if not isinstance(bundle_manifest, dict):
         bundle_manifest = {}
-    receipt_ref_count = sum(
-        len(row.get("receipt_refs", []))
-        for row in inventory_rows
-        if isinstance(row.get("receipt_refs", []), list)
-    )
+    receipt_ref_count = _inventory_receipt_ref_count(inventory_rows)
     pressure_row_count = sum(1 for row in inventory_rows if row.get("pressure_row_ref"))
     passes = decide(
         "admit_standards_diagnostics_report",

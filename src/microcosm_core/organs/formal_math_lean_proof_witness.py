@@ -1328,6 +1328,17 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
 
+def _count_witness_declarations(source_metadata: list[dict[str, Any]]) -> int:
+    total = 0
+    for row in source_metadata:
+        file_declarations = len(row.get("declarations", []))
+        if file_declarations <= 0xFFFFFFFF - total:
+            total = decide("add_lean_witness_declarations", total, file_declarations)
+        else:
+            total += file_declarations
+    return total
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -1517,9 +1528,7 @@ def _build_result(
         if (input_dir / "bundle_manifest.json").is_file()
         else {}
     )
-    declaration_count = sum(
-        len(row.get("declarations", [])) for row in source_metadata
-    )
+    declaration_count = _count_witness_declarations(source_metadata)
     status = (
         PASS
         if decide(

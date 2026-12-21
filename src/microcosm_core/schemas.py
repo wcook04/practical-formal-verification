@@ -48,6 +48,31 @@ class StrictJsonObjectError(StrictJsonError):
         """
 
 
+def _first_repeated_pair(pairs: list[tuple[str, Any]]) -> int:
+    """Return the first repeated key's one-based pair index, or zero."""
+    positions: dict[str, int] = {}
+    first_positions = (
+        positions.setdefault(key, index)
+        for index, (key, _value) in enumerate(pairs, start=1)
+    )
+    count = len(pairs)
+    if not is_u32(count):
+        return next(
+            (index for index, first in enumerate(first_positions, start=1) if first < index),
+            0,
+        )
+
+    # All positions are in 1..count. A trailing zero marks a missing pair.
+    for start in range(1, count + 1, 3):
+        first = next(first_positions)
+        second = next(first_positions, 0)
+        third = next(first_positions, 0)
+        repeated = decide("json_first_repeated_pair", start, first, second, third)
+        if repeated:
+            return repeated
+    return 0
+
+
 def _reject_duplicate_keys(source: str):
     """
     Compute reject duplicate keys from `source`.
@@ -62,11 +87,14 @@ def _reject_duplicate_keys(source: str):
         Inputs are `pairs`; notable helpers are `DuplicateJsonKeyError`; invalid cases raise
         from the explicit checks in the body.
         """
-        seen: dict[str, Any] = {}
-        for key, value in pairs:
-            if key in seen:
-                raise DuplicateJsonKeyError(f"{source}: duplicate JSON key {key!r}")
-            seen[key] = value
+        seen = dict(pairs)
+        if len(seen) != len(pairs):
+            repeated = _first_repeated_pair(pairs)
+            if type(repeated) is not int or not 1 < repeated <= len(pairs):
+                # An inconsistent diagnostic must never admit a duplicate.
+                raise DuplicateJsonKeyError(f"{source}: duplicate JSON key (invalid pair index)")
+            key = pairs[repeated - 1][0]
+            raise DuplicateJsonKeyError(f"{source}: duplicate JSON key {key!r}")
         return seen
 
     return hook

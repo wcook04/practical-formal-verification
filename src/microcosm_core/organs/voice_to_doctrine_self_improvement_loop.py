@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs.macro_projection_import_protocol import (
     VERIFIED_LIGHT_EDIT_SOURCE_TO_TARGET_RELATIONS,
@@ -820,7 +820,12 @@ def _source_module_result(
         findings.extend(module_findings)
         if not module_findings:
             verified_count += 1
-            byte_count += actual_byte_count
+            if is_u32(actual_byte_count) and byte_count <= 0xFFFFFFFF - actual_byte_count:
+                byte_count = decide(
+                    "sum_verified_doctrine_body_bytes", byte_count, actual_byte_count
+                )
+            else:
+                byte_count += actual_byte_count
         module_imports.append(
             {
                 "module_id": module_id,

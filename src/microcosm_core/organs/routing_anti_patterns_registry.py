@@ -1311,6 +1311,15 @@ def _relative_receipt_paths(paths: dict[str, Path], public_root: Path) -> list[s
     return [_display(path, public_root=public_root) for path in paths.values()]
 
 
+def _count_source_backed_validations(validations: list[dict[str, Any]]) -> int:
+    if not is_u32(len(validations)):
+        return sum(1 for row in validations if row.get("source_backed") is True)
+    total = 0
+    for row in validations:
+        total = decide("count_source_backed_route_validation", total, row.get("source_backed") is True)
+    return total
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -1433,8 +1442,8 @@ def _build_result(
                 else source_module_result["status"]
             ),
             "body_validation_count": len(copied_body_validations),
-            "source_backed_validation_count": sum(
-                1 for row in copied_body_validations if row.get("source_backed") is True
+            "source_backed_validation_count": _count_source_backed_validations(
+                copied_body_validations
             ),
             "validations": copied_body_validations,
             "body_in_receipt": False,

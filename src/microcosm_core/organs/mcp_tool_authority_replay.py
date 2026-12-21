@@ -21,7 +21,7 @@ from typing import Any
 from plectis.components.mcp_authority import evaluate as evaluate_mcp_authority
 from plectis.components._bridge import kernel_identity
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.validators.source_module_boundary import (
     _export_digest_inventory,
@@ -1009,7 +1009,19 @@ def _source_module_manifest_result(
                 }
             )
         source_refs.append(_display(target, public_root=public_root))
-        if len(findings) == module_findings_start:
+        module_findings_end = len(findings)
+        if (
+            is_u32(module_findings_start)
+            and is_u32(module_findings_end)
+            and verified_count < 0xFFFFFFFF
+        ):
+            verified_count = decide(
+                "mcp_count_verified_source_module",
+                verified_count,
+                module_findings_start,
+                module_findings_end,
+            )
+        elif module_findings_end == module_findings_start:
             verified_count += 1
 
     status = PASS if modules and not findings else "blocked"

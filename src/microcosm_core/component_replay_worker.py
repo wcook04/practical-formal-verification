@@ -71,6 +71,30 @@ def _captured_chunk_size(retained: int, incoming: int, limit: int) -> int:
     return min(incoming, max(0, limit - retained))
 
 
+def _accumulate_log_bytes(total: int, incoming: int) -> int:
+    if not is_u32(incoming):
+        return total + incoming
+    high, low = divmod(total, 1 << 32)
+    updated = decide("worker_log_count_word", low, incoming)
+    return ((high + int(updated < low)) << 32) + updated
+
+
+def _render_log_prefix(rendered: bytes, limit: int) -> str:
+    if not is_u32(limit) or not is_u32(len(rendered)):
+        return rendered[:limit].decode("utf-8", errors="ignore")
+    cut = min(limit, len(rendered))
+    # The input is a re-encoded UTF-8 log. Missing neighboring bytes cannot
+    # continue a code point, so represent those positions with a zero byte.
+    end = decide(
+        "worker_utf8_report_prefix",
+        cut,
+        rendered[cut] if cut < len(rendered) else 0,
+        rendered[cut - 1] if cut >= 1 else 0,
+        rendered[cut - 2] if cut >= 2 else 0,
+    )
+    return rendered[:end].decode("utf-8")
+
+
 def _captured_log_truncated(total: int, retained: int, rendered: int, limit: int) -> bool:
     if is_u32(rendered) and is_u32(limit):
         return decide("worker_log_truncated", total > retained, rendered, limit)
@@ -86,8 +110,9 @@ class _BoundedLog:
         try:
             try:
                 while chunk := stream.read(65536):
-                    self.total += len(chunk)
-                    kept = _captured_chunk_size(len(self.data), len(chunk), self.limit)
+                    length = len(chunk)
+                    self.total = _accumulate_log_bytes(self.total, length)
+                    kept = _captured_chunk_size(len(self.data), length, self.limit)
                     self.data.extend(chunk[:kept])
             finally:
                 stream.close()
@@ -97,10 +122,17 @@ class _BoundedLog:
 
     def fields(self, name: str) -> dict[str, Any]:
         rendered = bytes(self.data).decode("utf-8", errors="replace").encode("utf-8")
-        return {name: rendered[:self.limit].decode("utf-8", errors="ignore"),
+        return {name: _render_log_prefix(rendered, self.limit),
                 f"{name}_bytes": self.total,
                 f"{name}_truncated": _captured_log_truncated(
                     self.total, len(self.data), len(rendered), self.limit)}
+
+
+class _WorkerObservationError(RuntimeError):
+    def __init__(self, report: dict[str, Any], cause: Exception):
+        super().__init__("worker capture failed")
+        self.report = report
+        self.cause = cause
 
 
 def _kill_worker(process: subprocess.Popen) -> None:
@@ -122,12 +154,17 @@ def _run_worker(argv: list[str], root: Path, timeout: float, log_limit: int) -> 
     process = subprocess.Popen(argv, cwd=root, env=environment, shell=False,
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, start_new_session=(os.name == "posix"))
+    report = {"spawned": True, "pid": process.pid,
+              "descendant_cleanup": "posix_process_group" if os.name == "posix" else "worker_process_only",
+              "timeout_seconds": timeout, "max_log_bytes_per_stream": log_limit}
     stdout, stderr = _BoundedLog(log_limit), _BoundedLog(log_limit)
-    drainers = [threading.Thread(target=log.drain, args=(stream,), daemon=True)
-                for log, stream in ((stdout, process.stdout), (stderr, process.stderr))]
+    pipes = ((stdout, process.stdout), (stderr, process.stderr))
+    drainers: list[threading.Thread] = []
     timed_out, lingering = False, False
     try:
-        for thread in drainers:
+        for log, stream in pipes:
+            thread = threading.Thread(target=log.drain, args=(stream,), daemon=True)
+            drainers.append(thread)
             thread.start()
         try:
             process.wait(timeout=timeout)
@@ -143,18 +180,47 @@ def _run_worker(argv: list[str], root: Path, timeout: float, log_limit: int) -> 
             _kill_worker(process)
             for thread in drainers:
                 thread.join(timeout=1)
-    except BaseException:
-        _kill_worker(process)
-        process.wait(timeout=5)
-        raise
-    return {"spawned": True, "pid": process.pid, "return_code": process.returncode,
-            "timed_out": timed_out, "lingering_descendants": lingering,
-            "log_drains_complete": not (
-                stdout.failed or stderr.failed or any(thread.is_alive() for thread in drainers)
-            ),
-            "descendant_cleanup": "posix_process_group" if os.name == "posix" else "worker_process_only",
-            "timeout_seconds": timeout, "max_log_bytes_per_stream": log_limit,
-            **stdout.fields("stdout"), **stderr.fields("stderr")}
+    except BaseException as exc:
+        try:
+            _kill_worker(process)
+        except OSError:
+            pass
+        try:
+            process.wait(timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        for index, (_, stream) in enumerate(pipes):
+            try:
+                if index < len(drainers) and drainers[index].ident is not None:
+                    drainers[index].join(timeout=1)
+                else:
+                    stream.close()
+            except (OSError, RuntimeError):
+                pass
+        if not isinstance(exc, Exception):
+            raise
+        report.update(return_code=process.returncode, timed_out=timed_out,
+                      lingering_descendants=lingering, log_drains_complete=False)
+        for name, stream_log in (("stdout", stdout), ("stderr", stderr)):
+            report.update({name: "", f"{name}_bytes": stream_log.total,
+                           f"{name}_truncated": bool(stream_log.total)})
+        raise _WorkerObservationError(report, exc) from exc
+    report.update(return_code=process.returncode, timed_out=timed_out,
+                  lingering_descendants=lingering, log_drains_complete=not (
+                      stdout.failed or stderr.failed or any(thread.is_alive() for thread in drainers)
+                  ))
+    render_error = None
+    for name, stream_log in (("stdout", stdout), ("stderr", stderr)):
+        try:
+            report.update(stream_log.fields(name))
+        except Exception as exc:
+            report.update({name: "", f"{name}_bytes": stream_log.total,
+                           f"{name}_truncated": bool(stream_log.total)})
+            if render_error is None:
+                render_error = exc
+    if render_error is not None:
+        raise _WorkerObservationError(report, render_error) from render_error
+    return report
 
 
 def _worker_result_size_allowed(observed_bytes: int) -> bool:
@@ -167,7 +233,7 @@ def _read_object(path: Path, parent: Path) -> dict[str, Any]:
     _confined(path, parent)
     if not _worker_result_size_allowed(path.stat().st_size):
         raise ValueError("worker result exceeds size limit")
-    data = _receipt_bytes(path, parent)
+    data = _receipt_bytes(path, parent, max_bytes=MAX_RESULT_BYTES)
     if not _worker_result_size_allowed(len(data)):
         raise ValueError("worker result exceeds size limit")
     result = loads_json_strict(data.decode("utf-8"), "component replay worker result")
@@ -376,6 +442,9 @@ def replay_component_isolated(root: Path, out: Path, organ_id: str, *,
             envelope.update(status=summary["status"], execution_state=summary["execution_state"], replay=summary)
         except (ValueError, OSError, KeyError, TypeError, AttributeError,
                 RuntimeError, subprocess.SubprocessError) as exc:
+            if isinstance(exc, _WorkerObservationError):
+                envelope["worker"] = exc.report
+                exc = exc.cause
             envelope.update(execution_state="worker_result_rejected", replay=None)
             envelope["diagnostics"].append(type(exc).__name__)
     return envelope

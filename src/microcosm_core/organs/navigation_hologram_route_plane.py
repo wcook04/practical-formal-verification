@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -459,6 +459,12 @@ def _record(
     observed[case_id].add(code)
 
 
+def _increment_route_cluster_count(row_count: int) -> int:
+    if is_u32(row_count) and row_count < 0xFFFFFFFF:
+        return decide("route_cluster_add_member", row_count)
+    return row_count + 1
+
+
 def build_toy_option_surface(rows_payload: object, standard_payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -481,7 +487,7 @@ def build_toy_option_surface(rows_payload: object, standard_payload: object) -> 
                 "drilldown_command": f"microcosm option-surface toy --cluster {cluster_id}",
             },
         )
-        clusters[cluster_id]["row_count"] += 1
+        clusters[cluster_id]["row_count"] = _increment_route_cluster_count(clusters[cluster_id]["row_count"])
         clusters[cluster_id]["row_ids"].append(str(row.get("row_id") or "row"))
 
     selected = next(
@@ -600,7 +606,7 @@ def validate_exported_route_rows(
                 "drilldown_command": f"microcosm option-surface route-plane --cluster {cluster_id}",
             },
         )
-        clusters[cluster_id]["row_count"] += 1
+        clusters[cluster_id]["row_count"] = _increment_route_cluster_count(clusters[cluster_id]["row_count"])
         clusters[cluster_id]["row_ids"].append(row_id)
         body_material_status = row.get("body_material_status")
         omission_receipt = row.get("omission_receipt")

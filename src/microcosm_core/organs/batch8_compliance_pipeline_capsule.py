@@ -782,7 +782,12 @@ def _expected_shard_selection(
             )
         if select:
             chosen.append(shard)
-            group_counts[concept_group] = group_count + 1
+            if is_u32(group_count) and group_count < 2**32 - 1:
+                group_counts[concept_group] = int(
+                    decide("charge_compliance_shard_group", group_count)
+                )
+            else:
+                group_counts[concept_group] = group_count + 1
             selected_ids.add(shard_id)
     return chosen, group_counts, selected_ids
 

@@ -40,9 +40,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 17565,
+      "byte_count": 17783,
       "classification": "public_package_body",
-      "line_count": 452,
+      "line_count": 458,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "engine_room_demo_controller_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/engine_room/demo.py",
@@ -51,17 +51,17 @@
         "def run_demo"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:69b4a5041abaa1a15dcce961f1eb247f9c30ab8ed8fdf1086de705230027775e",
+      "sha256": "sha256:911ec05656171a213853eda114a112116cd2feb89023a51c4d9db933908c80d0",
       "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/engine_room/demo.py",
       "source_role": "Staged Engine Room capsule composition controller and public exercise chain",
-      "source_sha256": "69b4a5041abaa1a15dcce961f1eb247f9c30ab8ed8fdf1086de705230027775e",
+      "source_sha256": "911ec05656171a213853eda114a112116cd2feb89023a51c4d9db933908c80d0",
       "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
       "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/engine_room/demo.py",
-      "target_sha256": "69b4a5041abaa1a15dcce961f1eb247f9c30ab8ed8fdf1086de705230027775e",
+      "target_sha256": "911ec05656171a213853eda114a112116cd2feb89023a51c4d9db933908c80d0",
       "validation_refs": [
         "microcosm_core.engine_room.demo.audit_controller_coverage",
         "tests/test_engine_room_demo_organ.py"

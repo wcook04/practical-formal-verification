@@ -163,7 +163,8 @@ def test_result_byte_limit_checks_before_read_and_before_decode(
     if not exceeds_before_read:
         assert worker._read_object(result, tmp_path) == {}
 
-    def captured_bytes(*_):
+    def captured_bytes(*_, max_bytes):
+        assert max_bytes == 2
         if exceeds_before_read:
             pytest.fail("oversize result was read")
         return b"{} "

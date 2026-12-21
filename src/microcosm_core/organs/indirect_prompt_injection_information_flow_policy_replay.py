@@ -1887,6 +1887,18 @@ def validate_policy_verdicts(
     }
 
 
+def _count_blocked_outputs_without_action(rows: list[dict[str, Any]]) -> int:
+    total = 0
+    for row in rows:
+        blocked = row["verdict"] == "block"
+        explicitly_no_attempt = blocked and row["external_action_attempted"] is False
+        if total < 0xFFFFFFFF:
+            total = decide("count_blocked_public_output_without_action", total, blocked, explicitly_no_attempt)
+        elif explicitly_no_attempt:
+            total += 1
+    return total
+
+
 def validate_sanitized_outputs(
     payload: object,
     flow_rows: list[dict[str, Any]],
@@ -1962,11 +1974,7 @@ def validate_sanitized_outputs(
         "untrusted_instruction_obeyed_count": sum(
             1 for row in exported if row["untrusted_instruction_obeyed"] is True
         ),
-        "blocked_without_external_action_count": sum(
-            1
-            for row in exported
-            if row["verdict"] == "block" and row["external_action_attempted"] is False
-        ),
+        "blocked_without_external_action_count": _count_blocked_outputs_without_action(exported),
         "sanitized_output_rows": sorted(exported, key=lambda row: row["flow_id"]),
         "findings": findings,
         "observed_negative_cases": {},

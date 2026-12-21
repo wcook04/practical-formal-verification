@@ -16,7 +16,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -1069,6 +1069,12 @@ def _forbidden_keys(row: dict[str, Any]) -> list[str]:
     return sorted(key for key in FORBIDDEN_BODY_KEYS if key in row)
 
 
+def _increment_premise_histogram(bucket: int) -> int:
+    if is_u32(bucket) and bucket < 0xFFFFFFFF:
+        return decide("premise_histogram_add_entry", bucket)
+    return bucket + 1
+
+
 def _validate_entries(
     payload: object,
     *,
@@ -1092,7 +1098,7 @@ def _validate_entries(
         seen_ids.append(premise_id)
         namespace = str(row.get("namespace") or "")
         if namespace:
-            namespaces[namespace] += 1
+            namespaces[namespace] = _increment_premise_histogram(namespaces[namespace])
         source_ref = str(row.get("source_ref") or "")
         if not source_ref or not (
             source_ref.startswith("Init/")
@@ -1160,7 +1166,8 @@ def _validate_entries(
                 subject_kind="retrieval_terms",
             )
         splits = set(_strings(row.get("allowed_for_split")))
-        split_counts.update(splits)
+        for split in splits:
+            split_counts[split] = _increment_premise_histogram(split_counts[split])
         if not splits or not splits <= ALLOWED_SPLITS:
             _record(
                 findings,

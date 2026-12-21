@@ -40,9 +40,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 20703,
+      "byte_count": 21158,
       "classification": "public_package_body",
-      "line_count": 569,
+      "line_count": 578,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "annex_knowledge_routing_capsule_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/engine_room/annex_knowledge_router.py",
@@ -50,14 +50,17 @@
         "Explainable tiered weighted-token retrieval over a sanitized annex catalog"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:906236af071ae16d2a7c6c796921cc15b0064ec0298652894075535b251323ce",
+      "sha256": "sha256:87af413a5ae294548ef605ff73a5913b2506bc39a35a3d4f1b8b2650d9373670",
+      "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/engine_room/annex_knowledge_router.py",
       "source_role": "Public-safe source-faithful refactor of system/lib/annex_registry.py::route_annexes. Scores each annex in a sanitized catalog against a problem statement across four descending-weight evidence tiers (structured routing fields > family text > open-first summaries > curated notes), combining exact-match / phrase-containment / token-overlap signals per tier, then ranks non-zero rows and emits a per-row match_breakdown plus matched note ids. Returns status=routed when at least one candidate scores positive, else no_match.",
-      "source_sha256": "906236af071ae16d2a7c6c796921cc15b0064ec0298652894075535b251323ce",
+      "source_sha256": "87af413a5ae294548ef605ff73a5913b2506bc39a35a3d4f1b8b2650d9373670",
+      "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
+      "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/engine_room/annex_knowledge_router.py",
-      "target_sha256": "906236af071ae16d2a7c6c796921cc15b0064ec0298652894075535b251323ce",
+      "target_sha256": "87af413a5ae294548ef605ff73a5913b2506bc39a35a3d4f1b8b2650d9373670",
       "validation_refs": [
         "microcosm_core.engine_room.annex_knowledge_router",
         "tests/test_annex_knowledge_routing.py"

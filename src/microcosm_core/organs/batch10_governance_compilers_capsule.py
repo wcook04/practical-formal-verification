@@ -30,7 +30,7 @@ from microcosm_core.organs._crown_jewel_common import (
     run_crown_jewel_organ,
     validate_source_manifest,
 )
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "batch10_governance_compilers_capsule"
@@ -1789,6 +1789,12 @@ def _source_evidence(
     return evidence
 
 
+def _add_computed_negative_evidence(total: int, observed_cases: int, computed: bool) -> int:
+    if is_u32(total) and is_u32(observed_cases) and total <= 0xFFFFFFFF - observed_cases:
+        return decide("governance_computed_negative_case_total", total, observed_cases, computed)
+    return total + observed_cases if computed else total
+
+
 def _build_integrity_matrix(
     mechanisms: Sequence[Mapping[str, Any]],
     source_manifest: Mapping[str, Any],
@@ -1865,16 +1871,17 @@ def _build_integrity_matrix(
             }
         )
 
+    computed_negative_case_count = 0
+    for row in rows_out:
+        computed_negative_case_count = _add_computed_negative_evidence(
+            computed_negative_case_count, len(row["negative_cases"]), row["negative_result_computed"],
+        )
     return {
         "schema_version": "batch10_governance_compilers_integrity_matrix_v1",
         "rows": rows_out,
         "summary": {
             "mechanism_count": len(rows_out),
-            "computed_negative_case_count": sum(
-                len(row["negative_cases"])
-                for row in rows_out
-                if row["negative_result_computed"]
-            ),
+            "computed_negative_case_count": computed_negative_case_count,
             "fixture_verdict_echo_risk_count": sum(
                 1 for row in rows_out if row["fixture_verdict_echo_risk"]
             ),

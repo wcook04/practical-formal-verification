@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -1260,6 +1260,14 @@ def _source_backed_mission_graph_contract(source_text: str | None) -> dict[str, 
     }
 
 
+def _mission_edge_degree(remaining: int, registering: bool) -> int:
+    if is_u32(remaining) and (
+        (registering and remaining < 2**32 - 1) or (not registering and remaining > 0)
+    ):
+        return int(decide("advance_mission_edge_degree", remaining, registering))
+    return remaining + 1 if registering else remaining - 1
+
+
 def compile_mission_graph(
     nodes: list[Mapping[str, Any]],
     target_id: str,
@@ -1333,8 +1341,9 @@ def compile_mission_graph(
     indegree = {node_id: 0 for node_id in scope}
     outgoing: dict[str, list[str]] = defaultdict(list)
     for edge in edges:
-        outgoing[edge["source"]].append(edge["target"])
-        indegree[edge["target"]] += 1
+        target = edge["target"]
+        outgoing[edge["source"]].append(target)
+        indegree[target] = _mission_edge_degree(indegree[target], True)
     ready = sorted(node_id for node_id, value in indegree.items() if value == 0)
     waves: list[list[str]] = []
     seen: set[str] = set()
@@ -1345,7 +1354,7 @@ def compile_mission_graph(
         for node_id in wave:
             seen.add(node_id)
             for target in outgoing[node_id]:
-                indegree[target] -= 1
+                indegree[target] = _mission_edge_degree(indegree[target], False)
                 if indegree[target] == 0:
                     next_ready.append(target)
         ready = sorted(next_ready)
@@ -2288,6 +2297,12 @@ def _counts_unstamped_apply(applied_count: int, commit: Mapping[str, Any]) -> bo
     return applied_count > 0 and not commit.get("committed_at")
 
 
+def _accumulate_milestone_rows(total: int, applied_count: int) -> int:
+    if is_u32(total) and is_u32(applied_count) and total <= 2**32 - 1 - applied_count:
+        return int(decide("sum_milestone_applied_rows", total, applied_count))
+    return total + applied_count
+
+
 def milestone_quality_accounting(runs: list[Mapping[str, Any]]) -> dict[str, Any]:
     """
     Serialize
@@ -2330,11 +2345,11 @@ def milestone_quality_accounting(runs: list[Mapping[str, Any]]) -> dict[str, Any
         commit = commit if isinstance(commit, Mapping) else {}
         applied_count = int(commit.get("applied_count") or 0)
         if applied_count > 0:
-            live_quality_eligible += applied_count
+            live_quality_eligible = _accumulate_milestone_rows(live_quality_eligible, applied_count)
         if _counts_unstamped_apply(applied_count, commit):
-            missing_committed_at += applied_count
+            missing_committed_at = _accumulate_milestone_rows(missing_committed_at, applied_count)
         if _is_committed_green_run(commit):
-            green += applied_count
+            green = _accumulate_milestone_rows(green, applied_count)
         if row.get("projection_consumed") is True:
             projection_verified += 1
     return {

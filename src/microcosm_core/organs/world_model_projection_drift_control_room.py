@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -2052,7 +2052,12 @@ def _fact_authority_mesh_summary(drift_rows: list[dict[str, Any]]) -> dict[str, 
         for row in fact_rows
         if row["fact_authority"].get("treatment") == "guarded_public_projection"
     ]
-    unguarded_count = len(drift_rows) - len(fact_rows)
+    row_count, authority_count = len(drift_rows), len(fact_rows)
+    unguarded_count = (
+        decide("drift_missing_authority_count", row_count, authority_count)
+        if is_u32(row_count) and authority_count <= row_count
+        else row_count - authority_count
+    )
     return {
         "schema_version": "world_model_projection_drift_fact_authority_mesh_v1",
         "status": PASS if drift_rows and unguarded_count == 0 else "blocked",

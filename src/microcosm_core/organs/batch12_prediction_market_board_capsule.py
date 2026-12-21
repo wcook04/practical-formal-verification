@@ -17,7 +17,6 @@ import json
 import sys
 import types
 from contextlib import contextmanager
-from itertools import pairwise
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -228,6 +227,12 @@ def _whole_volume(value: Any) -> int | None:
     return value if is_u32(value) else None
 
 
+def _pair_window_stop(start: int, row_count: int) -> int:
+    if is_u32(start) and is_u32(row_count):
+        return decide("prediction_pair_window_stop", start, row_count)
+    return min(start + 2, row_count)
+
+
 def _prediction_pairs_agree_with_rattle(
     module: Any, rows: list[Mapping[str, Any]], artifact: Mapping[str, Any]
 ) -> bool:
@@ -235,7 +240,12 @@ def _prediction_pairs_agree_with_rattle(
     for row in rows:
         single_board = module._prediction_market_board([row], polymarket_artifact=artifact)
         single_markets.append(single_board[0]["markets"][0] if single_board else None)
-    for index, (existing, incoming) in enumerate(pairwise(single_markets)):
+    row_count = len(single_markets)
+    for index, existing in enumerate(single_markets):
+        stop = _pair_window_stop(index, row_count)
+        if stop - index < 2:
+            break
+        incoming = single_markets[stop - 1]
         # Rows with no market slug can be grouped by question rather than by slug.
         if not existing or not incoming or not existing["market_slug"] or not incoming["market_slug"]:
             continue
@@ -259,12 +269,19 @@ def _prediction_pairs_agree_with_rattle(
         else:
             expected = [existing, incoming]
         pair_board = module._prediction_market_board(
-            rows[index:index + 2], polymarket_artifact=artifact
+            rows[index:stop], polymarket_artifact=artifact
         )
         observed = [market for event in pair_board for market in event["markets"]]
         if len(observed) != len(expected) or any(market not in observed for market in expected):
             return False
     return True
+
+
+def _computed_market_negative_total(board_witnesses: int, helper_witnesses: int) -> int:
+    if (is_u32(board_witnesses) and is_u32(helper_witnesses)
+            and helper_witnesses <= 0xFFFFFFFF - board_witnesses):
+        return decide("prediction_computed_witness_total", board_witnesses, helper_witnesses)
+    return board_witnesses + helper_witnesses
 
 
 def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any]) -> dict[str, Any]:
@@ -367,9 +384,9 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
         ],
         "board": board,
         "quant_mart_helpers": helper_cases["helper_outputs"],
-        "computed_negative_case_count": (
-            sum(1 for row in computed_cases if row["computed"])
-            + helper_cases["computed_negative_case_count"]
+        "computed_negative_case_count": _computed_market_negative_total(
+            sum(1 for row in computed_cases if row["computed"]),
+            helper_cases["computed_negative_case_count"],
         ),
         "error_codes": [
             code

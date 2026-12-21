@@ -26,7 +26,7 @@ from microcosm_core.organs._crown_jewel_common import (
     main_for_spec,
     run_crown_jewel_organ,
 )
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_closeout_faithfulness_audit"
@@ -382,6 +382,18 @@ def _pytest_span_witnessed(returncode: int) -> bool:
     return returncode == 0 or returncode == 1
 
 
+def _count_verified_closeout_claim(total: int, verified: bool) -> int:
+    if is_u32(total) and total < 0xFFFFFFFF:
+        return decide("closeout_verified_claim_total", total, verified)
+    return total + int(verified)
+
+
+def _count_checked_pytest_passes(total: int, passed: bool, checked: bool) -> int:
+    if is_u32(total) and total < 0xFFFFFFFF:
+        return decide("closeout_checked_pytest_pass_total", total, passed, checked)
+    return total + int(passed and checked)
+
+
 def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.agent_closeout_faithfulness_audit.evaluate` into the
@@ -424,7 +436,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
             if claim_type == "commit":
                 commit_ref = str(claim.get("commit_ref") or "")
                 verified = commit_ref in {"HEAD", actual_head}
-                verified_count += int(verified)
+                verified_count = _count_verified_closeout_claim(verified_count, verified)
                 if not verified:
                     findings.append(
                         finding(
@@ -438,7 +450,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
             elif claim_type == "task_ledger_cap":
                 cap_id = str(claim.get("cap_id") or "")
                 verified = cap_id in cap_ids
-                verified_count += int(verified)
+                verified_count = _count_verified_closeout_claim(verified_count, verified)
                 if not verified:
                     findings.append(
                         finding(
@@ -500,8 +512,10 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                     "body_in_receipt": False,
                 }
                 spans[claim_id] = span
-                verified_count += int(span["span_ran"])
-                passed_count += int(span["passed"] and span["pass_status_checked"])
+                verified_count = _count_verified_closeout_claim(verified_count, span["span_ran"])
+                passed_count = _count_checked_pytest_passes(
+                    passed_count, span["passed"], span["pass_status_checked"],
+                )
                 if not span["span_ran"]:
                     findings.append(
                         finding(

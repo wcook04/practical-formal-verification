@@ -26,7 +26,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import base_receipt, write_json_atomic
 from microcosm_core.schemas import read_json_strict
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "executable_doctrine_grammar"
@@ -690,7 +690,13 @@ def _receipt_relative_path(path: Path, public_root: Path) -> str:
     `as_posix`, `index`, `Path`, and 1 more.
     """
     if "receipts" in path.parts:
-        receipts_index = len(path.parts) - 1 - list(reversed(path.parts)).index("receipts")
+        part_count = len(path.parts)
+        reverse_index = list(reversed(path.parts)).index("receipts")
+        receipts_index = (
+            decide("doctrine_receipt_suffix_index", part_count, reverse_index)
+            if is_u32(part_count)
+            else part_count - 1 - reverse_index
+        )
         return Path(*path.parts[receipts_index:]).as_posix()
     return public_relative_path(path, display_root=public_root)
 

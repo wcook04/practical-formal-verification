@@ -1003,10 +1003,18 @@ def _recipe_projection(
         total = packed["total"]
     elif total != packed["total"]:
         raise RuntimeError("Rattle and Dafny disagree on packed bytes")
+    if is_u32(total):
+        approximate_tokens = decide("recipe_round_up_token_groups", total)
+    else:
+        approximate_tokens = (total + 3) // 4
+    if is_u32(budget):
+        kib_budget = decide("recipe_kib_budget", budget)
+    else:
+        kib_budget = budget // 1024
     return {
         "recipe_id": recipe_id,
         "byte_budget": budget,
-        "kib_budget": budget // 1024 if budget else 0,
+        "kib_budget": kib_budget,
         "graph_role": recipe.get("graph_role"),
         "deliverable_type": recipe.get("deliverable_type"),
         "included_sections": included,
@@ -1014,7 +1022,7 @@ def _recipe_projection(
         "included_section_ids": [row["section_id"] for row in included],
         "omitted_section_ids": [row["section_id"] for row in omitted],
         "included_byte_count": total,
-        "approximate_tokens": (total + 3) // 4,
+        "approximate_tokens": approximate_tokens,
         "omitted_sections_manifest_emitted": bool(recipe.get("emit_omitted_sections_manifest", True)),
         "provider_calls_authorized": recipe.get("provider_calls_authorized") is True,
         "proof_bodies_allowed": recipe.get("proof_bodies_allowed") is True,

@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from plectis.rattle import decide
+from plectis.rattle import decide, is_u32
 
 SCHEMA_VERSION = "engine_room_derived_fact_provider_engine_v1"
 ORGAN_ID = "engine_room_derived_fact_provider_engine"
@@ -115,7 +115,17 @@ def resolve_json_pointer(payload: Any, pointer: str) -> Any:
     for token in _json_pointer_tokens(pointer):
         if isinstance(value, list):
             try:
-                value = value[int(token)]
+                index = int(token)
+                if type(value) is list:
+                    length = len(value)
+                    magnitude = abs(index)
+                    if is_u32(length) and is_u32(magnitude):
+                        offset = decide(
+                            "fact_pointer_array_offset", length, magnitude, index < 0
+                        )
+                        if offset < length:
+                            index = offset
+                value = value[index]
             except (ValueError, IndexError) as exc:
                 raise KeyError(token) from exc
         elif isinstance(value, Mapping):

@@ -663,17 +663,33 @@ def _lean_lake_compile_boundary(status: Any, error_class: Any) -> dict[str, Any]
 
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
-    if status == "pass":
+    if type(status) is str:
+        evidence_kind = decide(
+            "proof_compile_boundary_kind",
+            status == "pass",
+            status == "blocked",
+            status == "unavailable",
+        )
+    elif status == "pass":
+        evidence_kind = 1
+    elif status == "blocked":
+        evidence_kind = 2
+    elif status == "unavailable":
+        evidence_kind = 3
+    else:
+        evidence_kind = 0
+
+    if evidence_kind == 1:
         boundary_status = "live_compile_pass"
         realness_level = "r3_live_compile_probe_boundary"
         load_bearing = True
         load_bearing_for = "copied_certificate_kernel_zero_exit_elaboration"
-    elif status == "blocked":
+    elif evidence_kind == 2:
         boundary_status = "live_compile_reject"
         realness_level = "r3_live_compile_failure_boundary"
         load_bearing = True
         load_bearing_for = "copied_certificate_kernel_nonzero_exit_blocks_acceptance"
-    elif status == "unavailable":
+    elif evidence_kind == 3:
         boundary_status = "recorded_probe_unavailable"
         realness_level = "r3_recorded_probe_dependency_boundary"
         load_bearing = False

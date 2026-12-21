@@ -1779,6 +1779,25 @@ def _translate_cp2(
     return translations
 
 
+def _count_accepted_transition_refs(
+    transition_ids: list[str], transition_by_id: dict[str, TransitionReceipt]
+) -> int:
+    accepted_count = 0
+    for transition_id in transition_ids:
+        accepted = (
+            bool(transition_by_id[transition_id].accepted)
+            if transition_by_id.get(transition_id, None)
+            else False
+        )
+        if is_u32(accepted_count) and accepted_count < 0xFFFFFFFF:
+            accepted_count = decide(
+                "tally_execution_transition_receipts", accepted_count, accepted
+            )
+        elif accepted:
+            accepted_count += 1
+    return accepted_count
+
+
 def _run_evolve(
     packet: dict[str, Any],
     *,
@@ -1820,12 +1839,8 @@ def _run_evolve(
             codes.append(code)
         baseline_ids = _strings(row.get("baseline_transition_ids"))
         rerun_ids = _strings(row.get("rerun_transition_ids"))
-        baseline_accepts = sum(
-            1 for item in baseline_ids if transition_by_id.get(item, None) and transition_by_id[item].accepted
-        )
-        rerun_accepts = sum(
-            1 for item in rerun_ids if transition_by_id.get(item, None) and transition_by_id[item].accepted
-        )
+        baseline_accepts = _count_accepted_transition_refs(baseline_ids, transition_by_id)
+        rerun_accepts = _count_accepted_transition_refs(rerun_ids, transition_by_id)
         leakage_regression = any(
             transition_by_id[item].contract_rejected
             for item in rerun_ids

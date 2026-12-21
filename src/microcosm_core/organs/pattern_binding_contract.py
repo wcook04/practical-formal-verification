@@ -20,7 +20,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.fixture_registry import load_pattern_binding_fixture, load_pattern_binding_substrate_bundle
 from microcosm_core.macro_tools import pattern_route_readiness
@@ -293,9 +293,18 @@ def _substrate_bundle_truth_accounting(
     all_rows_metadata_only = (
         bool(accepted_rows) and runtime_metadata_only_count == len(accepted_rows)
     )
-    real_pattern_ledger_row_count = (
-        0 if runtime_example_bundle else len(accepted_rows) - runtime_metadata_only_count
-    )
+    accepted_count = len(accepted_rows)
+    if is_u32(accepted_count):
+        real_pattern_ledger_row_count = decide(
+            "real_pattern_ledger_rows",
+            accepted_count,
+            runtime_metadata_only_count,
+            runtime_example_bundle,
+        )
+    else:
+        real_pattern_ledger_row_count = (
+            0 if runtime_example_bundle else accepted_count - runtime_metadata_only_count
+        )
     counts_as_real_substrate_progress = real_pattern_ledger_row_count > 0 and not all_rows_metadata_only
     if not accepted_rows:
         import_status = "no_accepted_pattern_rows"

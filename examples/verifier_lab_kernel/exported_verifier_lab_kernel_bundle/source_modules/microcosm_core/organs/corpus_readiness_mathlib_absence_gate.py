@@ -24,7 +24,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -2117,9 +2117,12 @@ def run_projection_bundle(
     receipt_path = target / BUNDLE_RESULT_NAME
     receipt_ref = _display(receipt_path, public_root=public_root)
     if "receipts" in receipt_path.parts:
-        receipts_index = len(receipt_path.parts) - 1 - list(
-            reversed(receipt_path.parts)
-        ).index("receipts")
+        part_count = len(receipt_path.parts)
+        reverse_offset = list(reversed(receipt_path.parts)).index("receipts")
+        if is_u32(part_count) and is_u32(reverse_offset):
+            receipts_index = decide("corpus_receipt_suffix_start", part_count, reverse_offset)
+        else:
+            receipts_index = part_count - 1 - reverse_offset
         receipt_ref = Path(*receipt_path.parts[receipts_index:]).as_posix()
     receipt = _common_receipt(
         result,

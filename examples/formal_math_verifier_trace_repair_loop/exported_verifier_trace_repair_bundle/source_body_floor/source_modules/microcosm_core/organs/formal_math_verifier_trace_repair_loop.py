@@ -1105,7 +1105,6 @@ def _validate_attempt_source_replay(
     """
     if not source_payloads:
         return 0
-    check_count = 0
     attempt_id = str(row.get("attempt_id") or "attempt")
     source_problem_id = str(row.get("source_problem_id") or "")
     source_result = _lookup_problem_result(source_payloads, row.get("source_run_ref"))
@@ -1121,9 +1120,8 @@ def _validate_attempt_source_replay(
                 subject_kind="verifier_attempt",
             )
         )
-        return check_count
+        return 0
 
-    check_count += 1
     if (
         source_problem_id != str(source_result.get("problem_id") or "")
         or row.get("source_split") != source_result.get("split")
@@ -1150,7 +1148,6 @@ def _validate_attempt_source_replay(
             )
         )
     else:
-        check_count += 1
         if (
             premise_event.get("lean_compile_status")
             != source_result.get("lean_compile_status")
@@ -1165,6 +1162,8 @@ def _validate_attempt_source_replay(
                 )
             )
 
+    oracle_event = None
+    promoted = False
     if oracle_result is None:
         findings.append(
             _source_replay_finding(
@@ -1186,7 +1185,6 @@ def _validate_attempt_source_replay(
                 )
             )
         else:
-            check_count += 1
             if (
                 oracle_event.get("lean_compile_status")
                 != oracle_result.get("lean_compile_status")
@@ -1202,7 +1200,6 @@ def _validate_attempt_source_replay(
                 )
         promoted = row.get("promoted_after_cold_rerun") is True
         if promoted:
-            check_count += 1
             refs_match = not (
                 row.get("cold_rerun_receipt_ref") != row.get("oracle_repair_contrast_ref")
             )
@@ -1221,6 +1218,7 @@ def _validate_attempt_source_replay(
                 )
 
     candidate_event = _trace_event(row, "graph_update_candidate_from_real_run")
+    candidate = None
     if candidate_event is None:
         findings.append(
             _source_replay_finding(
@@ -1242,7 +1240,6 @@ def _validate_attempt_source_replay(
                 )
             )
         else:
-            check_count += 1
             source_problem_ids = set(_strings(candidate.get("source_problem_ids")))
             if decide(
                 "flag_replay_candidate_mismatch",
@@ -1257,7 +1254,13 @@ def _validate_attempt_source_replay(
                         subject_kind="trace_event",
                     )
                 )
-    return check_count
+    return decide(
+        "measure_joined_verifier_checks",
+        premise_event is not None,
+        oracle_event is not None,
+        promoted,
+        candidate is not None,
+    )
 
 
 @verified

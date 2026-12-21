@@ -1393,9 +1393,18 @@ def validate_retrieval_queries(
         query_id = str(query.get("query_id") or "query")
         inspect_query(query)
         ranked = _score_query(query, premises)
-        retrieval_candidates_considered += len(ranked)
-        top_k = max(1, int(query.get("top_k") or 3))
-        top = ranked[:top_k]
+        candidate_count = len(ranked)
+        retrieval_candidates_considered += candidate_count
+        supplied_limit = query.get("top_k")
+        use_default_limit = not supplied_limit
+        requested_top_k = 0 if use_default_limit else int(supplied_limit)
+        top_k = 3 if use_default_limit else max(1, requested_top_k)
+        slice_length = top_k
+        if type(ranked) is list and is_u32(requested_top_k) and is_u32(candidate_count):
+            slice_length = decide(
+                "premise_retrieval_slice_length", use_default_limit, requested_top_k, candidate_count,
+            )
+        top = ranked[:slice_length]
         expected = set(_strings(query.get("expected_public_premise_ids")))
         retrieved = {str(row["premise_id"]) for row in top}
         expected_count = len(expected)

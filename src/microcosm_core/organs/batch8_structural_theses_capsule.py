@@ -469,7 +469,19 @@ def evaluate_negative_case(
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
     module, probe = _semantic_module_and_probe(input_dir)
-    if case_id == "structural_theses_survivor_only_rejected":
+    case_kind = (
+        decide(
+            "classify_structural_negative_fixture",
+            case_id == "structural_theses_survivor_only_rejected",
+            case_id == "structural_theses_forward_gate_breach_rejected",
+            case_id == "structural_theses_control_leak_rejected",
+        )
+        if type(case_id) is str
+        else None
+    )
+    if case_kind == 1 or (
+        case_kind is None and case_id == "structural_theses_survivor_only_rejected"
+    ):
         theses, realized, sampling_frame = _family_inputs(probe)
         winners = [
             row for row in theses if str(row.get("thesis_id", "")).startswith("sob_")
@@ -516,7 +528,9 @@ def evaluate_negative_case(
             "derived_from": "copied_structural_theses_validation",
             "body_in_receipt": False,
         }
-    if case_id == "structural_theses_forward_gate_breach_rejected":
+    if case_kind == 2 or (
+        case_kind is None and case_id == "structural_theses_forward_gate_breach_rejected"
+    ):
         family = _build_family(module, probe)
         forward_codes, forward_agrees = _evaluate_forward_breach(module, family)
         rejected = forward_agrees and "FORWARD_GATE_BREACH" in forward_codes
@@ -532,7 +546,9 @@ def evaluate_negative_case(
             "derived_from": "copied_structural_theses_validation",
             "body_in_receipt": False,
         }
-    if case_id == "structural_theses_control_leak_rejected":
+    if case_kind == 3 or (
+        case_kind is None and case_id == "structural_theses_control_leak_rejected"
+    ):
         family = _build_family(module, probe)
         leaked = copy.deepcopy(family)
         for row in leaked.get("thesis_results", []):

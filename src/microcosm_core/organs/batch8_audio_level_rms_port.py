@@ -183,6 +183,12 @@ def _unsupported_wav_metadata(channels: int, sample_width: int, compression: str
     return channels != 1 or sample_width != 2 or compression != "NONE"
 
 
+def _mono_pcm16_payload_bytes(frame_count: int) -> int:
+    if is_u32(frame_count) and frame_count <= 2**31 - 1:
+        return int(decide("wav_mono_pcm16_payload_bytes", frame_count))
+    return frame_count * 2
+
+
 def _decode_int16_wav(path: Path) -> tuple[list[int], dict[str, Any]]:
     """
     Decode decode int16 wav for `microcosm_core.organs.batch8_audio_level_rms_port`.
@@ -204,7 +210,10 @@ def _decode_int16_wav(path: Path) -> tuple[list[int], dict[str, Any]]:
         and type(compression) is str
         and type(frame_bytes) is bytes
     ):
-        expected_byte_count = frame_count * channels * sample_width
+        if channels == 1 and sample_width == 2:
+            expected_byte_count = _mono_pcm16_payload_bytes(frame_count)
+        else:
+            expected_byte_count = frame_count * channels * sample_width
         observed_byte_count = len(frame_bytes)
         if is_u32(expected_byte_count) and is_u32(observed_byte_count):
             payload_ok = decide(

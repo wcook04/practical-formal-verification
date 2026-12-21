@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -646,6 +646,22 @@ def _quartet_alias_plan_agrees(
     return sorted(expected) == sorted(observed)
 
 
+def _advance_artifact_status_tally(count: int) -> int:
+    if is_u32(count) and count < 0xFFFFFFFF:
+        return decide("oracle_artifact_status_total", count)
+    return count + 1
+
+
+def _artifact_status_counts(artifacts: Any) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for artifact in artifacts:
+        if isinstance(artifact, dict):
+            counts[str(artifact.get("status"))] = _advance_artifact_status_tally(
+                counts.get(str(artifact.get("status")), 0)
+            )
+    return counts
+
+
 def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.batch7_oracle_sibling_capsule._quartet_repair_engine`
@@ -697,12 +713,7 @@ def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
         alias_payload = json.loads(alias_path.read_text(encoding="utf-8"))
     readiness = plan.get("readiness", {}) if isinstance(plan, dict) else {}
     artifacts = plan.get("artifacts", []) if isinstance(plan, dict) else []
-    status_counts: dict[str, int] = {}
-    for artifact in artifacts:
-        if isinstance(artifact, dict):
-            status_counts[str(artifact.get("status"))] = (
-                status_counts.get(str(artifact.get("status")), 0) + 1
-            )
+    status_counts = _artifact_status_counts(artifacts)
     required = {
         "plan_status_blocked_until_source_nodes_exist": readiness.get("status")
         == "BLOCKED",

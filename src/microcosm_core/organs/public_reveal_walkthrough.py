@@ -139,9 +139,12 @@ def _public_safe_receipt_ref(path: Path, *, public_root: Path) -> str:
     if not Path(receipt_ref).is_absolute():
         return receipt_ref
     if "receipts" in path.parts:
-        receipts_index = (
-            len(path.parts) - 1 - list(reversed(path.parts)).index("receipts")
-        )
+        part_count = len(path.parts)
+        reverse_offset = list(reversed(path.parts)).index("receipts")
+        if is_u32(part_count):
+            receipts_index = decide("reveal_receipt_suffix_index", part_count, reverse_offset)
+        else:
+            receipts_index = part_count - 1 - reverse_offset
         return Path(*path.parts[receipts_index:]).as_posix()
     return f"external_receipt/{path.name}"
 

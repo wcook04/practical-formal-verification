@@ -246,6 +246,9 @@ def _run_public_witness(
 
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
+    missing_command = False
+    timed_out = False
+    zero_exit = False
     try:
         completed = subprocess.run(
             command,
@@ -256,23 +259,32 @@ def _run_public_witness(
             timeout=timeout,
         )
     except FileNotFoundError as exc:
+        missing_command = True
+        error_type = type(exc).__name__
+    except subprocess.TimeoutExpired:
+        timed_out = True
+    else:
+        combined = f"{completed.stdout}\n{completed.stderr}"
+        zero_exit = completed.returncode == 0
+
+    disposition = decide("demo_witness_receipt_kind", missing_command, timed_out, zero_exit)
+    if disposition == 1:
         return {
             "status": "blocked",
             "returncode": None,
             "error_code": "BATCH7_DEMO_TAKE_WITNESS_COMMAND_MISSING",
-            "error_type": type(exc).__name__,
+            "error_type": error_type,
             "body_in_receipt": False,
         }
-    except subprocess.TimeoutExpired:
+    if disposition == 2:
         return {
             "status": "blocked",
             "returncode": None,
             "error_code": "BATCH7_DEMO_TAKE_WITNESS_TIMEOUT",
             "body_in_receipt": False,
         }
-    combined = f"{completed.stdout}\n{completed.stderr}"
     return {
-        "status": "pass" if completed.returncode == 0 else "blocked",
+        "status": "pass" if disposition == 3 else "blocked",
         "returncode": completed.returncode,
         "stdout_byte_count": len(completed.stdout.encode("utf-8")),
         "stderr_byte_count": len(completed.stderr.encode("utf-8")),

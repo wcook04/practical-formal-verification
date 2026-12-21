@@ -249,6 +249,12 @@ def _winner_is_idea_first(winner: object) -> bool:
     return winner == "B.idea_first_packet"
 
 
+def _count_private_fixture_refs(total: int, user_path: bool, workspace_path: bool) -> int:
+    if is_u32(total) and total < 0xFFFFFFFF:
+        return decide("cold_eval_fixture_private_reference_total", total, user_path, workspace_path)
+    return total + int(user_path or workspace_path)
+
+
 def _scorecard_shape_audit(original: Mapping[str, Any], input_path: Path) -> dict[str, Any]:
     """
     Serialize
@@ -259,11 +265,12 @@ def _scorecard_shape_audit(original: Mapping[str, Any], input_path: Path) -> dic
     """
     tasks_path = _workspace_source(input_path) / "evals/cold_agent_ab/tasks.json"
     tasks_payload = _load_json(tasks_path) if tasks_path.is_file() else {}
-    private_hits = [
-        value
-        for value in _walk_strings(tasks_payload)
-        if "/Users/" in value or "src/ai_workflow" in value
-    ]
+    private_fixture_ref_count = 0
+    for value in _walk_strings(tasks_payload):
+        user_path = "/Users/" in value
+        private_fixture_ref_count = _count_private_fixture_refs(
+            private_fixture_ref_count, user_path, not user_path and "src/ai_workflow" in value,
+        )
     winners = original.get("winner_by_task") if isinstance(original.get("winner_by_task"), list) else []
     all_b_wins = bool(winners) and all(
         isinstance(row, Mapping) and _winner_is_idea_first(row.get("winner"))
@@ -278,10 +285,10 @@ def _scorecard_shape_audit(original: Mapping[str, Any], input_path: Path) -> dic
             all_b_wins,
             idea_route_count,
             flat_route_count,
-            min(len(private_hits), 1),
+            min(private_fixture_ref_count, 1),
         )
     else:
-        shape_ok = all_b_wins and idea_route_count > flat_route_count and not private_hits
+        shape_ok = all_b_wins and idea_route_count > flat_route_count and not private_fixture_ref_count
     return {
         "status": "pass" if shape_ok else "blocked",
         "engine_id": "cold_eval_scorecard_shape_audit",
@@ -289,7 +296,7 @@ def _scorecard_shape_audit(original: Mapping[str, Any], input_path: Path) -> dic
         "flat_route_ref_count": flat_route_count,
         "idea_route_ref_count": idea_route_count,
         "route_surface_asymmetry_visible": idea_route_count > flat_route_count,
-        "private_fixture_ref_count": len(private_hits),
+        "private_fixture_ref_count": private_fixture_ref_count,
         "claim_language": "fixture_route_scorecard_reports_all_B_wins_but_capsule_does_not_upgrade_that_to_benchmark_truth",
         "body_in_receipt": False,
     }

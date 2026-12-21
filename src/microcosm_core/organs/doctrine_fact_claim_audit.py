@@ -336,7 +336,17 @@ def _evaluate_numeric_claims(
                     )
                 )
         if _unbound_numeric_claim_blocks(row, unbound):
-            blocking_count += len(unbound)
+            new_blockers = len(unbound)
+            if (
+                is_u32(blocking_count)
+                and is_u32(new_blockers)
+                and new_blockers <= 2**32 - 1 - blocking_count
+            ):
+                blocking_count = decide(
+                    "doctrine_blocking_numeric_claim_total", blocking_count, new_blockers
+                )
+            else:
+                blocking_count += new_blockers
             findings.append(
                 finding(
                     CONCRETE_UNBOUND_NUMERIC_CLAIM_CODE,

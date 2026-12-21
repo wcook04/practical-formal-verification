@@ -654,13 +654,18 @@ def _active_owner_pressure_groups(
     for bucket in buckets.values():
         count = int(bucket["count"])
         budget = int(bucket["budget"])
-        if is_u32(count) and is_u32(budget):
+        bounded = is_u32(count) and is_u32(budget)
+        if bounded:
             over_budget = decide("report_active_owner_budget_excess", count, budget)
         else:
             over_budget = count > budget
         if not over_budget:
             continue
-        excess_count = count - budget
+        excess_count = (
+            decide("pressure_report_excess_helpers", count, budget)
+            if bounded
+            else count - budget
+        )
         ages = [int(age) for age in bucket.pop("ages_s", [])]
         bucket.update(
             {

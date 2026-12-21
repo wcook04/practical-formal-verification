@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -849,7 +849,12 @@ def _source_module_manifest_result(
                 }
             )
         source_refs.append(_display(target, public_root=public_root))
-        if len(findings) == module_findings_start:
+        verified_module = len(findings) == module_findings_start
+        if is_u32(verified_count) and verified_count < 0xFFFFFFFF:
+            verified_count = decide(
+                "tally_verified_quarantine_source", verified_count, verified_module
+            )
+        elif verified_module:
             verified_count += 1
 
     status = PASS if modules and not findings else "blocked"

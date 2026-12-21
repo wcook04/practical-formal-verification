@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Iterator
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -6423,6 +6423,12 @@ def _omitted_material_rows(protocol_payload: dict[str, Any]) -> list[dict[str, A
     ]
 
 
+def _blocked_projection_cell_count(cell_count: int, ready_count: int) -> int:
+    if is_u32(cell_count) and is_u32(ready_count) and ready_count <= cell_count:
+        return decide("projection_cells_without_readiness", cell_count, ready_count)
+    return cell_count - ready_count
+
+
 def _build_projection_intake_board(
     payloads: dict[str, Any],
     *,
@@ -6462,7 +6468,7 @@ def _build_projection_intake_board(
     }
     cell_rows = _projection_cell_rows(plan_payload, public_safe_imports_by_id=imports_by_id)
     ready_count = sum(1 for row in cell_rows if row["ready_to_project"])
-    blocked_count = len(cell_rows) - ready_count
+    blocked_count = _blocked_projection_cell_count(len(cell_rows), ready_count)
     status_counts = dict(
         sorted(Counter(str(row.get("projection_status") or "unknown") for row in cell_rows).items())
     )

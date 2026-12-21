@@ -60,6 +60,7 @@ def test_wav_host_checks_metadata_and_decoded_frame_bytes(tmp_path, monkeypatch)
     assert rows[0]["decoded_sample_count"] == 2
     assert records == [
         ("accept_wav_reference_metadata", (True, True, True, True), True),
+        ("wav_mono_pcm16_payload_bytes", (2,), 4),
         ("accept_wav_payload", (1, 2, True, 4, 4), True),
     ]
 

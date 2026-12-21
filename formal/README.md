@@ -2,8 +2,8 @@
 
 The [Rattle backend](rattle/README.md) proves component decisions,
 [predicates compiled from Python](rattle/predicates.rt), [input
-projections](rattle/projection.rt), [effect protocols](rattle/effects.rt)
-and a budget update on normalized inputs. All 88 components call Rattle.
+projections](rattle/projection.rt), [component and shared calculations](rattle/values.rt),
+[effect protocols](rattle/effects.rt) and a budget update on normalized inputs. All 88 components call Rattle.
 The behavior inventory describes each route, the observations it supplies
 and the remaining Python proof obligations.
 

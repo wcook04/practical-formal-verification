@@ -1379,14 +1379,14 @@ def _classify_row(
     )
     unqualified = _unqualified_refs(row)
 
-    computed_class = "NONE"
-    computed_outcome = "accept_as_advisory"
-    if decide("escalate_undeclared_prior", bool(cited_unallowed_ids), bool(undeclared)):
-        computed_class = UNDECLARED_CLASS
-        computed_outcome = BRIDGE_OUTCOME
-    elif cited_unallowed_ids:
-        computed_class = PREMISE_BUDGET_CLASS
-        computed_outcome = RETRY_OUTCOME
+    budget_exceeded = bool(cited_unallowed_ids)
+    escalates = decide("escalate_undeclared_prior", budget_exceeded, bool(undeclared))
+    review_lane = decide("symbol_review_lane", escalates, budget_exceeded)
+    computed_class, computed_outcome = (
+        ("NONE", "accept_as_advisory"),
+        (UNDECLARED_CLASS, BRIDGE_OUTCOME),
+        (PREMISE_BUDGET_CLASS, RETRY_OUTCOME),
+    )[review_lane]
 
     asserted_class = str(row.get("classified_failure_class") or computed_class)
     asserted_outcome = str(row.get("review_outcome") or computed_outcome)

@@ -6,7 +6,7 @@ import ast
 
 
 _U32_MAX = 2**32 - 1
-_OPERATIONS = {"tag", "number", "length"}
+_OPERATIONS = {"tag", "number_floor", "number_ceil", "number_exact", "length"}
 _TYPES = {
     "bool": (1, 7),
     "int": (2, 8),
@@ -177,7 +177,13 @@ class _Specification:
                 case ast.Call(func=ast.Name(id="len"), args=[operand], keywords=[]):
                     column, bound = self.access(operand, "length"), right.value
                 case _:
-                    column, bound = self.access(left, "number"), right.value + 1
+                    if isinstance(op, (ast.Eq, ast.NotEq)):
+                        observation = "number_exact"
+                    elif isinstance(op, (ast.Gt, ast.LtE)):
+                        observation = "number_ceil"
+                    else:
+                        observation = "number_floor"
+                    column, bound = self.access(left, observation), right.value + 1
         else:
             raise ValueError("unsupported comparison")
         match op:

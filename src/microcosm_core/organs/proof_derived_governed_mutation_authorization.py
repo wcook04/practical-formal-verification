@@ -22,7 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -1673,9 +1673,10 @@ def _visible_allowing_verdict_count(
     notable helpers are `get` and `_verdict_row_resolves_proof`.
     """
     count = 0
+    bounded = type(refs) is list and is_u32(len(refs))
     for ref in refs:
         row = verdict_index.get(ref, {})
-        if (
+        qualifies = (
             str(row.get("proposal_id") or "") == proposal_id
             and row.get("visible_to_receipt") is True
             and row.get("hidden_policy_vote") is not True
@@ -1689,7 +1690,10 @@ def _visible_allowing_verdict_count(
                     public_root=public_root,
                 )
             )
-        ):
+        )
+        if bounded:
+            count = decide("count_visible_allowing_verdict", count, qualifies)
+        elif qualifies:
             count += 1
     return count
 

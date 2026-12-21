@@ -93,7 +93,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import StrictJsonError, read_json_strict, read_jsonl_strict
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_route_observability_runtime"
@@ -6747,6 +6747,12 @@ def validate_debt_retirement(payload: object) -> dict[str, Any]:
     }
 
 
+def _route_lease_warning_total(total: int, kernel_bloat: bool, static_metadata: bool) -> int:
+    if is_u32(total) and total <= 0xFFFFFFFD:
+        return decide("route_lease_warning_observation_total", total, kernel_bloat, static_metadata)
+    return total + int(kernel_bloat) + int(static_metadata)
+
+
 def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """
     Serialize
@@ -6760,6 +6766,7 @@ def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, A
     feedback_decisions: list[dict[str, Any]] = []
     kernel_bloat_count = 0
     static_metadata_count = 0
+    warning_count = 0
     aggregate = Counter()
     selected_lane_id = "direct_local"
     first_action_after_lease = "execute_authorized_public_slice"
@@ -6776,7 +6783,8 @@ def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, A
         decision = "accepted" if lease_id and consumed else "retained_for_feedback"
         codes: list[str] = []
 
-        if action == "kernel_context_pack_before_direct_action":
+        kernel_bloat = action == "kernel_context_pack_before_direct_action"
+        if kernel_bloat:
             kernel_bloat_count += 1
             aggregate["kernel_bloat_before_direct_action"] += 1
             codes.append("KERNEL_BLOAT_BEFORE_DIRECT_ACTION")
@@ -6791,7 +6799,8 @@ def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, A
                 subject_kind="route_lease_feedback",
             )
 
-        if row.get("static_route_metadata_without_trace_feedback"):
+        static_metadata = bool(row.get("static_route_metadata_without_trace_feedback"))
+        if static_metadata:
             static_metadata_count += 1
             aggregate["static_metadata_without_trace_feedback"] += 1
             codes.append("ROUTE_LEASE_NOT_CONSUMED")
@@ -6806,6 +6815,8 @@ def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, A
                 subject_id=event_id,
                 subject_kind="route_lease_feedback",
             )
+
+        warning_count = _route_lease_warning_total(warning_count, kernel_bloat, static_metadata)
 
         if lease_id == "lease_trace_behavior_change":
             selected_lane_id = str(row.get("selected_lane_id") or selected_lane_id)
@@ -6839,7 +6850,7 @@ def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, A
         "aggregate_mode_control_counts": dict(sorted(aggregate.items())),
         "route_lease_mode_control_status": PASS,
         "route_lease_session_count": len([row for row in rows if row.get("route_lease_id")]),
-        "route_lease_warning_session_count": kernel_bloat_count + static_metadata_count,
+        "route_lease_warning_session_count": warning_count,
         "kernel_bloat_before_direct_action_count": kernel_bloat_count,
         "static_metadata_without_trace_feedback_count": static_metadata_count,
         "route_lease_feedback_decisions": feedback_decisions,

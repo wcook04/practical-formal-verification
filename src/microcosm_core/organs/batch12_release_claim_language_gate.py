@@ -21,7 +21,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -353,6 +353,17 @@ def _source_module_public_stubbed(source_manifest: Mapping[str, Any]) -> bool:
     )
 
 
+def _public_claim_gate_status(active_count: int, boundary_count: int) -> str:
+    if is_u32(active_count) and is_u32(boundary_count):
+        kind = decide("release_fallback_report_kind", active_count, boundary_count)
+        return ("clear", "clear_boundary_only", "active_claim_blocked")[kind]
+    if active_count:
+        return "active_claim_blocked"
+    if boundary_count:
+        return "clear_boundary_only"
+    return "clear"
+
+
 class _PublicFallbackReleaseClaimGate:
     """
     Stateful helper for Public Fallback Release Claim Gate in
@@ -442,13 +453,7 @@ class _PublicFallbackReleaseClaimGate:
         boundary_count = sum(
             1 for hit in hits if hit["classification"] == "boundary_or_negative_context"
         )
-        status = (
-            "active_claim_blocked"
-            if active_count
-            else "clear_boundary_only"
-            if boundary_count
-            else "clear"
-        )
+        status = _public_claim_gate_status(active_count, boundary_count)
         return {
             "schema_version": "public_fallback_release_claim_language_gate_v1",
             "status": status,

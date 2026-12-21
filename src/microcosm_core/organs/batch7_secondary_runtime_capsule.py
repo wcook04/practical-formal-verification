@@ -215,11 +215,15 @@ def _best_bid_matches_rule(
         {price for price, _ in priced_bids if price is not None and not math.isnan(price)}
     )
     ranks = {price: rank for rank, price in enumerate(ordered_prices, start=1)}
+    use_stable_weights = len(priced_bids) <= 65535
     best_price: float | None = None
     best_bid: dict[str, Any] | None = None
-    for price, bid in priced_bids:
+    best_rank = 0
+    for position, (price, bid) in enumerate(priced_bids):
         price_rank = ranks.get(price, 0) if price is not None else 0
-        best_rank = ranks.get(best_price, 0) if best_price is not None else 0
+        if use_stable_weights and price_rank:
+            # Price occupies the high word, earliest equal-price bid the low word.
+            price_rank = int(decide("stable_clob_bid_weight", price_rank, position))
         if (
             (price is not None and price_rank == 0)
             or (best_price is not None and best_rank == 0)
@@ -234,6 +238,7 @@ def _best_bid_matches_rule(
         if replace:
             best_price = price
             best_bid = bid
+            best_rank = price_rank
     best_size = _book_number(best_bid.get("size")) if best_bid is not None else None
     return all(
         expected == observed

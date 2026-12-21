@@ -361,7 +361,9 @@ and claims. The [architecture guide](docs/maintainers/architecture.md) explains
 which record to edit.
 
 The [Rattle backend](formal/rattle/README.md) runs decisions in every
-component. `plectis.rattle.coverage()` lists the proved rules, their Python
+component. Its [calculation catalog](formal/rattle/values.json) connects
+[proved values](formal/rattle/values.rt) and [shared arithmetic](formal/rattle/arithmetic.rt)
+to Python callers. `plectis.rattle.coverage()` lists the proved rules, their Python
 callers and their limits. `plectis.rattle.behavior()` describes each runner,
 the Python functions it reaches by name, their input reads and possible
 effects. See the [predicate catalog](formal/rattle/bodies.json) and

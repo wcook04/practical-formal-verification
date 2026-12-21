@@ -10,9 +10,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 16476,
+      "byte_count": 16998,
       "classification": "public_package_body",
-      "line_count": 417,
+      "line_count": 432,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "finite_erdos_denominator_certificate_strike_organ_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py",
@@ -21,17 +21,17 @@
         "def run"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:51649d84da1689feed36412a3327bf54719cf682a629212e3bbdf9dc90e27790",
+      "sha256": "sha256:8a587142225af8df9a032577b0b4b7471e86d00ab1b8d3f4af13d5767bf03b80",
       "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py",
       "source_role": "Finite Erdos denominator-order certificate strike organ wrapper, fixture exercises, and acceptance receipt writer",
-      "source_sha256": "51649d84da1689feed36412a3327bf54719cf682a629212e3bbdf9dc90e27790",
+      "source_sha256": "8a587142225af8df9a032577b0b4b7471e86d00ab1b8d3f4af13d5767bf03b80",
       "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
       "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py",
-      "target_sha256": "51649d84da1689feed36412a3327bf54719cf682a629212e3bbdf9dc90e27790",
+      "target_sha256": "8a587142225af8df9a032577b0b4b7471e86d00ab1b8d3f4af13d5767bf03b80",
       "validation_refs": [
         "microcosm_core.organs.finite_erdos_denominator_certificate_strike.run",
         "tests/test_finite_erdos_denominator_certificate_strike.py"

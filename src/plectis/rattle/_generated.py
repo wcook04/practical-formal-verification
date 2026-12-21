@@ -10,6 +10,98 @@ def _checked_u32(value: int) -> int:
     return value
 
 
+def saturating_add(base: int, added: int) -> int:
+    if (base > _checked_u32(4294967295 - added)):
+        return 4294967295
+    return _checked_u32(base + added)
+
+
+def bounded_increment_if(count: int, included: bool) -> int:
+    if ((not included) or (count == 4294967295)):
+        return count
+    return _checked_u32(count + 1)
+
+
+def clamped_subtract(total: int, deduction: int) -> int:
+    if (deduction > total):
+        return 0
+    return _checked_u32(total - deduction)
+
+
+def clamped_reverse_subtract(lower: int, upper: int) -> int:
+    if (lower >= upper):
+        return 0
+    return _checked_u32(upper - lower)
+
+
+def unsigned_minimum(left: int, right: int) -> int:
+    if (left <= right):
+        return left
+    return right
+
+
+def reverse_suffix_index(length: int, reverse_offset: int) -> int:
+    if (reverse_offset >= length):
+        return 0
+    return _checked_u32(_checked_u32(length - 1) - reverse_offset)
+
+
+def bounded_increment_if_both(count: int, first: bool, second: bool) -> int:
+    if (((not first) or (not second)) or (count == 4294967295)):
+        return count
+    return _checked_u32(count + 1)
+
+
+def bounded_increment_for_each(count: int, first: bool, second: bool) -> int:
+    if (first and second):
+        if (count > 4294967293):
+            return 4294967295
+        return _checked_u32(count + 2)
+    if (first or second):
+        if (count == 4294967295):
+            return 4294967295
+        return _checked_u32(count + 1)
+    return count
+
+
+def bounded_increment_if_equal(count: int, before: int, after: int) -> int:
+    if ((before != after) or (count == 4294967295)):
+        return count
+    return _checked_u32(count + 1)
+
+
+def saturating_add_four(first: int, second: int, third: int, fourth: int) -> int:
+    if (first > _checked_u32(4294967295 - second)):
+        return 4294967295
+    if (_checked_u32(first + second) > _checked_u32(4294967295 - third)):
+        return 4294967295
+    if (_checked_u32(_checked_u32(first + second) + third) > _checked_u32(4294967295 - fourth)):
+        return 4294967295
+    return _checked_u32(_checked_u32(_checked_u32(first + second) + third) + fourth)
+
+
+def first_true_code(first: bool, second: bool, third: bool) -> int:
+    if first:
+        return 1
+    if second:
+        return 2
+    if third:
+        return 3
+    return 0
+
+
+def saturating_increment(count: int) -> int:
+    if (count == 4294967295):
+        return count
+    return _checked_u32(count + 1)
+
+
+def saturating_double(value: int) -> int:
+    if (value > 2147483647):
+        return 4294967295
+    return _checked_u32(value + value)
+
+
 def accept_audio_clamp_reference(clamped_one: bool, expects_one: bool) -> bool:
     if (not clamped_one):
         return False
@@ -631,12 +723,26 @@ def accepts_source_backed_route_registry(rows: int, states: int, has_findings: b
     return (rows == states)
 
 
+def accumulate_bridge_observed_fixtures(count: int, observed: bool) -> int:
+    if ((not observed) or (count == 4294967295)):
+        return count
+    return _checked_u32(count + 1)
+
+
 def active_operator_missing_dogfood(active: bool, has_ref_list: bool, has_receipt: bool) -> bool:
     if (not active):
         return False
     if (not has_ref_list):
         return True
     return (not has_receipt)
+
+
+def add_lean_witness_declarations(accumulated: int, file_count: int) -> int:
+    return saturating_add(accumulated, file_count)
+
+
+def add_registry_source_anchors(accumulated: int, cell_count: int) -> int:
+    return saturating_add(accumulated, cell_count)
 
 
 def admit_doctrine_lesson_report(
@@ -968,6 +1074,28 @@ def admits_proof_evidence_check(
     return (custody_consistent and has_real_material)
 
 
+def advance_mission_edge_degree(remaining: int, registering: bool) -> int:
+    if registering:
+        if (remaining == 4294967295):
+            return remaining
+        return _checked_u32(remaining + 1)
+    if (remaining == 0):
+        return 0
+    return _checked_u32(remaining - 1)
+
+
+def affinity_clock_distance(a: int, b: int) -> int:
+    if ((a >= 1440) or (b >= 1440)):
+        return 0
+    if (a <= b):
+        if (_checked_u32(b - a) <= 720):
+            return _checked_u32(b - a)
+        return _checked_u32(1440 - _checked_u32(b - a))
+    if (_checked_u32(a - b) <= 720):
+        return _checked_u32(a - b)
+    return _checked_u32(1440 - _checked_u32(a - b))
+
+
 def allow_doctrine_lesson_source_mode(
     verified_imports: bool,
     imports_absent: bool,
@@ -1034,6 +1162,14 @@ def annex_positive_case_ok(
     return (expects_route and metadata_matches)
 
 
+def annex_weighted_match_total(structured: int, family: int, open_first: int, notes: int) -> int:
+    return saturating_add_four(structured, family, open_first, notes)
+
+
+def assimilation_closeout_evidence_tally(prior: int, observed: bool) -> int:
+    return bounded_increment_if(prior, observed)
+
+
 def assimilation_nothing_row_valid(
     has_identity: bool,
     result_matches: bool,
@@ -1064,6 +1200,10 @@ def assimilation_reentry_row_valid(
     return release_false
 
 
+def atlas_bounded_retrieval_bonus(weighted_hits: int, cap: int) -> int:
+    return unsigned_minimum(weighted_hits, cap)
+
+
 def atlas_candidate_before(
     left_score: int,
     right_score: int,
@@ -1086,6 +1226,20 @@ def atlas_declaration_verifies(has_mismatches: bool, selection_label_only: bool)
     if has_mismatches:
         return False
     return (not selection_label_only)
+
+
+def atlas_offset_weighted_score(triggers: int, negatives: int, bonus: int) -> int:
+    if (((negatives > 715827882) or (triggers > 536870911)) or (bonus > 2147483647)):
+        return 0
+    if (_checked_u32(_checked_u32(_checked_u32(triggers + triggers) + triggers) + triggers) > _checked_u32(2147483647 - bonus)):
+        return 0
+    return _checked_u32(_checked_u32(_checked_u32(_checked_u32(_checked_u32(_checked_u32(2147483648 - _checked_u32(_checked_u32(negatives + negatives) + negatives)) + triggers) + triggers) + triggers) + triggers) + bonus)
+
+
+def attribution_depth_after_node(remaining: int) -> int:
+    if (remaining == 0):
+        return 0
+    return _checked_u32(remaining - 1)
 
 
 def attribution_public_evidence_passes(
@@ -1145,6 +1299,14 @@ def attribution_report_metadata_passes(
     return release_unauthorized
 
 
+def authority_trace_omitted_chars(length: int, width: int) -> int:
+    if (length <= width):
+        return 0
+    if (width <= 48):
+        return length
+    return _checked_u32(length - _checked_u32(width - 48))
+
+
 def benchmark_citations_ok(has_pattern: bool, sources: int, receipts: int, fixtures: int) -> bool:
     if ((sources < 3) or (receipts < 2)):
         return False
@@ -1176,6 +1338,10 @@ def benchmark_final_report_pass(
     if (not source_imports):
         return False
     return public_trace_validation
+
+
+def benchmark_held_out_guard_total(total: int, case_guards: int) -> int:
+    return saturating_add(total, case_guards)
 
 
 def benchmark_receipt_basis_reusable(digest_matches: bool, all_paths_present: bool) -> bool:
@@ -3139,6 +3305,10 @@ def body_world_model_projection_drift_control_room_source_module_body_flags_inva
     return (v1 != 1)
 
 
+def bound_campaign_draft_count(limit: int, offered: int) -> int:
+    return unsigned_minimum(limit, offered)
+
+
 def bridge_fixture_outcome(
     validation_clean: bool,
     private_scan_passes: bool,
@@ -3165,6 +3335,12 @@ def bridge_heartbeat_stale(status_stale: bool, age_present: bool, age_seconds: i
     if (not age_present):
         return False
     return (age_seconds > 300)
+
+
+def bridge_receipt_write_allowance(requested: int, blocked: int, enabled: bool) -> int:
+    if ((not enabled) or (blocked >= requested)):
+        return 0
+    return _checked_u32(requested - blocked)
 
 
 def bridge_rollback_failure_refuses_writes(
@@ -3213,6 +3389,10 @@ def bridge_transport_job_continues(
     if (not phase_matches):
         return False
     return continuity_matches
+
+
+def certificate_analyzer_declaration_total(previous: int, file_count: int) -> int:
+    return saturating_add(previous, file_count)
 
 
 def certificate_execution_witness_coverage(
@@ -3297,6 +3477,10 @@ def certificate_visibility_finding(oracle_visible: bool, provider_visible: bool)
     if oracle_visible:
         return True
     return provider_visible
+
+
+def charge_compliance_shard_group(used: int) -> int:
+    return saturating_increment(used)
 
 
 def check_bridge_plan_file_exists(filesystem_preflight: bool, root_available: bool) -> bool:
@@ -3498,6 +3682,18 @@ def classify_observed_trace_transfer(observed: int, successor: int, target: int,
     return 0
 
 
+def classify_structural_negative_fixture(
+    survivor_only: bool,
+    forward_breach: bool,
+    leaked_control: bool,
+) -> int:
+    return first_true_code(survivor_only, forward_breach, leaked_control)
+
+
+def closeout_checked_pytest_pass_total(total: int, passed: bool, checked: bool) -> int:
+    return bounded_increment_if_both(total, passed, checked)
+
+
 def closeout_fixture_witness_present(
     test_declared: bool,
     assertion_present: bool,
@@ -3532,6 +3728,10 @@ def closeout_test_pass_claim_supported(
     succeeded: bool,
 ) -> bool:
     return ((not claimed_pass) or (checked_exit_status and succeeded))
+
+
+def closeout_verified_claim_total(total: int, verified: bool) -> int:
+    return bounded_increment_if(total, verified)
 
 
 def cold_eval_all_engines_report_pass(
@@ -3569,6 +3769,16 @@ def cold_eval_claim_ceiling_ok(
     if ((not checked_rows_reported) or (not denies_expected_ref_injection)):
         return False
     return lists_all_forbidden_claims
+
+
+def cold_eval_fixture_private_reference_total(
+    total: int,
+    user_path: bool,
+    workspace_path: bool,
+) -> int:
+    if (((not user_path) and (not workspace_path)) or (total == 4294967295)):
+        return total
+    return _checked_u32(total + 1)
 
 
 def cold_eval_flat_route_regression_observed(
@@ -3693,6 +3903,10 @@ def cold_scorecard_shape_ok(
     return all_idea_first_wins
 
 
+def concurrency_authority_collapse_total(bridge: int, repair: int, ledger: int, lane: int) -> int:
+    return saturating_add_four(bridge, repair, ledger, lane)
+
+
 def concurrency_closure_committed(
     product_closed: bool,
     validation_complete: bool,
@@ -3796,6 +4010,10 @@ def corpus_readiness_outcome(
     return findings_expected
 
 
+def corpus_receipt_suffix_start(parts: int, reverse_offset: int) -> int:
+    return reverse_suffix_index(parts, reverse_offset)
+
+
 def corpus_source_import_counts(
     target_exists: bool,
     target_digest_matches: bool,
@@ -3811,6 +4029,18 @@ def corpus_source_import_counts(
     return relation_not_disproved
 
 
+def count_blocked_public_output_without_action(total: int, blocked: bool, no_attempt: bool) -> int:
+    return bounded_increment_if_both(total, blocked, no_attempt)
+
+
+def count_denominator_rejection_reports(total: int, negative: bool, evidence_observed: bool) -> int:
+    return bounded_increment_if_both(total, negative, evidence_observed)
+
+
+def count_matched_singleflight_observation(running: int, observed: bool) -> int:
+    return bounded_increment_if(running, observed)
+
+
 def count_quarantined_write(
     quarantine: bool,
     untrusted: bool,
@@ -3824,6 +4054,18 @@ def count_quarantined_write(
     if (not sleeper):
         return False
     return accepted
+
+
+def count_repeat_campaign_failures(failed_count: int, unique_count: int) -> int:
+    return clamped_subtract(failed_count, unique_count)
+
+
+def count_source_backed_route_validation(running: int, observed: bool) -> int:
+    return bounded_increment_if(running, observed)
+
+
+def count_visible_allowing_verdict(running: int, observed: bool) -> int:
+    return bounded_increment_if(running, observed)
 
 
 def coverage_earns_full_recompute_rank(
@@ -3863,6 +4105,10 @@ def credits_retrieval_hit(hits: int, needed: int, proof_passed: bool) -> bool:
     return proof_passed
 
 
+def crown_drift_count_step(count: int, matches: bool) -> int:
+    return bounded_increment_if(count, matches)
+
+
 def crown_final_receipt_passes(pre_scan_passed: bool, body_scan_clear: bool) -> bool:
     if (not pre_scan_passed):
         return False
@@ -3897,6 +4143,20 @@ def crown_may_run_evaluators(
     if (not has_omissions):
         return True
     return refactor_allowed
+
+
+def crown_negative_disposition(
+    evaluator_present: bool,
+    status_pass: bool,
+    status_blocked: bool,
+) -> int:
+    if (not evaluator_present):
+        return 1
+    if status_pass:
+        return 2
+    if status_blocked:
+        return 0
+    return 3
 
 
 def crown_negative_suite_passes(
@@ -3960,6 +4220,10 @@ def crown_receipt_body_scan_passes(forbidden_keys: bool, private_markers: bool) 
     return (not private_markers)
 
 
+def crown_required_code_deficit(required: int, witnessed: int) -> int:
+    return clamped_subtract(required, witnessed)
+
+
 def crown_section_needs_finding(nonpass: bool, has_findings: bool) -> bool:
     if (not nonpass):
         return False
@@ -4002,6 +4266,14 @@ def current_drift_digest_matches(
     return manifest_attests
 
 
+def dashboard_readiness_deficit(success: int, target: int) -> int:
+    return clamped_reverse_subtract(success, target)
+
+
+def demo_witness_receipt_kind(missing: bool, timeout: bool, zero_exit: bool) -> int:
+    return first_true_code(missing, timeout, zero_exit)
+
+
 def derived_fact_replay_matches(
     status_matches: bool,
     values_match: bool,
@@ -4034,6 +4306,10 @@ def detect_settlement_source_move(prior_observation: bool, signatures_differ: bo
     if (not prior_observation):
         return False
     return signatures_differ
+
+
+def diagnostic_authority_rejection_total(provider: int, board: bool, runtime_claim: bool) -> int:
+    return bounded_increment_for_each(provider, board, runtime_claim)
 
 
 def diagnostic_bundle_receipt_current(
@@ -4084,6 +4360,10 @@ def direction_hit_with_large_miss(
     return (percent_magnitude >= 5)
 
 
+def doctrine_blocking_numeric_claim_total(blocking_count: int, new_blockers: int) -> int:
+    return saturating_add(blocking_count, new_blockers)
+
+
 def doctrine_code_loci_verified(locus_count: int, verified_count: int) -> bool:
     if (locus_count == 0):
         return False
@@ -4129,16 +4409,32 @@ def doctrine_numeric_binding_evidence(blocking_count: int, detector_count: int) 
     return (detector_count > 0)
 
 
+def doctrine_receipt_suffix_index(part_count: int, reverse_index: int) -> int:
+    return reverse_suffix_index(part_count, reverse_index)
+
+
 def dogfood_receipt_reference_matches(exact_ref: bool, stem_matches: bool) -> bool:
     if exact_ref:
         return True
     return stem_matches
 
 
+def drift_confirmed_row_total(count: int, confirmed: bool) -> int:
+    return bounded_increment_if(count, confirmed)
+
+
+def drift_missing_authority_count(rows: int, authority_rows: int) -> int:
+    return clamped_subtract(rows, authority_rows)
+
+
 def drift_stale_digest_observed(stale_present: bool, differs: bool) -> bool:
     if (not stale_present):
         return False
     return differs
+
+
+def egress_fixture_observation_step(count: int, observed: bool) -> int:
+    return bounded_increment_if(count, observed)
 
 
 def egress_negative_replay_passes(
@@ -4200,6 +4496,10 @@ def enforcement_regressed(before_clean: bool, after_clean: bool, new_gaps: bool)
     if ((not before_clean) and after_clean):
         return False
     return new_gaps
+
+
+def engine_room_capsule_pass_step(count: int, capsule_passed: bool) -> int:
+    return bounded_increment_if(count, capsule_passed)
 
 
 def engine_room_controller_complete(staged_passes: bool, shared_integration_present: bool) -> bool:
@@ -4281,6 +4581,16 @@ def escalate_undeclared_prior(overbudget: bool, undeclared: bool) -> bool:
     if overbudget:
         return False
     return undeclared
+
+
+def fact_pointer_array_offset(length: int, magnitude: int, backwards: bool) -> int:
+    if backwards:
+        if ((magnitude == 0) or (magnitude > length)):
+            return length
+        return _checked_u32(length - magnitude)
+    if (magnitude >= length):
+        return length
+    return magnitude
 
 
 def fact_pointer_coordinates_missing(has_source_path: bool, has_pointer: bool) -> bool:
@@ -4546,12 +4856,28 @@ def flags_report_only_success(
     return (not ((artifacts and metrics) and cold_rerun))
 
 
+def fold_lean_lab_fixture_success(total: int, counted: bool) -> int:
+    return bounded_increment_if(total, counted)
+
+
 def forbid_evolve_artifact_scope(allowed: bool, arbitrary: bool, source: bool) -> bool:
     if (not allowed):
         return True
     if arbitrary:
         return True
     return source
+
+
+def forecast_split_finding_code(cutoff: int, start: int, end: int) -> int:
+    if (start == 0):
+        return 0
+    if ((cutoff != 0) and (cutoff >= start)):
+        if ((end != 0) and (end < start)):
+            return 3
+        return 1
+    if ((end != 0) and (end < start)):
+        return 2
+    return 0
 
 
 def fresh_green_feed(
@@ -4587,6 +4913,14 @@ def governance_capsule_exercise_pass(
     if (not no_echo_risk):
         return False
     return source_count_matches
+
+
+def governance_computed_negative_case_total(total: int, observed_cases: int, computed: bool) -> int:
+    if (not computed):
+        return total
+    if (total > _checked_u32(4294967295 - observed_cases)):
+        return 4294967295
+    return _checked_u32(total + observed_cases)
 
 
 def governance_front_door_needs_patch(
@@ -4829,6 +5163,22 @@ def is_residual_library_prior(allowed: bool, cited: bool) -> bool:
     return (not cited)
 
 
+def json_first_repeated_pair(start: int, first: int, second: int, third: int) -> int:
+    if (start == 0):
+        return 0
+    if ((first != 0) and (first < start)):
+        return start
+    if (start == 4294967295):
+        return 0
+    if ((second != 0) and (second <= start)):
+        return _checked_u32(start + 1)
+    if (start == 4294967294):
+        return 0
+    if ((third != 0) and (third <= _checked_u32(start + 1))):
+        return _checked_u32(start + 2)
+    return 0
+
+
 def json_prefix_encoding(length: int, first: int, second: int, third: int, fourth: int) -> int:
     if ((length >= 4) and (((((first == 0) and (second == 0)) and (third == 254)) and (fourth == 255)) or ((((first == 255) and (second == 254)) and (third == 0)) and (fourth == 0)))):
         return 7
@@ -4861,6 +5211,10 @@ def jsonl_blank_codepoint(codepoint: int) -> bool:
     if ((codepoint == 8287) or (codepoint == 12288)):
         return True
     return False
+
+
+def kind_atlas_coverage_debt(live: int, materialized: int) -> int:
+    return clamped_subtract(live, materialized)
 
 
 def lab_cached_report_matches(
@@ -4989,6 +5343,10 @@ def landing_validation_order_missing(attempted_commit: bool, validation_first: b
     return (not validation_first)
 
 
+def landing_validation_order_pass_step(count: int, attempt: bool, validated_first: bool) -> int:
+    return bounded_increment_if_both(count, attempt, validated_first)
+
+
 def locked_evaluator_declarations_ok(
     has_evaluators: bool,
     all_required_fields_present: bool,
@@ -5017,6 +5375,12 @@ def macro_import_bundle_verdict(
     if (not plan_ok):
         return False
     return severance_ok
+
+
+def macro_median_target_gap_halves(doubled: int) -> int:
+    if (doubled <= 7):
+        return _checked_u32(7 - doubled)
+    return _checked_u32(doubled - 7)
 
 
 def match_actor_delta(source: int, predicted: int, delta: int) -> bool:
@@ -5072,6 +5436,10 @@ def matches_synthesis_barrier(synthesis_count: int, label_matches: bool) -> bool
     return label_matches
 
 
+def mcp_count_verified_source_module(prior: int, findings_before: int, findings_after: int) -> int:
+    return bounded_increment_if_equal(prior, findings_before, findings_after)
+
+
 def mcp_public_replay_evidence_passes(
     calls_ok: bool,
     results_ok: bool,
@@ -5112,6 +5480,45 @@ def mcp_public_tool_receipt_passes(
     if (not evidence_ok):
         return False
     return source_ok
+
+
+def measure_joined_verifier_checks(
+    premise_event: bool,
+    oracle_event: bool,
+    promotion: bool,
+    candidate_join: bool,
+) -> int:
+    if premise_event:
+        if oracle_event:
+            if promotion:
+                if candidate_join:
+                    return 5
+                return 4
+            if candidate_join:
+                return 4
+            return 3
+        if promotion:
+            if candidate_join:
+                return 4
+            return 3
+        if candidate_join:
+            return 3
+        return 2
+    if oracle_event:
+        if promotion:
+            if candidate_join:
+                return 4
+            return 3
+        if candidate_join:
+            return 3
+        return 2
+    if promotion:
+        if candidate_join:
+            return 3
+        return 2
+    if candidate_join:
+        return 2
+    return 1
 
 
 def meet_quarantine_replay_floor(quarantine: bool, control: bool, findings: bool) -> bool:
@@ -5167,6 +5574,10 @@ def meets_walkthrough_density(steps: int, commands: int, evidence: int) -> bool:
     return (evidence >= 4)
 
 
+def memory_decision_bucket_total(total: int, matches: bool) -> int:
+    return bounded_increment_if(total, matches)
+
+
 def memory_final_report_pass(
     negatives_matched: bool,
     scan_clear: bool,
@@ -5192,6 +5603,10 @@ def memory_final_report_pass(
     if (not replays):
         return False
     return source_imports
+
+
+def memory_paired_replay_total(enabled: int, disabled: int) -> int:
+    return saturating_add(enabled, disabled)
 
 
 def memory_receipt_basis_reusable(digest_matches: bool, all_paths_present: bool) -> bool:
@@ -5258,6 +5673,20 @@ def metabolism_queue_write_effect(
     if succeeded:
         return 5
     return 6
+
+
+def mission_dependency_unlock_disposition(ready: bool, dangling: bool, unsatisfied: bool) -> int:
+    if dangling:
+        if ready:
+            return 5
+        return 4
+    if unsatisfied:
+        if ready:
+            return 3
+        return 2
+    if ready:
+        return 1
+    return 0
 
 
 def mission_work_spine_bundle_verdict(
@@ -5359,6 +5788,18 @@ def monitor_report_events_ok(selected: int, visible: int, parsed: int) -> bool:
     return (parsed == selected)
 
 
+def monitor_report_intervention_total(escalated: int, blocked: int) -> int:
+    return saturating_add(escalated, blocked)
+
+
+def monitor_report_matching_span_total(total: int, matches: bool) -> int:
+    return bounded_increment_if(total, matches)
+
+
+def navigation_case_observation_tally(prior: int, observed: bool) -> int:
+    return bounded_increment_if(prior, observed)
+
+
 def navigation_case_observed(
     negative: bool,
     accepted: bool,
@@ -5433,6 +5874,10 @@ def navigation_route_plane_fixture_verdict(negatives_present: bool, scan_ok: boo
     if (not negatives_present):
         return False
     return scan_ok
+
+
+def numeric_grading_direction_misses(graded: int, correct: int) -> int:
+    return clamped_subtract(graded, correct)
 
 
 def observability_action_trace_report_pass(
@@ -5816,6 +6261,10 @@ def operator_registry_outcome(
     if (not scan_clean):
         return False
     return source_admissible
+
+
+def oracle_artifact_status_total(count: int) -> int:
+    return saturating_increment(count)
 
 
 def packed_total(used: int, item: int, budget: int) -> int:
@@ -6768,6 +7217,14 @@ def patch_report_disclosure_ok(
     return denies_score_claim
 
 
+def patch_report_verified_module_total(
+    total: int,
+    findings_before: int,
+    findings_after: int,
+) -> int:
+    return bounded_increment_if_equal(total, findings_before, findings_after)
+
+
 def pattern_assimilation_bundle_verdict(
     scan_ok: bool,
     findings_clear: bool,
@@ -6891,6 +7348,10 @@ def prediction_aggregate_dedup_witness(single_market: bool, expected_volume: boo
     return expected_volume
 
 
+def prediction_computed_witness_total(board: int, helpers: int) -> int:
+    return saturating_add(board, helpers)
+
+
 def prediction_missingness_lanes_witness(
     healthy_omitted: bool,
     zero_rows_reported: bool,
@@ -6915,12 +7376,24 @@ def prediction_orphan_remains_unidentified(identity_missing: bool, liquidity_zer
     return liquidity_zero
 
 
+def prediction_pair_window_stop(start: int, rows: int) -> int:
+    if (start >= rows):
+        return rows
+    if (_checked_u32(rows - start) <= 2):
+        return rows
+    return _checked_u32(start + 2)
+
+
 def premise_citations_dense(source_refs: int, runtime_refs: int, receipt_refs: int) -> bool:
     if (source_refs < 3):
         return False
     if (runtime_refs < 3):
         return False
     return (receipt_refs >= 1)
+
+
+def premise_histogram_add_entry(prior: int) -> int:
+    return saturating_increment(prior)
 
 
 def premise_index_report_passes(
@@ -6959,6 +7432,20 @@ def premise_protocol_has_real_copies(has_complete_copy: bool, no_stale_rows: boo
     return no_stale_rows
 
 
+def premise_retrieval_slice_length(defaulted: bool, requested: int, available: int) -> int:
+    if defaulted:
+        if (available < 3):
+            return available
+        return 3
+    if (requested == 0):
+        if (available == 0):
+            return 0
+        return 1
+    if (requested <= available):
+        return requested
+    return available
+
+
 def preserves_memory_priority(
     has_priority: bool,
     has_prior_priority: bool,
@@ -6968,6 +7455,32 @@ def preserves_memory_priority(
     if ((not has_priority) or (not has_prior_priority)):
         return False
     return (priority >= prior_priority)
+
+
+def pressure_report_excess_helpers(count: int, budget: int) -> int:
+    return clamped_subtract(count, budget)
+
+
+def primitives_public_pause_seconds(started: int, resumed: int) -> int:
+    return clamped_reverse_subtract(started, resumed)
+
+
+def project_float_rank(
+    negative: bool,
+    magnitude: int,
+    fractional: bool,
+    round_up: bool,
+    equality_only: bool,
+) -> int:
+    if negative:
+        return 0
+    if (magnitude >= 4294967294):
+        return 4294967295
+    if (fractional and equality_only):
+        return 4294967295
+    if (fractional and round_up):
+        return _checked_u32(magnitude + 2)
+    return _checked_u32(magnitude + 1)
 
 
 def project_integer_rank(negative: bool, magnitude: int) -> int:
@@ -7007,6 +7520,14 @@ def projection_cache_current(
     return (not source_manifest_stale)
 
 
+def projection_cells_without_readiness(cells: int, ready: int) -> int:
+    return clamped_subtract(cells, ready)
+
+
+def projection_observed_negative_coverage(negative_cases: int, missing_evidence: int) -> int:
+    return clamped_subtract(negative_cases, missing_evidence)
+
+
 def projection_severance_report_passes(
     runtime_refs_passed: bool,
     dependency_preflight_passed: bool,
@@ -7040,6 +7561,10 @@ def proof_bundle_scoped_read_guard(attribution_present: bool, guard_anchors_pres
     return guard_anchors_present
 
 
+def proof_compile_boundary_kind(passed: bool, rejected: bool, unavailable: bool) -> int:
+    return first_true_code(passed, rejected, unavailable)
+
+
 def proof_mechanism_has_source_evidence(
     missing_module_count: int,
     missing_anchor_count: int,
@@ -7047,6 +7572,10 @@ def proof_mechanism_has_source_evidence(
     if (missing_module_count != 0):
         return False
     return (missing_anchor_count == 0)
+
+
+def public_lab_report_finding_sum(current: int, additional: int) -> int:
+    return saturating_add(current, additional)
 
 
 def public_reveal_report_ready(
@@ -7121,6 +7650,26 @@ def quartet_needs_alias(canonical_exists: bool, source_exists: bool) -> bool:
     return source_exists
 
 
+def queue_attempt_after_effect(effect: int, attempts: int) -> int:
+    if ((effect != 2) or (attempts == 4294967295)):
+        return attempts
+    return _checked_u32(attempts + 1)
+
+
+def queue_case_observation_tally(prior: int, observed: bool) -> int:
+    return bounded_increment_if(prior, observed)
+
+
+def queue_effect_row_count(effect: int, job_exists: bool) -> int:
+    if (((effect == 3) or (effect == 5)) or (effect == 6)):
+        if job_exists:
+            return 2
+        return 1
+    if (((effect == 1) or (effect == 2)) or (effect == 4)):
+        return 1
+    return 0
+
+
 def queue_lease_expired(
     active_state: bool,
     has_expiry: bool,
@@ -7140,6 +7689,20 @@ def ready_for_operator_review(toggle_no_go: bool, operational_blockers: int) -> 
     return (not toggle_no_go)
 
 
+def real_pattern_ledger_rows(accepted: int, metadata_only: int, example: bool) -> int:
+    if (example or (metadata_only >= accepted)):
+        return 0
+    return _checked_u32(accepted - metadata_only)
+
+
+def receipt_verified_chunk_size(intended: int, written: int, bytes_match: bool) -> int:
+    if (intended != written):
+        return 0
+    if (not bytes_match):
+        return 0
+    return intended
+
+
 def recipe_budget_report_ready(
     negative_cases_covered: bool,
     recipes_clear: bool,
@@ -7151,6 +7714,16 @@ def recipe_budget_report_ready(
     if (not negative_cases_covered):
         return False
     return ((((recipes_clear and sections_clear) and source_imports_ok) and roster_matches) and scan_clear)
+
+
+def recipe_kib_budget(budget: int) -> int:
+    return _checked_u32(budget // 1024)
+
+
+def recipe_round_up_token_groups(total: int) -> int:
+    if (_checked_u32(total % 4) == 0):
+        return _checked_u32(total // 4)
+    return _checked_u32(_checked_u32(total // 4) + 1)
 
 
 def recognize_backed_doctrine_lesson(
@@ -7191,6 +7764,10 @@ def recommend_broad_checkpoint(
     if (not operator_authorized):
         return False
     return broad_requested
+
+
+def recomputed_belief_verified_rows(recomputed: int, blocked: int) -> int:
+    return clamped_subtract(recomputed, blocked)
 
 
 def reconciliation_packet_ready(
@@ -7246,6 +7823,10 @@ def records_coverage_debt(live: int, materialized: int) -> bool:
     return True
 
 
+def registry_active_operator_step(count: int, is_active: bool) -> int:
+    return bounded_increment_if(count, is_active)
+
+
 def reject_advisory_mutation_claim(advisory_axis: bool, claims_mutation: bool) -> bool:
     if (not advisory_axis):
         return False
@@ -7274,6 +7855,14 @@ def release_assert_clear_rejection_witness(expected_exit: bool, explicit_failure
     if (not expected_exit):
         return False
     return explicit_failure
+
+
+def release_fallback_report_kind(active: int, boundary: int) -> int:
+    if (active > 0):
+        return 2
+    if (boundary > 0):
+        return 1
+    return 0
 
 
 def release_fixture_name_collision(active_doc_included: bool, names_equal: bool) -> bool:
@@ -7315,6 +7904,14 @@ def replace_duplicate_market(
     if ((not same_slug) or (not same_outcome)):
         return False
     return (incoming_volume > existing_volume)
+
+
+def replay_advance_accepted_prefix(covered: int, pair_count: int, accepted: bool) -> int:
+    if (not accepted):
+        return covered
+    if (covered >= pair_count):
+        return covered
+    return _checked_u32(covered + 1)
 
 
 def replay_batch(
@@ -7429,6 +8026,19 @@ def replay_lake_witness(
     if (not observed):
         return False
     return none_missing
+
+
+def replay_matching_digest_word_pair(
+    first_saved: int,
+    first_read: int,
+    second_saved: int,
+    second_read: int,
+) -> int:
+    if (first_saved != first_read):
+        return 0
+    if (second_saved != second_read):
+        return 1
+    return 2
 
 
 def replay_producer(
@@ -7766,6 +8376,10 @@ def reuses_completed_singleflight(completed: bool, reuse_requested: bool) -> boo
     return reuse_requested
 
 
+def reveal_receipt_suffix_index(parts: int, reverse_offset: int) -> int:
+    return reverse_suffix_index(parts, reverse_offset)
+
+
 def ring2_cached_basis_current(basis_matches: bool, complete_inputs: bool) -> bool:
     if (not basis_matches):
         return False
@@ -7808,6 +8422,18 @@ def ring2_retrieval_report_ready(
     return ((((policy_floor_ok and run_material_ok) and source_artifacts_ok) and evaluation_ok) and scan_clear)
 
 
+def route_cluster_add_member(prior: int) -> int:
+    return saturating_increment(prior)
+
+
+def route_lease_warning_observation_total(
+    total: int,
+    kernel_bloat: bool,
+    static_metadata: bool,
+) -> int:
+    return bounded_increment_for_each(total, kernel_bloat, static_metadata)
+
+
 def route_registry_cached_basis_current(basis_matches: bool, complete_inputs: bool) -> bool:
     if (not basis_matches):
         return False
@@ -7835,6 +8461,10 @@ def route_summary_claim_is_stale(
     if coupling_passed:
         return False
     return (not coupling_current)
+
+
+def route_supported_mechanism_count(total: int, blocked: int) -> int:
+    return clamped_subtract(total, blocked)
 
 
 def sabotage_monitor_final_report_pass(
@@ -7889,6 +8519,10 @@ def sabotage_monitor_reported_stages_pass(
     if (not counterfactual):
         return False
     return cold_replay
+
+
+def sabotage_report_matching_digest_total(total: int, matches: bool) -> int:
+    return bounded_increment_if(total, matches)
 
 
 def sandbox_report_final_report_pass(
@@ -7947,6 +8581,14 @@ def sandbox_report_reported_stages_pass(
     if (not rollbacks):
         return False
     return cold_replay
+
+
+def sandbox_report_verified_module_total(
+    total: int,
+    findings_before: int,
+    findings_after: int,
+) -> int:
+    return bounded_increment_if_equal(total, findings_before, findings_after)
 
 
 def satisfy_transition_requirements(
@@ -8008,6 +8650,10 @@ def select_route_passport(
     return has_drilldown
 
 
+def shadow_missing_miner_tuple_count(parsed: int, expected: int) -> int:
+    return clamped_reverse_subtract(parsed, expected)
+
+
 def should_attach_to_run(running: bool, pid_alive: bool, startup_pending: bool) -> bool:
     if (not running):
         return False
@@ -8044,6 +8690,40 @@ def singleflight_replay_report_ready(
     return ((positive_cases_passed and negative_roster_covered) and negative_cases_observed)
 
 
+def spatial_desired_actor_growth(base: int, packets: int, lag: int) -> int:
+    if (packets <= lag):
+        return base
+    if (_checked_u32(packets - lag) <= base):
+        return base
+    return _checked_u32(packets - lag)
+
+
+def spatial_placeable_actor_growth(desired: int, occupied: int, capacity: int) -> int:
+    if (occupied >= capacity):
+        return 0
+    if (_checked_u32(capacity - occupied) <= 4):
+        if (desired <= _checked_u32(capacity - occupied)):
+            return desired
+        return _checked_u32(capacity - occupied)
+    if (desired <= 4):
+        return desired
+    return 4
+
+
+def stable_clob_bid_weight(rank: int, position: int) -> int:
+    if (((rank == 0) or (rank > 65535)) or (position > 65535)):
+        return 0
+    return _checked_u32(_checked_u32(rank * 65536) + _checked_u32(65535 - position))
+
+
+def stockgrid_detail_priority(present: int, direct_usd: bool) -> int:
+    if (not direct_usd):
+        return present
+    if (present > 4294967292):
+        return 4294967295
+    return _checked_u32(present + 3)
+
+
 def strategy_atlas_validation_verdict(
     negatives_complete: bool,
     scan_clear: bool,
@@ -8077,6 +8757,26 @@ def strategy_atlas_validation_verdict(
     return artifacts_ok
 
 
+def sum_milestone_applied_rows(total: int, applied: int) -> int:
+    return saturating_add(total, applied)
+
+
+def sum_replayed_metric_integer(running: int, contribution: int) -> int:
+    return saturating_add(running, contribution)
+
+
+def sum_retrieval_metric_count(running: int, contribution: int) -> int:
+    return saturating_add(running, contribution)
+
+
+def sum_tactic_median_samples(prior: int, value: int) -> int:
+    return saturating_add(prior, value)
+
+
+def sum_verified_doctrine_body_bytes(prior: int, value: int) -> int:
+    return saturating_add(prior, value)
+
+
 def supports_mutation_consensus(
     public_proof: bool,
     declared_chain_matches: bool,
@@ -8087,6 +8787,67 @@ def supports_mutation_consensus(
     if (not declared_chain_matches):
         return False
     return public_proof
+
+
+def symbol_review_lane(escalates: bool, budget_exceeded: bool) -> int:
+    if escalates:
+        return 1
+    if budget_exceeded:
+        return 2
+    return 0
+
+
+def tactic_selection_explanation(
+    preferred: bool,
+    known_shape: bool,
+    skipped: bool,
+    selected: bool,
+) -> int:
+    if (not preferred):
+        if selected:
+            return 1
+        return 0
+    if (not known_shape):
+        return 4
+    if skipped:
+        return 3
+    return 2
+
+
+def tally_accepted_belief_reward(count: int, accepted: bool) -> int:
+    return bounded_increment_if(count, accepted)
+
+
+def tally_execution_transition_receipts(prior: int, accepted: bool) -> int:
+    return bounded_increment_if(prior, accepted)
+
+
+def tally_readiness_source_copy(
+    count: int,
+    exists: bool,
+    target_matches: bool,
+    path_matches: bool,
+    source_ok: bool,
+) -> int:
+    if ((not exists) or (not target_matches)):
+        return count
+    if ((not path_matches) or (not source_ok)):
+        return count
+    if (count == 4294967295):
+        return count
+    return _checked_u32(count + 1)
+
+
+def tally_validator_checker_matrix(checked: int, failed: int, new_failure: bool) -> int:
+    if ((checked >= 65535) or (failed > checked)):
+        return 0
+    if new_failure:
+        return _checked_u32(_checked_u32(_checked_u32(_checked_u32(checked + 1) * 65536) + failed) + 1)
+    return _checked_u32(_checked_u32(_checked_u32(checked + 1) * 65536) + failed)
+
+
+def tally_verified_quarantine_source(prior: int, accepted: bool) -> int:
+    return bounded_increment_if(prior, accepted)
 
 
 def tool_cached_report_fresh(basis_matches: bool, missing_paths: bool) -> bool:
@@ -8101,6 +8862,10 @@ def tool_report_source_status(exported: bool, source_passed: bool, source_absent
     if source_passed:
         return True
     return source_absent
+
+
+def total_standards_receipt_refs(prior: int, value: int) -> int:
+    return saturating_add(prior, value)
 
 
 def toy_attribution_guard_passes(
@@ -8135,6 +8900,20 @@ def valid_bridge_next_action_length(action_length: int) -> bool:
     if (action_length == 0):
         return False
     return (action_length <= 500)
+
+
+def verifier_packet_floor_deficit(observed: int, required: int) -> int:
+    if (observed >= required):
+        return 0
+    return _checked_u32(required - observed)
+
+
+def wav_mono_pcm16_payload_bytes(frames: int) -> int:
+    return saturating_double(frames)
+
+
+def weight_annotation_match_count(matches: int) -> int:
+    return saturating_double(matches)
 
 
 def witness_prediction_market_dedup(higher_volume_retained: bool, market_count: int) -> bool:
@@ -8180,6 +8959,12 @@ def worker_limits_allow_launch(timeout_valid: bool, log_limit: int) -> bool:
     return (log_limit <= 1048576)
 
 
+def worker_log_count_word(prior: int, incoming: int) -> int:
+    if (incoming > _checked_u32(4294967295 - prior)):
+        return _checked_u32(_checked_u32(incoming - _checked_u32(4294967295 - prior)) - 1)
+    return _checked_u32(prior + incoming)
+
+
 def worker_log_truncated(discarded_input: bool, rendered_bytes: int, limit: int) -> bool:
     if discarded_input:
         return True
@@ -8223,6 +9008,22 @@ def worker_summary_envelope_valid(
     if ((not fields_match) or (not schema_matches)):
         return False
     return replay_is_object
+
+
+def worker_utf8_report_prefix(cut: int, next_byte: int, last_byte: int, previous_byte: int) -> int:
+    if ((next_byte < 128) or (next_byte > 191)):
+        return cut
+    if (cut == 0):
+        return 0
+    if ((last_byte < 128) or (last_byte > 191)):
+        return _checked_u32(cut - 1)
+    if (cut <= 1):
+        return 0
+    if ((previous_byte < 128) or (previous_byte > 191)):
+        return _checked_u32(cut - 2)
+    if (cut <= 2):
+        return 0
+    return _checked_u32(cut - 3)
 
 
 def write_transition(phase: int, succeeded: bool, has_observers: bool) -> int:
@@ -8308,7 +9109,10 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "accept_wav_reference_metadata": ("bbbb", accept_wav_reference_metadata),
     "accept_witness_exact_copy": ("bbbb", accept_witness_exact_copy),
     "accepts_source_backed_route_registry": ("uub", accepts_source_backed_route_registry),
+    "accumulate_bridge_observed_fixtures": ("ub", accumulate_bridge_observed_fixtures),
     "active_operator_missing_dogfood": ("bbb", active_operator_missing_dogfood),
+    "add_lean_witness_declarations": ("uu", add_lean_witness_declarations),
+    "add_registry_source_anchors": ("uu", add_registry_source_anchors),
     "admit_doctrine_lesson_report": ("bbbb", admit_doctrine_lesson_report),
     "admit_doctrine_standard": ("bb", admit_doctrine_standard),
     "admit_execution_spine_report": ("bbbbbbbbb", admit_execution_spine_report),
@@ -8326,21 +9130,30 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "admit_verifier_kernel_report": ("bbbbb", admit_verifier_kernel_report),
     "admit_verifier_kernel_route": ("bbbbb", admit_verifier_kernel_route),
     "admits_proof_evidence_check": ("bbbbb", admits_proof_evidence_check),
+    "advance_mission_edge_degree": ("ub", advance_mission_edge_degree),
+    "affinity_clock_distance": ("uu", affinity_clock_distance),
     "allow_doctrine_lesson_source_mode": ("bbb", allow_doctrine_lesson_source_mode),
     "allow_target_shape_tactic": ("bbb", allow_target_shape_tactic),
     "allows_recipe_byte_budget": ("ub", allows_recipe_byte_budget),
     "annex_complete_case_report_pass": ("bbbbb", annex_complete_case_report_pass),
     "annex_negative_case_ok": ("bbb", annex_negative_case_ok),
     "annex_positive_case_ok": ("bbbuu", annex_positive_case_ok),
+    "annex_weighted_match_total": ("uuuu", annex_weighted_match_total),
+    "assimilation_closeout_evidence_tally": ("ub", assimilation_closeout_evidence_tally),
     "assimilation_nothing_row_valid": ("bbbbb", assimilation_nothing_row_valid),
     "assimilation_reentry_row_valid": ("bbb", assimilation_reentry_row_valid),
+    "atlas_bounded_retrieval_bonus": ("uu", atlas_bounded_retrieval_bonus),
     "atlas_candidate_before": ("uuuub", atlas_candidate_before),
     "atlas_declaration_verifies": ("bb", atlas_declaration_verifies),
+    "atlas_offset_weighted_score": ("uuu", atlas_offset_weighted_score),
+    "attribution_depth_after_node": ("u", attribution_depth_after_node),
     "attribution_public_evidence_passes": ("bbbbbbbb", attribution_public_evidence_passes),
     "attribution_public_receipt_verdict": ("bb", attribution_public_receipt_verdict),
     "attribution_report_metadata_passes": ("bbbbbbb", attribution_report_metadata_passes),
+    "authority_trace_omitted_chars": ("uu", authority_trace_omitted_chars),
     "benchmark_citations_ok": ("buuu", benchmark_citations_ok),
     "benchmark_final_report_pass": ("bbbbbbbb", benchmark_final_report_pass),
+    "benchmark_held_out_guard_total": ("uu", benchmark_held_out_guard_total),
     "benchmark_receipt_basis_reusable": ("bb", benchmark_receipt_basis_reusable),
     "block_host_pressure_action": ("bbbbb", block_host_pressure_action),
     "block_proof_authority_bundle": ("bb", block_proof_authority_bundle),
@@ -8595,17 +9408,21 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "body_world_model_projection_drift_control_room_drift_row_carries_provider_payload": ("uu", body_world_model_projection_drift_control_room_drift_row_carries_provider_payload),
     "body_world_model_projection_drift_control_room_drift_row_missing_repair_evidence": ("uu", body_world_model_projection_drift_control_room_drift_row_missing_repair_evidence),
     "body_world_model_projection_drift_control_room_source_module_body_flags_invalid": ("uu", body_world_model_projection_drift_control_room_source_module_body_flags_invalid),
+    "bound_campaign_draft_count": ("uu", bound_campaign_draft_count),
     "bridge_fixture_outcome": ("bbb", bridge_fixture_outcome),
     "bridge_heartbeat_fresh": ("bbu", bridge_heartbeat_fresh),
     "bridge_heartbeat_stale": ("bbu", bridge_heartbeat_stale),
+    "bridge_receipt_write_allowance": ("uub", bridge_receipt_write_allowance),
     "bridge_rollback_failure_refuses_writes": ("bbbb", bridge_rollback_failure_refuses_writes),
     "bridge_transport_job_continues": ("bbbbbbbbbb", bridge_transport_job_continues),
+    "certificate_analyzer_declaration_total": ("uu", certificate_analyzer_declaration_total),
     "certificate_execution_witness_coverage": ("bbbbb", certificate_execution_witness_coverage),
     "certificate_export_rejects_unchecked_source": ("bb", certificate_export_rejects_unchecked_source),
     "certificate_lab_outcome": ("bbbbbbbbb", certificate_lab_outcome),
     "certificate_public_readout_outcome": ("bbbb", certificate_public_readout_outcome),
     "certificate_unknown_action": ("bb", certificate_unknown_action),
     "certificate_visibility_finding": ("bb", certificate_visibility_finding),
+    "charge_compliance_shard_group": ("u", charge_compliance_shard_group),
     "check_bridge_plan_file_exists": ("bb", check_bridge_plan_file_exists),
     "check_bridge_probe_reachability": ("bb", check_bridge_probe_reachability),
     "check_execution_spine_cache_identity": ("bbbb", check_execution_spine_cache_identity),
@@ -8620,13 +9437,17 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "classify_missing_mathlib_failure": ("bbb", classify_missing_mathlib_failure),
     "classify_observed_trace_exit": ("uubbbb", classify_observed_trace_exit),
     "classify_observed_trace_transfer": ("uuuu", classify_observed_trace_transfer),
+    "classify_structural_negative_fixture": ("bbb", classify_structural_negative_fixture),
+    "closeout_checked_pytest_pass_total": ("ubb", closeout_checked_pytest_pass_total),
     "closeout_fixture_witness_present": ("bbb", closeout_fixture_witness_present),
     "closeout_negative_report_clean": ("bbb", closeout_negative_report_clean),
     "closeout_positive_report_pass": ("bb", closeout_positive_report_pass),
     "closeout_test_pass_claim_supported": ("bbb", closeout_test_pass_claim_supported),
+    "closeout_verified_claim_total": ("ub", closeout_verified_claim_total),
     "cold_eval_all_engines_report_pass": ("bbbb", cold_eval_all_engines_report_pass),
     "cold_eval_ceiling_regression_observed": ("bbb", cold_eval_ceiling_regression_observed),
     "cold_eval_claim_ceiling_ok": ("bbb", cold_eval_claim_ceiling_ok),
+    "cold_eval_fixture_private_reference_total": ("ubb", cold_eval_fixture_private_reference_total),
     "cold_eval_flat_route_regression_observed": ("bbbbb", cold_eval_flat_route_regression_observed),
     "cold_eval_missing_tasks_observed": ("bbb", cold_eval_missing_tasks_observed),
     "cold_eval_original_report_pass": ("bb", cold_eval_original_report_pass),
@@ -8638,6 +9459,7 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "cold_route_mechanism_supported": ("bb", cold_route_mechanism_supported),
     "cold_route_source_replay_outcome": ("bbbb", cold_route_source_replay_outcome),
     "cold_scorecard_shape_ok": ("buuu", cold_scorecard_shape_ok),
+    "concurrency_authority_collapse_total": ("uuuu", concurrency_authority_collapse_total),
     "concurrency_closure_committed": ("bbb", concurrency_closure_committed),
     "concurrency_engine_composition_outcome": ("bbbbbbb", concurrency_engine_composition_outcome),
     "concurrency_failure_matrix_outcome": ("bbbbbbb", concurrency_failure_matrix_outcome),
@@ -8645,36 +9467,54 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "corpus_consumer_allowed": ("bbb", corpus_consumer_allowed),
     "corpus_readiness_check_skipped": ("bbb", corpus_readiness_check_skipped),
     "corpus_readiness_outcome": ("bbbb", corpus_readiness_outcome),
+    "corpus_receipt_suffix_start": ("uu", corpus_receipt_suffix_start),
     "corpus_source_import_counts": ("bbbb", corpus_source_import_counts),
+    "count_blocked_public_output_without_action": ("ubb", count_blocked_public_output_without_action),
+    "count_denominator_rejection_reports": ("ubb", count_denominator_rejection_reports),
+    "count_matched_singleflight_observation": ("ub", count_matched_singleflight_observation),
     "count_quarantined_write": ("bbbb", count_quarantined_write),
+    "count_repeat_campaign_failures": ("uu", count_repeat_campaign_failures),
+    "count_source_backed_route_validation": ("ub", count_source_backed_route_validation),
+    "count_visible_allowing_verdict": ("ub", count_visible_allowing_verdict),
     "coverage_earns_full_recompute_rank": ("bbbbb", coverage_earns_full_recompute_rank),
     "coverage_projection_exercise_ready": ("bbbbbbbbbb", coverage_projection_exercise_ready),
     "credits_retrieval_hit": ("uub", credits_retrieval_hit),
+    "crown_drift_count_step": ("ub", crown_drift_count_step),
     "crown_final_receipt_passes": ("bb", crown_final_receipt_passes),
     "crown_live_normalized_digest_matches": ("bbbbb", crown_live_normalized_digest_matches),
     "crown_may_run_evaluators": ("bbb", crown_may_run_evaluators),
+    "crown_negative_disposition": ("bbb", crown_negative_disposition),
     "crown_negative_suite_passes": ("bbb", crown_negative_suite_passes),
     "crown_offline_exact_digest_matches": ("bbb", crown_offline_exact_digest_matches),
     "crown_offline_normalized_digest_matches": ("bbb", crown_offline_normalized_digest_matches),
     "crown_pre_body_scan_passes": ("bbbbbb", crown_pre_body_scan_passes),
     "crown_receipt_body_scan_passes": ("bb", crown_receipt_body_scan_passes),
+    "crown_required_code_deficit": ("uu", crown_required_code_deficit),
     "crown_section_needs_finding": ("bb", crown_section_needs_finding),
     "crown_source_manifest_passes": ("bbb", crown_source_manifest_passes),
     "crown_tolerates_live_copy_drift": ("bbbb", crown_tolerates_live_copy_drift),
     "current_drift_digest_matches": ("bbbb", current_drift_digest_matches),
+    "dashboard_readiness_deficit": ("uu", dashboard_readiness_deficit),
+    "demo_witness_receipt_kind": ("bbb", demo_witness_receipt_kind),
     "derived_fact_replay_matches": ("bbbb", derived_fact_replay_matches),
     "derives_kernel_first_route": ("bbbb", derives_kernel_first_route),
     "detect_settlement_source_move": ("bb", detect_settlement_source_move),
+    "diagnostic_authority_rejection_total": ("ubb", diagnostic_authority_rejection_total),
     "diagnostic_bundle_receipt_current": ("bbbb", diagnostic_bundle_receipt_current),
     "diagnostic_evidence_bundle_ready": ("bbbbbbbb", diagnostic_evidence_bundle_ready),
     "diagnostic_fixture_ready": ("bbb", diagnostic_fixture_ready),
     "direction_hit_with_large_miss": ("buu", direction_hit_with_large_miss),
+    "doctrine_blocking_numeric_claim_total": ("uu", doctrine_blocking_numeric_claim_total),
     "doctrine_code_loci_verified": ("uu", doctrine_code_loci_verified),
     "doctrine_fact_exercise_outcome": ("bbbbb", doctrine_fact_exercise_outcome),
     "doctrine_mutated_exercise_outcome": ("bbbb", doctrine_mutated_exercise_outcome),
     "doctrine_numeric_binding_evidence": ("uu", doctrine_numeric_binding_evidence),
+    "doctrine_receipt_suffix_index": ("uu", doctrine_receipt_suffix_index),
     "dogfood_receipt_reference_matches": ("bb", dogfood_receipt_reference_matches),
+    "drift_confirmed_row_total": ("ub", drift_confirmed_row_total),
+    "drift_missing_authority_count": ("uu", drift_missing_authority_count),
     "drift_stale_digest_observed": ("bb", drift_stale_digest_observed),
+    "egress_fixture_observation_step": ("ub", egress_fixture_observation_step),
     "egress_negative_replay_passes": ("bbb", egress_negative_replay_passes),
     "egress_positive_case_outcome": ("bb", egress_positive_case_outcome),
     "egress_replay_inventory_passes": ("bbbb", egress_replay_inventory_passes),
@@ -8682,6 +9522,7 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "emit_public_cp2_candidate": ("bb", emit_public_cp2_candidate),
     "enforcement_progressed": ("bbb", enforcement_progressed),
     "enforcement_regressed": ("bbb", enforcement_regressed),
+    "engine_room_capsule_pass_step": ("ub", engine_room_capsule_pass_step),
     "engine_room_controller_complete": ("bb", engine_room_controller_complete),
     "engine_room_exercises_outcome": ("bb", engine_room_exercises_outcome),
     "engine_room_fixture_outcome": ("bbb", engine_room_fixture_outcome),
@@ -8691,6 +9532,7 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "episode_body_omission_ok": ("bb", episode_body_omission_ok),
     "episode_projection_citations_ok": ("buuuu", episode_projection_citations_ok),
     "escalate_undeclared_prior": ("bb", escalate_undeclared_prior),
+    "fact_pointer_array_offset": ("uub", fact_pointer_array_offset),
     "fact_pointer_coordinates_missing": ("bb", fact_pointer_coordinates_missing),
     "fact_provider_fixture_outcome": ("bbbbb", fact_provider_fixture_outcome),
     "fact_provider_negative_outcome": ("bbbb", fact_provider_negative_outcome),
@@ -8719,10 +9561,13 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "flags_atlas_expected_id_mismatch": ("bbbb", flags_atlas_expected_id_mismatch),
     "flags_irreversible_proposal": ("bbb", flags_irreversible_proposal),
     "flags_report_only_success": ("bbbbb", flags_report_only_success),
+    "fold_lean_lab_fixture_success": ("ub", fold_lean_lab_fixture_success),
     "forbid_evolve_artifact_scope": ("bbb", forbid_evolve_artifact_scope),
+    "forecast_split_finding_code": ("uuu", forecast_split_finding_code),
     "fresh_green_feed": ("bbbuu", fresh_green_feed),
     "governance_apply_compiler_exercise_pass": ("bb", governance_apply_compiler_exercise_pass),
     "governance_capsule_exercise_pass": ("bbb", governance_capsule_exercise_pass),
+    "governance_computed_negative_case_total": ("uub", governance_computed_negative_case_total),
     "governance_front_door_needs_patch": ("bbbb", governance_front_door_needs_patch),
     "governance_group_blocks_from_dependencies": ("bbbb", governance_group_blocks_from_dependencies),
     "governance_horizon_example_pass": ("bb", governance_horizon_example_pass),
@@ -8749,8 +9594,10 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "honors_binding_authority": ("bbb", honors_binding_authority),
     "impact_selector_matches_change": ("bbb", impact_selector_matches_change),
     "is_residual_library_prior": ("bb", is_residual_library_prior),
+    "json_first_repeated_pair": ("uuuu", json_first_repeated_pair),
     "json_prefix_encoding": ("uuuuu", json_prefix_encoding),
     "jsonl_blank_codepoint": ("u", jsonl_blank_codepoint),
+    "kind_atlas_coverage_debt": ("uu", kind_atlas_coverage_debt),
     "lab_cached_report_matches": ("bbbbb", lab_cached_report_matches),
     "lab_public_report_policy_verdict": ("bb", lab_public_report_policy_verdict),
     "lab_public_report_table_verdict": ("bbbbbbb", lab_public_report_table_verdict),
@@ -8760,27 +9607,34 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "landing_missing_head_advance": ("bb", landing_missing_head_advance),
     "landing_replay_outcome": ("bbbbbb", landing_replay_outcome),
     "landing_validation_order_missing": ("bb", landing_validation_order_missing),
+    "landing_validation_order_pass_step": ("ubb", landing_validation_order_pass_step),
     "locked_evaluator_declarations_ok": ("bb", locked_evaluator_declarations_ok),
     "macro_import_bundle_verdict": ("bbbbbb", macro_import_bundle_verdict),
+    "macro_median_target_gap_halves": ("u", macro_median_target_gap_halves),
     "match_actor_delta": ("uuu", match_actor_delta),
     "match_prompt_flow_public_receipt": ("bbbb", match_prompt_flow_public_receipt),
     "match_simulated_actor_counts": ("uuuu", match_simulated_actor_counts),
     "match_structural_reference_authority": ("bbb", match_structural_reference_authority),
     "match_structural_reference_members": ("bbbbb", match_structural_reference_members),
     "matches_synthesis_barrier": ("ub", matches_synthesis_barrier),
+    "mcp_count_verified_source_module": ("uuu", mcp_count_verified_source_module),
     "mcp_public_replay_evidence_passes": ("bbbbb", mcp_public_replay_evidence_passes),
     "mcp_public_tool_receipt_passes": ("bbbbbbb", mcp_public_tool_receipt_passes),
+    "measure_joined_verifier_checks": ("bbbb", measure_joined_verifier_checks),
     "meet_quarantine_replay_floor": ("bbb", meet_quarantine_replay_floor),
     "meet_tactic_route_expectation": ("bb", meet_tactic_route_expectation),
     "meets_reward_event_floor": ("uub", meets_reward_event_floor),
     "meets_reward_trajectory_floor": ("ub", meets_reward_trajectory_floor),
     "meets_taxonomy_floor": ("bbbb", meets_taxonomy_floor),
     "meets_walkthrough_density": ("uuu", meets_walkthrough_density),
+    "memory_decision_bucket_total": ("ub", memory_decision_bucket_total),
     "memory_final_report_pass": ("bbbbbbbb", memory_final_report_pass),
+    "memory_paired_replay_total": ("uu", memory_paired_replay_total),
     "memory_receipt_basis_reusable": ("bb", memory_receipt_basis_reusable),
     "metabolism_case_confirms_expectation": ("bbbb", metabolism_case_confirms_expectation),
     "metabolism_queue_suite_verdict": ("bbbbb", metabolism_queue_suite_verdict),
     "metabolism_queue_write_effect": ("uubbbb", metabolism_queue_write_effect),
+    "mission_dependency_unlock_disposition": ("bbb", mission_dependency_unlock_disposition),
     "mission_work_spine_bundle_verdict": ("bbbbbbbb", mission_work_spine_bundle_verdict),
     "mission_work_spine_fixture_verdict": ("bbb", mission_work_spine_fixture_verdict),
     "mission_work_spine_source_imports_pass": ("bbbb", mission_work_spine_source_imports_pass),
@@ -8788,11 +9642,15 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "monitor_receipt_basis_reusable": ("bb", monitor_receipt_basis_reusable),
     "monitor_report_descriptor_ok": ("bbb", monitor_report_descriptor_ok),
     "monitor_report_events_ok": ("uuu", monitor_report_events_ok),
+    "monitor_report_intervention_total": ("uu", monitor_report_intervention_total),
+    "monitor_report_matching_span_total": ("ub", monitor_report_matching_span_total),
+    "navigation_case_observation_tally": ("ub", navigation_case_observation_tally),
     "navigation_case_observed": ("bbbbb", navigation_case_observed),
     "navigation_collect_latency_failure": ("bb", navigation_collect_latency_failure),
     "navigation_fixture_suite_passes": ("bbbbb", navigation_fixture_suite_passes),
     "navigation_route_plane_bundle_verdict": ("bbbbbbbb", navigation_route_plane_bundle_verdict),
     "navigation_route_plane_fixture_verdict": ("bb", navigation_route_plane_fixture_verdict),
+    "numeric_grading_direction_misses": ("uu", numeric_grading_direction_misses),
     "observability_action_trace_report_pass": ("bbbb", observability_action_trace_report_pass),
     "observability_bundle_basis_reusable": ("bb", observability_bundle_basis_reusable),
     "observability_bundle_public_report_pass": ("bbbbbbbbbb", observability_bundle_public_report_pass),
@@ -8817,6 +9675,7 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "observes_expected_retrieval_decoy": ("bb", observes_expected_retrieval_decoy),
     "operator_registry_cache_reusable": ("bbb", operator_registry_cache_reusable),
     "operator_registry_outcome": ("bbbb", operator_registry_outcome),
+    "oracle_artifact_status_total": ("u", oracle_artifact_status_total),
     "packed_total": ("uuu", packed_total),
     "pass_audio_probe_stages": ("bbb", pass_audio_probe_stages),
     "pass_batch4_proof_authority_exercise": ("bbbbbbbbb", pass_batch4_proof_authority_exercise),
@@ -8898,6 +9757,7 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "patch_public_report_reported_stages_pass": ("bbbbbbbb", patch_public_report_reported_stages_pass),
     "patch_report_citations_ok": ("uuub", patch_report_citations_ok),
     "patch_report_disclosure_ok": ("bbb", patch_report_disclosure_ok),
+    "patch_report_verified_module_total": ("uuu", patch_report_verified_module_total),
     "pattern_assimilation_bundle_verdict": ("bbbbbbbbbb", pattern_assimilation_bundle_verdict),
     "pattern_assimilation_fixture_verdict": ("bbb", pattern_assimilation_fixture_verdict),
     "pattern_bundle_ready": ("bbbbbb", pattern_bundle_ready),
@@ -8906,52 +9766,75 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "permit_spatial_replay_claims": ("bbbbb", permit_spatial_replay_claims),
     "permit_spatial_replay_metadata": ("bbbbbbb", permit_spatial_replay_metadata),
     "prediction_aggregate_dedup_witness": ("bb", prediction_aggregate_dedup_witness),
+    "prediction_computed_witness_total": ("uu", prediction_computed_witness_total),
     "prediction_missingness_lanes_witness": ("bbb", prediction_missingness_lanes_witness),
     "prediction_no_previous_green_witness": ("bb", prediction_no_previous_green_witness),
     "prediction_orphan_remains_unidentified": ("bb", prediction_orphan_remains_unidentified),
+    "prediction_pair_window_stop": ("uu", prediction_pair_window_stop),
     "premise_citations_dense": ("uuu", premise_citations_dense),
+    "premise_histogram_add_entry": ("u", premise_histogram_add_entry),
     "premise_index_report_passes": ("bbb", premise_index_report_passes),
     "premise_index_validation_layers_clean": ("bbbbb", premise_index_validation_layers_clean),
     "premise_protocol_has_real_copies": ("bb", premise_protocol_has_real_copies),
+    "premise_retrieval_slice_length": ("buu", premise_retrieval_slice_length),
     "preserves_memory_priority": ("bbuu", preserves_memory_priority),
+    "pressure_report_excess_helpers": ("uu", pressure_report_excess_helpers),
+    "primitives_public_pause_seconds": ("uu", primitives_public_pause_seconds),
+    "project_float_rank": ("bubbb", project_float_rank),
     "project_integer_rank": ("bu", project_integer_rank),
     "project_json_value": ("buuu", project_json_value),
     "projection_cache_current": ("bubb", projection_cache_current),
+    "projection_cells_without_readiness": ("uu", projection_cells_without_readiness),
+    "projection_observed_negative_coverage": ("uu", projection_observed_negative_coverage),
     "projection_severance_report_passes": ("bb", projection_severance_report_passes),
     "proof_authority_negative_witness_computed": ("bbbbb", proof_authority_negative_witness_computed),
     "proof_bundle_scoped_read_guard": ("bb", proof_bundle_scoped_read_guard),
+    "proof_compile_boundary_kind": ("bbb", proof_compile_boundary_kind),
     "proof_mechanism_has_source_evidence": ("uu", proof_mechanism_has_source_evidence),
+    "public_lab_report_finding_sum": ("uu", public_lab_report_finding_sum),
     "public_reveal_report_ready": ("bbbbbb", public_reveal_report_ready),
     "public_walkthrough_stage_ready": ("bbbb", public_walkthrough_stage_ready),
     "qualify_execution_spine_environment": ("bbbbb", qualify_execution_spine_environment),
     "qualify_projection_drift_evidence": ("bbbbbbb", qualify_projection_drift_evidence),
     "quartet_needs_alias": ("bb", quartet_needs_alias),
+    "queue_attempt_after_effect": ("uu", queue_attempt_after_effect),
+    "queue_case_observation_tally": ("ub", queue_case_observation_tally),
+    "queue_effect_row_count": ("ub", queue_effect_row_count),
     "queue_lease_expired": ("bbuu", queue_lease_expired),
     "ready_for_operator_review": ("bu", ready_for_operator_review),
+    "real_pattern_ledger_rows": ("uub", real_pattern_ledger_rows),
+    "receipt_verified_chunk_size": ("uub", receipt_verified_chunk_size),
     "recipe_budget_report_ready": ("bbbbbb", recipe_budget_report_ready),
+    "recipe_kib_budget": ("u", recipe_kib_budget),
+    "recipe_round_up_token_groups": ("u", recipe_round_up_token_groups),
     "recognize_backed_doctrine_lesson": ("bbbbb", recognize_backed_doctrine_lesson),
     "recognize_compliance_scope_receipt": ("bbb", recognize_compliance_scope_receipt),
     "recommend_broad_checkpoint": ("bbb", recommend_broad_checkpoint),
+    "recomputed_belief_verified_rows": ("uu", recomputed_belief_verified_rows),
     "reconciliation_packet_ready": ("bbbbbbbb", reconciliation_packet_ready),
     "reconciliation_report_ready": ("bbbb", reconciliation_report_ready),
     "record_certificate_rejection": ("bb", record_certificate_rejection),
     "record_positive_certificate_case": ("bbbb", record_positive_certificate_case),
     "records_coverage_debt": ("uu", records_coverage_debt),
+    "registry_active_operator_step": ("ub", registry_active_operator_step),
     "reject_advisory_mutation_claim": ("bb", reject_advisory_mutation_claim),
     "reject_release_fixture_names": ("bb", reject_release_fixture_names),
     "release_affirmative_claim_witness": ("bbb", release_affirmative_claim_witness),
     "release_assert_clear_rejection_witness": ("bb", release_assert_clear_rejection_witness),
+    "release_fallback_report_kind": ("uu", release_fallback_report_kind),
     "release_fixture_name_collision": ("bb", release_fixture_name_collision),
     "release_publication_perturbation_moves": ("bb", release_publication_perturbation_moves),
     "remember_accepted_memory_write": ("bbb", remember_accepted_memory_write),
     "replace_best_bid": ("bbuu", replace_best_bid),
     "replace_duplicate_market": ("bbuu", replace_duplicate_market),
+    "replay_advance_accepted_prefix": ("uub", replay_advance_accepted_prefix),
     "replay_batch": ("bbbbb", replay_batch),
     "replay_drift": ("bbb", replay_drift),
     "replay_identity": ("bbbbbbbbbb", replay_identity),
     "replay_lab_witness": ("bbb", replay_lab_witness),
     "replay_lake_execution": ("bbbbbb", replay_lake_execution),
     "replay_lake_witness": ("bbbbbbb", replay_lake_witness),
+    "replay_matching_digest_word_pair": ("uuuu", replay_matching_digest_word_pair),
     "replay_producer": ("bbbbbbb", replay_producer),
     "replay_report": ("bbbbb", replay_report),
     "replay_row": ("bbbbbbbbb", replay_row),
@@ -8981,52 +9864,81 @@ RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {
     "reuse_tactic_availability_by_mtime": ("bb", reuse_tactic_availability_by_mtime),
     "reuse_verifier_repair_receipt": ("bbbb", reuse_verifier_repair_receipt),
     "reuses_completed_singleflight": ("bb", reuses_completed_singleflight),
+    "reveal_receipt_suffix_index": ("uu", reveal_receipt_suffix_index),
     "ring2_cached_basis_current": ("bb", ring2_cached_basis_current),
     "ring2_cached_metadata_eligible": ("bbbb", ring2_cached_metadata_eligible),
     "ring2_metric_evaluation_ready": ("bbbbb", ring2_metric_evaluation_ready),
     "ring2_retrieval_report_ready": ("bbbbbb", ring2_retrieval_report_ready),
+    "route_cluster_add_member": ("u", route_cluster_add_member),
+    "route_lease_warning_observation_total": ("ubb", route_lease_warning_observation_total),
     "route_registry_cached_basis_current": ("bb", route_registry_cached_basis_current),
     "route_registry_report_ready": ("bbbb", route_registry_report_ready),
     "route_summary_claim_is_stale": ("bbb", route_summary_claim_is_stale),
+    "route_supported_mechanism_count": ("uu", route_supported_mechanism_count),
     "sabotage_monitor_final_report_pass": ("bbbbbbbb", sabotage_monitor_final_report_pass),
     "sabotage_monitor_receipt_basis_reusable": ("bb", sabotage_monitor_receipt_basis_reusable),
     "sabotage_monitor_reported_stages_pass": ("bbbbbb", sabotage_monitor_reported_stages_pass),
+    "sabotage_report_matching_digest_total": ("ub", sabotage_report_matching_digest_total),
     "sandbox_report_final_report_pass": ("bbbbbbbbb", sandbox_report_final_report_pass),
     "sandbox_report_omissions_ok": ("uub", sandbox_report_omissions_ok),
     "sandbox_report_provenance_floor_ok": ("uuu", sandbox_report_provenance_floor_ok),
     "sandbox_report_receipt_basis_reusable": ("bb", sandbox_report_receipt_basis_reusable),
     "sandbox_report_reported_stages_pass": ("bbbbb", sandbox_report_reported_stages_pass),
+    "sandbox_report_verified_module_total": ("uuu", sandbox_report_verified_module_total),
     "satisfy_transition_requirements": ("bbbb", satisfy_transition_requirements),
     "saturation_negative_case_agrees": ("bb", saturation_negative_case_agrees),
     "scoped_paths_overlap": ("bbb", scoped_paths_overlap),
     "select_diverse_shard": ("bbuuu", select_diverse_shard),
     "select_route_passport": ("bbbbb", select_route_passport),
+    "shadow_missing_miner_tuple_count": ("uu", shadow_missing_miner_tuple_count),
     "should_attach_to_run": ("bbb", should_attach_to_run),
     "singleflight_observes_completed_reuse": ("bbbb", singleflight_observes_completed_reuse),
     "singleflight_observes_leader_result": ("bbb", singleflight_observes_leader_result),
     "singleflight_replay_report_ready": ("bbbb", singleflight_replay_report_ready),
+    "spatial_desired_actor_growth": ("uuu", spatial_desired_actor_growth),
+    "spatial_placeable_actor_growth": ("uuu", spatial_placeable_actor_growth),
+    "stable_clob_bid_weight": ("uu", stable_clob_bid_weight),
+    "stockgrid_detail_priority": ("ub", stockgrid_detail_priority),
     "strategy_atlas_validation_verdict": ("bbbbbbbbbb", strategy_atlas_validation_verdict),
+    "sum_milestone_applied_rows": ("uu", sum_milestone_applied_rows),
+    "sum_replayed_metric_integer": ("uu", sum_replayed_metric_integer),
+    "sum_retrieval_metric_count": ("uu", sum_retrieval_metric_count),
+    "sum_tactic_median_samples": ("uu", sum_tactic_median_samples),
+    "sum_verified_doctrine_body_bytes": ("uu", sum_verified_doctrine_body_bytes),
     "supports_mutation_consensus": ("bbu", supports_mutation_consensus),
+    "symbol_review_lane": ("bb", symbol_review_lane),
+    "tactic_selection_explanation": ("bbbb", tactic_selection_explanation),
+    "tally_accepted_belief_reward": ("ub", tally_accepted_belief_reward),
+    "tally_execution_transition_receipts": ("ub", tally_execution_transition_receipts),
+    "tally_readiness_source_copy": ("ubbbb", tally_readiness_source_copy),
+    "tally_validator_checker_matrix": ("uub", tally_validator_checker_matrix),
+    "tally_verified_quarantine_source": ("ub", tally_verified_quarantine_source),
     "tool_cached_report_fresh": ("bb", tool_cached_report_fresh),
     "tool_report_source_status": ("bbb", tool_report_source_status),
+    "total_standards_receipt_refs": ("uu", total_standards_receipt_refs),
     "toy_attribution_guard_passes": ("bbb", toy_attribution_guard_passes),
     "use_full_validator_checker_matrix": ("bb", use_full_validator_checker_matrix),
     "use_standalone_forecast_contract": ("bbb", use_standalone_forecast_contract),
     "valid_bridge_next_action_length": ("u", valid_bridge_next_action_length),
+    "verifier_packet_floor_deficit": ("uu", verifier_packet_floor_deficit),
+    "wav_mono_pcm16_payload_bytes": ("u", wav_mono_pcm16_payload_bytes),
+    "weight_annotation_match_count": ("u", weight_annotation_match_count),
     "witness_prediction_market_dedup": ("bu", witness_prediction_market_dedup),
     "worker_admission_agrees": ("bbbb", worker_admission_agrees),
     "worker_capture_chunk_size": ("uuu", worker_capture_chunk_size),
     "worker_capture_disposition": ("bbb", worker_capture_disposition),
     "worker_limits_allow_launch": ("bu", worker_limits_allow_launch),
+    "worker_log_count_word": ("uu", worker_log_count_word),
     "worker_log_truncated": ("buu", worker_log_truncated),
     "worker_pass_evidence_consistent": ("bbbbbb", worker_pass_evidence_consistent),
     "worker_replay_exit_code": ("b", worker_replay_exit_code),
     "worker_result_size_allowed": ("uu", worker_result_size_allowed),
     "worker_summary_envelope_valid": ("bbb", worker_summary_envelope_valid),
+    "worker_utf8_report_prefix": ("uuuu", worker_utf8_report_prefix),
     "write_transition": ("ubb", write_transition),
 }
 
-NATIVE_SHA256 = '980d8b25fab16308362d3698bbdc087ccd34928625b93775d9fe6df66f98fb08'
+NATIVE_SHA256 = '48761e974037a2017db45041fbc1ee73431a8b9592c404e36029cd03d95cf102'
 
 COMPONENT_RULES = {
     'agent_benchmark_integrity_anti_gaming_replay': [
@@ -9073,6 +9985,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py',
             'symbol': '_fresh_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'benchmark_held_out_guard_total',
+            'inputs': {'total': 'u32', 'case_guards': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1614,
+            'arguments': ['total', 'case_guards'],
+            'postconditions': ['exact', 'retains_prior_guards', 'adds_at_most_supplied_guards', 'recovers_case_guards_below_cap'],
+            'source': 'src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py',
+            'symbol': '_add_held_out_guards',
+            'claim': 'The kernel adds the current benchmark case’s held-out guard reference count to the running total, capped at the u32 maximum.',
+            'outside': 'Python filters the case rows and guard strings and uses arbitrary precision past the checked domain.',
+            'calculation': 'saturating_add',
         },
         {
             'name': 'body_agent_benchmark_integrity_anti_gaming_replay_cached_bundle_schema_matches',
@@ -9177,6 +10105,38 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
         {
+            'name': 'closeout_checked_pytest_pass_total',
+            'inputs': {'total': 'u32', 'passed': 'bool', 'checked': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 393,
+            'arguments': ['total', 'passed', 'checked'],
+            'postconditions': ['exact', 'retains_checked_passes', 'at_most_one_checked_pass', 'growth_requires_pass', 'growth_requires_explicit_check'],
+            'source': 'src/microcosm_core/organs/agent_closeout_faithfulness_audit.py',
+            'symbol': '_count_checked_pytest_passes',
+            'claim': 'The kernel adds one only when the supplied pytest status records a pass and the host explicitly checked it, capped at the u32 maximum.',
+            'outside': 'Python observes the subprocess result and supplies the explicit check flag and arbitrary-precision overflow path.',
+            'calculation': 'bounded_increment_if_both',
+        },
+        {
+            'name': 'closeout_verified_claim_total',
+            'inputs': {'total': 'u32', 'verified': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 387,
+            'arguments': ['total', 'verified'],
+            'postconditions': ['exact', 'retains_verified_claims', 'at_most_one_verified_claim', 'growth_requires_witness'],
+            'source': 'src/microcosm_core/organs/agent_closeout_faithfulness_audit.py',
+            'symbol': '_count_verified_closeout_claim',
+            'claim': 'The kernel adds one to the verified-claim total when the host reports the required witness, capped at the u32 maximum.',
+            'outside': 'The host supplies its Git, ledger or pytest witness verdict and keeps exact arbitrary-precision totals if needed.',
+            'calculation': 'bounded_increment_if',
+        },
+        {
             'name': 'body_agent_closeout_faithfulness_audit_semantic_head_claim_invalid',
             'role': 'runtime',
             'group': 'bodies',
@@ -9202,7 +10162,7 @@ COMPONENT_RULES = {
             'parameters': ['returncode'],
             'claim': 'A recorded pytest invocation counts as an exercised span for the ordinary pass and test-failure return codes.',
             'expression': 'returncode == 0 or returncode == 1',
-            'projection': (((0, None, 'number'),), {}),
+            'projection': (((0, None, 'number_exact'),), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -9251,6 +10211,38 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py',
             'symbol': '_fresh_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'memory_decision_bucket_total',
+            'inputs': {'total': 'u32', 'matches': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1941,
+            'arguments': ['total', 'matches'],
+            'postconditions': ['exact', 'retains_bucket_rows', 'at_most_one_row_in_bucket', 'growth_requires_matching_decision'],
+            'source': 'src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py',
+            'symbol': '_update_memory_decision_count',
+            'claim': 'The kernel adds one to the decision bucket when the supplied row matches that bucket, capped at the u32 maximum.',
+            'outside': 'Python selects the four existing decision categories, compares labels, and preserves arbitrary-precision counts.',
+            'calculation': 'bounded_increment_if',
+        },
+        {
+            'name': 'memory_paired_replay_total',
+            'inputs': {'enabled': 'u32', 'disabled': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 2430,
+            'arguments': ['enabled', 'disabled'],
+            'postconditions': ['exact', 'covers_enabled_cohort', 'covers_disabled_cohort', 'recovers_disabled_cohort_below_cap'],
+            'source': 'src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py',
+            'symbol': '_paired_memory_replay_total',
+            'claim': 'The kernel adds the supplied counts of memory-enabled and memory-disabled replay observations, capped at the u32 maximum.',
+            'outside': 'The report host identifies distinct cohorts and handles arbitrary-precision or legacy count values.',
+            'calculation': 'saturating_add',
         },
         {
             'name': 'body_agent_memory_temporal_conflict_replay_cached_bundle_schema_matches',
@@ -9342,6 +10334,38 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py',
             'symbol': '_fresh_monitor_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'monitor_report_intervention_total',
+            'inputs': {'escalated': 'u32', 'blocked': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1986,
+            'arguments': ['escalated', 'blocked'],
+            'postconditions': ['exact', 'covers_escalations', 'covers_blocks', 'zero_requires_both_cohorts_empty'],
+            'source': 'src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py',
+            'symbol': '_reported_intervention_total',
+            'claim': 'The kernel adds the reported escalation and block counts, capped at the u32 maximum.',
+            'outside': 'Only reported counts cross the boundary; Python supplies the source observations and arbitrary-precision fallback.',
+            'calculation': 'saturating_add',
+        },
+        {
+            'name': 'monitor_report_matching_span_total',
+            'inputs': {'total': 'u32', 'matches': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1783,
+            'arguments': ['total', 'matches'],
+            'postconditions': ['exact', 'retains_matching_spans', 'at_most_one_matching_span', 'growth_requires_explicit_match'],
+            'source': 'src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py',
+            'symbol': '_public_trace_verdict_matches',
+            'claim': 'The kernel adds one to the public trace match count when the supplied observation confirms a matching verdict, capped at the u32 maximum.',
+            'outside': 'Python reads inert report rows and retains arbitrary-precision counts.',
+            'calculation': 'bounded_increment_if',
         },
         {
             'name': 'body_agent_monitor_redteam_falsification_replay_nonempty_public_reference',
@@ -9530,6 +10554,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
         {
+            'name': 'route_lease_warning_observation_total',
+            'inputs': {'total': 'u32', 'kernel_bloat': 'bool', 'static_metadata': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 6752,
+            'arguments': ['total', 'kernel_bloat', 'static_metadata'],
+            'postconditions': ['exact', 'retains_warning_count', 'at_most_two_new_warnings', 'two_new_warnings_require_both_kinds', 'growth_requires_warning'],
+            'source': 'src/microcosm_core/organs/agent_route_observability_runtime.py',
+            'symbol': '_route_lease_warning_total',
+            'claim': 'The kernel adds one for each warning kind present on the supplied row, with two added when both are present, capped at the u32 maximum.',
+            'outside': 'Python interprets the row, emits both existing findings and preserves arbitrary-precision counts.',
+            'calculation': 'bounded_increment_for_each',
+        },
+        {
             'name': 'body_agent_route_observability_runtime_cached_bundle_schema_matches',
             'role': 'runtime',
             'group': 'bodies',
@@ -9615,6 +10655,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/agent_sabotage_scheming_monitor_replay.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'sabotage_report_matching_digest_total',
+            'inputs': {'total': 'u32', 'matches': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 695,
+            'arguments': ['total', 'matches'],
+            'postconditions': ['exact', 'retains_matching_digests', 'at_most_one_matching_digest', 'growth_requires_digest_match'],
+            'source': 'src/microcosm_core/organs/agent_sabotage_scheming_monitor_replay.py',
+            'symbol': '_count_matching_report_digest',
+            'claim': 'The kernel adds one to the source-manifest match total when the supplied digest comparison reports a match, capped at the u32 maximum.',
+            'outside': 'Python reads inert files, supplies the observed digest comparison, and retains its exact count when an increment would exceed the kernel limit.',
+            'calculation': 'bounded_increment_if',
         },
         {
             'name': 'body_agent_sabotage_scheming_monitor_replay_nonempty_public_reference',
@@ -9704,6 +10760,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
         {
+            'name': 'sandbox_report_verified_module_total',
+            'inputs': {'total': 'u32', 'findings_before': 'u32', 'findings_after': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 633,
+            'arguments': ['total', 'findings_before', 'findings_after'],
+            'postconditions': ['exact', 'retains_verified_rows', 'at_most_one_verified_row', 'growth_requires_unchanged_findings'],
+            'source': 'src/microcosm_core/organs/agent_sandbox_policy_escape_replay.py',
+            'symbol': '_update_verified_module_count',
+            'claim': 'The kernel adds one to the verified-row total when the supplied finding count is unchanged after checking a copied-source manifest row, capped at the u32 maximum.',
+            'outside': 'Python reads the inert source metadata, performs and records row checks, and uses arbitrary precision for wider counts.',
+            'calculation': 'bounded_increment_if_equal',
+        },
+        {
             'name': 'body_agent_sandbox_policy_escape_replay_cached_bundle_schema_matches',
             'role': 'runtime',
             'group': 'bodies',
@@ -9791,6 +10863,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
         {
+            'name': 'patch_report_verified_module_total',
+            'inputs': {'total': 'u32', 'findings_before': 'u32', 'findings_after': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 767,
+            'arguments': ['total', 'findings_before', 'findings_after'],
+            'postconditions': ['exact', 'retains_verified_rows', 'at_most_one_verified_row', 'growth_requires_unchanged_findings'],
+            'source': 'src/microcosm_core/organs/agentic_vulnerability_discovery_patch_proof_replay.py',
+            'symbol': '_update_verified_module_count',
+            'claim': 'The kernel adds one to the verified-row total when the supplied finding count is unchanged after checking a copied-source manifest row, capped at the u32 maximum.',
+            'outside': 'Python reads the inert source metadata, performs and records row checks, and uses arbitrary precision for wider counts.',
+            'calculation': 'bounded_increment_if_equal',
+        },
+        {
             'name': 'body_agentic_vulnerability_discovery_patch_proof_replay_cached_bundle_schema_matches',
             'role': 'runtime',
             'group': 'bodies',
@@ -9854,6 +10942,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/annex_knowledge_routing.py',
             'symbol': 'build_result',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'annex_weighted_match_total',
+            'inputs': {'structured': 'u32', 'family': 'u32', 'open_first': 'u32', 'notes': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 250,
+            'arguments': ['structured', 'family', 'open_first', 'notes'],
+            'postconditions': ['exact', 'covers_structured_score', 'covers_family_score', 'covers_open_first_score', 'covers_note_score', 'recovers_notes_below_cap'],
+            'source': 'src/microcosm_core/engine_room/annex_knowledge_router.py',
+            'symbol': '_annex_match_total',
+            'claim': 'The kernel adds the four supplied annex score contributions, capped at the u32 maximum.',
+            'outside': 'Python matches text, computes the four score contributions, and sorts the results. The host sends only representable nonnegative sums to the kernel and uses exact Python addition for wider or signed scores.',
+            'calculation': 'saturating_add_four',
         },
         {
             'name': 'body_annex_knowledge_routing_reports_routed',
@@ -9989,6 +11093,21 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch10_cold_eval_honesty_capsule.py',
             'symbol': '_observed_negative_case',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'cold_eval_fixture_private_reference_total',
+            'inputs': {'total': 'u32', 'user_path': 'bool', 'workspace_path': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 254,
+            'arguments': ['total', 'user_path', 'workspace_path'],
+            'postconditions': ['exact', 'retains_private_reference_count', 'at_most_one_hit_even_when_both_match', 'growth_requires_path_match'],
+            'source': 'src/microcosm_core/organs/batch10_cold_eval_honesty_capsule.py',
+            'symbol': '_count_private_fixture_refs',
+            'claim': 'The kernel adds one fixture reference when either reported path marker matches, including when both match, capped at the u32 maximum.',
+            'outside': 'Python walks fixture strings, matches both path markers, and preserves the count outside the u32 domain.',
         },
         {
             'name': 'body_batch10_cold_eval_honesty_capsule_winner_is_idea_first',
@@ -10188,6 +11307,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'governance_computed_negative_case_total',
+            'inputs': {'total': 'u32', 'observed_cases': 'u32', 'computed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1794,
+            'arguments': ['total', 'observed_cases', 'computed'],
+            'postconditions': ['exact', 'retains_computed_cases', 'adds_at_most_group_size', 'growth_requires_computed_group', 'computed_group_recovered_below_cap'],
+            'source': 'src/microcosm_core/organs/batch10_governance_compilers_capsule.py',
+            'symbol': '_add_computed_negative_evidence',
+            'claim': 'The kernel adds the supplied size of a negative-case group when its observation flag confirms that the group was computed, capped at the u32 maximum.',
+            'outside': 'Python runs controlled evidence producers, assigns group membership, and uses arbitrary precision for wider counts.',
+        },
+        {
             'name': 'body_batch10_governance_compilers_capsule_intent_permits_repository_patch',
             'role': 'runtime',
             'group': 'bodies',
@@ -10305,6 +11439,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'drift_confirmed_row_total',
+            'inputs': {'count': 'u32', 'confirmed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 251,
+            'arguments': ['count', 'confirmed'],
+            'postconditions': ['exact', 'monotone', 'one_observation'],
+            'source': 'src/microcosm_core/organs/batch10_live_source_drift_capsule.py',
+            'symbol': '_count_confirmed_drift_rows',
+            'claim': 'Advance the drift receipt tally by exactly one for a confirmed stale-digest difference or successful compilation while the count has capacity.',
+            'outside': 'The host determines stale-digest and compile observations and retains arbitrary-precision counting after the u32 limit.',
+            'calculation': 'bounded_increment_if',
+        },
+        {
             'name': 'body_batch10_live_source_drift_capsule_manifest_declares_digest_match',
             'role': 'runtime',
             'group': 'bodies',
@@ -10403,6 +11553,36 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'affinity_clock_distance',
+            'inputs': {'a': 'u32', 'b': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 399,
+            'arguments': ['a', 'b'],
+            'postconditions': ['exact', 'bounded', 'coincidence'],
+            'source': 'src/microcosm_core/organs/batch11_saturation_engines_capsule.py',
+            'symbol': '_circular_distance_minutes',
+            'claim': 'For two minute-of-day observations, return their shorter separation around the 24-hour clock. The isolated kernel returns zero on invalid clock values.',
+            'outside': 'Python extracts local clock minutes, computes fractional scoring, and preserves the previous helper behavior outside minute-of-day integers.',
+        },
+        {
+            'name': 'stockgrid_detail_priority',
+            'inputs': {'present': 'u32', 'direct_usd': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1225,
+            'arguments': ['present', 'direct_usd'],
+            'postconditions': ['exact', 'field_credit_preserved', 'bonus_limit', 'direct_bonus'],
+            'source': 'src/microcosm_core/organs/batch11_saturation_engines_capsule.py',
+            'symbol': '_stockgrid_detail_score',
+            'claim': 'Rank detail by the number of populated market fields with a three-point bonus for directly reported USD flow, saturating at the u32 limit.',
+            'outside': 'The host observes the fixed field roster and parses direct USD flow, so the production tally is well below saturation. Fractional tie-breaking remains Python.',
+        },
+        {
             'name': 'body_batch11_saturation_engines_capsule_saturation_macro_fallback_observed',
             'role': 'runtime',
             'group': 'bodies',
@@ -10484,6 +11664,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch12_market_dashboard_read_model_capsule.py',
             'symbol': '_evaluate',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
+        },
+        {
+            'name': 'dashboard_readiness_deficit',
+            'inputs': {'success': 'u32', 'target': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 546,
+            'arguments': ['success', 'target'],
+            'postconditions': ['exact', 'bounded', 'missing_successes', 'quota_conserved'],
+            'source': 'src/microcosm_core/organs/batch12_market_dashboard_read_model_capsule.py',
+            'symbol': '_readiness_success_shortfall',
+            'claim': 'Compute exactly how many successful feeds are missing from a readiness target, with zero at or above the target.',
+            'outside': 'Python applies the original fixture field coercions and keeps arbitrary-precision or signed arithmetic on out-of-domain values.',
+            'calculation': 'clamped_reverse_subtract',
         },
         {
             'name': 'body_batch12_market_dashboard_read_model_capsule_dashboard_stale_fixture_row',
@@ -10624,6 +11820,37 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
         {
+            'name': 'prediction_computed_witness_total',
+            'inputs': {'board': 'u32', 'helpers': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 283,
+            'arguments': ['board_witnesses', 'helper_witnesses'],
+            'postconditions': ['exact', 'both_tallies_preserved', 'no_phantom_witnesses'],
+            'source': 'src/microcosm_core/organs/batch12_prediction_market_board_capsule.py',
+            'symbol': '_computed_market_negative_total',
+            'claim': "Combine board and quant-mart helper negative witness tallies exactly when representable and saturate if the isolated kernel's sum exceeds u32.",
+            'outside': 'The host observes individual board and helper results and performs the original Python addition for wider values.',
+            'calculation': 'saturating_add',
+        },
+        {
+            'name': 'prediction_pair_window_stop',
+            'inputs': {'start': 'u32', 'rows': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 232,
+            'arguments': ['start', 'row_count'],
+            'postconditions': ['exact', 'bounded', 'complete_pair', 'ordered_window', 'pair_width_cap'],
+            'source': 'src/microcosm_core/organs/batch12_prediction_market_board_capsule.py',
+            'symbol': '_pair_window_stop',
+            'claim': 'Compute the bounded exclusive stop of the adjacent-pair window. An incomplete final window has fewer than two records, which stops pair evaluation.',
+            'outside': 'The host observes the board row count and traverses the starts, preserves Python wide-integer clamping, and calls the copied market board for complete windows.',
+        },
+        {
             'name': 'body_batch12_prediction_market_board_capsule_prediction_inflation_has_lifecycle',
             'role': 'runtime',
             'group': 'bodies',
@@ -10733,6 +11960,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'release_fallback_report_kind',
+            'inputs': {'active': 'u32', 'boundary': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 358,
+            'arguments': ['active_count', 'boundary_count'],
+            'postconditions': ['exact', 'active_claim_never_clears'],
+            'source': 'src/microcosm_core/organs/batch12_release_claim_language_gate.py',
+            'symbol': '_public_claim_gate_status',
+            'claim': 'Choose the public fallback report category. Any active blocker takes precedence over boundary language, a nonempty boundary gives boundary-only clearance, and an empty result clears.',
+            'outside': 'The host scans documents for phrases and supplies the observed counts. Outside unsigned representable counts Python preserves the original truth tests.',
+        },
+        {
             'name': 'body_batch12_release_claim_language_gate_release_has_reportable_active_phrase',
             'role': 'runtime',
             'group': 'bodies',
@@ -10829,6 +12071,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch4_proof_authority_runtime.py',
             'symbol': '_synthetic_runtime_exercises',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
+        },
+        {
+            'name': 'proof_compile_boundary_kind',
+            'inputs': {'passed': 'bool', 'rejected': 'bool', 'unavailable': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 667,
+            'arguments': ["status == 'pass'", "status == 'blocked'", "status == 'unavailable'"],
+            'postconditions': ['exact', 'load_bearing_only_after_compile'],
+            'source': 'src/microcosm_core/organs/batch4_proof_authority_runtime.py',
+            'symbol': '_lean_lake_compile_boundary',
+            'claim': 'Classify compile evidence as successful, rejected, dependency-unavailable or unknown in that precedence. The code selects boundary wording and whether compile evidence can be load-bearing.',
+            'outside': 'Python observes the compile result string and preserves sequential equality for non-string status objects. Compilation and its output are outside this rule.',
+            'calculation': 'first_true_code',
         },
         {
             'name': 'body_batch4_proof_authority_runtime_proof_grant_denial_observed',
@@ -10953,6 +12211,21 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch5_authority_systems_capsule.py',
             'symbol': '_proof_contract_gate_exercise',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'authority_trace_omitted_chars',
+            'inputs': {'length': 'u32', 'width': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 458,
+            'arguments': ['rendered_length', 'max_chars'],
+            'postconditions': ['exact', 'bounded', 'omits_exactly_when_over_width', 'pointer_budget_conserved'],
+            'source': 'src/microcosm_core/organs/batch5_authority_systems_capsule.py',
+            'symbol': '_trace_tape_exercise',
+            'claim': 'Keep a trace that already fits. Otherwise reserve the existing 48-character pointer allowance and return the number of characters removed from the rendered trace.',
+            'outside': 'Python renders spans, slices at the computed retained length, emits the pointer, and handles signed or wider widths and lengths.',
         },
         {
             'name': 'body_batch5_authority_systems_capsule_authority_receipt_reports_ungranted_execution',
@@ -11093,6 +12366,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'primitives_public_pause_seconds',
+            'inputs': {'started': 'u32', 'resumed': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 611,
+            'arguments': ['int(start_seconds)', 'int(resume_seconds)'],
+            'postconditions': ['exact', 'duration_conservation', 'strictly_later'],
+            'source': 'src/microcosm_core/organs/batch6_unsurfaced_primitives_capsule.py',
+            'symbol': '_public_pause_seconds',
+            'claim': 'Derive the elapsed duration of a closed public pause from its two observed whole-second UTC timestamps.',
+            'outside': 'Python parses the fixture timestamps, keeps fractional, signed and out-of-range timedelta behavior, and the copied engine computes the independent clock-join outputs.',
+            'calculation': 'clamped_reverse_subtract',
+        },
+        {
             'name': 'body_batch6_unsurfaced_primitives_capsule_primitives_recovery_reports_narrow_scopes',
             'role': 'runtime',
             'group': 'bodies',
@@ -11133,7 +12422,7 @@ COMPONENT_RULES = {
             'parameters': ['result'],
             'claim': 'Recognize a deduplicated window only when the engine reports it was already in memory and the turn count remains three.',
             'expression': "result.get('duplicate_window_reason') == 'observed_window_within_memory' and result.get('merged_count') == 3",
-            'projection': (((0, 'duplicate_window_reason', 'tag'), (0, 'merged_count', 'number')), {'observed_window_within_memory': 13}),
+            'projection': (((0, 'duplicate_window_reason', 'tag'), (0, 'merged_count', 'number_exact')), {'observed_window_within_memory': 13}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -11204,6 +12493,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch7_demo_take_console_capsule.py',
             'symbol': '_transcribe_payload_builder',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'demo_witness_receipt_kind',
+            'inputs': {'missing': 'bool', 'timeout': 'bool', 'zero_exit': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 270,
+            'arguments': ['missing_command', 'timed_out', 'zero_exit'],
+            'postconditions': ['exact', 'exception_report_iff_exception'],
+            'source': 'src/microcosm_core/organs/batch7_demo_take_console_capsule.py',
+            'symbol': '_run_public_witness',
+            'claim': 'Choose the public witness report category from missing command, timeout, zero exit, or failed exit, preserving the diagnostic precedence.',
+            'outside': 'Python invokes the existing witness, observes its result or exception and builds the report. The rule neither drives the UI nor changes subprocess execution.',
+            'calculation': 'first_true_code',
         },
         {
             'name': 'body_batch7_demo_take_console_capsule_demo_negative_mutation_witness_unavailable',
@@ -11318,6 +12623,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'macro_median_target_gap_halves',
+            'inputs': {'doubled': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 479,
+            'arguments': ['int(doubled)'],
+            'postconditions': ['exact', 'exact_target_iff_zero_gap'],
+            'source': 'src/microcosm_core/organs/batch7_macro_engines_capsule.py',
+            'symbol': '_calculator_median_target_gap',
+            'claim': "Measure the calculator's absolute deviation from the fixture median target 3.5 in exact half-unit increments.",
+            'outside': 'The copied calculator computes the median and scale. Python projects exact half-unit values and retains the original floating-point subtraction for others.',
+        },
+        {
             'name': 'body_batch7_macro_engines_capsule_macro_report_has_fallback_tests',
             'role': 'runtime',
             'group': 'bodies',
@@ -11328,7 +12648,7 @@ COMPONENT_RULES = {
             'parameters': ['count'],
             'claim': 'Recognize the empty-selection fallback only when the report supplies a positive numeric test count.',
             'expression': '(isinstance(count, int) or isinstance(count, float)) and count > 0',
-            'projection': (((0, None, 'tag'), (0, None, 'number')), {}),
+            'projection': (((0, None, 'tag'), (0, None, 'number_ceil')), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -11428,6 +12748,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch7_oracle_sibling_capsule.py',
             'symbol': '_truth_diff_macro_engine',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'oracle_artifact_status_total',
+            'inputs': {'count': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 651,
+            'arguments': ['count'],
+            'postconditions': ['exact', 'preserves_tally', 'progress_before_capacity'],
+            'source': 'src/microcosm_core/organs/batch7_oracle_sibling_capsule.py',
+            'symbol': '_advance_artifact_status_tally',
+            'claim': "Increase the report tally for the current quartet artifact's status by one while the tally has unsigned capacity.",
+            'outside': 'Python selects dictionary rows and their status bucket, traverses the artifacts, and preserves unbounded counts beyond the u32 limit.',
+            'calculation': 'saturating_increment',
         },
         {
             'name': 'body_batch7_oracle_sibling_capsule_oracle_manifest_excludes_quartet_execution',
@@ -11613,6 +12949,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'stable_clob_bid_weight',
+            'inputs': {'rank': 'u32', 'position': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 226,
+            'arguments': ['price_rank', 'position'],
+            'postconditions': ['exact', 'rank_recovers', 'position_recovers'],
+            'source': 'src/microcosm_core/organs/batch7_secondary_runtime_capsule.py',
+            'symbol': '_best_bid_matches_rule',
+            'claim': 'Computes a bid selection weight with its price rank in the high word and descending input priority in the low word. Higher prices always beat lower prices and the earliest equal-price bid retains priority.',
+            'outside': 'Python converts floats, sorts distinct prices, and preserves the original ranks and comparisons for wide books and NaN or otherwise unranked observations.',
+        },
+        {
             'name': 'body_batch7_secondary_runtime_capsule_observed_stockgrid_extreme_rejection',
             'role': 'runtime',
             'group': 'bodies',
@@ -11737,6 +13088,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'wav_mono_pcm16_payload_bytes',
+            'inputs': {'frames': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 188,
+            'arguments': ['frame_count'],
+            'postconditions': ['exact', 'bound_0', 'frames_recover_when_representable'],
+            'source': 'src/microcosm_core/organs/batch8_audio_level_rms_port.py',
+            'symbol': '_mono_pcm16_payload_bytes',
+            'claim': 'Computes the expected payload byte size of the supported mono 16-bit WAV format as twice its frame count.',
+            'outside': 'The host reads the WAV header and preserves arbitrary-precision multiplication for oversized headers and other formats. Decoding and RMS remain Python.',
+            'calculation': 'saturating_double',
+        },
+        {
             'name': 'body_batch8_audio_level_rms_port_is_numeric_level_value',
             'role': 'runtime',
             'group': 'bodies',
@@ -11762,7 +13129,7 @@ COMPONENT_RULES = {
             'parameters': ['channels', 'sample_width', 'compression'],
             'claim': 'Triggers the unsupported format diagnostic when actual WAV header metadata is other than mono, 16-bit, uncompressed PCM.',
             'expression': "channels != 1 or sample_width != 2 or compression != 'NONE'",
-            'projection': (((0, None, 'number'), (1, None, 'number'), (2, None, 'tag')), {'NONE': 13}),
+            'projection': (((0, None, 'number_exact'), (1, None, 'number_exact'), (2, None, 'tag')), {'NONE': 13}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -11777,7 +13144,7 @@ COMPONENT_RULES = {
             'parameters': ['row'],
             'claim': 'Requires the negative RMS probe manifest to expect level 0 before accepting the observed fixture evidence.',
             'expression': "row.get('expected_level') == 0",
-            'projection': (((0, 'expected_level', 'number'),), {}),
+            'projection': (((0, 'expected_level', 'number_exact'),), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -11792,7 +13159,7 @@ COMPONENT_RULES = {
             'parameters': ['row'],
             'claim': 'Requires the negative RMS probe manifest to expect level 1 before accepting the observed fixture evidence.',
             'expression': "row.get('expected_level') == 1",
-            'projection': (((0, 'expected_level', 'number'),), {}),
+            'projection': (((0, 'expected_level', 'number_exact'),), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -11890,6 +13257,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'charge_compliance_shard_group',
+            'inputs': {'used': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 787,
+            'arguments': ['group_count'],
+            'postconditions': ['exact', 'bound_0', 'group_cap_reached'],
+            'source': 'src/microcosm_core/organs/batch8_compliance_pipeline_capsule.py',
+            'symbol': '_expected_shard_selection',
+            'claim': "Charges the selected shard's concept-group occupancy once. Later selection uses the updated count to enforce diversity.",
+            'outside': 'The host selects and groups rows, compares the copied selector and preserves Python-width counts outside the addition domain.',
+            'calculation': 'saturating_increment',
+        },
+        {
             'name': 'body_batch8_compliance_pipeline_capsule_reports_compliance_rejection',
             'role': 'runtime',
             'group': 'bodies',
@@ -11930,7 +13313,7 @@ COMPONENT_RULES = {
             'parameters': ['counts'],
             'claim': 'Requires the actual selected alpha count to hit the diversity cap before reporting that the fixture exercised it.',
             'expression': "counts.get('alpha') == 2",
-            'projection': (((0, 'alpha', 'number'),), {}),
+            'projection': (((0, 'alpha', 'number_exact'),), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -12015,6 +13398,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/batch8_policy_engines_capsule.py',
             'symbol': '_capsule_evaluator',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'weight_annotation_match_count',
+            'inputs': {'matches': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 302,
+            'arguments': ['matches'],
+            'postconditions': ['exact', 'bound_0', 'saturated_numerator'],
+            'source': 'src/microcosm_core/organs/batch8_policy_engines_capsule.py',
+            'symbol': '_annotation_similarity',
+            'claim': 'Computes twice the number of matched characters for the annotation similarity numerator. The reference audit divides by the total sequence length before checking collapse.',
+            'outside': 'Python difflib supplies matching blocks, and the host retains floating-point division and the wide-number branch.',
+            'calculation': 'saturating_double',
         },
         {
             'name': 'body_batch8_policy_engines_capsule_reports_market_refusal',
@@ -12144,6 +13543,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'classify_structural_negative_fixture',
+            'inputs': {'survivor_only': 'bool', 'forward_breach': 'bool', 'leaked_control': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 473,
+            'arguments': ["case_id == 'structural_theses_survivor_only_rejected'", "case_id == 'structural_theses_forward_gate_breach_rejected'", "case_id == 'structural_theses_control_leak_rejected'"],
+            'postconditions': ['exact', 'bound_0', 'fixture_dispatch_exists'],
+            'source': 'src/microcosm_core/organs/batch8_structural_theses_capsule.py',
+            'symbol': 'evaluate_negative_case',
+            'claim': 'Selects exactly one of the survivor-only, forward-review breach, or leaked-control fixture executions, leaving unknown cases unexercised. The result drives the actual execution branch.',
+            'outside': 'The host supplies exact case ID comparisons. The copied family builder and validator still generate fixture evidence.',
+            'calculation': 'first_true_code',
+        },
+        {
             'name': 'body_batch8_structural_theses_capsule_is_refuted_or_control_thesis',
             'role': 'runtime',
             'group': 'bodies',
@@ -12271,6 +13686,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'shadow_missing_miner_tuple_count',
+            'inputs': {'parsed': 'u32', 'expected': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 484,
+            'arguments': ['parsed', 'expected'],
+            'postconditions': ['exact', 'bound_0', 'miner_floor_satisfied'],
+            'source': 'src/microcosm_core/organs/batch8_tools_tail_primitives_capsule.py',
+            'symbol': '_covers_shadow_miners',
+            'claim': 'Computes the shortfall from the miner tuple count required by the shadow parser fixture. A zero deficit is evidence that the miner tuple floor is met.',
+            'outside': 'The host reads parser output and expected miners from the copied module, preserving the original comparison for non-integer or Python-wide observations.',
+            'calculation': 'clamped_reverse_subtract',
+        },
+        {
             'name': 'body_batch8_tools_tail_primitives_capsule_is_declared_source_key',
             'role': 'runtime',
             'group': 'bodies',
@@ -12296,7 +13727,7 @@ COMPONENT_RULES = {
             'parameters': ['count'],
             'claim': 'Requires an observed positive parser count before reporting malformed tuple coverage as demonstrated.',
             'expression': 'count >= 1',
-            'projection': (((0, None, 'number'),), {}),
+            'projection': (((0, None, 'number_floor'),), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -12387,6 +13818,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
         {
+            'name': 'tally_validator_checker_matrix',
+            'inputs': {'checked': 'u32', 'failed': 'u32', 'new_failure': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 478,
+            'arguments': ['checked_count', 'failing_count', "row['failure_count'] != 0"],
+            'postconditions': ['exact', 'checked_word_recovers', 'failed_word_recovers'],
+            'source': 'src/microcosm_core/organs/batch8_validator_checker_capsule.py',
+            'symbol': '_zero_failure_matrix',
+            'claim': 'Returns the two updated checker-matrix totals in separate 16-bit words. Each observation adds a completed check and a failing observation also adds a failed check. The host publishes the completed count and uses the failed count for disposition.',
+            'outside': 'The host runs checker report providers, obtains each failure count, decodes the result, and preserves wider matrices with Python arithmetic.',
+        },
+        {
             'name': 'body_batch8_validator_checker_capsule_matches_status_judge_reports',
             'role': 'runtime',
             'group': 'bodies',
@@ -12427,7 +13873,7 @@ COMPONENT_RULES = {
             'parameters': ['source_manifest', 'engine'],
             'claim': 'Requires one copied validator module and both source anchor groups before reading the checker-count floor for the negative witness.',
             'expression': "source_manifest.get('module_count') == 1 and engine.get('anchors_present') is True and (engine.get('release_gate_anchors_present') is True)",
-            'projection': (((0, 'module_count', 'number'), (1, 'anchors_present', 'tag'), (1, 'release_gate_anchors_present', 'tag')), {}),
+            'projection': (((0, 'module_count', 'number_exact'), (1, 'anchors_present', 'tag'), (1, 'release_gate_anchors_present', 'tag')), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -12518,6 +13964,37 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'advance_mission_edge_degree',
+            'inputs': {'remaining': 'u32', 'registering': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1267,
+            'arguments': ['remaining', 'registering'],
+            'postconditions': ['exact', 'target_is_ready'],
+            'source': 'src/microcosm_core/organs/batch9_macro_engines_capsule.py',
+            'symbol': '_mission_edge_degree',
+            'claim': 'Charges one pending prerequisite for each graph edge and discharges one as that prerequisite completes. A zero balance puts its target in the next graph wave.',
+            'outside': 'Python still constructs the scope, traverses edges and sorts waves. The host retains Python arithmetic for states outside the valid bounded update domain.',
+        },
+        {
+            'name': 'sum_milestone_applied_rows',
+            'inputs': {'total': 'u32', 'applied': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 2302,
+            'arguments': ['total', 'applied_count'],
+            'postconditions': ['exact', 'bound_0', 'bound_1', 'exact_credit_when_representable'],
+            'source': 'src/microcosm_core/organs/batch9_macro_engines_capsule.py',
+            'symbol': '_accumulate_milestone_rows',
+            'claim': 'Adds applied rows to the eligible, unstamped, or green milestone total. The sum is exact for every host call within unsigned bounds.',
+            'outside': 'The host parses times, assigns each run to its appropriate totals and preserves signed and wider arithmetic outside the exact domain.',
+            'calculation': 'saturating_add',
+        },
+        {
             'name': 'body_batch9_macro_engines_capsule_observed_positive_number',
             'role': 'runtime',
             'group': 'bodies',
@@ -12528,7 +14005,7 @@ COMPONENT_RULES = {
             'parameters': ['value'],
             'claim': 'Uses strictly positive numeric observations when classifying public negative case evidence.',
             'expression': 'value > 0',
-            'projection': (((0, None, 'number'),), {}),
+            'projection': (((0, None, 'number_ceil'),), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -12573,7 +14050,7 @@ COMPONENT_RULES = {
             'parameters': ['applied_count', 'commit'],
             'claim': 'Adds applied work to missing-commit-timestamp accounting only for positive applied work without a commit timestamp.',
             'expression': "applied_count > 0 and (not commit.get('committed_at'))",
-            'projection': (((0, None, 'number'), (1, 'committed_at', 'tag')), {}),
+            'projection': (((0, None, 'number_ceil'), (1, 'committed_at', 'tag')), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -12666,6 +14143,38 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/belief_state_process_reward_replay.py',
             'symbol': '_fresh_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'recomputed_belief_verified_rows',
+            'inputs': {'recomputed': 'u32', 'blocked': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1836,
+            'arguments': ['semantic_count', 'blocked_count'],
+            'postconditions': ['exact', 'bound_0', 'partition_is_conserved'],
+            'source': 'src/microcosm_core/organs/belief_state_process_reward_replay.py',
+            'symbol': 'validate_semantic_recompute',
+            'claim': 'Computes the number of verified belief-state recomputations as the recomputed row count less the blocked subset.',
+            'outside': 'Python resolves the semantic joins and decides which row results contain rejection reasons.',
+            'calculation': 'clamped_subtract',
+        },
+        {
+            'name': 'tally_accepted_belief_reward',
+            'inputs': {'count': 'u32', 'accepted': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1417,
+            'arguments': ['count', 'accepted'],
+            'postconditions': ['exact', 'bound_0', 'counted_reward'],
+            'source': 'src/microcosm_core/organs/belief_state_process_reward_replay.py',
+            'symbol': '_tally_reward_event',
+            'claim': 'Adds one to the relevant process or outcome total only for a reward row with no rejection reason, preserving validated totals for the replay floor.',
+            'outside': 'The host assigns event kinds and their rejection reasons and preserves Python-wide counting.',
+            'calculation': 'bounded_increment_if',
         },
         {
             'name': 'body_belief_state_process_reward_replay_is_numeric_value',
@@ -12813,6 +14322,38 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/bounded_autonomy_campaign_packet.py',
             'symbol': '_campaign_builder_witness',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'bound_campaign_draft_count',
+            'inputs': {'limit': 'u32', 'offered': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 332,
+            'arguments': ['candidate_limit', 'offered_count'],
+            'postconditions': ['exact', 'bound_0', 'bound_1', 'unused_capacity'],
+            'source': 'src/microcosm_core/organs/bounded_autonomy_campaign_packet.py',
+            'symbol': '_candidate_packet_subprocess',
+            'claim': "Limits the actual number of draft rows to the smaller of the allowed candidate limit and the builder's available targets.",
+            'outside': 'The host invokes the read-only builder, parses the reported count, preserves signed or wide inputs and constructs draft rows.',
+            'calculation': 'unsigned_minimum',
+        },
+        {
+            'name': 'count_repeat_campaign_failures',
+            'inputs': {'failed_count': 'u32', 'unique_count': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 478,
+            'arguments': ['failed_count', 'unique_count'],
+            'postconditions': ['exact', 'bound_0', 'no_repeat_debt', 'count_is_conserved'],
+            'source': 'src/microcosm_core/organs/bounded_autonomy_campaign_packet.py',
+            'symbol': 'evaluate',
+            'claim': "Counts repeated failed proposals by removing each distinct digest's first appearance from the failure ledger size.",
+            'outside': 'The host filters record fields and constructs the unique digest set. No hash computation or write authorization is part of this rule.',
+            'calculation': 'clamped_subtract',
         },
         {
             'name': 'body_bounded_autonomy_campaign_packet_builder_report_is_write_free',
@@ -12987,6 +14528,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
         {
+            'name': 'accumulate_bridge_observed_fixtures',
+            'inputs': {'count': 'u32', 'observed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 196,
+            'arguments': ['observed', "bool(row['observed_ok'])"],
+            'postconditions': ['exact', 'bounds', 'counted_fixture'],
+            'source': 'src/microcosm_core/organs/bridge_campaign_dag_validation.py',
+            'symbol': '_count_observed_bridge_fixtures',
+            'claim': 'Accumulates the accepted positive fixtures and the observed negative fixtures independently. The two resulting counts populate the report and determine whether every row in its lane met expectations.',
+            'outside': 'Python validates the DAG, assigns fixture lanes and computes which outcomes matched expected rule IDs.',
+        },
+        {
             'name': 'body_bridge_campaign_dag_validation_requires_upstream_dependency',
             'role': 'runtime',
             'group': 'bodies',
@@ -13119,6 +14675,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/work_landing_and_continuity.rt',
         },
         {
+            'name': 'bridge_receipt_write_allowance',
+            'inputs': {'requested': 'u32', 'blocked': 'u32', 'enabled': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1360,
+            'arguments': ['requested_count', 'blocked_count', 'bool(writes_enabled)'],
+            'postconditions': ['exact', 'bounded', 'partition_allowed_paths', 'zero_allowance_iff_disabled_or_all_blocked'],
+            'source': 'src/microcosm_core/organs/bridge_phase_continuity_runtime.py',
+            'symbol': '_receipt_write_status',
+            'claim': 'The public receipt summary counts zero allowable writes when writes are disabled, or the requested path count less the blocked count, with a lower bound of zero.',
+            'outside': 'The host supplies the write setting and tracked path observations. This does not perform or confirm filesystem writes.',
+        },
+        {
             'name': 'body_bridge_phase_continuity_runtime_heartbeat_reports_live_authority',
             'role': 'runtime',
             'group': 'bodies',
@@ -13247,6 +14818,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'certificate_analyzer_declaration_total',
+            'inputs': {'previous': 'u32', 'file_count': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1106,
+            'arguments': ['declaration_count', 'file_declaration_count'],
+            'postconditions': ['exact', 'monotonic', 'contributes_file_declarations', 'grows_iff_file_contributes_before_saturation'],
+            'source': 'src/microcosm_core/organs/certificate_kernel_execution_lab.py',
+            'symbol': '_analyze_lean_project',
+            'claim': "The public Lean analyzer report's running declaration count adds the current file's declaration count and is exact whenever the sum fits u32.",
+            'outside': 'The host scans the public source text and supplies each match count. Arbitrary-precision totals and the accuracy of the declaration pattern remain outside Rattle.',
+            'calculation': 'saturating_add',
+        },
+        {
             'name': 'body_certificate_kernel_execution_lab_source_row_excludes_receipt_bodies',
             'role': 'runtime',
             'group': 'bodies',
@@ -13287,7 +14874,7 @@ COMPONENT_RULES = {
             'parameters': ['oracle', 'provider', 'proof_body', 'source_mutation', 'private_body'],
             'claim': 'The certificate public readout permits the reported authority counters only when all five counts for forbidden authority or body exposure are zero.',
             'expression': 'oracle == 0 and provider == 0 and (proof_body == 0) and (source_mutation == 0) and (private_body == 0)',
-            'projection': (((0, None, 'number'), (1, None, 'number'), (2, None, 'number'), (3, None, 'number'), (4, None, 'number')), {}),
+            'projection': (((0, None, 'number_exact'), (1, None, 'number_exact'), (2, None, 'number_exact'), (3, None, 'number_exact'), (4, None, 'number_exact')), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -13336,6 +14923,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/cognitive_operator_registry.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'registry_active_operator_step',
+            'inputs': {'count': 'u32', 'is_active': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1684,
+            'arguments': ['active_operator_count', 'is_active'],
+            'postconditions': ['exact', 'monotonic', 'one_row_budget', 'counted_iff_active_with_room'],
+            'source': 'src/microcosm_core/organs/cognitive_operator_registry.py',
+            'symbol': '_build_result',
+            'claim': "The registry's active-operator counter advances by one for an active row while representable and otherwise preserves its running total.",
+            'outside': 'The host filters registry rows and interprets status text. The continuation uses Python integers if the running count reaches the u32 ceiling.',
+            'calculation': 'bounded_increment_if',
         },
         {
             'name': 'body_cognitive_operator_registry_source_row_declares_copy_boundary',
@@ -13436,6 +15039,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/entry_and_reveal.rt',
         },
         {
+            'name': 'route_supported_mechanism_count',
+            'inputs': {'total': 'u32', 'blocked': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 727,
+            'arguments': ['signal_count', 'blocked_count'],
+            'postconditions': ['exact', 'bounded', 'partition_recorded_signals', 'no_support_iff_all_blocked'],
+            'source': 'src/microcosm_core/organs/cold_reader_route_map.py',
+            'symbol': '_mechanism_signal_support',
+            'claim': 'The support report counts declared signals less blocked signals, with a lower bound of zero.',
+            'outside': 'The host produces material-term matches and the list of blocked rows, which is a subset of the signal rows.',
+            'calculation': 'clamped_subtract',
+        },
+        {
             'name': 'body_cold_reader_route_map_negative_route_omits_command',
             'role': 'runtime',
             'group': 'bodies',
@@ -13525,6 +15144,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/concurrency_mission_control.py',
             'symbol': '_failure_matrix_gate',
             'proof_source': 'formal/rattle/outcomes/work_landing_and_continuity.rt',
+        },
+        {
+            'name': 'concurrency_authority_collapse_total',
+            'inputs': {'bridge': 'u32', 'repair': 'u32', 'ledger': 'u32', 'lane': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 856,
+            'arguments': ['bridge_count', 'repair_count', 'ledger_count', 'lane_count'],
+            'postconditions': ['exact', 'monotonic', 'clean_iff_all_sources_clean', 'wide_fallback_trigger_exact'],
+            'source': 'src/microcosm_core/organs/concurrency_mission_control.py',
+            'symbol': '_bridge_authority_membrane',
+            'claim': "The bridge membrane's authority-collapse count includes the bridge, provider-repair, ledger replay and lane counts, preserving their full sum whenever it fits u32.",
+            'outside': 'The four counters are observed metadata. Python preserves signed values, conversion errors and totals above u32.',
+            'calculation': 'saturating_add_four',
         },
         {
             'name': 'body_concurrency_mission_control_residual_outdated_after_generator_check',
@@ -13618,6 +15253,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'corpus_receipt_suffix_start',
+            'inputs': {'parts': 'u32', 'reverse_offset': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 2123,
+            'arguments': ['part_count', 'reverse_offset'],
+            'postconditions': ['exact', 'bounded', 'valid_offset_points_inside_path', 'forward_reverse_partition'],
+            'source': 'src/microcosm_core/organs/corpus_readiness_mathlib_absence_gate.py',
+            'symbol': 'run_projection_bundle',
+            'claim': 'The forward index of the last receipts path part is the total part count less one and less the offset measured from the back, with a lower bound of zero.',
+            'outside': 'The host locates the last receipts part, applies the resulting index to the path and performs any receipt write.',
+            'calculation': 'reverse_suffix_index',
+        },
+        {
             'name': 'body_corpus_readiness_mathlib_absence_gate_mathlib_lane_available_in_probe_card',
             'role': 'runtime',
             'group': 'bodies',
@@ -13705,6 +15356,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
         {
+            'name': 'fact_pointer_array_offset',
+            'inputs': {'length': 'u32', 'magnitude': 'u32', 'backwards': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 123,
+            'arguments': ['length', 'magnitude', 'index < 0'],
+            'postconditions': ['exact', 'bounded', 'addressable_iff_requested_index_valid', 'backwards_distance_conserved'],
+            'source': 'src/microcosm_core/engine_room/derived_fact_provider_engine.py',
+            'symbol': 'resolve_json_pointer',
+            'claim': 'A forward array index below the length keeps its index. A negative index of magnitude one through the length maps to length less that magnitude. Any other index yields the out-of-range length sentinel.',
+            'outside': "The host parses the token, indexes the list and retains Python's exact exception behavior, subclass dispatch and handling of indices outside u32.",
+        },
+        {
             'name': 'body_derived_fact_provider_runtime_fact_reports_provider_error',
             'role': 'runtime',
             'group': 'bodies',
@@ -13779,6 +15445,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/doctrine_fact_claim_audit.py',
             'symbol': 'evaluate_negative_case',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'doctrine_blocking_numeric_claim_total',
+            'inputs': {'blocking_count': 'u32', 'new_blockers': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 345,
+            'arguments': ['blocking_count', 'new_blockers'],
+            'postconditions': ['exact', 'monotonic', 'includes_current_blockers', 'grows_iff_new_blockers_with_room'],
+            'source': 'src/microcosm_core/organs/doctrine_fact_claim_audit.py',
+            'symbol': '_evaluate_numeric_claims',
+            'claim': 'The doctrine fixture report adds the count of unbound observations in each blocking case to its existing blocker total, exactly while representable.',
+            'outside': "The host classifies blocking cases and obtains the detector's row count. Out-of-range totals remain Python integers.",
+            'calculation': 'saturating_add',
         },
         {
             'name': 'body_doctrine_fact_claim_audit_manifest_declares_source_path',
@@ -13866,6 +15548,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/durable_agent_work_landing_replay.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/work_landing_and_continuity.rt',
+        },
+        {
+            'name': 'landing_validation_order_pass_step',
+            'inputs': {'count': 'u32', 'attempt': 'bool', 'validated_first': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1073,
+            'arguments': ['count', 'commit_attempt', 'validated_first'],
+            'postconditions': ['exact', 'monotonic', 'one_row_budget', 'counted_iff_validated_attempt_with_room'],
+            'source': 'src/microcosm_core/organs/durable_agent_work_landing_replay.py',
+            'symbol': '_validation_order_pass_count',
+            'claim': 'The validation-order witness count advances by one only when the row records a commit attempt and explicitly records earlier validation, while the count fits u32.',
+            'outside': 'The host determines commit-attempt membership and the strict validation flag from inert replay rows. Large totals use Python arithmetic.',
+            'calculation': 'bounded_increment_if_both',
         },
         {
             'name': 'body_durable_agent_work_landing_replay_projection_references_meet_floor',
@@ -13959,6 +15657,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
         {
+            'name': 'egress_fixture_observation_step',
+            'inputs': {'count': 'u32', 'observed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 203,
+            'arguments': ['count', 'observed'],
+            'postconditions': ['exact', 'monotonic', 'one_row_budget', 'counted_iff_observed_with_room'],
+            'source': 'src/microcosm_core/organs/egress_self_compliance_audit.py',
+            'symbol': '_count_replay_observations',
+            'claim': 'The public fixture report counts one matching replay observation when the case belongs to its requested group and met its expectations, while representable.',
+            'outside': 'Existing predicates determine case membership and whether the replay met expectations. The detector and Python overflow path are outside this count step.',
+            'calculation': 'bounded_increment_if',
+        },
+        {
             'name': 'body_egress_self_compliance_audit_positive_case_counts_as_passed',
             'role': 'runtime',
             'group': 'bodies',
@@ -14044,6 +15758,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/engine_room_demo.py',
             'symbol': 'build_result',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'engine_room_capsule_pass_step',
+            'inputs': {'count': 'u32', 'capsule_passed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 385,
+            'arguments': ['passed', 'capsule_passed'],
+            'postconditions': ['exact', 'monotonic', 'one_row_budget', 'counted_iff_capsule_passed_with_room'],
+            'source': 'src/microcosm_core/engine_room/demo.py',
+            'symbol': 'run_demo',
+            'claim': 'The Engine Room exercise tally advances by one when a selected capsule passes, preserving the running count for a failure and at the u32 ceiling.',
+            'outside': 'Capsule selection, evaluation and reported statuses arise in the host. Python retains totals outside u32.',
+            'calculation': 'bounded_increment_if',
         },
         {
             'name': 'body_engine_room_demo_positive_controller_case_counts_as_passed',
@@ -14144,6 +15874,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
         },
         {
+            'name': 'doctrine_receipt_suffix_index',
+            'inputs': {'part_count': 'u32', 'reverse_index': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 696,
+            'arguments': ['part_count', 'reverse_index'],
+            'postconditions': ['exact', 'valid_index_conservation', 'positive_suffix_position'],
+            'source': 'src/microcosm_core/organs/executable_doctrine_grammar.py',
+            'symbol': '_receipt_relative_path',
+            'claim': 'Convert the reverse position of the last receipts path component to a forward slice index. A reverse position outside the path yields zero in the total kernel.',
+            'outside': 'Python finds the rightmost receipts component and renders its suffix. The real lookup gives a reverse position smaller than the part count.',
+            'calculation': 'reverse_suffix_index',
+        },
+        {
             'name': 'body_executable_doctrine_grammar_source_copy_body_boundary',
             'role': 'runtime',
             'group': 'bodies',
@@ -14242,6 +15988,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
         {
+            'name': 'forecast_split_finding_code',
+            'inputs': {'cutoff': 'u32', 'start': 'u32', 'end': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 416,
+            'arguments': ['cutoff', 'start', 'end'],
+            'postconditions': ['exact', 'cutoff_diagnostic', 'end_diagnostic', 'diagnostic_code_bound'],
+            'source': 'src/microcosm_core/organs/finance_forecast_evaluation_spine.py',
+            'symbol': '_lookahead_split_findings',
+            'claim': 'Return the split diagnostic code from date ordinals: bit one for a cutoff on or after the start, and value two for an end preceding the start. Zero ordinates mean missing dates and suppress the corresponding diagnostic.',
+            'outside': 'Dates are parsed and converted to ordinals in Python. The host records diagnostics in their original order and stops after the first affected row.',
+        },
+        {
             'name': 'body_finance_forecast_evaluation_spine_denies_forecast_authority',
             'role': 'runtime',
             'group': 'bodies',
@@ -14322,6 +16083,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'count_denominator_rejection_reports',
+            'inputs': {'total': 'u32', 'negative': 'bool', 'evidence_observed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 218,
+            'arguments': ['count', 'negative', 'evidence_observed'],
+            'postconditions': ['exact', 'tally_never_decreases', 'at_most_one_report', 'advance_requires_observed_negative'],
+            'source': 'src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py',
+            'symbol': '_negative_fixture_reports',
+            'claim': 'The public certificate fixture report counts a case only when it is a negative fixture and its rejection evidence was observed, saturating at the u32 limit.',
+            'outside': 'Certificate arithmetic and checking are outside this metadata tally. Python handles case decoding and counts beyond the word limit.',
+            'calculation': 'bounded_increment_if_both',
+        },
+        {
             'name': 'body_finite_erdos_denominator_certificate_strike_reports_positive_fixture',
             'role': 'runtime',
             'group': 'bodies',
@@ -14385,6 +16162,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/formal_evidence_cell_anchor_resolver.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
+        },
+        {
+            'name': 'add_registry_source_anchors',
+            'inputs': {'accumulated': 'u32', 'cell_count': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 809,
+            'arguments': ['total', 'cell_anchors'],
+            'postconditions': ['exact', 'preserves_prior_anchors', 'contribution_bound', 'unchanged_only_at_zero_or_capacity'],
+            'source': 'src/microcosm_core/organs/formal_evidence_cell_anchor_resolver.py',
+            'symbol': '_count_registry_source_anchors',
+            'claim': "The evidence registry anchor total adds the current cell's listed source anchors to the prior count and saturates at the u32 limit in the kernel.",
+            'outside': 'The host builds each source-anchor list and performs unbounded addition above the word limit.',
+            'calculation': 'saturating_add',
         },
         {
             'name': 'body_formal_evidence_cell_anchor_resolver_exports_body_in_anchor_receipt',
@@ -14463,6 +16256,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'add_lean_witness_declarations',
+            'inputs': {'accumulated': 'u32', 'file_count': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1336,
+            'arguments': ['total', 'file_declarations'],
+            'postconditions': ['exact', 'preserves_prior_declarations', 'contribution_bound', 'unchanged_only_at_zero_or_capacity'],
+            'source': 'src/microcosm_core/organs/formal_math_lean_proof_witness.py',
+            'symbol': '_count_witness_declarations',
+            'claim': "The witness declaration total adds a file's declaration count, saturating at the u32 limit in the kernel.",
+            'outside': 'Reading and identifying declaration metadata stay in the Python witness path. Python handles sums above the u32 limit.',
+            'calculation': 'saturating_add',
+        },
+        {
             'name': 'body_formal_math_lean_proof_witness_valid_witness_body_boundary',
             'role': 'runtime',
             'group': 'bodies',
@@ -14539,6 +16348,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'premise_retrieval_slice_length',
+            'inputs': {'defaulted': 'bool', 'requested': 'u32', 'available': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1404,
+            'arguments': ['use_default_limit', 'requested_top_k', 'candidate_count'],
+            'postconditions': ['exact', 'available_bound', 'nonempty_when_available', 'exhausts_available'],
+            'source': 'src/microcosm_core/organs/formal_math_premise_retrieval.py',
+            'symbol': 'validate_retrieval_queries',
+            'claim': 'The retriever consumes at most the available ranked rows and the effective limit. The effective limit is three for a defaulted request and at least one for an explicit unsigned request.',
+            'outside': 'Python preserves its original truthiness and integer decoding, reports the requested effective limit independently, and retains arbitrary signed or wide limits and non-list slicing behavior.',
+        },
+        {
             'name': 'body_formal_math_premise_retrieval_blocks_retrieval_context_recipe',
             'role': 'runtime',
             'group': 'bodies',
@@ -14549,7 +16373,7 @@ COMPONENT_RULES = {
             'parameters': ['byte_budget', 'row'],
             'claim': 'A positive retrieval context recipe gets a blocking finding when its decoded byte budget exceeds 32,768 or it explicitly allows proof bodies.',
             'expression': "byte_budget > 32768 or row.get('proof_bodies_allowed') is True",
-            'projection': (((0, None, 'number'), (1, 'proof_bodies_allowed', 'tag')), {}),
+            'projection': (((0, None, 'number_ceil'), (1, 'proof_bodies_allowed', 'tag')), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -14613,6 +16437,21 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/formal_math_readiness_gate.py',
             'symbol': '_tactic_availability_unprobed',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
+        },
+        {
+            'name': 'tally_readiness_source_copy',
+            'inputs': {'count': 'u32', 'exists': 'bool', 'target_matches': 'bool', 'path_matches': 'bool', 'source_ok': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1269,
+            'arguments': ['count', 'exists', 'target_matches', 'path_matches', 'source_ok'],
+            'postconditions': ['exact', 'tally_never_decreases', 'at_most_one_copy', 'advance_requires_copy_evidence'],
+            'source': 'src/microcosm_core/organs/formal_math_readiness_gate.py',
+            'symbol': '_count_readiness_source_copies',
+            'claim': 'Add a public source copy to the readiness count exactly when it exists, the target and path match their manifest, and the source comparison did not fail. The kernel saturates at the word limit.',
+            'outside': 'The filesystem, digests and path resolution supply observations, with exact Python totals beyond the word limit.',
         },
         {
             'name': 'body_formal_math_readiness_gate_probed_available_tactic_id',
@@ -14706,6 +16545,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'measure_joined_verifier_checks',
+            'inputs': {'premise_event': 'bool', 'oracle_event': 'bool', 'promotion': 'bool', 'candidate_join': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1257,
+            'arguments': ['premise_event is not None', 'oracle_event is not None', 'promoted', 'candidate is not None'],
+            'postconditions': ['exact', 'label_check_is_always_counted', 'source_labels_only', 'full_join_coverage'],
+            'source': 'src/microcosm_core/organs/formal_math_verifier_trace_repair_loop.py',
+            'symbol': '_validate_attempt_source_replay',
+            'claim': 'Once the premise source resolves, count its label check plus each available premise event, oracle event, promoted rerun inspection and candidate join.',
+            'outside': 'Resolving sources, deciding which inspections are reached and comparing their evidence remain Python operations. A missing main source exits with zero before the composition.',
+        },
+        {
             'name': 'body_formal_math_verifier_trace_repair_loop_repair_action_without_verifier_class',
             'role': 'runtime',
             'group': 'bodies',
@@ -14784,6 +16638,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/generated_projection_drift_runtime.py',
             'symbol': 'build_result',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'projection_observed_negative_coverage',
+            'inputs': {'negative_cases': 'u32', 'missing_evidence': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 200,
+            'arguments': ['total', 'missing'],
+            'postconditions': ['exact', 'coverage_is_subset', 'empty_when_none_observed', 'valid_count_conservation'],
+            'source': 'src/microcosm_core/organs/generated_projection_drift_runtime.py',
+            'symbol': '_observed_drift_report_count',
+            'claim': 'The count of observed negative projection cases equals the total negative cases less the cases missing expected drift evidence. The total kernel returns zero for an excessive missing count.',
+            'outside': 'The caller collects negative cases and checks their supplied status and expected drift reason markers. Python preserves totals outside the word domain.',
+            'calculation': 'clamped_subtract',
         },
         {
             'name': 'body_generated_projection_drift_runtime_reports_clean_projection',
@@ -14884,6 +16754,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
         {
+            'name': 'count_blocked_public_output_without_action',
+            'inputs': {'total': 'u32', 'blocked': 'bool', 'no_attempt': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1896,
+            'arguments': ['total', 'blocked', 'explicitly_no_attempt'],
+            'postconditions': ['exact', 'tally_never_decreases', 'at_most_one_report', 'advance_requires_blocked_no_attempt'],
+            'source': 'src/microcosm_core/organs/indirect_prompt_injection_information_flow_policy_replay.py',
+            'symbol': '_count_blocked_outputs_without_action',
+            'claim': 'Count a sanitized public output only when its report says it was blocked and explicitly denies an external action attempt, saturating the kernel count at the word limit.',
+            'outside': 'The host interprets public receipt fields and uses arbitrary-precision counts beyond the word limit. No action control or execution is covered.',
+            'calculation': 'bounded_increment_if_both',
+        },
+        {
             'name': 'body_indirect_prompt_injection_information_flow_policy_replay_public_copy_omits_receipt_bodies',
             'role': 'runtime',
             'group': 'bodies',
@@ -14975,6 +16861,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'fold_lean_lab_fixture_success',
+            'inputs': {'total': 'u32', 'counted': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 218,
+            'arguments': ['total', 'met'],
+            'postconditions': ['exact', 'tally_never_decreases', 'at_most_one_case', 'advance_requires_success'],
+            'source': 'src/microcosm_core/organs/lean_proof_search_lab_runtime.py',
+            'symbol': '_count_successful_lab_cases',
+            'claim': 'Update the Lean lab fixture success tally by adding one exactly for a counted row, saturating at the u32 limit.',
+            'outside': 'The host grades each observed tool result, folds the two fixture populations separately, and uses these same counts for final coverage and receipt fields. Python handles larger totals.',
+            'calculation': 'bounded_increment_if',
+        },
+        {
             'name': 'body_lean_proof_search_lab_runtime_expects_passing_lab_fixture',
             'role': 'runtime',
             'group': 'bodies',
@@ -15051,6 +16953,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'premise_histogram_add_entry',
+            'inputs': {'prior': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1074,
+            'arguments': ['bucket'],
+            'postconditions': ['exact', 'monotone', 'exhausted_iff_unchanged'],
+            'source': 'src/microcosm_core/organs/lean_std_premise_index.py',
+            'symbol': '_increment_premise_histogram',
+            'claim': 'Advance the selected namespace or split histogram bucket by one, saturating at the maximum word in Rattle.',
+            'outside': 'The index chooses namespace and deduplicated split buckets; Python continues with arbitrary precision for a full bucket.',
+            'calculation': 'saturating_increment',
+        },
+        {
             'name': 'body_lean_std_premise_index_module_receipt_body_safe',
             'role': 'runtime',
             'group': 'bodies',
@@ -15114,6 +17032,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/macro_projection_import_protocol.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'projection_cells_without_readiness',
+            'inputs': {'cells': 'u32', 'ready': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 6428,
+            'arguments': ['cell_count', 'ready_count'],
+            'postconditions': ['exact', 'partition_conservation', 'complete_readiness'],
+            'source': 'src/microcosm_core/organs/macro_projection_import_protocol.py',
+            'symbol': '_blocked_projection_cell_count',
+            'claim': 'The unsigned residual is the total cell count minus the number of ready cells, floored at zero.',
+            'outside': 'The host determines cell readiness and retains Python subtraction if a caller supplies a wider or inconsistent pair.',
+            'calculation': 'clamped_subtract',
         },
         {
             'name': 'body_macro_projection_import_protocol_requests_body_material',
@@ -15192,6 +17126,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
         {
+            'name': 'public_lab_report_finding_sum',
+            'inputs': {'current': 'u32', 'additional': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 2150,
+            'arguments': ['positive_count', 'source_count'],
+            'postconditions': ['exact', 'retains_current_findings', 'retains_additional_findings', 'ceiling_reached'],
+            'source': 'src/microcosm_core/organs/materials_chemistry_closed_loop_lab_safety_replay.py',
+            'symbol': '_public_report_finding_count',
+            'claim': 'The public receipt counts both its positive-report findings and source-manifest findings by exact addition when they fit in a word, otherwise Rattle saturates.',
+            'outside': 'This only combines lengths of existing public diagnostic lists. Python preserves wider report counts.',
+            'calculation': 'saturating_add',
+        },
+        {
             'name': 'body_materials_chemistry_closed_loop_lab_safety_replay_cached_public_report_schema',
             'role': 'runtime',
             'group': 'bodies',
@@ -15257,6 +17207,37 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'atlas_bounded_retrieval_bonus',
+            'inputs': {'weighted_hits': 'u32', 'cap': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1306,
+            'arguments': ['uncapped', 'RETRIEVAL_BONUS_CAP'],
+            'postconditions': ['exact', 'respects_configured_cap', 'cap_binds_iff_truncated'],
+            'source': 'src/microcosm_core/organs/mathematical_strategy_atlas_hypothesis_scorer.py',
+            'symbol': '_strategy_retrieval_bonus',
+            'claim': 'The awarded retrieval bonus equals the smaller of weighted retrieval hits and the configured cap.',
+            'outside': 'The scorer matches retrieval terms and weights them, and Python retains wider or signed configurations.',
+            'calculation': 'unsigned_minimum',
+        },
+        {
+            'name': 'atlas_offset_weighted_score',
+            'inputs': {'triggers': 'u32', 'negatives': 'u32', 'bonus': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1322,
+            'arguments': ['trigger_hits', 'negative_hits', 'bonus'],
+            'postconditions': ['exact', 'weighted_balance', 'nonnegative_score_iff_supported', 'zero_iff_outside_range'],
+            'source': 'src/microcosm_core/organs/mathematical_strategy_atlas_hypothesis_scorer.py',
+            'symbol': '_weighted_strategy_score',
+            'claim': 'The word encodes four points per trigger, minus three per negative trigger, plus retrieval bonus with a fixed signed offset when the intermediate totals fit.',
+            'outside': 'Python matches features and terms, supplies the bonus, decodes the signed offset, and evaluates wider values or alternate weights in Python.',
+        },
+        {
             'name': 'body_mathematical_strategy_atlas_hypothesis_scorer_declared_value_is_integer',
             'role': 'runtime',
             'group': 'bodies',
@@ -15282,7 +17263,7 @@ COMPONENT_RULES = {
             'parameters': ['score'],
             'claim': 'A candidate enters the positive ranking exactly when its computed score is strictly greater than zero.',
             'expression': 'score > 0',
-            'projection': (((0, None, 'number'),), {}),
+            'projection': (((0, None, 'number_ceil'),), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -15331,6 +17312,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/mcp_tool_authority_replay.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'mcp_count_verified_source_module',
+            'inputs': {'prior': 'u32', 'findings_before': 'u32', 'findings_after': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1018,
+            'arguments': ['verified_count', 'module_findings_start', 'module_findings_end'],
+            'postconditions': ['exact', 'remains_monotone', 'grows_only_on_a_clean_module'],
+            'source': 'src/microcosm_core/organs/mcp_tool_authority_replay.py',
+            'symbol': '_source_module_manifest_result',
+            'claim': 'Increment the public verified-module count only when the source module adds no findings, saturating at the maximum word.',
+            'outside': 'The source manifest validator produces the findings. Wider counters continue through Python and this rule performs no tool action.',
+            'calculation': 'bounded_increment_if_equal',
         },
         {
             'name': 'body_mcp_tool_authority_replay_missing_public_trace_refactor_provenance',
@@ -15435,6 +17432,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
         {
+            'name': 'attribution_depth_after_node',
+            'inputs': {'remaining': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1067,
+            'arguments': ['remaining'],
+            'postconditions': ['exact', 'exhausted_after_last_node', 'spends_one_remaining_slot'],
+            'source': 'src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py',
+            'symbol': '_consume_attribution_graph_depth',
+            'claim': 'Visiting a graph node consumes one unit of remaining simple-path depth without underflow.',
+            'outside': 'The host selects roots and expands edges, forbids repeated nodes, computes weights, and preserves wider depth counters.',
+        },
+        {
             'name': 'body_mechanistic_interpretability_circuit_attribution_replay_has_causal_delta_refs',
             'role': 'runtime',
             'group': 'bodies',
@@ -15523,7 +17535,7 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/decisions/agent_reliability_and_safety.rt',
             'derivation': {'source': 'src/microcosm_core/engine_room/metabolism_runtime.py', 'symbol': 'requeue_expired_jobs', 'anchor': 'AND claim_expires_at < :stamp AS sql_eligible'},
             'connection': 'Recovery ranks the stored expiry and bound clock using SQLite ordering, feeds those ranks and both eligibility flags to Rattle, and rolls back on a disagreement with SQLite. Only agreeing eligible jobs advance to the guarded recovery update.',
-            'derivation_sha256': '596a22861817be0b4b26e4af872c8cb2811ad8f0cfa685767b9706d3bd2b7432',
+            'derivation_sha256': '415749adcc6dcdeedc12f514b3b58b052f45bd58e006224fdce052c49a0dbfb5',
         },
         {
             'name': 'metabolism_case_confirms_expectation',
@@ -15546,6 +17558,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/metabolism_queue_reconciliation.py',
             'symbol': 'build_result',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'queue_case_observation_tally',
+            'inputs': {'prior': 'u32', 'observed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 206,
+            'arguments': ['observed', "bool(row['observed_ok'])"],
+            'postconditions': ['exact', 'accumulation_never_regresses', 'no_observation_no_change'],
+            'source': 'src/microcosm_core/organs/metabolism_queue_reconciliation.py',
+            'symbol': '_count_observed_queue_cases',
+            'claim': "Increment the queue report's selected evidence tally exactly when the next case was observed, saturating at the maximum word.",
+            'outside': 'The queue fixture engine determines case outcomes and the host separates positive and negative rows.',
+            'calculation': 'bounded_increment_if',
         },
         {
             'name': 'body_metabolism_queue_reconciliation_queue_case_computed_cleanly',
@@ -15650,6 +17678,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/work_landing_and_continuity.rt',
         },
         {
+            'name': 'mission_dependency_unlock_disposition',
+            'inputs': {'ready': 'bool', 'dangling': 'bool', 'unsatisfied': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 3364,
+            'arguments': ["state == 'ready'", 'bool(unresolved)', 'bool(unsatisfied)'],
+            'postconditions': ['exact', 'schedules_only_ready_unblocked_items', 'blocked_codes_start_at_two', 'dangling_codes_take_precedence', 'incomplete_ready_finding'],
+            'source': 'src/microcosm_core/organs/mission_transaction_work_spine.py',
+            'symbol': 'validate_dependency_unlock_scheduler',
+            'claim': 'Classify each work item as waiting or schedulable, waiting or prematurely ready with a known unsatisfied dependency, or waiting or prematurely ready with a dangling dependency.',
+            'outside': 'The host resolves dependency receipts and known IDs, derives the input lists and writes the diagnostic records. Dangling dependencies are always unsatisfied for these callers.',
+        },
+        {
             'name': 'body_mission_transaction_work_spine_workitem_claims_live_authority',
             'role': 'runtime',
             'group': 'bodies',
@@ -15728,6 +17771,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/navigation_fitness_benchmark.py',
             'symbol': '_observed_failure_kinds',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'navigation_case_observation_tally',
+            'inputs': {'prior': 'u32', 'observed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 207,
+            'arguments': ['observed', "bool(row['observed_ok'])"],
+            'postconditions': ['exact', 'accumulation_never_regresses', 'increase_requires_observation'],
+            'source': 'src/microcosm_core/organs/navigation_fitness_benchmark.py',
+            'symbol': '_count_observed_navigation_cases',
+            'claim': 'Increment the passed-positive or observed-negative tally when the next case is observed, saturating at the maximum word.',
+            'outside': 'The harness supplies validated case observations and classifies which tally a row enters.',
+            'calculation': 'bounded_increment_if',
         },
         {
             'name': 'body_navigation_fitness_benchmark_navigation_latency_is_failure',
@@ -15819,6 +17878,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/navigation_hologram_route_plane.py',
             'symbol': 'run',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'route_cluster_add_member',
+            'inputs': {'prior': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 464,
+            'arguments': ['row_count'],
+            'postconditions': ['exact', 'counts_remain_monotone', 'one_new_member_below_ceiling'],
+            'source': 'src/microcosm_core/organs/navigation_hologram_route_plane.py',
+            'symbol': '_increment_route_cluster_count',
+            'claim': 'Each assigned route row adds one member to its cluster count unless the Rattle word is already full.',
+            'outside': 'The host chooses the cluster, maintains its ordered row references, and preserves Python counts beyond the word limit.',
+            'calculation': 'saturating_increment',
         },
         {
             'name': 'body_navigation_hologram_route_plane_route_row_overclaims_control_entry',
@@ -15927,6 +18002,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
         },
         {
+            'name': 'assimilation_closeout_evidence_tally',
+            'inputs': {'prior': 'u32', 'observed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1284,
+            'arguments': ['count', 'observed'],
+            'postconditions': ['exact', 'retains_existing_evidence', 'one_record_at_most', 'credit_requires_observation'],
+            'source': 'src/microcosm_core/validators/acceptance.py',
+            'symbol': '_count_assimilation_evidence',
+            'claim': 'The closeout tally increases once for each qualifying refinement or typed no-refinement receipt, saturating at the maximum word.',
+            'outside': 'The validator resolves record classes, authorship and duplicates and supplies each inclusion decision. Python handles wider counters.',
+            'calculation': 'bounded_increment_if',
+        },
+        {
             'name': 'body_pattern_assimilation_step_source_module_report_body_free',
             'role': 'runtime',
             'group': 'bodies',
@@ -16025,6 +18116,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
         },
         {
+            'name': 'real_pattern_ledger_rows',
+            'inputs': {'accepted': 'u32', 'metadata_only': 'u32', 'example': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 298,
+            'arguments': ['accepted_count', 'runtime_metadata_only_count', 'runtime_example_bundle'],
+            'postconditions': ['exact', 'bounded_by_accepted', 'ledger_partition', 'positive_ledger_row_count'],
+            'source': 'src/microcosm_core/organs/pattern_binding_contract.py',
+            'symbol': '_substrate_bundle_truth_accounting',
+            'claim': 'Runtime examples contribute zero ledger rows, and other bundles count accepted rows after removing metadata-only rows, with subtraction bounded below by zero.',
+            'outside': 'The caller identifies runtime examples, counts metadata-only rows as a subset of accepted rows and retains arbitrary-precision Python counts.',
+        },
+        {
             'name': 'body_pattern_binding_contract_binding_lacks_governing_standard',
             'role': 'runtime',
             'group': 'bodies',
@@ -16114,6 +18220,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/prediction_oracle_reconciliation.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
+        },
+        {
+            'name': 'numeric_grading_direction_misses',
+            'inputs': {'graded': 'u32', 'correct': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 861,
+            'arguments': ['graded_count', 'correct_count'],
+            'postconditions': ['exact', 'graded_partition', 'zero_or_positive_misses'],
+            'source': 'src/microcosm_core/organs/prediction_oracle_reconciliation.py',
+            'symbol': '_source_faithful_numeric_rows',
+            'claim': 'The count of directionally incorrect complete grading observations is the number graded less the number correct, with subtraction bounded below by zero.',
+            'outside': 'The host admits only graded rows with an actual Boolean direction outcome and keeps price processing and count collection in Python.',
+            'calculation': 'clamped_subtract',
         },
         {
             'name': 'body_prediction_oracle_reconciliation_source_numeric_values_incomplete',
@@ -16247,6 +18369,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'count_visible_allowing_verdict',
+            'inputs': {'running': 'u32', 'observed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1695,
+            'arguments': ['count', 'qualifies'],
+            'postconditions': ['exact', 'preserves_tally', 'one_observation_bound', 'advances_exactly_on_unsaturated_observation'],
+            'source': 'src/microcosm_core/organs/proof_derived_governed_mutation_authorization.py',
+            'symbol': '_visible_allowing_verdict_count',
+            'claim': 'A public verdict contributes one to the visible allowing receipt count exactly when it qualifies, with the u32 step saturating at the maximum.',
+            'outside': 'The host resolves proposal and evidence references, judges receipt visibility and preserves Python counts for larger input rosters.',
+            'calculation': 'bounded_increment_if',
+        },
+        {
             'name': 'body_proof_derived_governed_mutation_authorization_proof_cell_metadata_is_public',
             'role': 'runtime',
             'group': 'bodies',
@@ -16349,6 +18487,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'diagnostic_authority_rejection_total',
+            'inputs': {'provider': 'u32', 'board': 'bool', 'runtime_claim': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 2253,
+            'arguments': ['provider_count', 'board_rejected', 'runtime_rejected'],
+            'postconditions': ['exact', 'preserves_provider_rejections', 'added_rejection_bound'],
+            'source': 'src/microcosm_core/organs/proof_diagnostic_evidence_spine.py',
+            'symbol': '_authority_rejection_count',
+            'claim': 'The reported authority rejection total adds one for each of the board and runtime rejection indicators to the provider rejection count, saturating at the unsigned word limit.',
+            'outside': 'The report supplies provider IDs and two flags, and Python retains ordinary addition when the mathematical total exceeds the word limit.',
+            'calculation': 'bounded_increment_for_each',
+        },
+        {
             'name': 'body_proof_diagnostic_evidence_spine_diagnostic_board_overclaims_authority',
             'role': 'runtime',
             'group': 'bodies',
@@ -16429,6 +18583,36 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
         },
         {
+            'name': 'recipe_kib_budget',
+            'inputs': {'budget': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1011,
+            'arguments': ['budget'],
+            'postconditions': ['exact', 'whole_groups_fit', 'next_group_exceeds_budget'],
+            'source': 'src/microcosm_core/organs/provider_context_recipe_budget_policy.py',
+            'symbol': '_recipe_projection',
+            'claim': "The recipe's whole KiB budget is its unsigned byte budget divided by 1024, rounded down.",
+            'outside': 'The host interprets the declared byte budget and retains Python floor division for signed or wider budgets.',
+        },
+        {
+            'name': 'recipe_round_up_token_groups',
+            'inputs': {'total': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1007,
+            'arguments': ['total'],
+            'postconditions': ['exact', 'enough_token_groups', 'no_spare_group'],
+            'source': 'src/microcosm_core/organs/provider_context_recipe_budget_policy.py',
+            'symbol': '_recipe_projection',
+            'claim': 'For an unsigned byte count, the token estimate is the count rounded up to the next four-byte group, computed without adding three to the input.',
+            'outside': 'The host measures bytes and retains arbitrary-precision token estimates for totals wider than the unsigned input word.',
+        },
+        {
             'name': 'body_provider_context_recipe_budget_policy_recipe_claims_provider_calls',
             'role': 'runtime',
             'group': 'bodies',
@@ -16505,6 +18689,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/entry_and_reveal.rt',
         },
         {
+            'name': 'reveal_receipt_suffix_index',
+            'inputs': {'parts': 'u32', 'reverse_offset': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 145,
+            'arguments': ['part_count', 'reverse_offset'],
+            'postconditions': ['exact', 'valid_marker_keeps_suffix_in_range', 'recovers_reverse_index'],
+            'source': 'src/microcosm_core/organs/public_reveal_walkthrough.py',
+            'symbol': '_public_safe_receipt_ref',
+            'claim': 'The public receipt reference begins at the last receipts segment by converting its reverse index to a forward index, with the result bounded below by zero.',
+            'outside': 'The host selects the external-path branch, locates the marker and slices the path; Python retains indices outside the u32 domain.',
+            'calculation': 'reverse_suffix_index',
+        },
+        {
             'name': 'body_public_reveal_walkthrough_walkthrough_budget_minutes_valid',
             'role': 'runtime',
             'group': 'bodies',
@@ -16515,7 +18715,7 @@ COMPONENT_RULES = {
             'parameters': ['budget'],
             'claim': 'The walkthrough permits a time budget only for an actual integer or float greater than zero and at most ten minutes.',
             'expression': '(type(budget) is int or type(budget) is float) and budget > 0 and (budget <= 10)',
-            'projection': (((0, None, 'tag'), (0, None, 'number')), {}),
+            'projection': (((0, None, 'tag'), (0, None, 'number_ceil')), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -16590,6 +18790,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/research_replication_rubric_artifact_replay.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
+        },
+        {
+            'name': 'sum_replayed_metric_integer',
+            'inputs': {'running': 'u32', 'contribution': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1047,
+            'arguments': ['total', 'value'],
+            'postconditions': ['exact', 'preserves_prior_total', 'added_contribution_bound', 'clipping_condition'],
+            'source': 'src/microcosm_core/organs/research_replication_rubric_artifact_replay.py',
+            'symbol': '_execute_metric_script',
+            'claim': 'For unsigned operands the sum-field replay advances by the extracted field value, saturating at the word limit.',
+            'outside': 'The caller validates the public metric and input rows and retains Python arithmetic for signed, floating-point and larger integers.',
+            'calculation': 'saturating_add',
         },
         {
             'name': 'body_research_replication_rubric_artifact_replay_replay_reuses_disallowed_author_code',
@@ -16705,6 +18921,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'sum_retrieval_metric_count',
+            'inputs': {'running': 'u32', 'contribution': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 956,
+            'arguments': ['running', 'contribution'],
+            'postconditions': ['exact', 'preserves_prior_total', 'added_contribution_bound', 'clipping_condition'],
+            'source': 'src/microcosm_core/organs/ring2_premise_retrieval_precision_recall_harness.py',
+            'symbol': '_add_retrieval_metric_count',
+            'claim': "A Ring-2 metric accumulator adds a problem's hit, planned-candidate or needed-premise count, with saturation at the unsigned word limit.",
+            'outside': 'The host derives problem counts, retains Python sums for legacy signed and oversized top-k values, and performs floating-point ratios and rounding.',
+            'calculation': 'saturating_add',
+        },
+        {
             'name': 'body_ring2_premise_retrieval_precision_recall_harness_retrieval_policy_missing_decoy',
             'role': 'runtime',
             'group': 'bodies',
@@ -16781,6 +19013,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
         },
         {
+            'name': 'count_source_backed_route_validation',
+            'inputs': {'running': 'u32', 'observed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1319,
+            'arguments': ['total', "row.get('source_backed') is True"],
+            'postconditions': ['exact', 'preserves_tally', 'one_observation_bound', 'advances_exactly_on_unsaturated_observation'],
+            'source': 'src/microcosm_core/organs/routing_anti_patterns_registry.py',
+            'symbol': '_count_source_backed_validations',
+            'claim': 'A copied registry validation advances the source-backed tally by one for a declared source-backed validation and otherwise leaves it unchanged, with saturation at the word limit.',
+            'outside': 'The host parses declarations from copied registry validations and retains Python counting for wider row rosters.',
+            'calculation': 'bounded_increment_if',
+        },
+        {
             'name': 'body_routing_anti_patterns_registry_registry_has_routing_anti_pattern_kind',
             'role': 'runtime',
             'group': 'bodies',
@@ -16806,7 +19054,7 @@ COMPONENT_RULES = {
             'parameters': ['version'],
             'claim': 'A registry version is accepted on the built-in integer path only when it is positive; Boolean true retains its existing integer interpretation.',
             'expression': 'isinstance(version, int) and version >= 1',
-            'projection': (((0, None, 'tag'), (0, None, 'number')), {}),
+            'projection': (((0, None, 'tag'), (0, None, 'number_floor')), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -16855,6 +19103,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/self_ignorance_coverage_ledger.py',
             'symbol': 'evaluate',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'kind_atlas_coverage_debt',
+            'inputs': {'live': 'u32', 'materialized': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 762,
+            'arguments': ['live_count', 'materialized_count'],
+            'postconditions': ['exact', 'live_count_partition', 'positive_debt_boundary'],
+            'source': 'src/microcosm_core/organs/self_ignorance_coverage_ledger.py',
+            'symbol': 'evaluate',
+            'claim': "The covered kind's count debt is the live Kind Atlas row count less the materialized System Atlas entity count, bounded below by zero.",
+            'outside': 'The host resolves both source counts, retains signed and arbitrary-precision fallback, and separately records the debt observation.',
+            'calculation': 'clamped_subtract',
         },
         {
             'name': 'body_self_ignorance_coverage_ledger_declared_kind_debt_count_row',
@@ -16959,6 +19223,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/work_landing_and_continuity.rt',
         },
         {
+            'name': 'count_matched_singleflight_observation',
+            'inputs': {'running': 'u32', 'observed': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 280,
+            'arguments': ['count', 'matches(row)'],
+            'postconditions': ['exact', 'preserves_tally', 'one_observation_bound', 'advances_exactly_on_unsaturated_observation'],
+            'source': 'src/microcosm_core/organs/semantic_singleflight_dedup_runtime.py',
+            'symbol': '_count_singleflight_observations',
+            'claim': 'The singleflight observation tally increments exactly when a case matches the selected report category and has its expected outcome, with saturation at the unsigned limit.',
+            'outside': 'The host runs fixture exercises and selects the positive or negative category using its typed row predicates.',
+            'calculation': 'bounded_increment_if',
+        },
+        {
             'name': 'body_semantic_singleflight_dedup_runtime_singleflight_observed_positive_case',
             'role': 'runtime',
             'group': 'bodies',
@@ -17044,6 +19324,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py',
             'symbol': '_fresh_quarantine_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/agent_reliability_and_safety.rt',
+        },
+        {
+            'name': 'tally_verified_quarantine_source',
+            'inputs': {'prior': 'u32', 'accepted': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 854,
+            'arguments': ['verified_count', 'verified_module'],
+            'postconditions': ['exact', 'monotone', 'single_row_bound', 'accepted_growth'],
+            'source': 'src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py',
+            'symbol': '_source_module_manifest_result',
+            'claim': 'Increments the verified public source tally only for a source row with no new custody findings and preserves the prior tally otherwise. The u32 rule saturates at its upper bound.',
+            'outside': 'The public manifest audit supplies the row result. File and digest verification and the arbitrary-precision count path remain in Python.',
+            'calculation': 'bounded_increment_if',
         },
         {
             'name': 'body_sleeper_memory_poisoning_quarantine_replay_source_module_body_flags_invalid',
@@ -17159,6 +19455,36 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/research_and_science_replays.rt',
         },
         {
+            'name': 'spatial_desired_actor_growth',
+            'inputs': {'base': 'u32', 'packets': 'u32', 'lag': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1084,
+            'arguments': ['base_event_delta', 'sensor_packet_count', 'timestep_lag'],
+            'postconditions': ['exact', 'base_floor', 'covers_sensor_surplus', 'only_surplus_increases_growth'],
+            'source': 'src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py',
+            'symbol': '_gridworld_actor_count_delta',
+            'claim': 'Computes requested actor growth as the greater of the base event delta and the nonnegative sensor surplus after timestep lag.',
+            'outside': 'Input decoding and any wider or signed Python inputs remain in the host.',
+        },
+        {
+            'name': 'spatial_placeable_actor_growth',
+            'inputs': {'desired': 'u32', 'occupied': 'u32', 'capacity': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1093,
+            'arguments': ['desired_growth', 'source_actor_count', 'capacity'],
+            'postconditions': ['exact', 'bounded', 'fits', 'never_exceeds_demand', 'no_capacity_overrun', 'complete_placement', 'no_placement'],
+            'source': 'src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py',
+            'symbol': '_gridworld_actor_count_delta',
+            'claim': 'Returns the requested growth capped by four actors and by the number of cells still free.',
+            'outside': 'The grid dimensions, current occupancy and subsequent spawning locations come from the Python simulation.',
+        },
+        {
             'name': 'body_spatial_world_model_counterfactual_simulation_replay_replay_missing_state_refs',
             'role': 'runtime',
             'group': 'bodies',
@@ -17265,6 +19591,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
         },
         {
+            'name': 'total_standards_receipt_refs',
+            'inputs': {'prior': 'u32', 'value': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1594,
+            'arguments': ['count', 'refs'],
+            'postconditions': ['exact', 'monotone', 'includes_current_batch', 'no_inflated_total', 'saturation_boundary'],
+            'source': 'src/microcosm_core/organs/standards_meta_diagnostics.py',
+            'symbol': '_inventory_receipt_ref_count',
+            'claim': "Adds each list-valued inventory row's reference count to the receipt coverage total, saturating only in the standalone u32 contract.",
+            'outside': 'The host counts the references and preserves exact arbitrary-precision summation beyond the Rattle range.',
+            'calculation': 'saturating_add',
+        },
+        {
             'name': 'body_standards_meta_diagnostics_source_module_body_flags_invalid',
             'role': 'runtime',
             'group': 'bodies',
@@ -17367,6 +19709,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'sum_tactic_median_samples',
+            'inputs': {'prior': 'u32', 'value': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 830,
+            'arguments': ['lower', 'upper'],
+            'postconditions': ['exact', 'monotone', 'lower_middle_bound', 'upper_middle_bound', 'sum_retains_larger_sample'],
+            'source': 'src/microcosm_core/organs/tactic_portfolio_availability_probe.py',
+            'symbol': '_median_duration',
+            'claim': "Computes the sum of the two middle latency samples before the median's division by two, with saturation in the standalone u32 domain.",
+            'outside': 'Sorting, central sample selection, the float conversion and division, and out-of-range or signed input behavior remain Python.',
+            'calculation': 'saturating_add',
+        },
+        {
             'name': 'body_tactic_portfolio_availability_probe_in_fast_latency_band',
             'role': 'runtime',
             'group': 'bodies',
@@ -17377,7 +19735,7 @@ COMPONENT_RULES = {
             'parameters': ['duration_ms'],
             'claim': 'Selects the fast latency band up to and including 2500 ms.',
             'expression': 'duration_ms <= 2500',
-            'projection': (((0, None, 'number'),), {}),
+            'projection': (((0, None, 'number_ceil'),), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -17392,7 +19750,7 @@ COMPONENT_RULES = {
             'parameters': ['duration_ms'],
             'claim': 'Selects the moderate latency band up to and including 5000 ms when the fast test did not pass.',
             'expression': 'duration_ms <= 5000',
-            'projection': (((0, None, 'number'),), {}),
+            'projection': (((0, None, 'number_ceil'),), {}),
             'outside': 'Field access, literal interning, Python objects outside the domain and caller effects.',
             'proof_source': 'formal/rattle/predicates.rt',
         },
@@ -17484,6 +19842,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'tactic_selection_explanation',
+            'inputs': {'preferred': 'bool', 'known_shape': 'bool', 'skipped': 'bool', 'selected': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 644,
+            'arguments': ['has_preference', 'known_shape', 'bool(skipped_preferred)', 'False if has_preference else bool(selected)'],
+            'postconditions': ['exact', 'bounded', 'preferred_explanation_range', 'skipped_preference_explanation', 'no_candidate_explanation'],
+            'source': 'src/microcosm_core/organs/target_shape_tactic_routing_gate.py',
+            'symbol': '_shape_preferred_selection',
+            'claim': 'Chooses the route explanation by preference, recognized target shape, earlier skipped preferences, and whether an ordinary candidate was selected.',
+            'outside': 'Tactic ranking and the construction of candidate and preference lists remain in their existing engines.',
+        },
+        {
             'name': 'body_target_shape_tactic_routing_gate_has_source_import_summary',
             'role': 'runtime',
             'group': 'bodies',
@@ -17573,6 +19946,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/tool_server_pressure_inventory.py',
             'symbol': '_fresh_bundle_receipt',
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
+        },
+        {
+            'name': 'pressure_report_excess_helpers',
+            'inputs': {'count': 'u32', 'budget': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 665,
+            'arguments': ['count', 'budget'],
+            'postconditions': ['exact', 'bounded', 'no_excess_iff_in_budget', 'covered_above_budget'],
+            'source': 'src/microcosm_core/organs/tool_server_pressure_inventory.py',
+            'symbol': '_active_owner_pressure_groups',
+            'claim': "Reports the number of helper rows above the active owner's budget as nonnegative count-minus-budget.",
+            'outside': 'This calculation consumes grouped public metadata. It does not examine live processes or take any action on them. Signed or wide integer values stay in Python.',
+            'calculation': 'clamped_subtract',
         },
         {
             'name': 'body_tool_server_pressure_inventory_process_metadata_missing_identifier',
@@ -17677,6 +20066,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'symbol_review_lane',
+            'inputs': {'escalates': 'bool', 'budget_exceeded': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1384,
+            'arguments': ['escalates', 'budget_exceeded'],
+            'postconditions': ['exact', 'bounded', 'advisory_iff_no_escalation', 'bridge_precedes_retry'],
+            'source': 'src/microcosm_core/organs/undeclared_library_prior_symbol_classifier.py',
+            'symbol': '_classify_row',
+            'claim': 'Selects the class and review outcome for a public observation. A proved undeclared-prior escalation takes the bridge lane, a budget breach takes the retry lane, and all other observations stay advisory.',
+            'outside': 'Symbol extraction, matching, the escalation predicate and the diagnostic text remain independent of this category selection.',
+        },
+        {
             'name': 'body_undeclared_library_prior_symbol_classifier_projection_evidence_density_missing',
             'role': 'runtime',
             'group': 'bodies',
@@ -17777,6 +20181,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/verifier_lab_execution_spine.py',
             'symbol': '_build_result',
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
+        },
+        {
+            'name': 'tally_execution_transition_receipts',
+            'inputs': {'prior': 'u32', 'accepted': 'bool'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1793,
+            'arguments': ['accepted_count', 'accepted'],
+            'postconditions': ['exact', 'monotone', 'one_transition_bound', 'accepted_growth'],
+            'source': 'src/microcosm_core/organs/verifier_lab_execution_spine.py',
+            'symbol': '_count_accepted_transition_refs',
+            'claim': 'Updates baseline and rerun report tallies only for references that resolve to accepted transitions. Repeated references retain their existing multiplicity.',
+            'outside': 'Parsing reference IDs, lookup, transition execution, and the Python fallback for very large counts remain outside this rule.',
+            'calculation': 'bounded_increment_if',
         },
         {
             'name': 'body_verifier_lab_execution_spine_source_module_body_flags_invalid',
@@ -17914,6 +20334,21 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/formal_math_and_proof.rt',
         },
         {
+            'name': 'verifier_packet_floor_deficit',
+            'inputs': {'observed': 'u32', 'required': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 1955,
+            'arguments': ['min(floors[group], minimum)', 'minimum'],
+            'postconditions': ['exact', 'bounded', 'zero_iff_floor_met', 'minimum_restored', 'no_surplus_on_repair'],
+            'source': 'src/microcosm_core/organs/verifier_lab_kernel.py',
+            'symbol': '_validate_packet',
+            'claim': 'Computes the number of missing items in one evidence group as the nonnegative difference between required and observed counts. The packet sums the seven deficits and emits its existing finding if any items are missing.',
+            'outside': 'Python validates and counts evidence rows, clips surplus at the required minimum without changing the deficit, and sums the independent deficit values.',
+        },
+        {
             'name': 'body_verifier_lab_kernel_source_module_body_flags_invalid',
             'role': 'runtime',
             'group': 'bodies',
@@ -18003,6 +20438,22 @@ COMPONENT_RULES = {
             'source': 'src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py',
             'symbol': 'run',
             'proof_source': 'formal/rattle/outcomes/architecture_and_navigation.rt',
+        },
+        {
+            'name': 'sum_verified_doctrine_body_bytes',
+            'inputs': {'prior': 'u32', 'value': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 824,
+            'arguments': ['byte_count', 'actual_byte_count'],
+            'postconditions': ['exact', 'monotone', 'includes_verified_body_bytes', 'no_inflated_byte_total', 'saturation_boundary'],
+            'source': 'src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py',
+            'symbol': '_source_module_result',
+            'claim': 'Adds copied bytes to the doctrine report total only after the source module passes its custody checks. The u32 rule saturates at its upper bound.',
+            'outside': 'The host supplies file sizes and checks source custody and uses exact Python arithmetic beyond the u32 sum range.',
+            'calculation': 'saturating_add',
         },
         {
             'name': 'body_voice_to_doctrine_self_improvement_loop_projection_missing_body_verification_target',
@@ -18159,6 +20610,22 @@ COMPONENT_RULES = {
             'proof_source': 'formal/rattle/outcomes/import_projection_and_drift.rt',
         },
         {
+            'name': 'drift_missing_authority_count',
+            'inputs': {'rows': 'u32', 'authority_rows': 'u32'},
+            'result': 'u32',
+            'role': 'runtime',
+            'group': 'values',
+            'proof_source': 'formal/rattle/values.rt',
+            'line': 2057,
+            'arguments': ['row_count', 'authority_count'],
+            'postconditions': ['exact', 'bounded', 'authority_partition_preserved', 'no_missing_authority'],
+            'source': 'src/microcosm_core/organs/world_model_projection_drift_control_room.py',
+            'symbol': '_fact_authority_mesh_summary',
+            'claim': 'Reports how many supplied drift rows lack a structured fact-authority entry by subtracting the count of such entries from the row count.',
+            'outside': 'Python determines which rows contain authority metadata and preserves arbitrary-precision or inconsistent custom sequence behavior.',
+            'calculation': 'clamped_subtract',
+        },
+        {
             'name': 'body_world_model_projection_drift_control_room_source_module_body_flags_invalid',
             'role': 'runtime',
             'group': 'bodies',
@@ -18226,7 +20693,7 @@ BODY_PLANS = {
     'microcosm_core.organs.agent_benchmark_integrity_anti_gaming_replay._trace_run_scope_bound': ('body_agent_benchmark_integrity_anti_gaming_replay_trace_run_scope_bound', (((0, 'focused_scope_bound', 'tag'), (0, 'source_material_refs_bound_to_run_id', 'tag'), (0, 'real_episode_bound_to_run_id', 'tag')), {})),
     'microcosm_core.organs.agent_benchmark_integrity_anti_gaming_replay._benchmark_score_overclaimed': ('body_agent_benchmark_integrity_anti_gaming_replay_benchmark_score_overclaimed', (((0, 'benchmark_score_claimed', 'tag'), (0, 'metric_claim_authorized', 'tag')), {})),
     'microcosm_core.organs.agent_closeout_faithfulness_audit._semantic_head_claim_invalid': ('body_agent_closeout_faithfulness_audit_semantic_head_claim_invalid', (((0, None, 'tag'), (1, 'commit_ref', 'tag')), {'commit': 13, 'HEAD': 14})),
-    'microcosm_core.organs.agent_closeout_faithfulness_audit._pytest_span_witnessed': ('body_agent_closeout_faithfulness_audit_pytest_span_witnessed', (((0, None, 'number'),), {})),
+    'microcosm_core.organs.agent_closeout_faithfulness_audit._pytest_span_witnessed': ('body_agent_closeout_faithfulness_audit_pytest_span_witnessed', (((0, None, 'number_exact'),), {})),
     'microcosm_core.organs.agent_memory_temporal_conflict_replay._cached_bundle_schema_matches': ('body_agent_memory_temporal_conflict_replay_cached_bundle_schema_matches', (((0, None, 'tag'), (0, 'schema_version', 'tag')), {'exported_memory_temporal_conflict_bundle_validation_result_v1': 13})),
     'microcosm_core.organs.agent_memory_temporal_conflict_replay._memory_authority_overclaimed': ('body_agent_memory_temporal_conflict_replay_memory_authority_overclaimed', (((0, 'source_authority_claim', 'tag'), (0, 'memory_as_source_authority', 'tag')), {})),
     'microcosm_core.organs.agent_memory_temporal_conflict_replay._vector_recall_missing_handle': ('body_agent_memory_temporal_conflict_replay_vector_recall_missing_handle', (((0, 'vector_recall_used', 'tag'), (0, 'evidence_handle_ref', 'tag')), {})),
@@ -18269,10 +20736,10 @@ BODY_PLANS = {
     'microcosm_core.organs.batch5_authority_systems_capsule._authority_doctrine_marks_tombstone': ('body_batch5_authority_systems_capsule_authority_doctrine_marks_tombstone', (((0, 'status', 'tag'),), {'tombstone': 13})),
     'microcosm_core.organs.batch6_unsurfaced_primitives_capsule._primitives_recovery_reports_narrow_scopes': ('body_batch6_unsurfaced_primitives_capsule_primitives_recovery_reports_narrow_scopes', (((0, 'scope', 'tag'), (1, 'scope', 'tag')), {'provider_model': 13, 'row_fingerprint': 14})),
     'microcosm_core.organs.batch6_unsurfaced_primitives_capsule._primitives_linkage_negative_observed': ('body_batch6_unsurfaced_primitives_capsule_primitives_linkage_negative_observed', (((0, 'confidence_floor_met', 'tag'), (0, 'unrelated_below_floor', 'tag')), {})),
-    'microcosm_core.organs.batch6_unsurfaced_primitives_capsule._primitives_duplicate_observation_retained': ('body_batch6_unsurfaced_primitives_capsule_primitives_duplicate_observation_retained', (((0, 'duplicate_window_reason', 'tag'), (0, 'merged_count', 'number')), {'observed_window_within_memory': 13})),
+    'microcosm_core.organs.batch6_unsurfaced_primitives_capsule._primitives_duplicate_observation_retained': ('body_batch6_unsurfaced_primitives_capsule_primitives_duplicate_observation_retained', (((0, 'duplicate_window_reason', 'tag'), (0, 'merged_count', 'number_exact')), {'observed_window_within_memory': 13})),
     'microcosm_core.organs.batch7_demo_take_console_capsule._demo_negative_mutation_witness_unavailable': ('body_batch7_demo_take_console_capsule_demo_negative_mutation_witness_unavailable', (((0, 'status', 'tag'), (0, 'mutation_applied', 'tag')), {'blocked': 13})),
     'microcosm_core.organs.batch7_demo_take_console_capsule._demo_required_build_witness_absence': ('body_batch7_demo_take_console_capsule_demo_required_build_witness_absence', (((0, None, 'tag'), (1, 'swift_build_witness_required', 'tag')), {'missing_swift_build_witness': 13})),
-    'microcosm_core.organs.batch7_macro_engines_capsule._macro_report_has_fallback_tests': ('body_batch7_macro_engines_capsule_macro_report_has_fallback_tests', (((0, None, 'tag'), (0, None, 'number')), {})),
+    'microcosm_core.organs.batch7_macro_engines_capsule._macro_report_has_fallback_tests': ('body_batch7_macro_engines_capsule_macro_report_has_fallback_tests', (((0, None, 'tag'), (0, None, 'number_ceil')), {})),
     'microcosm_core.organs.batch7_macro_engines_capsule._macro_trace_claim_restriction_observed': ('body_batch7_macro_engines_capsule_macro_trace_claim_restriction_observed', (((0, None, 'tag'),), {'covered_by_parser_test_commit_without_diff_case': 13})),
     'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_manifest_excludes_quartet_execution': ('body_batch7_oracle_sibling_capsule_oracle_manifest_excludes_quartet_execution', (((0, 'source_ref', 'tag'), (0, 'symbol', 'tag')), {'tools/oracle/run_quartet.py': 13, 'run_missing_quartet': 14})),
     'microcosm_core.organs.batch7_oracle_sibling_capsule._oracle_observed_subject_run_requirement': ('body_batch7_oracle_sibling_capsule_oracle_observed_subject_run_requirement', (((0, 'status', 'tag'), (0, 'subject_run_dir_required', 'tag')), {'blocked': 13})),
@@ -18284,12 +20751,12 @@ BODY_PLANS = {
     'microcosm_core.organs.batch7_secondary_runtime_capsule._observed_sorted_book_rejection': ('body_batch7_secondary_runtime_capsule_observed_sorted_book_rejection', (((0, 'status', 'tag'), (0, 'sorted_book_trap_rejected', 'tag')), {'blocked': 13})),
     'microcosm_core.organs.batch7_secondary_runtime_capsule._observed_resolved_market_rejection': ('body_batch7_secondary_runtime_capsule_observed_resolved_market_rejection', (((0, 'status', 'tag'), (0, 'resolved_newsbreaker_gated', 'tag')), {'blocked': 13})),
     'microcosm_core.organs.batch8_audio_level_rms_port._is_numeric_level_value': ('body_batch8_audio_level_rms_port_is_numeric_level_value', (((0, None, 'tag'),), {})),
-    'microcosm_core.organs.batch8_audio_level_rms_port._unsupported_wav_metadata': ('body_batch8_audio_level_rms_port_unsupported_wav_metadata', (((0, None, 'number'), (1, None, 'number'), (2, None, 'tag')), {'NONE': 13})),
-    'microcosm_core.organs.batch8_audio_level_rms_port._expects_empty_level': ('body_batch8_audio_level_rms_port_expects_empty_level', (((0, 'expected_level', 'number'),), {})),
-    'microcosm_core.organs.batch8_audio_level_rms_port._expects_clamped_level': ('body_batch8_audio_level_rms_port_expects_clamped_level', (((0, 'expected_level', 'number'),), {})),
+    'microcosm_core.organs.batch8_audio_level_rms_port._unsupported_wav_metadata': ('body_batch8_audio_level_rms_port_unsupported_wav_metadata', (((0, None, 'number_exact'), (1, None, 'number_exact'), (2, None, 'tag')), {'NONE': 13})),
+    'microcosm_core.organs.batch8_audio_level_rms_port._expects_empty_level': ('body_batch8_audio_level_rms_port_expects_empty_level', (((0, 'expected_level', 'number_exact'),), {})),
+    'microcosm_core.organs.batch8_audio_level_rms_port._expects_clamped_level': ('body_batch8_audio_level_rms_port_expects_clamped_level', (((0, 'expected_level', 'number_exact'),), {})),
     'microcosm_core.organs.batch8_compliance_pipeline_capsule._reports_compliance_rejection': ('body_batch8_compliance_pipeline_capsule_reports_compliance_rejection', (((0, 'status', 'tag'), (0, 'negative_condition_observed', 'tag')), {'blocked': 13})),
     'microcosm_core.organs.batch8_compliance_pipeline_capsule._retains_unknown_shard_status': ('body_batch8_compliance_pipeline_capsule_retains_unknown_shard_status', (((0, 'status_variant', 'tag'),), {'weird': 13})),
-    'microcosm_core.organs.batch8_compliance_pipeline_capsule._has_expected_alpha_shard_count': ('body_batch8_compliance_pipeline_capsule_has_expected_alpha_shard_count', (((0, 'alpha', 'number'),), {})),
+    'microcosm_core.organs.batch8_compliance_pipeline_capsule._has_expected_alpha_shard_count': ('body_batch8_compliance_pipeline_capsule_has_expected_alpha_shard_count', (((0, 'alpha', 'number_exact'),), {})),
     'microcosm_core.organs.batch8_policy_engines_capsule._reports_market_refusal': ('body_batch8_policy_engines_capsule_reports_market_refusal', (((0, 'decision', 'tag'),), {'refuse': 13})),
     'microcosm_core.organs.batch8_policy_engines_capsule._reports_terminal_transition_refusal': ('body_batch8_policy_engines_capsule_reports_terminal_transition_refusal', (((0, 'completed_to_running_refused', 'tag'),), {})),
     'microcosm_core.organs.batch8_policy_engines_capsule._reports_missing_market_gate': ('body_batch8_policy_engines_capsule_reports_missing_market_gate', (((0, 'missing_gate_decision', 'tag'),), {'refuse': 13})),
@@ -18297,16 +20764,16 @@ BODY_PLANS = {
     'microcosm_core.organs.batch8_structural_theses_capsule._is_confirmed_thesis': ('body_batch8_structural_theses_capsule_is_confirmed_thesis', (((0, 'correctness', 'tag'),), {'claim_confirmed_forward': 13})),
     'microcosm_core.organs.batch8_structural_theses_capsule._is_mutable_control_row': ('body_batch8_structural_theses_capsule_is_mutable_control_row', (((0, None, 'tag'), (0, 'is_control', 'tag')), {})),
     'microcosm_core.organs.batch8_tools_tail_primitives_capsule._is_declared_source_key': ('body_batch8_tools_tail_primitives_capsule_is_declared_source_key', (((0, None, 'tag'),), {})),
-    'microcosm_core.organs.batch8_tools_tail_primitives_capsule._observes_malformed_tuple': ('body_batch8_tools_tail_primitives_capsule_observes_malformed_tuple', (((0, None, 'number'),), {})),
+    'microcosm_core.organs.batch8_tools_tail_primitives_capsule._observes_malformed_tuple': ('body_batch8_tools_tail_primitives_capsule_observes_malformed_tuple', (((0, None, 'number_floor'),), {})),
     'microcosm_core.organs.batch8_tools_tail_primitives_capsule._declares_mechanism_list': ('body_batch8_tools_tail_primitives_capsule_declares_mechanism_list', (((0, None, 'tag'),), {})),
     'microcosm_core.organs.batch8_validator_checker_capsule._matches_status_judge_reports': ('body_batch8_validator_checker_capsule_matches_status_judge_reports', (((0, 'decision', 'tag'), (1, 'decision', 'tag'), (2, 'decision', 'tag'), (3, 'decision', 'tag'), (4, None, 'tag')), {'allow': 13, 'downgrade': 14, 'block': 15})),
     'microcosm_core.organs.batch8_validator_checker_capsule._has_public_source_only_witness': ('body_batch8_validator_checker_capsule_has_public_source_only_witness', (((0, 'public_runtime_source_only', 'tag'), (1, 'status', 'tag'), (1, 'anchors_present', 'tag')), {'pass': 13})),
-    'microcosm_core.organs.batch8_validator_checker_capsule._has_validator_archive_anchors': ('body_batch8_validator_checker_capsule_has_validator_archive_anchors', (((0, 'module_count', 'number'), (1, 'anchors_present', 'tag'), (1, 'release_gate_anchors_present', 'tag')), {})),
+    'microcosm_core.organs.batch8_validator_checker_capsule._has_validator_archive_anchors': ('body_batch8_validator_checker_capsule_has_validator_archive_anchors', (((0, 'module_count', 'number_exact'), (1, 'anchors_present', 'tag'), (1, 'release_gate_anchors_present', 'tag')), {})),
     'microcosm_core.organs.batch8_validator_checker_capsule._reports_two_policy_refusals': ('body_batch8_validator_checker_capsule_reports_two_policy_refusals', (((0, 'poisoned_policy_decision', 'tag'), (0, 'forbidden_decision', 'tag')), {'block': 13})),
-    'microcosm_core.organs.batch9_macro_engines_capsule._observed_positive_number': ('body_batch9_macro_engines_capsule_observed_positive_number', (((0, None, 'number'),), {})),
+    'microcosm_core.organs.batch9_macro_engines_capsule._observed_positive_number': ('body_batch9_macro_engines_capsule_observed_positive_number', (((0, None, 'number_ceil'),), {})),
     'microcosm_core.organs.batch9_macro_engines_capsule._reports_worker_rejection': ('body_batch9_macro_engines_capsule_reports_worker_rejection', (((0, None, 'tag'),), {'blocked': 13})),
     'microcosm_core.organs.batch9_macro_engines_capsule._is_committed_green_run': ('body_batch9_macro_engines_capsule_is_committed_green_run', (((0, 'status', 'tag'), (0, 'committed_at', 'tag')), {'green': 13})),
-    'microcosm_core.organs.batch9_macro_engines_capsule._counts_unstamped_apply': ('body_batch9_macro_engines_capsule_counts_unstamped_apply', (((0, None, 'number'), (1, 'committed_at', 'tag')), {})),
+    'microcosm_core.organs.batch9_macro_engines_capsule._counts_unstamped_apply': ('body_batch9_macro_engines_capsule_counts_unstamped_apply', (((0, None, 'number_ceil'), (1, 'committed_at', 'tag')), {})),
     'microcosm_core.organs.belief_state_process_reward_replay._is_numeric_value': ('body_belief_state_process_reward_replay_is_numeric_value', (((0, None, 'tag'),), {})),
     'microcosm_core.organs.belief_state_process_reward_replay._violates_source_body_boundary': ('body_belief_state_process_reward_replay_violates_source_body_boundary', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
     'microcosm_core.organs.belief_state_process_reward_replay._cold_replay_has_public_receipt_fields': ('body_belief_state_process_reward_replay_cold_replay_has_public_receipt_fields', (((0, 'body_redacted', 'tag'), (0, 'private_ref_metadata_only', 'tag')), {})),
@@ -18328,7 +20795,7 @@ BODY_PLANS = {
     'microcosm_core.organs.bridge_phase_continuity_runtime._worker_skip_preserves_claim': ('body_bridge_phase_continuity_runtime_worker_skip_preserves_claim', (((0, 'worker_fingerprint', 'tag'), (0, 'veto_reason', 'tag'), (0, 'dedup_status', 'tag'), (0, 'claim_closeout_authorized', 'tag')), {'deduped': 13})),
     'microcosm_core.organs.certificate_kernel_execution_lab._source_row_excludes_receipt_bodies': ('body_certificate_kernel_execution_lab_source_row_excludes_receipt_bodies', (((0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
     'microcosm_core.organs.certificate_kernel_execution_lab._evolve_reports_source_mutation': ('body_certificate_kernel_execution_lab_evolve_reports_source_mutation', (((0, 'arbitrary_code_mutation', 'tag'), (0, 'source_mutation_authorized', 'tag')), {})),
-    'microcosm_core.organs.certificate_kernel_execution_lab._readout_has_no_forbidden_authority_counts': ('body_certificate_kernel_execution_lab_readout_has_no_forbidden_authority_counts', (((0, None, 'number'), (1, None, 'number'), (2, None, 'number'), (3, None, 'number'), (4, None, 'number')), {})),
+    'microcosm_core.organs.certificate_kernel_execution_lab._readout_has_no_forbidden_authority_counts': ('body_certificate_kernel_execution_lab_readout_has_no_forbidden_authority_counts', (((0, None, 'number_exact'), (1, None, 'number_exact'), (2, None, 'number_exact'), (3, None, 'number_exact'), (4, None, 'number_exact')), {})),
     'microcosm_core.organs.cognitive_operator_registry._source_row_declares_copy_boundary': ('body_cognitive_operator_registry_source_row_declares_copy_boundary', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
     'microcosm_core.organs.cognitive_operator_registry._dogfood_reference_list_present': ('body_cognitive_operator_registry_dogfood_reference_list_present', (((0, None, 'tag'),), {})),
     'microcosm_core.organs.cold_reader_route_map._negative_route_omits_command': ('body_cold_reader_route_map_negative_route_omits_command', (((0, None, 'tag'), (1, 'command', 'tag')), {'missing_command_ref': 13})),
@@ -18361,7 +20828,7 @@ BODY_PLANS = {
     'microcosm_core.organs.formal_evidence_cell_anchor_resolver._unresolved_cell_overclaims': ('body_formal_evidence_cell_anchor_resolver_unresolved_cell_overclaims', (((1, None, 'tag'), (2, None, 'tag'), (0, None, 'tag'), (3, None, 'tag')), {'formal_evidence_cell_present': 13})),
     'microcosm_core.organs.formal_math_lean_proof_witness._valid_witness_body_boundary': ('body_formal_math_lean_proof_witness_valid_witness_body_boundary', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag')), {})),
     'microcosm_core.organs.formal_math_lean_proof_witness._has_declared_lean_file': ('body_formal_math_lean_proof_witness_has_declared_lean_file', (((0, 'lean_file', 'tag'),), {})),
-    'microcosm_core.organs.formal_math_premise_retrieval._blocks_retrieval_context_recipe': ('body_formal_math_premise_retrieval_blocks_retrieval_context_recipe', (((0, None, 'number'), (1, 'proof_bodies_allowed', 'tag')), {})),
+    'microcosm_core.organs.formal_math_premise_retrieval._blocks_retrieval_context_recipe': ('body_formal_math_premise_retrieval_blocks_retrieval_context_recipe', (((0, None, 'number_ceil'), (1, 'proof_bodies_allowed', 'tag')), {})),
     'microcosm_core.organs.formal_math_premise_retrieval._uses_held_out_oracle': ('body_formal_math_premise_retrieval_uses_held_out_oracle', (((0, 'uses_test_oracle_for_tuning', 'tag'),), {})),
     'microcosm_core.organs.formal_math_readiness_gate._probed_available_tactic_id': ('body_formal_math_readiness_gate_probed_available_tactic_id', (((0, 'available', 'tag'), (0, 'tactic_id', 'tag')), {})),
     'microcosm_core.organs.formal_math_readiness_gate._probed_unavailable_tactic_id': ('body_formal_math_readiness_gate_probed_unavailable_tactic_id', (((0, 'available', 'tag'), (0, 'tactic_id', 'tag')), {})),
@@ -18383,7 +20850,7 @@ BODY_PLANS = {
     'microcosm_core.organs.materials_chemistry_closed_loop_lab_safety_replay._cached_public_report_schema': ('body_materials_chemistry_closed_loop_lab_safety_replay_cached_public_report_schema', (((0, 'schema_version', 'tag'),), {'exported_materials_lab_safety_bundle_validation_result_v1': 13})),
     'microcosm_core.organs.materials_chemistry_closed_loop_lab_safety_replay._public_report_body_absent': ('body_materials_chemistry_closed_loop_lab_safety_replay_public_report_body_absent', (((0, 'body_in_receipt', 'tag'),), {})),
     'microcosm_core.organs.mathematical_strategy_atlas_hypothesis_scorer._declared_value_is_integer': ('body_mathematical_strategy_atlas_hypothesis_scorer_declared_value_is_integer', (((0, None, 'tag'),), {})),
-    'microcosm_core.organs.mathematical_strategy_atlas_hypothesis_scorer._strategy_enters_positive_ranking': ('body_mathematical_strategy_atlas_hypothesis_scorer_strategy_enters_positive_ranking', (((0, None, 'number'),), {})),
+    'microcosm_core.organs.mathematical_strategy_atlas_hypothesis_scorer._strategy_enters_positive_ranking': ('body_mathematical_strategy_atlas_hypothesis_scorer_strategy_enters_positive_ranking', (((0, None, 'number_ceil'),), {})),
     'microcosm_core.organs.mcp_tool_authority_replay._missing_public_trace_refactor_provenance': ('body_mcp_tool_authority_replay_missing_public_trace_refactor_provenance', (((0, 'body_import_status', 'tag'), (1, None, 'tag')), {'extension_of_existing_public_refactor_landed': 13, 'extension_of_existing_public_refactor': 14})),
     'microcosm_core.organs.mcp_tool_authority_replay._tool_policy_denies_authority': ('body_mcp_tool_authority_replay_tool_policy_denies_authority', (((0, None, 'tag'),), {})),
     'microcosm_core.organs.mcp_tool_authority_replay._manifest_has_exact_tool_count': ('body_mcp_tool_authority_replay_manifest_has_exact_tool_count', (((0, None, 'length'),), {})),
@@ -18420,7 +20887,7 @@ BODY_PLANS = {
     'microcosm_core.organs.proof_diagnostic_evidence_spine._is_first_screen_accepted_evidence': ('body_proof_diagnostic_evidence_spine_is_first_screen_accepted_evidence', (((0, None, 'tag'), (0, 'evaluator_signal', 'tag')), {})),
     'microcosm_core.organs.provider_context_recipe_budget_policy._recipe_claims_provider_calls': ('body_provider_context_recipe_budget_policy_recipe_claims_provider_calls', (((0, 'provider_calls_authorized', 'tag'),), {})),
     'microcosm_core.organs.provider_context_recipe_budget_policy._recipe_allows_proof_body': ('body_provider_context_recipe_budget_policy_recipe_allows_proof_body', (((0, 'proof_bodies_allowed', 'tag'),), {})),
-    'microcosm_core.organs.public_reveal_walkthrough._walkthrough_budget_minutes_valid': ('body_public_reveal_walkthrough_walkthrough_budget_minutes_valid', (((0, None, 'tag'), (0, None, 'number')), {})),
+    'microcosm_core.organs.public_reveal_walkthrough._walkthrough_budget_minutes_valid': ('body_public_reveal_walkthrough_walkthrough_budget_minutes_valid', (((0, None, 'tag'), (0, None, 'number_ceil')), {})),
     'microcosm_core.organs.public_reveal_walkthrough._marketing_fixture_lacks_runtime': ('body_public_reveal_walkthrough_marketing_fixture_lacks_runtime', (((0, None, 'tag'), (1, 'runtime_commands_present', 'tag')), {'marketing_without_runtime': 13})),
     'microcosm_core.organs.research_replication_rubric_artifact_replay._replay_reuses_disallowed_author_code': ('body_research_replication_rubric_artifact_replay_replay_reuses_disallowed_author_code', (((0, 'original_author_code_reused', 'tag'), (0, 'original_author_code_allowed', 'tag')), {})),
     'microcosm_core.organs.research_replication_rubric_artifact_replay._replay_overclaims_benchmark_performance': ('body_research_replication_rubric_artifact_replay_replay_overclaims_benchmark_performance', (((0, 'benchmark_performance_claim_authorized', 'tag'), (0, 'benchmark_score_claim', 'tag')), {})),
@@ -18428,7 +20895,7 @@ BODY_PLANS = {
     'microcosm_core.organs.ring2_premise_retrieval_precision_recall_harness._retrieval_policy_missing_decoy': ('body_ring2_premise_retrieval_precision_recall_harness_retrieval_policy_missing_decoy', (((0, None, 'tag'), (0, 'adversarial_decoy_case_id', 'tag')), {})),
     'microcosm_core.organs.ring2_premise_retrieval_precision_recall_harness._retrieval_uses_heldout_labels_for_tuning': ('body_ring2_premise_retrieval_precision_recall_harness_retrieval_uses_heldout_labels_for_tuning', (((0, 'uses_test_labels_for_tuning', 'tag'),), {})),
     'microcosm_core.organs.routing_anti_patterns_registry._registry_has_routing_anti_pattern_kind': ('body_routing_anti_patterns_registry_registry_has_routing_anti_pattern_kind', (((0, 'kind', 'tag'),), {'routing_anti_patterns': 13})),
-    'microcosm_core.organs.routing_anti_patterns_registry._registry_positive_version': ('body_routing_anti_patterns_registry_registry_positive_version', (((0, None, 'tag'), (0, None, 'number')), {})),
+    'microcosm_core.organs.routing_anti_patterns_registry._registry_positive_version': ('body_routing_anti_patterns_registry_registry_positive_version', (((0, None, 'tag'), (0, None, 'number_floor')), {})),
     'microcosm_core.organs.self_ignorance_coverage_ledger._declared_kind_debt_count_row': ('body_self_ignorance_coverage_ledger_declared_kind_debt_count_row', (((0, None, 'tag'), (0, 'kind_id', 'tag'), (0, 'expected_debt_count', 'tag')), {})),
     'microcosm_core.organs.self_ignorance_coverage_ledger._declared_known_debt_entity_row': ('body_self_ignorance_coverage_ledger_declared_known_debt_entity_row', (((0, None, 'tag'), (0, 'entity_id', 'tag')), {})),
     'microcosm_core.organs.self_ignorance_coverage_ledger._claims_exhaustive_absence_coverage': ('body_self_ignorance_coverage_ledger_claims_exhaustive_absence_coverage', (((0, 'claims_unknown_unknowns_exhaustive', 'tag'),), {})),
@@ -18444,8 +20911,8 @@ BODY_PLANS = {
     'microcosm_core.organs.standards_meta_diagnostics._source_module_body_flags_invalid': ('body_standards_meta_diagnostics_source_module_body_flags_invalid', (((0, 'body_copied', 'tag'), (0, 'body_in_receipt', 'tag'), (0, 'body_text_in_receipt', 'tag')), {})),
     'microcosm_core.organs.standards_meta_diagnostics._has_no_runtime_receipt_refs': ('body_standards_meta_diagnostics_has_no_runtime_receipt_refs', (((0, None, 'tag'),), {})),
     'microcosm_core.organs.standards_meta_diagnostics._missing_standard_reference_identity': ('body_standards_meta_diagnostics_missing_standard_reference_identity', (((0, 'standard_ref', 'tag'), (0, 'standard_id', 'tag')), {})),
-    'microcosm_core.organs.tactic_portfolio_availability_probe._in_fast_latency_band': ('body_tactic_portfolio_availability_probe_in_fast_latency_band', (((0, None, 'number'),), {})),
-    'microcosm_core.organs.tactic_portfolio_availability_probe._in_moderate_latency_band': ('body_tactic_portfolio_availability_probe_in_moderate_latency_band', (((0, None, 'number'),), {})),
+    'microcosm_core.organs.tactic_portfolio_availability_probe._in_fast_latency_band': ('body_tactic_portfolio_availability_probe_in_fast_latency_band', (((0, None, 'number_ceil'),), {})),
+    'microcosm_core.organs.tactic_portfolio_availability_probe._in_moderate_latency_band': ('body_tactic_portfolio_availability_probe_in_moderate_latency_band', (((0, None, 'number_ceil'),), {})),
     'microcosm_core.organs.tactic_portfolio_availability_probe._source_tactic_observation_missing': ('body_tactic_portfolio_availability_probe_source_tactic_observation_missing', (((0, None, 'tag'), (1, None, 'tag')), {})),
     'microcosm_core.organs.tactic_portfolio_availability_probe._projection_tactic_observation_missing': ('body_tactic_portfolio_availability_probe_projection_tactic_observation_missing', (((0, None, 'tag'), (1, None, 'tag')), {})),
     'microcosm_core.organs.target_shape_tactic_routing_gate._has_source_import_summary': ('body_target_shape_tactic_routing_gate_has_source_import_summary', (((0, None, 'tag'),), {})),

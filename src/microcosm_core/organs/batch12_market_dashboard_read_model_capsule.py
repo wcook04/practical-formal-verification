@@ -539,6 +539,14 @@ def _dashboard_missing_readiness_rejected(result: Mapping[str, Any], evidence: M
     return result.get("state") == "blocked_missing_artifact" and evidence.get("present") is False
 
 
+def _readiness_success_shortfall(evidence: Mapping[str, Any]) -> int:
+    success = int(evidence.get("success_count") or 0)
+    target = int(evidence.get("target_count") or 0)
+    if is_u32(success) and is_u32(target):
+        return decide("dashboard_readiness_deficit", success, target)
+    return max(0, target - success)
+
+
 def evaluate_negative_case(
     case_id: str,
     input_dir: Path,
@@ -604,8 +612,7 @@ def evaluate_negative_case(
             if case_id == "freshness_success_shortfall" and (
                 result.get("state") == "blocked_missing_artifact"
                 and evidence.get("present") is True
-                and int(evidence.get("success_count") or 0)
-                < int(evidence.get("target_count") or 0)
+                and _readiness_success_shortfall(evidence) > 0
             ):
                 return _semantic_negative_result(case_id, expected_codes)
             if case_id == "freshness_blocker_list" and (

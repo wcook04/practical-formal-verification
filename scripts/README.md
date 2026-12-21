@@ -31,7 +31,10 @@ See the [maintenance guide](../docs/maintainers/architecture.md).
 
 `make verify-rattle` invokes [the checker](check/check_rattle.py) with
 the pinned toolchain. [The emitter](check/rattle_codegen.py) derives the
-portable backend from the executable branches. The [scope checker](check/rattle_scope.py)
+portable backend from the executable branches, including checked unsigned
+arithmetic. The checker binds [calculation results](../formal/rattle/values.json)
+to the arguments supplied by each caller and checks that each parameter
+independently changes a result in at least one example pair. The [scope checker](check/rattle_scope.py)
 inventories the public Python runners and their remaining proof obligations.
 [Binding checks](check/rattle_bindings.py) protect the names used by the
 [compiler](check/rattle_bodies.py) and [independent specification

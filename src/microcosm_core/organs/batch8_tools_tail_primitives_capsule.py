@@ -19,7 +19,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, Iterator, Mapping
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -479,6 +479,12 @@ def _observes_malformed_tuple(count: int) -> bool:
     return count >= 1
 
 
+def _covers_shadow_miners(parsed: int, expected: int) -> bool:
+    if is_u32(parsed) and is_u32(expected):
+        return decide("shadow_missing_miner_tuple_count", parsed, expected) == 0
+    return parsed >= expected
+
+
 def _exercise_shadow(rows: Mapping[str, Mapping[str, Any]], public_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.batch8_tools_tail_primitives_capsule._exercise_shadow`
@@ -511,7 +517,7 @@ def _exercise_shadow(rows: Mapping[str, Mapping[str, Any]], public_root: Path) -
         decide(
             "pass_tail_shadow_parser_witness",
             result["metadata"]["hard_failure"] is False,
-            stats["miners"]["parsed_ok"] >= len(mod.MINER_NODE_TO_LANE),
+            _covers_shadow_miners(stats["miners"]["parsed_ok"], len(mod.MINER_NODE_TO_LANE)),
             stats["spine"]["parsed_ok"] >= 1,
             stats["predictions"]["parsed_ok"] >= 1,
             _observes_malformed_tuple(malformed_tuple_count),

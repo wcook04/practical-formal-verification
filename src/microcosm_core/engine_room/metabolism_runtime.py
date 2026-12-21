@@ -72,8 +72,10 @@ _NO_QUEUE_EFFECT = 0
 _RECORD_RUN_COMPLETION = 1
 _CLAIM_JOB_AND_LEASE = 2
 _INSERT_RUN_AND_MARK_RUNNING = 3
+_RECOVER_JOB_AND_CLEAR_LEASE = 4
 _COMPLETE_RUN_AND_JOB = 5
 _FAIL_RUN_AND_JOB = 6
+_UPDATE_JOB_STATE_SQL = "UPDATE jobs SET state = ?, last_error = ?, updated_at = ? WHERE id = ?"
 
 RULE_RUNNING_JOB_NO_RUN_ROW = "running_job_no_run_row"
 RULE_RUN_FINALIZED_BUT_JOB_RUNNING = "run_finalized_but_job_running"
@@ -405,11 +407,14 @@ def _plan_queue_write(
 @contextmanager
 def _queue_write_transaction(
     conn: sqlite3.Connection,
-) -> Iterator[Callable[[str, Sequence[Any]], None]]:
+    *,
+    retain_legacy_transaction: bool = True,
+) -> Iterator[Callable[[str, Sequence[Any]], int]]:
     legacy_mode = getattr(sqlite3, "LEGACY_TRANSACTION_CONTROL", None)
     isolation = conn.isolation_level
     owns_legacy_transaction = (
-        isolation is not None
+        retain_legacy_transaction
+        and isolation is not None
         and not conn.in_transaction
         and getattr(conn, "autocommit", legacy_mode) == legacy_mode
     )
@@ -420,10 +425,12 @@ def _queue_write_transaction(
     wrote = False
     savepoint_open = False
 
-    def execute_write(sql: str, parameters: Sequence[Any]) -> None:
+    def execute_write(sql: str, parameters: Sequence[Any]) -> int:
         nonlocal wrote
-        conn.execute(sql, parameters)
+        cursor = conn.execute(sql, parameters)
+        cursor.fetchall()
         wrote = True
+        return cursor.rowcount
 
     try:
         conn.execute("SAVEPOINT plectis_queue_write")
@@ -441,6 +448,46 @@ def _queue_write_transaction(
     else:
         if owns_legacy_transaction and not wrote:
             conn.execute("ROLLBACK")
+
+
+def _check_queue_write_count(effect: int, job_exists: bool, changed: int) -> None:
+    expected = decide("queue_effect_row_count", effect, job_exists)
+    if changed != expected:
+        raise RuntimeError("Queue write changed an unexpected number of rows")
+
+
+def _expected_queue_attempts(
+    conn: sqlite3.Connection, job: dict[str, Any], effect: int
+) -> int | float:
+    attempts = job["attempts"]
+    if is_u32(attempts) and attempts < 0xFFFFFFFF:
+        return decide("queue_attempt_after_effect", effect, attempts)
+    return conn.execute(
+        "SELECT attempts + 1 AS next_attempts FROM jobs WHERE id = ?", (job["id"],)
+    ).fetchone()["next_attempts"]
+
+
+def _read_queue_row(
+    conn: sqlite3.Connection,
+    table: str,
+    row_id: str,
+    fields: Mapping[str, Any],
+    *,
+    previous: sqlite3.Row | None = None,
+    present: bool = True,
+) -> sqlite3.Row | None:
+    # Callers supply only fixed table and column names. SQL compares the stored
+    # fields with the same affinities as the write, including legacy bindings.
+    comparisons = "".join(f" AND {column} COLLATE BINARY IS ?" for column in fields)
+    row = conn.execute(
+        f"SELECT * FROM {table} WHERE id = ?{comparisons}", (row_id, *fields.values())
+    ).fetchone()
+    if (row is not None) != present or (
+        row is not None and previous is not None
+        and any(row[key] != previous[key] for key in row.keys() if key not in fields)
+    ):
+        raise RuntimeError(f"Persisted queue effect disagrees with expected {table} row")
+    return row
 
 
 def claim_next_job(
@@ -485,16 +532,30 @@ def claim_next_job(
             raise RuntimeError("Invalid queue effect for claiming a job")
         job = parse_job(row)
         expires = (_to_dt(stamp) or datetime.now(timezone.utc)) + timedelta(seconds=lease_seconds)
-        execute_write(
+        expiry = expires.isoformat()
+        attempts = _expected_queue_attempts(conn, job, effect)
+        changed = execute_write(
             """
             UPDATE jobs
             SET state = ?, claim_owner = ?, claim_expires_at = ?,
                 attempts = attempts + 1, updated_at = ?
             WHERE id = ?
             """,
-            (JOB_CLAIMED, owner, expires.isoformat(), stamp, job["id"]),
+            (JOB_CLAIMED, owner, expiry, stamp, job["id"]),
         )
-        return fetch_job(conn, job["id"])
+        _check_queue_write_count(effect, row is not None, changed)
+        persisted = _read_queue_row(
+            conn, "jobs", job["id"],
+            {
+                "state": JOB_CLAIMED,
+                "claim_owner": owner,
+                "claim_expires_at": expiry,
+                "attempts": attempts,
+                "updated_at": stamp,
+            },
+            previous=row,
+        )
+        return parse_job(persisted)
 
 
 def update_job_state(
@@ -512,7 +573,7 @@ def update_job_state(
     its body.
     """
     conn.execute(
-        "UPDATE jobs SET state = ?, last_error = ?, updated_at = ? WHERE id = ?",
+        _UPDATE_JOB_STATE_SQL,
         (state, last_error, now or utc_now(), job_id),
     )
 
@@ -530,8 +591,7 @@ def requeue_expired_jobs(
     `execute`.
     """
     stamp = now or utc_now()
-    conn.execute("SAVEPOINT plectis_requeue_leases")
-    try:
+    with _queue_write_transaction(conn, retain_legacy_transaction=False) as execute_write:
         # Rank the stored values and the bound clock together using SQLite's
         # ordering. The text column applies text affinity to numeric bindings.
         rows = conn.execute(
@@ -586,30 +646,50 @@ def requeue_expired_jobs(
             """,
             (stamp,),
         ).fetchall()
-        requeued = 0
+        recovered: list[sqlite3.Row] = []
         for row in selected:
-            if row["id"] in eligible_ids:
-                updated = conn.execute(
-                    """
-                    UPDATE jobs
-                    SET state = ?, claim_owner = NULL, claim_expires_at = NULL,
-                        last_error = ?, updated_at = ?
-                    WHERE id = ?
-                      AND state IN ('claimed','running')
-                      AND claim_expires_at IS NOT NULL
-                      AND claim_expires_at < ?
-                    """,
-                    (JOB_RECOVERABLE, message, stamp, row["id"], stamp),
-                )
-                updated.fetchall()
-                requeued += updated.rowcount
-        conn.execute("RELEASE plectis_requeue_leases")
-    except BaseException:
-        if conn.in_transaction:
-            conn.execute("ROLLBACK TO plectis_requeue_leases")
-            conn.execute("RELEASE plectis_requeue_leases")
-        raise
-    return requeued
+            if row["id"] not in eligible_ids:
+                continue
+            current = conn.execute(
+                """
+                SELECT * FROM jobs
+                WHERE id = ?
+                  AND state IN ('claimed','running')
+                  AND claim_expires_at IS NOT NULL
+                  AND claim_expires_at < ?
+                """,
+                (row["id"], stamp),
+            ).fetchone()
+            if current is None:
+                continue
+            changed = execute_write(
+                """
+                UPDATE jobs
+                SET state = ?, claim_owner = NULL, claim_expires_at = NULL,
+                    last_error = ?, updated_at = ?
+                WHERE id = ?
+                  AND state IN ('claimed','running')
+                  AND claim_expires_at IS NOT NULL
+                  AND claim_expires_at < ?
+                """,
+                (JOB_RECOVERABLE, message, stamp, current["id"], stamp),
+            )
+            _check_queue_write_count(_RECOVER_JOB_AND_CLEAR_LEASE, current is not None, changed)
+            recovered.append(current)
+
+        for previous in recovered:
+            _read_queue_row(
+                conn, "jobs", previous["id"],
+                {
+                    "state": JOB_RECOVERABLE,
+                    "claim_owner": None,
+                    "claim_expires_at": None,
+                    "last_error": message,
+                    "updated_at": stamp,
+                },
+                previous=previous,
+            )
+        return len(recovered)
 
 
 def start_run(
@@ -628,8 +708,9 @@ def start_run(
     run_id = _sha1_token(f"{job_id}:{now or utc_now()}:{uuid.uuid4().hex}", prefix="run")
     stamp = now or utc_now()
     with _queue_write_transaction(conn) as execute_write:
-        job = conn.execute("SELECT state FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        job = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
         state = _JOB_STATE_CODES.get(job["state"]) if job is not None else None
+        effect = _INSERT_RUN_AND_MARK_RUNNING
         if state is not None:
             effect = _plan_queue_write(_START_RUN, state)
             if effect == _NO_QUEUE_EFFECT:
@@ -638,15 +719,32 @@ def start_run(
                 raise RuntimeError("Invalid queue effect for starting a run")
         # SQLite still handles missing foreign keys, and existing extension
         # state values use the same write path.
-        execute_write(
+        inserted = execute_write(
             """
             INSERT INTO runs(id, job_id, started_at, completed_at, returncode, log_path, summary_json)
             VALUES (?, ?, ?, NULL, NULL, ?, '{}')
             """,
             (run_id, job_id, stamp, log_path),
         )
-        update_job_state(conn, job_id, state=JOB_RUNNING, now=stamp)
-        return parse_run(conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone())
+        updated = execute_write(_UPDATE_JOB_STATE_SQL, (JOB_RUNNING, None, stamp, job_id))
+        _check_queue_write_count(effect, job is not None, inserted + updated)
+        _read_queue_row(
+            conn, "jobs", job_id,
+            {} if job is None else {"state": JOB_RUNNING, "last_error": None, "updated_at": stamp},
+            previous=job, present=job is not None,
+        )
+        run = _read_queue_row(
+            conn, "runs", run_id,
+            {
+                "job_id": job_id,
+                "started_at": stamp,
+                "completed_at": None,
+                "returncode": None,
+                "log_path": log_path,
+                "summary_json": "{}",
+            },
+        )
+        return parse_run(run)
 
 
 def complete_run(
@@ -666,7 +764,8 @@ def complete_run(
     stamp = now or utc_now()
     stored_returncode = int(returncode)
     with _queue_write_transaction(conn) as execute_write:
-        present = conn.execute("SELECT 1 FROM runs WHERE id = ?", (run_id,)).fetchone() is not None
+        previous = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+        present = previous is not None
         finalize = bool(finalize_job)
         effect = _plan_queue_write(
             _COMPLETE_RUN,
@@ -676,17 +775,29 @@ def complete_run(
         )
         if effect == _NO_QUEUE_EFFECT:
             return {}
-        if effect not in (_RECORD_RUN_COMPLETION, _COMPLETE_RUN_AND_JOB, _FAIL_RUN_AND_JOB):
+        if previous is None or effect not in (
+            _RECORD_RUN_COMPLETION, _COMPLETE_RUN_AND_JOB, _FAIL_RUN_AND_JOB
+        ):
             raise RuntimeError("Invalid queue effect for completing a run")
-        execute_write(
+        job_id = str(previous["job_id"])
+        job = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        changed = execute_write(
             "UPDATE runs SET completed_at = ?, returncode = ? WHERE id = ?",
             (stamp, stored_returncode, run_id),
         )
-        run = parse_run(conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone())
-        if run and effect in (_COMPLETE_RUN_AND_JOB, _FAIL_RUN_AND_JOB):
+        job_fields: dict[str, Any] = {}
+        if effect in (_COMPLETE_RUN_AND_JOB, _FAIL_RUN_AND_JOB):
             state = JOB_COMPLETED if effect == _COMPLETE_RUN_AND_JOB else JOB_FAILED
-            update_job_state(conn, str(run["job_id"]), state=state, now=stamp)
-        return run
+            changed += execute_write(_UPDATE_JOB_STATE_SQL, (state, None, stamp, job_id))
+            if job is not None:
+                job_fields = {"state": state, "last_error": None, "updated_at": stamp}
+        _check_queue_write_count(effect, job is not None, changed)
+        _read_queue_row(conn, "jobs", job_id, job_fields, previous=job, present=job is not None)
+        run = _read_queue_row(
+            conn, "runs", run_id, {"completed_at": stamp, "returncode": stored_returncode},
+            previous=previous,
+        )
+        return parse_run(run)
 
 
 def latest_run_for_job(conn: sqlite3.Connection, job_id: str) -> dict[str, Any]:

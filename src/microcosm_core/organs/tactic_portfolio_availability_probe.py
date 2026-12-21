@@ -16,7 +16,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -825,7 +825,10 @@ def _median_duration(values: list[int]) -> int | float | None:
     ordered = sorted(values)
     if len(ordered) % 2:
         return ordered[midpoint]
-    return (ordered[midpoint - 1] + ordered[midpoint]) / 2
+    lower, upper = ordered[midpoint - 1], ordered[midpoint]
+    if is_u32(lower) and is_u32(upper) and lower <= 0xFFFFFFFF - upper:
+        return decide("sum_tactic_median_samples", lower, upper) / 2
+    return (lower + upper) / 2
 
 
 def _normalize_source_compile_status(row: dict[str, Any]) -> str:

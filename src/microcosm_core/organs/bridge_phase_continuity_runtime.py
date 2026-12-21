@@ -1354,8 +1354,15 @@ def _receipt_write_status(paths: list[Path]) -> dict[str, Any]:
     blocked_paths = [
         path for path in paths if writes_enabled and tracked_receipt_write_blocked(path)
     ]
-    skipped_count = len(paths) if not writes_enabled else len(blocked_paths)
-    written_count = len(paths) - skipped_count
+    requested_count = len(paths)
+    blocked_count = len(blocked_paths)
+    if is_u32(requested_count) and is_u32(blocked_count):
+        written_count = decide(
+            "bridge_receipt_write_allowance", requested_count, blocked_count, bool(writes_enabled)
+        )
+    else:
+        written_count = requested_count - blocked_count if writes_enabled else 0
+    skipped_count = requested_count - written_count
     if not writes_enabled:
         status = "receipt_writes_disabled"
         reason = "MICROCOSM_RECEIPT_WRITES_or_MICROCOSM_RUNTIME_RECEIPT_WRITES_disabled"
@@ -1367,11 +1374,11 @@ def _receipt_write_status(paths: list[Path]) -> dict[str, Any]:
         reason = None
     return {
         "status": status,
-        "requested_count": len(paths),
+        "requested_count": requested_count,
         "written_count": written_count,
         "skipped_count": skipped_count,
         "receipt_writes_enabled": writes_enabled,
-        "tracked_receipt_write_blocked_count": len(blocked_paths),
+        "tracked_receipt_write_blocked_count": blocked_count,
         "requires_tracked_receipt_env": bool(blocked_paths),
         "tracked_receipt_refresh_env": "MICROCOSM_TRACKED_RECEIPT_WRITES=1"
         if blocked_paths

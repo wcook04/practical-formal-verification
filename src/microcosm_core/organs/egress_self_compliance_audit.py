@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.engine_room.egress_self_compliance_gate import evaluate_text
 from microcosm_core.receipts import utc_now, write_json_atomic
@@ -192,6 +192,20 @@ def _negative_case_counts_as_observed(row: dict[str, Any]) -> bool:
     return row.get("case_type") == "negative" and bool(row.get("observed_ok"))
 
 
+def _count_replay_observations(rows: list[dict[str, Any]], *, negative: bool) -> int:
+    counts_as_observed = (
+        _negative_case_counts_as_observed if negative else _positive_case_counts_as_passed
+    )
+    count = 0
+    for row in rows:
+        observed = counts_as_observed(row)
+        if is_u32(count) and count < 2**32 - 1:
+            count = decide("egress_fixture_observation_step", count, observed)
+        elif observed:
+            count += 1
+    return count
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.egress_self_compliance_audit.build_result` into the
@@ -204,8 +218,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
 
     positive_rows = [row for row in rows if row["case_type"] == "positive"]
     negative_rows = [row for row in rows if row["case_type"] == "negative"]
-    passed_positive_count = sum(1 for row in rows if _positive_case_counts_as_passed(row))
-    observed_negative_count = sum(1 for row in rows if _negative_case_counts_as_observed(row))
+    passed_positive_count = _count_replay_observations(rows, negative=False)
+    observed_negative_count = _count_replay_observations(rows, negative=True)
     positive_pass = passed_positive_count == len(positive_rows)
     negative_observed = observed_negative_count == len(negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}

@@ -19,14 +19,15 @@ _DECLARATION = re.compile(
     rf" -> (?P<result>{_TYPE})\n"
     rf"(?:    ensures(?: {_NAME})? \{{[^{{}}]+\}}\n)+"
 )
-_TOKEN = re.compile(r"\s+|[a-z][a-z0-9_]*|[0-9]+|&&|\|\||==|!=|<=|>=|[{}();,!<>+\-]")
+_TOKEN = re.compile(r"\s+|[a-z][a-z0-9_]*|[0-9]+|&&|\|\||==|!=|<=|>=|[{}();,!<>+*/%\-]")
 _TYPE_CODES = {"bool": "b", "u32": "u"}
 _PYTHON_TYPES = {"bool": "bool", "u32": "int"}
 _U32_MAX = 2**32 - 1
 _RESERVED = {"bool", "u32", "true", "false", "fn", "ensures", "result", "int"}
 
 # Operator precedence in the executable Rattle grammar, highest first.
-_PRECEDENCE = {op: 3 for op in ("+", "-")}
+_PRECEDENCE = {op: 4 for op in ("*", "/", "%")}
+_PRECEDENCE.update({"+": 3, "-": 3})
 _COMPARISONS = {"==", "!=", "<=", ">=", "<", ">"}
 _PRECEDENCE.update({op: 2 for op in _COMPARISONS})
 _PRECEDENCE.update({"&&": 1, "||": 0})
@@ -40,6 +41,8 @@ class _Body:
         self.result = result
         self.index = 0
         self.uses_arithmetic = False
+        if "//" in body or "/*" in body:
+            raise ValueError("unsupported token in executable body")
         cursor = 0
         while cursor < len(body):
             token = _TOKEN.match(body, cursor)
@@ -106,9 +109,10 @@ class _Body:
                 required = "bool" if op in {"&&", "||"} else "u32"
             if left_kind != required or right_kind != required:
                 raise ValueError(f"{op} requires two {required} operands")
-            if op in {"+", "-"}:
+            if op in {"+", "-", "*", "/", "%"}:
                 self.uses_arithmetic = True
-                left, left_kind = f"_checked_u32({left} {op} {right})", "u32"
+                python_op = "//" if op == "/" else op
+                left, left_kind = f"_checked_u32({left} {python_op} {right})", "u32"
             else:
                 python_op = {"&&": "and", "||": "or"}.get(op, op)
                 left, left_kind = f"({left} {python_op} {right})", "bool"
@@ -156,13 +160,14 @@ class _Body:
         return lines
 
 
-def render(decisions: list[Decision]) -> str:
+def render(decisions: list[Decision], *, arithmetic=()) -> str:
     """Render ordinary Python functions from the verified Rattle program bodies."""
     functions = []
     rules = {}
     callees = {}
-    arithmetic = False
-    for decision in sorted(decisions, key=lambda item: item.name):
+    helpers = {d.name for d in arithmetic}
+    used_arithmetic = False
+    for decision in [*arithmetic, *sorted(decisions, key=lambda item: item.name)]:
         try:
             match = _DECLARATION.match(decision.code)
             if match is None:
@@ -180,7 +185,7 @@ def render(decisions: list[Decision]) -> str:
             # Calls can only target earlier typed rules, so cycles are impossible.
             body = _Body(decision.code[match.end():], decision.args, result, callees)
             lines = body.render()
-            arithmetic |= body.uses_arithmetic
+            used_arithmetic |= body.uses_arithmetic
             callees[name] = (tuple(decision.args.values()), result)
             arguments = [f"{arg}: {_PYTHON_TYPES[kind]}" for arg, kind in parameters]
             signature = f"def {name}({', '.join(arguments)}) -> {_PYTHON_TYPES[result]}:"
@@ -196,7 +201,7 @@ def render(decisions: list[Decision]) -> str:
         '"""Generated from the executable Rattle decision bodies. Do not edit."""',
         "from collections.abc import Callable",
     ]
-    if arithmetic:
+    if used_arithmetic:
         source.append(
             "def _checked_u32(value: int) -> int:\n"
             f"    if not 0 <= value <= {_U32_MAX}:\n"
@@ -205,6 +210,6 @@ def render(decisions: list[Decision]) -> str:
         )
     source.extend(functions)
     entries = ["RULES: dict[str, tuple[str, Callable[..., bool | int]]] = {"]
-    entries.extend(f'    "{name}": ("{signature}", {name}),' for name, signature in rules.items())
+    entries.extend(f'    "{name}": ("{signature}", {name}),' for name, signature in rules.items() if name not in helpers)
     source.append("\n".join([*entries, "}"]))
     return "\n\n\n".join(source) + "\n"

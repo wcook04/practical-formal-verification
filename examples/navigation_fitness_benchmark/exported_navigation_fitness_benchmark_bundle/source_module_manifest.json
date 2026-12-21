@@ -10,9 +10,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 15715,
+      "byte_count": 16033,
       "classification": "public_package_body",
-      "line_count": 399,
+      "line_count": 408,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "navigation_fitness_benchmark_organ_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/organs/navigation_fitness_benchmark.py",
@@ -21,17 +21,17 @@
         "def run"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:58f3ad52fe8e598f2cf174ae833473e8e78378cbddce68a84d71076c16e599b2",
+      "sha256": "sha256:00b0cff32abf318dfdf180a541e019130e828c506a1ff3ea3455d8c808814a74",
       "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/organs/navigation_fitness_benchmark.py",
       "source_role": "Organ wrapper that surfaces the capsule under the standard organ contract: bounded fixture cases, two planted positive and two planted negative cases, an aggregate pass/fail build_result, a body-free result_card, body-free validation/acceptance receipts via microcosm_core.receipts, and CLI dispatch. _evaluate_case calls the REAL capsule evaluate_case (no re-implementation, no baked answers) and decides observed_ok from expectation_met plus, for negatives, the presence of the expected recomputed failure marker.",
-      "source_sha256": "58f3ad52fe8e598f2cf174ae833473e8e78378cbddce68a84d71076c16e599b2",
+      "source_sha256": "00b0cff32abf318dfdf180a541e019130e828c506a1ff3ea3455d8c808814a74",
       "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
       "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/organs/navigation_fitness_benchmark.py",
-      "target_sha256": "58f3ad52fe8e598f2cf174ae833473e8e78378cbddce68a84d71076c16e599b2",
+      "target_sha256": "00b0cff32abf318dfdf180a541e019130e828c506a1ff3ea3455d8c808814a74",
       "validation_refs": [
         "microcosm_core.organs.navigation_fitness_benchmark.run",
         "tests/test_navigation_fitness_benchmark.py"

@@ -193,6 +193,14 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _observed_drift_report_count(negative_rows: list[dict[str, Any]]) -> int:
+    total = len(negative_rows)
+    missing = sum(1 for row in negative_rows if not row["observed_ok"])
+    if total <= 0xFFFFFFFF:
+        return decide("projection_observed_negative_coverage", total, missing)
+    return total - missing
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.generated_projection_drift_runtime.build_result` into
@@ -236,7 +244,7 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
         "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "observed_negative_case_count": _observed_drift_report_count(negative_rows),
         "expected_negative_cases": {k: list(v) for k, v in EXPECTED_NEGATIVE_CASES.items()},
         "cases": rows,
         "body_in_receipt": False,

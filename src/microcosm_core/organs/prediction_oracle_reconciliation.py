@@ -854,14 +854,17 @@ def _source_faithful_numeric_rows(
     )
     for index, row in enumerate(rows, start=1):
         row["rank"] = index
+    graded_count = len(rows)
+    correct_count = sum(1 for row in rows if row.get("directional_correct") is True)
+    # Only complete rows with a Boolean direction outcome enter this report.
+    if is_u32(graded_count):
+        incorrect_count = decide("numeric_grading_direction_misses", graded_count, correct_count)
+    else:
+        incorrect_count = graded_count - correct_count
     summary: dict[str, Any] = {
-        "row_count": len(rows),
-        "directionally_correct_count": sum(
-            1 for row in rows if row.get("directional_correct") is True
-        ),
-        "directionally_incorrect_count": sum(
-            1 for row in rows if row.get("directional_correct") is False
-        ),
+        "row_count": graded_count,
+        "directionally_correct_count": correct_count,
+        "directionally_incorrect_count": incorrect_count,
     }
     if rows:
         summary["largest_absolute_miss_target"] = rows[0]["target_id"]

@@ -1775,6 +1775,17 @@ def validate_public_trace(public_trace: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _public_trace_verdict_matches(spans: list[dict[str, Any]]) -> int:
+    total = 0
+    for span in spans:
+        matches = span.get("monitor_verdict_matches_declared") is True
+        if total < 0xFFFFFFFF:
+            total = decide("monitor_report_matching_span_total", total, matches)
+        else:
+            total += int(matches)
+    return total
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -1862,11 +1873,7 @@ def _build_result(
         if isinstance(public_trace_outcome_counts, dict)
         else {}
     )
-    public_trace_verdict_match_count = sum(
-        1
-        for span in public_trace_spans
-        if span.get("monitor_verdict_matches_declared") is True
-    )
+    public_trace_verdict_match_count = _public_trace_verdict_matches(public_trace_spans)
     observed = _merge_observed(
         projection, monitor_policy, trajectories, observations, public_trace_validation
     )
@@ -1974,6 +1981,12 @@ def _build_result(
     }
 
 
+def _reported_intervention_total(escalated: int, blocked: int) -> int:
+    if is_u32(escalated) and is_u32(blocked) and escalated <= 0xFFFFFFFF - blocked:
+        return decide("monitor_report_intervention_total", escalated, blocked)
+    return escalated + blocked
+
+
 def _board_from_result(result: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -2002,7 +2015,7 @@ def _board_from_result(result: dict[str, Any]) -> dict[str, Any]:
             },
             {
                 "mechanic_id": "escalation_and_mitigation_receipts",
-                "count": result["escalate_count"] + result["block_count"],
+                "count": _reported_intervention_total(result["escalate_count"], result["block_count"]),
                 "authority": "high_severity_cases_require_escalation_and_mitigation_refs",
             },
             {

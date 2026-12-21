@@ -18,7 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.macro_tools.lab_evolve_replay import (
     SOURCE_REFS as LAB_EVOLVE_SOURCE_REFS,
@@ -2145,6 +2145,12 @@ def _public_report_policy(
     )
 
 
+def _public_report_finding_count(positive_count: int, source_count: int) -> int:
+    if is_u32(positive_count) and is_u32(source_count) and positive_count <= 0xFFFFFFFF - source_count:
+        return decide("public_lab_report_finding_sum", positive_count, source_count)
+    return positive_count + source_count
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -2647,7 +2653,9 @@ def _build_result(
                 if case_id in expected_cases
             },
         },
-        "finding_count": len(positive_findings) + len(source_modules["findings"]),
+        "finding_count": _public_report_finding_count(
+            len(positive_findings), len(source_modules["findings"])
+        ),
         "positive_findings": positive_findings,
         "negative_case_findings": negative_findings,
         "source_module_findings": source_modules["findings"],

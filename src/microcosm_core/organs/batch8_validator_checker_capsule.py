@@ -472,10 +472,23 @@ def _zero_failure_matrix(public_root: Path, names: tuple[str, ...], engine_id: s
     for name in names:
         failures = getattr(mod, name)(root)
         rows.append({"checker": name, "failure_count": len(failures)})
+    if len(rows) <= 65535:
+        checked_count = failing_count = 0
+        for row in rows:
+            totals = int(decide(
+                "tally_validator_checker_matrix",
+                checked_count,
+                failing_count,
+                row["failure_count"] != 0,
+            ))
+            checked_count, failing_count = divmod(totals, 65536)
+    else:
+        checked_count = len(rows)
+        failing_count = sum(row["failure_count"] != 0 for row in rows)
     return {
-        "status": "pass" if all(row["failure_count"] == 0 for row in rows) else "blocked",
+        "status": "pass" if failing_count == 0 else "blocked",
         "engine_id": engine_id,
-        "checker_count": len(rows),
+        "checker_count": checked_count,
         "checkers": rows,
         "claim_ceiling": "Existing macro fixture checker matrix only; not proof of hosted public release.",
     }

@@ -18,9 +18,9 @@ import os
 import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -1277,6 +1277,16 @@ def _refinement_has_scoped_owner(row) -> bool:
     return bool(row.get("owner_surface")) and not row.get("claims_global_doctrine_authority")
 
 
+def _count_assimilation_evidence(observations: Iterable[bool]) -> int:
+    count = 0
+    for observed in observations:
+        if count < 0xFFFFFFFF:
+            count = decide("assimilation_closeout_evidence_tally", count, observed)
+        elif observed:
+            count += 1
+    return count
+
+
 def _validate_rows(payloads: dict[str, Any], public_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.validators.acceptance._validate_rows` into the payload shape
@@ -1444,24 +1454,20 @@ def _validate_rows(payloads: dict[str, Any], public_root: Path) -> dict[str, Any
             subject_kind="synthetic_fixture",
         )
 
-    refinement_count = len(
-        [
-            row
-            for row in refinement_rows
-            if row.get("refinement_result") in {"fixture_manifest_refined", "validator_contract_refined"}
-            and _refinement_has_scoped_owner(row)
-            and str(row.get("receipt_id") or "") not in duplicate_receipt_ids
-        ]
+    refinement_count = _count_assimilation_evidence(
+        row.get("refinement_result") in {"fixture_manifest_refined", "validator_contract_refined"}
+        and _refinement_has_scoped_owner(row)
+        and str(row.get("receipt_id") or "") not in duplicate_receipt_ids
+        for row in refinement_rows
     )
-    typed_nothing_count = len(
-        [
-            row
-            for row in nothing_rows
-            if row.get("refinement_result") == "nothing_to_refine"
+    typed_nothing_count = _count_assimilation_evidence(
+        bool(
+            row.get("refinement_result") == "nothing_to_refine"
             and row.get("stewardship_checked")
             and row.get("next_best_lane_checked")
             and row.get("reentry_condition")
-        ]
+        )
+        for row in nothing_rows
     )
     missing_closeout_count = len(
         [row for row in landings if not row.get("closeout_refinement_result")]

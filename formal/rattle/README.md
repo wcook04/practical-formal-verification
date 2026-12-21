@@ -1,12 +1,13 @@
 # Rattle in the component backend
 
 All 88 registered components call Rattle. The [verification record](verification.json)
-binds 725 component rules to backend callers. The [original rules](decisions/)
+binds 824 component rules to backend callers. The [original rules](decisions/)
 and [second group](behavior/) cover specific decisions. The 299
 [outcome rules](outcomes/) cover stages such as source admission, cache reuse,
 witness requirements, state transitions and final report acceptance.
-The remaining 250 rules compile Boolean helper bodies. Another 41 contracts
-cover shared paths, input projections, replay, budget and effect protocols.
+Another 250 rules compile Boolean helper bodies and 99 compute values in
+component callers. The 53 shared contracts cover input projections, replay,
+budgets, effect protocols and 12 additional calculations.
 The number and scope of those stages vary by component.
 
 The [original claims](claims.json) preserve the derivation of each predicate.
@@ -52,6 +53,36 @@ library raises an error. Set `PLECTIS_RATTLE_BACKEND=python` to select the
 portable implementation or `PLECTIS_RATTLE_BACKEND=native` to require the
 local library. Set this before the first decision in a process.
 
+## Computed values
+
+The [value contracts](values.rt) describe 111 numerical results. Each has an
+exact equation and additional properties about its use. The [catalog](values.json)
+records its Python owner, example arguments, expected outputs and limits.
+Each of the 259 arguments has a pair of examples where only that argument
+changes and the result changes. Of the 111 callers, 72 use one of 13
+[shared arithmetic implementations](arithmetic.rt). Each caller proves its
+own contract using the implementation's guarantees. The helpers are private.
+
+For example, a recipe uses a token estimate of one group per four bytes,
+rounded up. Adding three before division can overflow. The executable rule
+uses quotient and remainder. The proof establishes that the estimate covers
+all bytes and that one fewer group would be insufficient for a nonempty
+recipe. The host still measures encoded strings and handles wider totals.
+
+```python
+from plectis.rattle import behavior, decide
+
+assert decide("recipe_round_up_token_groups", 2**32 - 1) == 2**30
+assert decide("receipt_verified_chunk_size", 4, 4, False) == 0
+for rule in behavior()["values"]["receipt"]:
+    print(rule["symbol"], rule["arguments"], rule["postconditions"])
+```
+
+The checker records the argument expressions, rejects a shadowed dispatcher
+or an obviously discarded result and binds the caller's source to the record.
+These checks cannot prove general data flow. Caller tests exercise arithmetic,
+overflow fallbacks, malformed observations and failed effect attempts.
+
 ## From a raw field to a predicate
 
 The [catalog](bodies.json) names each `@verified` function and supplies raw
@@ -75,7 +106,12 @@ present value before mapping missing and null to the same result for
 `get`. They preserve the difference between boolean true and nonzero
 integers. Integer comparisons reserve the lowest rank for negatives and
 the highest for values above all supported literals. Python supplies
-the sign and a magnitude capped to fit an unsigned 32-bit word.
+the sign and a magnitude capped to fit an unsigned 32-bit word. For ordered
+comparisons against supported integer literals, Python also decomposes floats
+into sign, magnitude and a fractional flag. Rattle chooses the floor, ceiling
+or equality rank and proves the comparison for every supported cutoff. NaN
+takes the original Python path. Archived source copies imported under separate
+module names retain their original helper when outside the package namespace.
 
 Only passive built-in observations may be taken ahead of a branch.
 Subclasses, custom dictionary keys, missing lengths and other unsupported
@@ -92,14 +128,23 @@ record exactly which transitions the backend controls.
 
 | Host | Rattle decides | Python and the environment supply |
 |---|---|---|
-| Receipt writer | Next phase after preparation, temporary creation, serialization and close, replacement, notification or failure | Bytes, file ownership, actual replacement, cleanup and observer actions |
-| Queue | Which claim, start or completion writes to perform for a known state | SQL selection, clocks, locks, legacy states, actual writes and rollback |
-| Worker | Launch limits, capture sizes, truncation, exit and summary disposition | Process creation and cleanup, timers, pipes, observed bytes and files |
-| JSON reader | Encoding from the first four bytes and JSONL whitespace by code point | Exact byte extraction, codecs, syntax and duplicate keys. The ordinary path reader already supplies UTF-8 text |
+| Receipt writer | Next phase and how far to advance after staged write and readback | Bytes, file ownership, actual replacement, cleanup and observer actions |
+| Queue | Action, attempt increment and expected number of directly affected rows | SQL selection, clocks, locks, legacy states, actual writes and rollback |
+| Worker | Launch limits, capture counts with carry, UTF-8 prefix cut, exit and summary disposition | Process creation and cleanup, timers, pipes, observed bytes and files |
+| JSON reader | Encoding, JSONL whitespace and first repeated pair index | Byte extraction, codecs, syntax, key equality and earlier occurrences. The ordinary path reader already supplies UTF-8 text |
 | Control flow | Whether an observed program offset matches a declared transfer or exit | CPython instruction layout, trace delivery, exception tables and which edge executes |
 
-Queue claims and paired writes use savepoints. A conflicting snapshot can
-abort the operation. A missing run returns an empty result without opening
+The receipt writer serializes once and reads back chunks of at most 64 KiB
+from the staging file. The proved chunk size is positive exactly when the
+intended size is positive and both the write count and bytes agree. The host
+checks the final size and file identity before replacement. Short or corrupt
+writes block replacement. A change after observation and storage durability
+remain outside the proof.
+
+The queue host checks direct row counts and reads the target fields back
+within a savepoint. A discrepancy rolls the operation back. The check
+does not cover unrelated rows changed by a trigger. A conflicting snapshot
+can abort the operation. A missing run returns an empty result without opening
 a lasting implicit transaction. A failed observer leaves the replaced
 receipt installed. A failed pipe reader prevents acceptance of the worker
 result.
@@ -120,7 +165,9 @@ identity, snapshots, verdicts and batch membership. The independent
 [Dafny worker](../replay/README.md) must accept the observations before a
 batch can pass. The Rattle batch contract requires a nonempty one-to-one
 ordered match with unique component IDs, on the facts supplied by the host.
-The host constructs the pairs and performs the traversal.
+The host constructs the pairs and performs the traversal. The value rules
+advance an accepted prefix by at most one per observation and compare pairs
+of digest words. Python supplies the file reads, digest and ordering.
 
 The [replay classifier](replay.rt) selects exactly one of ten outcomes from
 nine flags. For example, an accepted pass takes precedence over a reported
@@ -158,7 +205,8 @@ Callbacks in other modules, alternate fixture entry points and dynamic
 dispatch require separate inspection. Counts of syntax sites cannot measure
 execution paths or coverage. Each body lists recognized input and effect
 sites and unresolved calls. `shared` describes the common rules, `effects`
-the protocol boundaries and `priority` the ordered input flags.
+the protocol boundaries, `values` the shared calculations and `priority`
+the ordered replay inputs. Component calculations appear under `coverage()`.
 
 On CPython 3.11 or newer, `python3 -B scripts/check/check_rattle_flow.py --json`
 compiles and disassembles all named bodies without importing the runners.
@@ -233,7 +281,8 @@ with a fresh logic cache. A full run performs these checks.
    systematic variations. Compare results, exceptions and argument mutation.
 5. Replace each Boolean rule with true and false in separate attempts.
    Require a failed return obligation and counterexample for every named
-   mutant. Also reject a budget test that ignores earlier spending and a
+   mutant. Replace each of the 111 value bodies with zero and require a
+   counterexample to its exact equation. Also reject a budget test that ignores earlier spending and a
    replay classifier with the top two priorities reversed. A crash or syntax
    error cannot satisfy these checks.
 
@@ -249,7 +298,9 @@ Edit the family file, Python caller and matching claim together. Keep the
 component ID comment above each function. A runtime anchor is the quoted
 function name in the call to `decide`. Cases list arguments in signature
 order followed by the expected answer. For every parameter include a pair
-that changes only that argument and flips the verdict. Add caller tests,
+that changes only that argument and changes the result. For a numerical
+calculation, edit `values.rt` and `values.json` together. Supply a single
+`ensures exact` equation for the returned value. Add caller tests,
 including examples at the limits of the normalized input domain.
 
 For a compiled predicate edit the Python helper and its `bodies.json` record.

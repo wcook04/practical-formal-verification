@@ -40,9 +40,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 21750,
+      "byte_count": 22212,
       "classification": "public_package_body",
-      "line_count": 555,
+      "line_count": 565,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "derived_fact_provider_runtime_capsule_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/engine_room/derived_fact_provider_engine.py",
@@ -50,17 +50,17 @@
         "Registry-backed derived fact provider engine over public fixture roots."
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:2e198df5c1d796f16568f0d38a0d51d51451e53888871a8bf9eca4588dbbe890",
+      "sha256": "sha256:c2f7b157db3690489e4a9fce9678f03fce42d16e8336f944cdccb2a592e43f7d",
       "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/engine_room/derived_fact_provider_engine.py",
       "source_role": "The engine-room capsule `microcosm_core.engine_room.derived_fact_provider_engine` is the executable authority: a source-faithful public refactor of system/lib/derived_fact_hologram.py + codex/doctrine/facts/fact_registry.json. It evaluates an authored fact registry against a public-safe root, resolving each row through one of three providers \u2014 json_pointer (RFC 6901, including list-index traversal), glob_count (file-count matching with optional excluded prefixes), and named callable facts (git-tracked file/python counts via a git subprocess in a tempdir) \u2014 and turns any provider failure into an error-as-data row (provider_status=error, error_class, repair hint) that degrades the receipt status from ok to degraded rather than crashing the ledger.",
-      "source_sha256": "2e198df5c1d796f16568f0d38a0d51d51451e53888871a8bf9eca4588dbbe890",
+      "source_sha256": "c2f7b157db3690489e4a9fce9678f03fce42d16e8336f944cdccb2a592e43f7d",
       "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
       "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/engine_room/derived_fact_provider_engine.py",
-      "target_sha256": "2e198df5c1d796f16568f0d38a0d51d51451e53888871a8bf9eca4588dbbe890",
+      "target_sha256": "c2f7b157db3690489e4a9fce9678f03fce42d16e8336f944cdccb2a592e43f7d",
       "validation_refs": [
         "microcosm_core.engine_room.derived_fact_provider_engine",
         "tests/test_derived_fact_provider_runtime.py"

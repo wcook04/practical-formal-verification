@@ -25,7 +25,7 @@ from rattle_parity import PARITY
 from rattle_codegen import render
 from rattle_scope import scope
 from rattle_bodies import lower
-from rattle_bindings import validate_bindings
+from rattle_bindings import validate_bindings, validate_value_use
 from rattle_exercise import original
 from plectis.rattle._projection import project
 
@@ -83,10 +83,10 @@ class Decision:
     raw: list | None = None
 
 
-def check_cases(organ, args, cases):
+def check_cases(organ, args, cases, *, result="bool"):
     for case in cases:
         require(type(case) is list and len(case) == len(args) + 1, f"{organ}: wrong arity")
-        for x, typ in zip(case, [*args.values(), "bool"], strict=True):
+        for x, typ in zip(case, [*args.values(), result], strict=True):
             valid = type(x) is bool if typ == "bool" else type(x) is int and 0 <= x < 2**32
             require(valid, f"{organ}: expected {typ}, found {x!r}")
     require(len(set(map(tuple, cases))) == len(cases), f"{organ}: duplicate example")
@@ -97,7 +97,7 @@ def check_cases(organ, args, cases):
         for case in cases:
             others = tuple(case[:i] + case[i+1:-1])
             outcomes.setdefault(others, set()).add(case[-1])
-        require(any(len(v) == 2 for v in outcomes.values()), f"{organ}: no witness for {name}")
+        require(any(len(v) >= 2 for v in outcomes.values()), f"{organ}: no witness for {name}")
 
 
 def hook(root, claim, decision=None, arity=0, parsed=None):
@@ -386,6 +386,128 @@ def effect_rules(root, parsed):
             "unmatched protocol rules or missing boundaries")
 
 
+# These registered wrappers delegate calculations to imported engine modules.
+COMPONENT_ENGINES = {
+    "annex_knowledge_routing": "annex_knowledge_router",
+    "bridge_campaign_dag_validation": "bridge_campaign_dag",
+    "engine_room_demo": "demo",
+    "derived_fact_provider_runtime": "derived_fact_provider_engine",
+}
+
+
+VALUE_HOSTS = {
+    "receipt": "src/microcosm_core/receipts.py",
+    "worker": "src/microcosm_core/component_replay_worker.py",
+    "schema": "src/microcosm_core/schemas.py",
+    "queue": "src/microcosm_core/engine_room/metabolism_runtime.py",
+    "harness": "src/microcosm_core/organs/_crown_jewel_common.py",
+    "replay": "src/microcosm_core/component_replay.py",
+    "projection": "src/plectis/rattle/_projection.py",
+}
+
+
+def exact_computation(name, args, contract):
+    # Keep this numeric subset explicit. A lower bound or a self-referential
+    # equation could admit several results even if a constant mutant fails.
+    equations = re.findall(r"\bensures exact\s*\{\s*result ≡ ([^{}]+)\}", contract)
+    require(len(equations) == 1 and re.fullmatch(r"[a-z0-9_\s()+*/&|\-]+", equations[0])
+            and not re.search(r"\bresult\b", equations[0])
+            and all(re.search(rf"\b{arg}\b", equations[0]) for arg in args),
+            f"{name}: missing exact equation or unbound input")
+
+
+def value_rule(root, block, metadata, registry, parsed):
+    """Bind a computed result to one declared Python use and its observed inputs."""
+    heading, code = block.split("\n", 1)
+    match = re.fullmatch(rf"fn ({IDENT})\((.+)\) -> (u32)", code.splitlines()[0])
+    require(match, f"invalid computation signature in {heading}")
+    name, signature, result = match.groups()
+    record = metadata.pop(name, None)
+    require(isinstance(record, dict), f"unknown or duplicate computation {name}")
+    organ = record["organ"]
+    fields = {"source", "symbol", "claim", "outside", "cases", "organ"}
+    if "calculation" in record:
+        fields.add("calculation")
+    if organ:
+        require(organ in registry, f"{name}: unknown component")
+        owner = "src/" + registry[organ]["runner"].replace(".", "/") + ".py"
+        if organ in COMPONENT_ENGINES and record["source"] != owner:
+            owner = f"src/microcosm_core/engine_room/{COMPONENT_ENGINES[organ]}.py"
+        group = organ
+    else:
+        fields.add("scope")
+        group = record["scope"]
+        require(group in VALUE_HOSTS, f"{name}: unknown shared owner")
+        owner = VALUE_HOSTS[group]
+    require(heading == "// " + group and set(record) == fields and record["source"] == owner
+            and all(type(record[k]) is str and record[k].strip() for k in fields - {"cases", "organ"}),
+            f"{name}: wrong computation binding or scope")
+    pairs = [item.split(": ") for item in signature.split(", ")]
+    args = dict(pairs)
+    require(len(pairs) == len(args) and all(t in {"bool", "u32"} for t in args.values()),
+            f"{name}: invalid arguments")
+    contract, boundary, body = code.partition("\n{")
+    require(boundary, f"{name}: missing computation body")
+    exact_computation(name, args, contract)
+    if "calculation" in record:
+        expected = record["calculation"] + "(" + ", ".join(args) + ")"
+        require(body.strip() == expected + "\n}", f"{name}: different arithmetic implementation")
+    cases = record["cases"]
+    require(type(cases) is list and cases, f"{name}: missing examples")
+    check_cases(name, args, cases, result=result)
+    claim = {**record, "anchor": f'"{name}"'}
+    projected = group == "projection"
+    binding = hook(root, claim, None if projected else name, len(args), parsed)
+    _, tree = parsed[Path(owner)]
+    symbol = record["symbol"]
+    caller, = [fn for fn in tree.body if isinstance(fn, ast.FunctionDef) and fn.name == symbol]
+    call_name = "dispatch" if projected else "decide"
+    calls = [n for n in ast.walk(caller) if isinstance(n, ast.Call)
+             and isinstance(n.func, ast.Name) and n.func.id == call_name
+             and n.args and isinstance(n.args[0], ast.Constant) and n.args[0].value == name]
+    require(len(calls) == 1 and not calls[0].keywords and len(calls[0].args) == len(args) + 1,
+            f"{name}: missing or ambiguous call")
+    call = calls[0]
+    validate_value_use(tree, caller, call, name)
+    details = {"name": name, "inputs": args, "result": result, "role": "runtime",
+               "group": "values", "proof_source": "formal/rattle/values.rt",
+               "line": call.lineno, "arguments": [ast.unparse(arg) for arg in call.args[1:]],
+               "postconditions": re.findall(r"ensures ([a-z0-9_]+) ", contract),
+               **{k: v for k, v in record.items() if k not in {"cases", "organ"}}}
+    bound = fingerprint([code, record, binding, details])
+    return Decision(organ, name, args, block, cases, bound, True, owner, details)
+
+
+def arithmetic_rules(root=ROOT):
+    # Helpers have no separate host entry point. Each calling contract is
+    # proved against the helper's guarantees in the same Rattle crate.
+    from types import SimpleNamespace
+
+    for code in (root / "formal/rattle/arithmetic.rt").read_text().strip().split("\n\n"):
+        match = re.fullmatch(rf"fn ({IDENT})\((.+)\) -> u32", code.splitlines()[0])
+        require(match and "ensures exact " in code, "invalid arithmetic helper")
+        name, signature = match.groups()
+        args = dict(x.split(": ") for x in signature.split(", "))
+        exact_computation(name, args, code.partition("\n{")[0])
+        yield SimpleNamespace(name=name, args=args, code=code)
+
+
+def value_rules(root, parsed):
+    study = root / "formal/rattle"
+    records = read(study / "values.json")
+    registry = index(read(root / "core/organ_registry.json")["implemented_organs"])
+    blocks = re.split(r"\n\n(?=// )", (study / "values.rt").read_text().strip())
+    decisions = [value_rule(root, block, records, registry, parsed) for block in blocks]
+    require(not records, f"unmatched calculation records: {list(records)}")
+    require({d.details["calculation"] for d in decisions if "calculation" in d.details}
+            == {item.name for item in arithmetic_rules(root)}, "missing or unused arithmetic helper")
+    require({d.organ for d in decisions if d.organ} == registry.keys(),
+            "every component needs a bound computation")
+    require({d.details["scope"] for d in decisions if not d.organ} == VALUE_HOSTS.keys(),
+            "missing computation owner")
+    return decisions
+
+
 def scope_bytes(decisions):
     registry = index(read(ROOT / "core/organ_registry.json")["implemented_organs"])
     components = scope(ROOT, registry, decisions)
@@ -396,10 +518,13 @@ def scope_bytes(decisions):
     shared = read(STUDY / "shared.json")
     effects = read(STUDY / "effects.json")
     for key, item in {**shared, **effects}.items():
-        item["rules"] = [d.details for d in decisions if d.details and d.details.get("scope") == key]
-    inventory = {"components": components, "shared": shared, "effects": effects,
+        item["rules"] = [d.details for d in decisions if d.details and d.details.get("scope") == key
+                         and d.details.get("group") != "values"]
+    values = {host: [d.details for d in decisions if d.details and d.details.get("group") == "values"
+                     and d.details.get("scope") == host] for host in VALUE_HOSTS}
+    inventory = {"values": values, "components": components, "shared": shared, "effects": effects,
                  "priority": {d.name: list(d.args) for d in decisions
-                              if not d.organ and d.name.startswith("replay_") and type(d.cases[0][-1]) is int}}
+                              if d.name in {"replay_state", "replay_report", "replay_producer", "replay_drift"}}}
     return (json.dumps(inventory, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
 
 
@@ -410,6 +535,9 @@ def inventory(root=ROOT):
     projections = list(projection_rules(root, parsed))
     decisions.extend(projections)
     decisions.extend(effect_rules(root, parsed))
+    computed = value_rules(root, parsed)
+    decisions.extend(computed)
+    projections.extend(d for d in computed if d.details.get("scope") == "projection")
     decisions.extend(predicate_rules(root, parsed, projections))
     decisions.extend(lifecycle_rules(root, parsed))
     decisions.extend([packing_rule(root), replay_rule(root)])
@@ -424,7 +552,7 @@ def generated_code(decisions, native_digest):
     for decision in decisions:
         if decision.organ:
             entries.setdefault(decision.organ, []).append(decision.details)
-    lines = [render(decisions), f"NATIVE_SHA256 = {native_digest!r}", "", "COMPONENT_RULES = {"]
+    lines = [render(decisions, arithmetic=list(arithmetic_rules())), f"NATIVE_SHA256 = {native_digest!r}", "", "COMPONENT_RULES = {"]
     for organ, rows in entries.items():
         lines.append(f"    {organ!r}: [")
         for row in rows:
@@ -449,7 +577,8 @@ def check_runtime(decisions):
 
 
 def evidence(decisions):
-    paths = ["scripts/check/rattle_bindings.py", "scripts/check/rattle_contracts.py",
+    paths = ["formal/rattle/arithmetic.rt", "formal/rattle/values.json", "formal/rattle/values.rt",
+             "scripts/check/rattle_bindings.py", "scripts/check/rattle_contracts.py",
              "scripts/check/check_rattle_flow.py", "scripts/check/rattle_bodies.py", "scripts/check/rattle_exercise.py",
              "formal/rattle/bodies.json", "formal/rattle/effects.json", "formal/rattle/effects.rt",
              "formal/rattle/projection.rt", "scripts/check/rattle_scope.py", "src/microcosm_core/runtime_shell.py",
@@ -469,12 +598,14 @@ def evidence(decisions):
                     {d.details["derivation"]["source"] for d in decisions if d.details and "derivation" in d.details})
     organs = sorted({d.organ for d in decisions if d.organ})
     return {
-        "schema": "plectis.rattle.decisions.v4",
+        "schema": "plectis.rattle.decisions.v5",
         "status": "pass",
         "authority_ceiling": "Total Rattle contracts on normalized bool and u32 inputs at MIR.",
         "anti_claim": "No proof of the Python callers, data extraction, whole components or native execution.",
         "receipt_paths": [str(RECORD.relative_to(ROOT))],
         "toolchain": PINS,
+        "arithmetic_helpers": [d.name for d in arithmetic_rules()],
+        "value_count": sum(1 for d in decisions if d.details and d.details["group"] == "values"),
         "predicate_count": sum(d.plan is not None for d in decisions),
         "predicate_sha256": digest(predicate_file(decisions)),
         "scope_sha256": digest(scope_bytes(decisions)),
@@ -503,7 +634,7 @@ def check_record(record, expected):
         require(bindings.get(key) == value, f"stale Rattle source or claim: {key}")
     artifacts = {"linux_executable", "macos_executable", "linux_theorem", "macos_theorem", "program",
                  "library", "library_theorem", "library_program", "portable_module"}
-    require(results.keys() == artifacts | {"rejected_constant_returns", "interpreted_examples",
+    require(results.keys() == artifacts | {"rejected_constant_returns", "rejected_value_returns", "interpreted_examples",
             "python_comparisons", "packing_steps", "budget_mutant_rejected",
             "body_parity", "native_comparisons", "replay_priority_mutant_rejected"}, "wrong result fields")
     body = {**expected, "results": results}
@@ -513,6 +644,9 @@ def check_record(record, expected):
     require(results.get("rejected_constant_returns") == {"true": expected["boolean_count"],
                                                         "false": expected["boolean_count"]},
             "missing mutation controls")
+    require(type(results.get("rejected_value_returns")) is int
+            and results["rejected_value_returns"] == expected["value_count"],
+            "missing computation mutation controls")
     require(results.get("budget_mutant_rejected") is True, "budget mutant missing")
     require(results.get("interpreted_examples") == expected["example_count"], "example count mismatch")
     for artifact in artifacts:

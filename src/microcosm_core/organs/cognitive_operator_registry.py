@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -1677,9 +1677,13 @@ def _build_result(
         if isinstance(standard_payload, dict)
         else 0
     ) or len(OPERATOR_REQUIRED_FIELDS)
-    active_operator_count = sum(
-        1 for row in operator_rows if str(row.get("status") or "") == "active"
-    )
+    active_operator_count = 0
+    for row in operator_rows:
+        is_active = str(row.get("status") or "") == "active"
+        if is_u32(active_operator_count) and active_operator_count < 2**32 - 1:
+            active_operator_count = decide("registry_active_operator_step", active_operator_count, is_active)
+        elif is_active:
+            active_operator_count += 1
     registry_accepted = decide(
         "operator_registry_outcome",
         not positive_findings,

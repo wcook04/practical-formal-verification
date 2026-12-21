@@ -2246,11 +2246,12 @@ def _authority_rejection_count(result: dict[str, Any]) -> int:
 
     Inputs are `result`.
     """
-    return (
-        len(result["provider_policy_rejection_ids"])
-        + int(bool(result["diagnostic_board_source_authority_rejected"]))
-        + int(bool(result["runtime_correctness_claim_rejected"]))
-    )
+    provider_count = len(result["provider_policy_rejection_ids"])
+    board_rejected = bool(result["diagnostic_board_source_authority_rejected"])
+    runtime_rejected = bool(result["runtime_correctness_claim_rejected"])
+    if provider_count <= 0xFFFFFFFF - int(board_rejected) - int(runtime_rejected):
+        return decide("diagnostic_authority_rejection_total", provider_count, board_rejected, runtime_rejected)
+    return provider_count + int(board_rejected) + int(runtime_rejected)
 
 
 def _first_screen_proof_rows(proof_receipts: list[dict[str, Any]]) -> list[dict[str, Any]]:

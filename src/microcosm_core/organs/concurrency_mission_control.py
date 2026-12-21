@@ -21,7 +21,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -847,15 +847,19 @@ def _bridge_authority_membrane(original: Mapping[str, Any], manifest: Mapping[st
         "production_concurrency_safety",
     }
     bridge_statuses_pass = all(original.get(key) == value for key, value in required_statuses.items())
-    authority_collapse_count = sum(
-        int(original.get(key) or 0)
-        for key in (
-            "authority_collapse_count",
-            "provider_repair_bridge_authority_collapse_count",
-            "task_ledger_residual_replay_authority_collapse_count",
-            "lane_self_status_authority_count",
+    bridge_count = int(original.get("authority_collapse_count") or 0)
+    repair_count = int(original.get("provider_repair_bridge_authority_collapse_count") or 0)
+    ledger_count = int(original.get("task_ledger_residual_replay_authority_collapse_count") or 0)
+    lane_count = int(original.get("lane_self_status_authority_count") or 0)
+    counts = (bridge_count, repair_count, ledger_count, lane_count)
+    if all(is_u32(count) for count in counts):
+        authority_collapse_count = decide(
+            "concurrency_authority_collapse_total", bridge_count, repair_count, ledger_count, lane_count
         )
-    )
+        if authority_collapse_count == 2**32 - 1:
+            authority_collapse_count = sum(counts)
+    else:
+        authority_collapse_count = sum(counts)
     count_shape_pass = (
         int(original.get("provider_repair_bridge_case_count") or 0)
         == int(expected.get("provider_repair_bridge_case_count") or 0)

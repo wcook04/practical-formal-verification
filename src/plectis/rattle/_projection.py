@@ -9,6 +9,29 @@ from __future__ import annotations
 
 from functools import wraps
 import inspect
+import math
+from pathlib import Path
+
+
+_U32_MAX = 2**32 - 1
+_NUMBER_OPERATIONS = {"number", "number_floor", "number_ceil", "number_exact"}
+
+
+def _project_float_rank(value, operation, dispatch):
+    # NaN has no ordered rank. The original expression handles its comparisons.
+    if math.isnan(value):
+        return None
+    fraction, integral = math.modf(value)
+    negative = value < 0
+    magnitude = int(min(abs(integral), _U32_MAX))
+    return dispatch(
+        "project_float_rank",
+        negative,
+        magnitude,
+        fraction != 0,
+        operation == "number_ceil",
+        operation == "number_exact",
+    )
 
 
 def project(plan, values, dispatch):
@@ -32,12 +55,18 @@ def project(plan, values, dispatch):
             if not present:
                 value = None
         kind = type(value)
-        if operation == "number":
+        if operation in _NUMBER_OPERATIONS:
+            if kind is float and operation != "number":
+                rank = _project_float_rank(value, operation, dispatch)
+                if rank is None:
+                    return None
+                facts.append(rank)
+                continue
             if kind is not int and kind is not bool:
                 return None
             # Constants are in [0, 2**32 - 3]. Reserve the endpoints for
             # smaller and larger Python integers. A bool compares as 0 or 1.
-            magnitude = int(min(abs(value), 2**32 - 1))
+            magnitude = int(min(abs(value), _U32_MAX))
             facts.append(dispatch("project_integer_rank", value < 0, magnitude))
         elif operation == "length":
             if not (kind is dict or kind is str or kind is list) or len(value) >= 2**32:
@@ -73,7 +102,14 @@ def project(plan, values, dispatch):
 def verified(function):
     """Use a compiled return expression on the declared JSON domain."""
     parameters = inspect.signature(function)
-    owner = function.__module__ + "." + function.__qualname__
+    module = function.__module__
+    if module == "__main__":
+        module = getattr(function.__globals__.get("__spec__"), "name", module)
+    owner = module + "." + function.__qualname__
+    # Historical copies can be imported under a test-specific module name.
+    # Their source is not the registered owner of a current compiled plan.
+    if not module.startswith("microcosm_core.") and "source_modules" in Path(function.__code__.co_filename).parts:
+        return function
 
     @wraps(function)
     def invoke(*args, **kwargs):

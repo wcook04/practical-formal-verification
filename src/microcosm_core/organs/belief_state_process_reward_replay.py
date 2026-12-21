@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.validators.source_module_boundary import (
     copied_source_identity,
@@ -1412,6 +1412,20 @@ def validate_verifier_feedback(payload: object) -> dict[str, Any]:
     }
 
 
+def _tally_reward_event(count: int, accepted: bool) -> int:
+    if is_u32(count) and (not accepted or count < 2**32 - 1):
+        return int(decide("tally_accepted_belief_reward", count, accepted))
+    return count + int(accepted)
+
+
+def _count_validated_reward_kind(rows: list[dict[str, Any]], kind: str) -> int:
+    count = 0
+    for row in rows:
+        if row["reward_kind"] == kind:
+            count = _tally_reward_event(count, not row["reason_codes"])
+    return count
+
+
 def validate_reward_events(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1463,16 +1477,8 @@ def validate_reward_events(payload: object) -> dict[str, Any]:
                 "body_in_receipt": False,
             }
         )
-    process_count = sum(
-        1
-        for row in accepted
-        if row["reward_kind"] == "process" and not row["reason_codes"]
-    )
-    outcome_count = sum(
-        1
-        for row in accepted
-        if row["reward_kind"] == "outcome" and not row["reason_codes"]
-    )
+    process_count = _count_validated_reward_kind(accepted, "process")
+    outcome_count = _count_validated_reward_kind(accepted, "outcome")
     if not decide(
         "meets_reward_event_floor",
         min(process_count, 6),
@@ -1824,15 +1830,22 @@ def validate_semantic_recompute(payloads: dict[str, object]) -> dict[str, Any]:
             }
         )
 
+    semantic_count = len(semantic_rows)
+    blocked_count = len(blocked_rows)
+    verified_count = (
+        int(decide("recomputed_belief_verified_rows", semantic_count, blocked_count))
+        if is_u32(semantic_count)
+        else semantic_count - blocked_count
+    )
     return {
         "status": PASS if decide(
             "pass_belief_semantic_recompute",
             references_clean,
             not blocked_rows,
         ) else "blocked",
-        "semantic_recompute_row_count": len(semantic_rows),
-        "semantic_recompute_verified_count": len(semantic_rows) - len(blocked_rows),
-        "semantic_recompute_blocked_count": len(blocked_rows),
+        "semantic_recompute_row_count": semantic_count,
+        "semantic_recompute_verified_count": verified_count,
+        "semantic_recompute_blocked_count": blocked_count,
         "semantic_recompute_rows": sorted(
             semantic_rows, key=lambda row: row["belief_state_id"]
         ),

@@ -3361,7 +3361,15 @@ def validate_dependency_unlock_scheduler(payload: object) -> dict[str, Any]:
             dep for dep in deps if dep not in resolved_refs and dep not in known_ids
         ]
         unsatisfied = [dep for dep in deps if dep not in resolved_refs]
-        if unresolved:
+        disposition = decide(
+            "mission_dependency_unlock_disposition",
+            state == "ready",
+            bool(unresolved),
+            bool(unsatisfied),
+        )
+        # The disposition keeps the original distinction between a dangling
+        # reference, a known dependency awaiting proof, and a schedulable row.
+        if disposition in (4, 5):
             blocked_ids.append(work_item_id)
             dangling_refs.extend(unresolved)
             unsatisfied_dep_ids.extend(unsatisfied)
@@ -3382,7 +3390,7 @@ def validate_dependency_unlock_scheduler(payload: object) -> dict[str, Any]:
                 subject_id=work_item_id,
                 subject_kind="work_item",
             )
-        if state == "ready" and unsatisfied:
+        if disposition in (3, 5):
             ready_but_unsatisfied.append(work_item_id)
             _record(
                 findings,
@@ -3393,15 +3401,16 @@ def validate_dependency_unlock_scheduler(payload: object) -> dict[str, Any]:
                 subject_id=work_item_id,
                 subject_kind="work_item",
             )
-        if state == "ready" and not unsatisfied:
+        schedulable = disposition == 1
+        if schedulable:
             schedulable_ids.append(work_item_id)
-        if unsatisfied and work_item_id not in blocked_ids:
+        if disposition in (2, 3) and work_item_id not in blocked_ids:
             blocked_ids.append(work_item_id)
         dependency_status_by_workitem[work_item_id] = {
             "state": state,
             "dependency_refs": deps,
             "unsatisfied_dep_ids": unsatisfied,
-            "schedulable": state == "ready" and not unsatisfied,
+            "schedulable": schedulable,
         }
 
     blocked_ids = sorted(set(blocked_ids))

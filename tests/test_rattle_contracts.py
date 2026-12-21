@@ -27,7 +27,7 @@ def test_contract_translates_nested_source_and_distinguishes_projection_operatio
         [0, "shadow", "tag"],
         [1, None, "tag"],
         [1, None, "length"],
-        [0, "rank", "number"],
+        [0, "rank", "number_ceil"],
         [0, "lane", "tag"],
     ]
     assert specification(node, [columns, {"hold": 13}]) == (
@@ -74,7 +74,11 @@ def test_contract_distinguishes_python_type_membership_and_identity() -> None:
 )
 def test_numeric_comparisons_use_the_integer_rank_offset(operation: str, expected: str) -> None:
     node = _node(f"row {operation} 2")
-    assert specification(node, ([(0, None, "number")], {})) == expected
+    style = {"<": "floor", ">=": "floor", "<=": "ceil", ">": "ceil"}.get(operation, "exact")
+    assert specification(node, ([(0, None, "number_" + style)], {})) == expected
+    for other in {"ceil", "floor", "exact"} - {style}:
+        with pytest.raises(ValueError, match="missing projection column"):
+            specification(node, ([(0, None, "number_" + other)], {}))
     node = _node(f"len(row) {operation} 3")
     assert specification(node, ([(0, None, "length")], {})) == expected
 

@@ -10,9 +10,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 14801,
+      "byte_count": 15172,
       "classification": "public_package_body",
-      "line_count": 393,
+      "line_count": 404,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "bridge_campaign_dag_validation_organ_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/organs/bridge_campaign_dag_validation.py",
@@ -21,17 +21,17 @@
         "def run"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:838384401ec70fac42c3fe9611246e01f637b3ad636c539880dec052425b4954",
+      "sha256": "sha256:98775c65ffaef8a798b08f4c8775f241cadbcf99fcc84f2a3586d5815e6ac08e",
       "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/organs/bridge_campaign_dag_validation.py",
       "source_role": "Bridge campaign DAG validation organ wrapper, fixture exercises, and acceptance receipt writer",
-      "source_sha256": "838384401ec70fac42c3fe9611246e01f637b3ad636c539880dec052425b4954",
+      "source_sha256": "98775c65ffaef8a798b08f4c8775f241cadbcf99fcc84f2a3586d5815e6ac08e",
       "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
       "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/organs/bridge_campaign_dag_validation.py",
-      "target_sha256": "838384401ec70fac42c3fe9611246e01f637b3ad636c539880dec052425b4954",
+      "target_sha256": "98775c65ffaef8a798b08f4c8775f241cadbcf99fcc84f2a3586d5815e6ac08e",
       "validation_refs": [
         "microcosm_core.organs.bridge_campaign_dag_validation.run",
         "tests/test_bridge_campaign_dag_validation.py"

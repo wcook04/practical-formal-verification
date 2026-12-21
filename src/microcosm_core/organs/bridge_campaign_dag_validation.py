@@ -19,7 +19,7 @@ from typing import Any, Mapping, Sequence
 from microcosm_core.engine_room.bridge_campaign_dag import validate_campaign
 from microcosm_core.receipts import utc_now, write_json_atomic
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "bridge_campaign_dag_validation"
@@ -188,6 +188,15 @@ def _belongs_to_negative_lane(case_type: str) -> bool:
     return case_type == "negative"
 
 
+def _count_observed_bridge_fixtures(rows: list[dict[str, Any]]) -> int:
+    if not is_u32(len(rows)):
+        return sum(bool(row["observed_ok"]) for row in rows)
+    observed = 0
+    for row in rows:
+        observed = int(decide("accumulate_bridge_observed_fixtures", observed, bool(row["observed_ok"])))
+    return observed
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.bridge_campaign_dag_validation.build_result` into the
@@ -200,8 +209,10 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
 
     positive_rows = [row for row in rows if _belongs_to_positive_lane(row["case_type"])]
     negative_rows = [row for row in rows if _belongs_to_negative_lane(row["case_type"])]
-    positive_pass = all(row["observed_ok"] for row in positive_rows)
-    negative_observed = all(row["observed_ok"] for row in negative_rows)
+    positive_count = _count_observed_bridge_fixtures(positive_rows)
+    negative_count = _count_observed_bridge_fixtures(negative_rows)
+    positive_pass = positive_count == len(positive_rows)
+    negative_observed = negative_count == len(negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
     status = (
@@ -230,8 +241,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         "case_count": len(rows),
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
-        "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "passed_positive_case_count": positive_count,
+        "observed_negative_case_count": negative_count,
         "expected_negative_cases": {k: list(v) for k, v in EXPECTED_NEGATIVE_CASES.items()},
         "cases": rows,
         "body_in_receipt": False,

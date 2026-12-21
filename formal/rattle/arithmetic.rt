@@ -1,0 +1,107 @@
+fn saturating_add(base: u32, added: u32) -> u32
+    ensures exact { result ≡ cond (leb (base + added) 4294967295) (base + added) 4294967295 }
+{
+    if base > 4294967295 - added { return 4294967295; }
+    base + added
+}
+
+fn bounded_increment_if(count: u32, included: bool) -> u32
+    ensures exact { result ≡ cond (included && ltb count 4294967295) (count + 1) count }
+{
+    if !included || count == 4294967295 { return count; }
+    count + 1
+}
+
+fn clamped_subtract(total: u32, deduction: u32) -> u32
+    ensures exact { result ≡ cond (leb deduction total) (total - deduction) 0 }
+    ensures bound_0 { result ≤ total }
+{
+    if deduction > total { return 0; }
+    total - deduction
+}
+
+fn clamped_reverse_subtract(lower: u32, upper: u32) -> u32
+    ensures exact { result ≡ upper - lower }
+    ensures bounded { result ≤ upper }
+{
+    if lower >= upper { return 0; }
+    upper - lower
+}
+
+fn unsigned_minimum(left: u32, right: u32) -> u32
+    ensures exact { result ≡ cond (leb left right) left right }
+    ensures bound_0 { result ≤ left }
+    ensures bound_1 { result ≤ right }
+{
+    if left <= right { return left; }
+    right
+}
+
+fn reverse_suffix_index(length: u32, reverse_offset: u32) -> u32
+    ensures exact { result ≡ length - (reverse_offset + 1) }
+    ensures bounded { result ≤ length }
+{
+    if reverse_offset >= length { return 0; }
+    length - 1 - reverse_offset
+}
+
+fn bounded_increment_if_both(count: u32, first: bool, second: bool) -> u32
+    ensures exact { result ≡ cond (first && second && ltb count 4294967295) (count + 1) count }
+{
+    if !first || !second || count == 4294967295 { return count; }
+    count + 1
+}
+
+fn bounded_increment_for_each(count: u32, first: bool, second: bool) -> u32
+    ensures exact { result ≡ cond (leb (count + (cond first 1 0) + (cond second 1 0)) 4294967295) (count + (cond first 1 0) + (cond second 1 0)) 4294967295 }
+{
+    if first && second {
+        if count > 4294967293 { return 4294967295; }
+        return count + 2;
+    }
+    if first || second {
+        if count == 4294967295 { return 4294967295; }
+        return count + 1;
+    }
+    count
+}
+
+fn bounded_increment_if_equal(count: u32, before: u32, after: u32) -> u32
+    ensures exact { result ≡ cond (eqb before after && ltb count 4294967295) (count + 1) count }
+{
+    if before != after || count == 4294967295 { return count; }
+    count + 1
+}
+
+fn saturating_add_four(first: u32, second: u32, third: u32, fourth: u32) -> u32
+    ensures exact { result ≡ cond (leb (first + second + third + fourth) 4294967295) (first + second + third + fourth) 4294967295 }
+{
+    if first > 4294967295 - second { return 4294967295; }
+    if first + second > 4294967295 - third { return 4294967295; }
+    if first + second + third > 4294967295 - fourth { return 4294967295; }
+    first + second + third + fourth
+}
+
+fn first_true_code(first: bool, second: bool, third: bool) -> u32
+    ensures exact { result ≡ cond first 1 (cond second 2 (cond third 3 0)) }
+{
+    if first { return 1; }
+    if second { return 2; }
+    if third { return 3; }
+    0
+}
+
+fn saturating_increment(count: u32) -> u32
+    ensures exact { result ≡ cond (ltb count 4294967295) (count + 1) count }
+{
+    if count == 4294967295 { return count; }
+    count + 1
+}
+
+fn saturating_double(value: u32) -> u32
+    ensures exact { result ≡ cond (leb value 2147483647) (value + value) 4294967295 }
+    ensures bound_0 { value ≤ result }
+{
+    if value > 2147483647 { return 4294967295; }
+    value + value
+}

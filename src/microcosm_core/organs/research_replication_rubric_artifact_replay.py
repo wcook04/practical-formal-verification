@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.macro_tools.agent_execution_trace import (
     build_public_research_replication_trace,
@@ -1043,7 +1043,10 @@ def _execute_metric_script(
         value = item.get(input_field) if isinstance(item, dict) else None
         if not isinstance(value, (int, float)):
             return None, "REPLICATION_EXECUTION_INPUT_INVALID"
-        total += value
+        if is_u32(total) and is_u32(value) and value <= 0xFFFFFFFF - total:
+            total = decide("sum_replayed_metric_integer", total, value)
+        else:
+            total += value
     if isinstance(total, float) and total.is_integer():
         total = int(total)
     return {output_key: total, "row_count": len(rows)}, None

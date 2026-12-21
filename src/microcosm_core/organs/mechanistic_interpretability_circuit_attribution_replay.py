@@ -18,7 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -1062,6 +1062,12 @@ def _edge_weight(row: dict[str, Any]) -> float:
     return float(weight) if isinstance(weight, (int, float)) else 0.0
 
 
+def _consume_attribution_graph_depth(remaining: int) -> int:
+    if is_u32(remaining):
+        return decide("attribution_depth_after_node", remaining)
+    return max(remaining - 1, 0)
+
+
 def _graph_analysis_for_replay(
     row: dict[str, Any],
     *,
@@ -1102,14 +1108,12 @@ def _graph_analysis_for_replay(
         adjacency[source].append(edge)
 
     path_rows: list[dict[str, Any]] = []
-    stack: list[tuple[str, list[str], float]] = [
-        (start_id, [start_id], 1.0) for start_id in sorted(start_ids)
+    root_remaining = _consume_attribution_graph_depth(max(len(node_ids), 1))
+    stack: list[tuple[str, list[str], float, int]] = [
+        (start_id, [start_id], 1.0, root_remaining) for start_id in sorted(start_ids)
     ]
-    max_depth = max(len(node_ids), 1)
     while stack:
-        node_id, path, path_weight = stack.pop()
-        if len(path) > max_depth:
-            continue
+        node_id, path, path_weight, remaining = stack.pop()
         if node_id in target_ids and len(path) > 1:
             path_rows.append(
                 {
@@ -1120,17 +1124,14 @@ def _graph_analysis_for_replay(
                 }
             )
             continue
+        next_remaining = _consume_attribution_graph_depth(remaining)
         for edge in adjacency.get(node_id, []):
             target = str(edge.get("target") or "")
             if not target or target in path:
                 continue
-            stack.append(
-                (
-                    target,
-                    [*path, target],
-                    path_weight * _edge_weight(edge),
-                )
-            )
+            weight = path_weight * _edge_weight(edge)
+            if remaining:
+                stack.append((target, [*path, target], weight, next_remaining))
 
     reachable_targets = {row["target_node_id"] for row in path_rows}
     if not target_ids or not path_rows:

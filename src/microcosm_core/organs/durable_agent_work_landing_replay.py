@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -1064,6 +1064,18 @@ def _validate_run_row(
         )
 
 
+def _validation_order_pass_count(rows: list[dict[str, Any]]) -> int:
+    count = 0
+    for row in rows:
+        commit_attempt = row.get("landing_status") in COMMIT_ATTEMPT_STATUSES
+        validated_first = commit_attempt and row.get("validation_precedes_commit_attempt") is True
+        if is_u32(count) and count < 2**32 - 1:
+            count = decide("landing_validation_order_pass_step", count, commit_attempt, validated_first)
+        elif validated_first:
+            count += 1
+    return count
+
+
 def validate_work_landing_runs(
     payload: object,
     negative_payloads: dict[str, Any],
@@ -1097,12 +1109,7 @@ def validate_work_landing_runs(
         "validation_order_required_count": sum(
             1 for row in rows if row.get("landing_status") in COMMIT_ATTEMPT_STATUSES
         ),
-        "validation_order_pass_count": sum(
-            1
-            for row in rows
-            if row.get("landing_status") in COMMIT_ATTEMPT_STATUSES
-            and row.get("validation_precedes_commit_attempt") is True
-        ),
+        "validation_order_pass_count": _validation_order_pass_count(rows),
         "work_landing_runs": rows,
         "findings": [*positive_findings, *findings],
         "observed_negative_cases": {key: sorted(value) for key, value in observed.items()},

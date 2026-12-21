@@ -1941,18 +1941,21 @@ def _validate_packet(
         "evolve_candidate_count": len(evolve_candidates),
         "verifier_attempt_count": len(verifier_attempts),
     }
-    floor_status = (
-        PASS
-        if floors["forward_problem_count"] >= 3
-        and floors["oracle_sidecar_count"] >= 1
-        and floors["provider_hypothesis_count"] >= 1
-        and floors["residual_diagnosis_count"] >= 1
-        and floors["cp2_candidate_count"] >= 2
-        and floors["evolve_candidate_count"] >= 1
-        and floors["verifier_attempt_count"] >= 3
-        else "blocked"
+    floor_requirements = (
+        ("forward_problem_count", 3),
+        ("oracle_sidecar_count", 1),
+        ("provider_hypothesis_count", 1),
+        ("residual_diagnosis_count", 1),
+        ("cp2_candidate_count", 2),
+        ("evolve_candidate_count", 1),
+        ("verifier_attempt_count", 3),
     )
-    if floor_status != PASS:
+    # Surplus does not offset a deficit in another evidence group.
+    missing_items = sum(
+        decide("verifier_packet_floor_deficit", min(floors[group], minimum), minimum)
+        for group, minimum in floor_requirements
+    )
+    if missing_items:
         positive_findings.append(
             _finding(
                 "VERIFIER_LAB_PACKET_FLOOR_MISSING",

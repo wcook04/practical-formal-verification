@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -600,6 +600,18 @@ def _utc(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
+def _public_pause_seconds(started: str, resumed: str) -> float:
+    start_time = _utc(started)
+    resume_time = _utc(resumed)
+    start_seconds = start_time.timestamp()
+    resume_seconds = resume_time.timestamp()
+    if (start_time.microsecond == 0 and resume_time.microsecond == 0
+            and is_u32(int(start_seconds)) and is_u32(int(resume_seconds))
+            and start_seconds <= resume_seconds):
+        return float(decide("primitives_public_pause_seconds", int(start_seconds), int(resume_seconds)))
+    return (resume_time - start_time).total_seconds()
+
+
 def _expected_path_overlap(left: str, right: str) -> bool:
     return decide(
         "scoped_paths_overlap", left == right, left.startswith(f"{right}/"), right.startswith(f"{left}/"),
@@ -1094,7 +1106,9 @@ def _run_source_exercise(
             return {
                 "exercise_id": exercise_id,
                 "status": "pass" if decide("pass_batch6_temporal_join_exercise", video_t == 105.0, active_pause_t == 15.0) else "blocked",
-                "paused_duration_removed_seconds": 15.0,
+                "paused_duration_removed_seconds": _public_pause_seconds(
+                    pause_events[0]["at_iso"], pause_events[1]["at_iso"]
+                ),
                 "closed_pause_video_t_seconds": video_t,
                 "active_pause_video_t_seconds": active_pause_t,
                 "source_execution_relation": "copied_source_body_executed",

@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     REAL_SUBSTRATE_DISPOSITION,
@@ -395,6 +395,8 @@ def _circular_distance_minutes(a: int, b: int) -> int:
 
     Inputs are `a` and `b`; notable helpers are `abs`.
     """
+    if is_u32(a) and is_u32(b) and a < 1440 and b < 1440:
+        return decide("affinity_clock_distance", a, b)
     diff = abs(a - b)
     return min(diff, 1440 - diff)
 
@@ -1219,8 +1221,9 @@ def _stockgrid_detail_score(row: Mapping[str, Any]) -> tuple[int, float]:
     """
     fields = ("company", "sector", "dir", "flow_usd", "net_usd", "conv", "sv", "wr", "flow")
     present = sum(1 for key in fields if _stockgrid_has_value(row.get(key)))
-    direct_usd = 1 if _float(row.get("flow_usd")) is not None else 0
-    return (present + direct_usd * 3, _stockgrid_flow_score(row))
+    direct_usd = _float(row.get("flow_usd")) is not None
+    detail = decide("stockgrid_detail_priority", present, direct_usd)
+    return (detail, _stockgrid_flow_score(row))
 
 
 def _merge_stockgrid_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

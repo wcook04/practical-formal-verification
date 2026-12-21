@@ -1300,6 +1300,33 @@ def _feature_overlap_count(problem_features: set[str], strategy: dict[str, Any])
     return len(problem_features & match_features)
 
 
+def _strategy_retrieval_bonus(hits: int) -> int:
+    uncapped = hits * RETRIEVAL_TERM_BONUS
+    if is_u32(uncapped) and is_u32(RETRIEVAL_BONUS_CAP):
+        return decide("atlas_bounded_retrieval_bonus", uncapped, RETRIEVAL_BONUS_CAP)
+    return min(uncapped, RETRIEVAL_BONUS_CAP)
+
+
+def _weighted_strategy_score(trigger_hits: int, negative_hits: int, bonus: int) -> int:
+    offset = 1 << 31
+    if (
+        TRIGGER_FEATURE_WEIGHT == 4
+        and NEGATIVE_TRIGGER_PENALTY == 3
+        and is_u32(trigger_hits)
+        and is_u32(negative_hits)
+        and is_u32(bonus)
+        and bonus < offset
+        and negative_hits <= offset // 3
+        and trigger_hits <= (offset - 1 - bonus) // 4
+    ):
+        return decide("atlas_offset_weighted_score", trigger_hits, negative_hits, bonus) - offset
+    return (
+        trigger_hits * TRIGGER_FEATURE_WEIGHT
+        - negative_hits * NEGATIVE_TRIGGER_PENALTY
+        + bonus
+    )
+
+
 def _score_strategy(
     *,
     strategy_id: str,
@@ -1326,11 +1353,11 @@ def _score_strategy(
         for term in retrieval_query_terms
         if term.lower() in retrieval_text
     ]
-    retrieval_bonus = min(len(retrieval_hits) * RETRIEVAL_TERM_BONUS, RETRIEVAL_BONUS_CAP)
-    score = (
-        len(trigger_hits) * TRIGGER_FEATURE_WEIGHT
-        - len(negative_hits) * NEGATIVE_TRIGGER_PENALTY
-        + retrieval_bonus
+    retrieval_bonus = _strategy_retrieval_bonus(len(retrieval_hits))
+    score = _weighted_strategy_score(
+        len(trigger_hits),
+        len(negative_hits),
+        retrieval_bonus,
     )
     return {
         "strategy_id": strategy_id,

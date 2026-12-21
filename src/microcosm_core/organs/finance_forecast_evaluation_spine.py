@@ -408,15 +408,13 @@ def _lookahead_split_findings(paired_loss_series: dict[str, Any]) -> list[dict[s
         subject_as_of = _parse_iso_date(row.get("subject_as_of"))
         event_start = _parse_iso_date(row.get("event_start"))
         event_end = _parse_iso_date(row.get("event_end"))
-        if subject_as_of is not None and event_start is not None and event_end is not None:
-            if not decide(
-                "flag_lookahead_dates",
-                subject_as_of.toordinal(),
-                event_start.toordinal(),
-                event_end.toordinal(),
-            ):
-                continue
-        if subject_as_of is not None and event_start is not None and subject_as_of >= event_start:
+        cutoff = subject_as_of.toordinal() if subject_as_of is not None else 0
+        start = event_start.toordinal() if event_start is not None else 0
+        end = event_end.toordinal() if event_end is not None else 0
+        if cutoff and start and end and not decide("flag_lookahead_dates", cutoff, start, end):
+            continue
+        split_findings = decide("forecast_split_finding_code", cutoff, start, end)
+        if split_findings in (1, 3):
             findings.append(
                 finding(
                     "FINANCE_LOOKAHEAD_SPLIT_FORBIDDEN",
@@ -428,7 +426,7 @@ def _lookahead_split_findings(paired_loss_series: dict[str, Any]) -> list[dict[s
                     },
                 )
             )
-        if event_start is not None and event_end is not None and event_end < event_start:
+        if split_findings in (2, 3):
             findings.append(
                 finding(
                     "FINANCE_LOOKAHEAD_SPLIT_FORBIDDEN",

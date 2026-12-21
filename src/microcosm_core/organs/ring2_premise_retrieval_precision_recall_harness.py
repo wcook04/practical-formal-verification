@@ -951,6 +951,12 @@ def _source_open_body_import_summary(
     }
 
 
+def _add_retrieval_metric_count(running: int, contribution: int) -> int:
+    if is_u32(running) and is_u32(contribution) and contribution <= 0xFFFFFFFF - running:
+        return decide("sum_retrieval_metric_count", running, contribution)
+    return running + contribution
+
+
 def _evaluate(
     *,
     labels_payload: object,
@@ -988,9 +994,13 @@ def _evaluate(
         recall = len(hits) / len(needed) if needed else 0.0
         precision_scores.append(precision)
         recall_scores.append(recall)
-        total_hit_count += len(hits)
-        total_retrieval_candidate_count += declared_top_k
-        total_needed_premise_count += len(needed)
+        total_hit_count = _add_retrieval_metric_count(total_hit_count, len(hits))
+        total_retrieval_candidate_count = _add_retrieval_metric_count(
+            total_retrieval_candidate_count, declared_top_k
+        )
+        total_needed_premise_count = _add_retrieval_metric_count(
+            total_needed_premise_count, len(needed)
+        )
         proof_outcome = str(ranking.get("proof_outcome") or "not_run")
         if is_u32(len(hits)) and is_u32(len(needed)):
             retrieval_hit = decide("credits_retrieval_hit", len(hits), len(needed), proof_outcome == "pass")

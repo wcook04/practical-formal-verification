@@ -17,6 +17,8 @@ import re
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide, is_u32
+
 SCHEMA_VERSION = "engine_room_annex_knowledge_router_v1"
 ORGAN_ID = "engine_room_annex_knowledge_router"
 SOURCE_REFS = ("system/lib/annex_registry.py::route_annexes", "annex_import.py route")
@@ -242,6 +244,13 @@ def _routing_summary_from_family(overview: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _annex_match_total(structured: int, family: int, open_first: int, notes: int) -> int:
+    if (is_u32(structured) and is_u32(family) and is_u32(open_first) and is_u32(notes)
+            and structured <= 0xFFFFFFFF - family - open_first - notes):
+        return decide("annex_weighted_match_total", structured, family, open_first, notes)
+    return structured + family + open_first + notes
+
+
 def route_annexes(
     problem: str,
     *,
@@ -365,7 +374,7 @@ def route_annexes(
                     if note_id:
                         matched_note_ids.append(note_id)
 
-        total_score = structured + family_text + open_first + notes_score
+        total_score = _annex_match_total(structured, family_text, open_first, notes_score)
         if total_score <= 0:
             continue
         results.append(

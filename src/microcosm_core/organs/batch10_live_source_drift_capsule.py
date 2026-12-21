@@ -16,7 +16,7 @@ import py_compile
 import shutil
 import tempfile
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 from plectis.rattle import decide, verified
 
@@ -244,6 +244,16 @@ def _manifest_declares_digest_match(module: Mapping[str, Any]) -> bool:
     return module.get("sha256_match") is True or module.get("digest_status") == "match"
 
 
+def _count_confirmed_drift_rows(observations: Iterable[bool]) -> int:
+    count = 0
+    for confirmed in observations:
+        if count < 0xFFFFFFFF:
+            count = decide("drift_confirmed_row_total", count, confirmed)
+        elif confirmed:
+            count += 1
+    return count
+
+
 def _digest_refresh_matrix(
     probe_manifest: Mapping[str, Any],
     source_manifest: Mapping[str, Any],
@@ -362,8 +372,8 @@ def _digest_refresh_matrix(
         ) else "blocked",
         "engine_id": "live_source_drift_digest_refresh_matrix",
         "row_count": len(matrix_rows),
-        "stale_digest_count": sum(
-            1 for row in matrix_rows if row["stale_differs_from_current"]
+        "stale_digest_count": _count_confirmed_drift_rows(
+            row["stale_differs_from_current"] for row in matrix_rows
         ),
         "all_current_digests_match": all(
             row["current_matches_copy"] for row in matrix_rows
@@ -441,8 +451,8 @@ def _compile_gate(input_path: Path, public_root: Path) -> dict[str, Any]:
         "status": "pass" if not findings else "blocked",
         "engine_id": "copied_python_source_compile_gate",
         "module_count": len(rows),
-        "compiled_module_count": sum(
-            1 for row in compiled if row["compiled_without_import"]
+        "compiled_module_count": _count_confirmed_drift_rows(
+            row["compiled_without_import"] for row in compiled
         ),
         "compiled_modules": compiled,
         "import_executed": False,

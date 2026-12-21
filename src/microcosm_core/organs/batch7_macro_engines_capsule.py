@@ -472,6 +472,14 @@ def _clean_clone_exercise(public_root: Path) -> dict[str, Any]:
             "claim_ceiling": "copied network-guard primitive only; not complete sandboxing"}
 
 
+def _calculator_median_target_gap(value: float) -> float:
+    if type(value) is float and 0.0 <= value < 2**31:
+        doubled = value * 2.0
+        if doubled.is_integer():
+            return decide("macro_median_target_gap_halves", int(doubled)) / 2.0
+    return abs(value - 3.5)
+
+
 def _calculator_exercise(public_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.batch7_macro_engines_capsule._calculator_exercise` into
@@ -495,7 +503,7 @@ def _calculator_exercise(public_root: Path) -> dict[str, Any]:
     return {
         "status": "pass" if decide(
             "pass_batch7_robust_center_witness",
-            bool(abs(center - 3.5) < 1e-9),
+            bool(_calculator_median_target_gap(center) < 1e-9),
             naive_mean > 19.0,
             bool(scale > 0),
         ) else "blocked",
@@ -506,7 +514,7 @@ def _calculator_exercise(public_root: Path) -> dict[str, Any]:
         "robust_center": center,
         "robust_scale": scale,
         "naive_mean": naive_mean,
-        "outlier_resisted": abs(center - 3.5) < abs(naive_mean - 3.5),
+        "outlier_resisted": _calculator_median_target_gap(center) < _calculator_median_target_gap(naive_mean),
         "claim_ceiling": "robust numerical scoring primitive only; no live market data or investment advice",
     }
 

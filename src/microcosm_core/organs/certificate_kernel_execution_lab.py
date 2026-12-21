@@ -26,7 +26,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -1097,7 +1097,17 @@ def _analyze_lean_project(
         text = path.read_text(encoding="utf-8")
         declarations = sorted(DECLARATION_RE.findall(text))
         file_imports = _import_names(text)
-        declaration_count += len(declarations)
+        file_declaration_count = len(declarations)
+        if (
+            is_u32(declaration_count)
+            and is_u32(file_declaration_count)
+            and file_declaration_count <= 2**32 - 1 - declaration_count
+        ):
+            declaration_count = decide(
+                "certificate_analyzer_declaration_total", declaration_count, file_declaration_count
+            )
+        else:
+            declaration_count += file_declaration_count
         imports.update(file_imports)
         public_source_path = (
             source_project_dir / path.relative_to(project_dir)

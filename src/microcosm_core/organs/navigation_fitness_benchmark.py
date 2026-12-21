@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.engine_room.navigation_fitness_benchmark import evaluate_case
 from microcosm_core.receipts import utc_now, write_json_atomic
@@ -199,6 +199,15 @@ def _negative_navigation_case(case_type) -> bool:
     return case_type == "negative"
 
 
+def _count_observed_navigation_cases(rows: list[dict[str, Any]]) -> int:
+    if not is_u32(len(rows)):
+        return sum(1 for row in rows if row["observed_ok"])
+    observed = 0
+    for row in rows:
+        observed = decide("navigation_case_observation_tally", observed, bool(row["observed_ok"]))
+    return observed
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.navigation_fitness_benchmark.build_result` into the
@@ -235,8 +244,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         "case_count": len(rows),
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
-        "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "passed_positive_case_count": _count_observed_navigation_cases(positive_rows),
+        "observed_negative_case_count": _count_observed_navigation_cases(negative_rows),
         "expected_negative_cases": {k: list(v) for k, v in EXPECTED_NEGATIVE_CASES.items()},
         "cases": rows,
         "body_in_receipt": False,

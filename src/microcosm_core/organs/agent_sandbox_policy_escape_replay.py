@@ -33,7 +33,7 @@ from microcosm_core.receipts import (
 from microcosm_core.schemas import read_json_strict
 from plectis.components.sandbox_policy import evaluate as _verified_policy_evaluate
 from plectis.components._bridge import kernel_identity as _policy_kernel_identity
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_sandbox_policy_escape_replay"
@@ -627,6 +627,13 @@ def _source_body_receipt_boundary_invalid(row: dict[str, Any]) -> bool:
     )
 
 
+def _update_verified_module_count(total: int, findings_before: int, findings_after: int) -> int:
+    if (is_u32(total) and total < 0xFFFFFFFF
+            and is_u32(findings_before) and is_u32(findings_after)):
+        return decide("sandbox_report_verified_module_total", total, findings_before, findings_after)
+    return total + int(findings_before == findings_after)
+
+
 def _source_module_manifest_result(
     input_dir: Path,
     *,
@@ -853,8 +860,9 @@ def _source_module_manifest_result(
                 }
             )
         source_refs.append(_display(target, public_root=public_root))
-        if len(findings) == module_findings_start:
-            verified_count += 1
+        verified_count = _update_verified_module_count(
+            verified_count, module_findings_start, len(findings),
+        )
 
     status = PASS if modules and not findings else "blocked"
     return {

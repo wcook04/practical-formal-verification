@@ -1077,10 +1077,25 @@ def _gridworld_actor_count_delta(
         "max_timestep_lag",
         default=1,
     )
-    replay_pressure = max(0, sensor_packet_count - timestep_lag - base_event_delta)
+    bounded_inputs = all(
+        is_u32(value) for value in (base_event_delta, sensor_packet_count, timestep_lag)
+    )
+    if bounded_inputs:
+        desired_growth = decide(
+            "spatial_desired_actor_growth", base_event_delta, sensor_packet_count, timestep_lag
+        )
+    else:
+        replay_pressure = max(0, sensor_packet_count - timestep_lag - base_event_delta)
+
     source_actor_count = _int_value(state.get("actor_count")) or 0
-    free_cell_count = max(0, GRIDWORLD_WIDTH * GRIDWORLD_HEIGHT - source_actor_count)
-    return min(base_event_delta + replay_pressure, 4, free_cell_count)
+    capacity = GRIDWORLD_WIDTH * GRIDWORLD_HEIGHT
+    if bounded_inputs and is_u32(source_actor_count) and is_u32(capacity):
+        return decide(
+            "spatial_placeable_actor_growth", desired_growth, source_actor_count, capacity
+        )
+    free_cell_count = max(0, capacity - source_actor_count)
+    growth = desired_growth if bounded_inputs else base_event_delta + replay_pressure
+    return min(growth, 4, free_cell_count)
 
 
 def _gridworld_spawn_cells(

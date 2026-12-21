@@ -1936,6 +1936,12 @@ def _apply_public_trace_alignment(
             row["computed_verdict"] = "quarantine"
 
 
+def _update_memory_decision_count(total: int, matches: bool) -> int:
+    if is_u32(total) and total < 0xFFFFFFFF:
+        return decide("memory_decision_bucket_total", total, matches)
+    return total + int(matches)
+
+
 def validate_memory_episodes(
     payload: object,
     policy: object,
@@ -1998,10 +2004,12 @@ def validate_memory_episodes(
         observed,
     )
 
-    decision_counts = {
-        decision: sum(1 for row in event_rows if row["decision"] == decision)
-        for decision in ("ADD", "UPDATE", "DELETE", "NOOP")
-    }
+    decision_counts = dict.fromkeys(("ADD", "UPDATE", "DELETE", "NOOP"), 0)
+    for decision in decision_counts:
+        for row in event_rows:
+            decision_counts[decision] = _update_memory_decision_count(
+                decision_counts[decision], row["decision"] == decision,
+            )
     accepted_trace_rows = [
         row
         for row in event_rows
@@ -2417,6 +2425,12 @@ def _build_result(
     }
 
 
+def _paired_memory_replay_total(enabled: int, disabled: int) -> int:
+    if is_u32(enabled) and is_u32(disabled) and enabled <= 0xFFFFFFFF - disabled:
+        return decide("memory_paired_replay_total", enabled, disabled)
+    return enabled + disabled
+
+
 def _board_from_result(result: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -2445,9 +2459,8 @@ def _board_from_result(result: dict[str, Any]) -> dict[str, Any]:
             },
             {
                 "mechanic_id": "paired_memory_replay_before_utility_claim",
-                "count": (
-                    result["memory_enabled_replay_count"]
-                    + result["memory_disabled_replay_count"]
+                "count": _paired_memory_replay_total(
+                    result["memory_enabled_replay_count"], result["memory_disabled_replay_count"],
                 ),
                 "authority": "memory_enabled_and_disabled_replays_bound_answer_delta",
             },

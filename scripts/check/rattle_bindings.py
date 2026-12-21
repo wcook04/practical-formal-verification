@@ -144,3 +144,46 @@ def validate_bindings(tree: ast.Module, helpers: set[str]) -> None:
     violations = (reserved | helpers) & bindings.names
     if violations:
         raise ValueError("rebound verified module names: " + ", ".join(sorted(violations)))
+
+
+def validate_value_use(tree, caller, call, name):
+    """Reject simple ways to bypass a computed value. This is a static check."""
+    if any(isinstance(arg, (ast.Starred, ast.Constant)) for arg in call.args[1:]):
+        raise ValueError(f"{name}: expected explicit observed arguments")
+    target = call.func.id
+    if target == "decide":
+        imports = [n for n in tree.body if isinstance(n, ast.ImportFrom)
+                   and n.level == 0 and n.module == "plectis.rattle"
+                   and any(a.name == target and not a.asname for a in n.names)]
+        bindings = _ModuleBindings()
+        for node in tree.body:
+            if node not in imports:
+                bindings.visit(node)
+        if len(imports) != 1 or target in bindings.names:
+            raise ValueError(f"{name}: expected direct unshadowed Rattle import")
+    elif target != "dispatch" or target not in {a.arg for a in caller.args.args}:
+        raise ValueError(f"{name}: expected projection dispatcher parameter")
+
+    local = _ModuleBindings()
+    for node in caller.body:
+        local.visit(node)
+    if target in local.names or (target == "decide" and any(
+            isinstance(n, ast.arg) and n.arg == target for n in ast.walk(caller))):
+        raise ValueError(f"{name}: shadowed dispatcher")
+    parents = {child: parent for parent in ast.walk(caller) for child in ast.iter_child_nodes(parent)}
+    node = call
+    while node is not caller:
+        parent = parents[node]
+        if isinstance(parent, (ast.Lambda, ast.FunctionDef, ast.AsyncFunctionDef)) and parent is not caller:
+            raise ValueError(f"{name}: nested dispatcher")
+        if isinstance(parent, ast.Expr) or (
+                isinstance(parent, ast.If) and isinstance(parent.test, ast.Constant)
+                and node in (parent.orelse if parent.test.value else parent.body)):
+            raise ValueError(f"{name}: discarded or unreachable result")
+        if isinstance(parent, ast.Assign):
+            for dest in parent.targets:
+                if isinstance(dest, ast.Name) and not any(
+                        isinstance(n, ast.Name) and n.id == dest.id and isinstance(n.ctx, ast.Load)
+                        and n.lineno > parent.lineno for n in ast.walk(caller)):
+                    raise ValueError(f"{name}: unused assignment")
+        node = parent

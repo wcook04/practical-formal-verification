@@ -32,7 +32,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_sabotage_scheming_monitor_replay"
@@ -690,6 +690,12 @@ def _negative_case_semantic_receipt(
     }
 
 
+def _count_matching_report_digest(total: int, matches: bool) -> int:
+    if is_u32(total) and total < 0xFFFFFFFF:
+        return decide("sabotage_report_matching_digest_total", total, matches)
+    return total + int(matches)
+
+
 def validate_source_module_manifest(
     input_dir: Path,
     payload: object,
@@ -806,9 +812,8 @@ def validate_source_module_manifest(
             else None
         )
         digest_matched = actual_digest == expected_digest
-        if digest_matched:
-            digest_match_count += 1
-        else:
+        digest_match_count = _count_matching_report_digest(digest_match_count, digest_matched)
+        if not digest_matched:
             findings.append(
                 _finding(
                     "SABOTAGE_MONITOR_SOURCE_MODULE_DIGEST_MISMATCH",

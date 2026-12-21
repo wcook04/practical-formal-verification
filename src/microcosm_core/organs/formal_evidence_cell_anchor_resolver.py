@@ -801,6 +801,17 @@ def validate_projection_protocol(payload: object, *, public_root: Path) -> dict[
     }
 
 
+def _count_registry_source_anchors(rows: list[dict[str, Any]]) -> int:
+    total = 0
+    for row in rows:
+        cell_anchors = len(row["source_anchor_refs"])
+        if cell_anchors <= 0xFFFFFFFF - total:
+            total = decide("add_registry_source_anchors", total, cell_anchors)
+        else:
+            total += cell_anchors
+    return total
+
+
 def validate_cell_registry(payload: object, *, public_root: Path) -> dict[str, Any]:
     """
     Serialize
@@ -861,7 +872,7 @@ def validate_cell_registry(payload: object, *, public_root: Path) -> dict[str, A
     return {
         "status": PASS if cells and not findings else "blocked",
         "evidence_cell_count": len(cells),
-        "source_anchor_count": sum(len(row["source_anchor_refs"]) for row in rows),
+        "source_anchor_count": _count_registry_source_anchors(rows),
         "machine_anchor_count": sum(1 for row in rows if row["machine_anchor_class"]),
         "evidence_cells": sorted(rows, key=lambda row: row["cell_id"]),
         "findings": findings,

@@ -19,10 +19,11 @@ import sys
 import threading
 from contextlib import contextmanager
 from dataclasses import dataclass
+from enum import IntEnum
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping
 
-from plectis.rattle import decide
+from plectis.rattle import decide, is_u32
 
 from microcosm_core.receipts import (
     normalize_public_receipt_paths,
@@ -58,6 +59,7 @@ FORBIDDEN_BODY_KEYS = {
     "raw_diff_body",
 }
 _COPIED_IMPORT_LOCK = threading.RLock()
+_U32_MAX = 2**32 - 1
 
 
 @contextmanager
@@ -411,6 +413,17 @@ def _target_path_for_row(
     if target_ref:
         return public_root / target_ref
     return manifest_path.parent
+
+
+def _count_live_source_drift(modules: list[dict[str, Any]], status: str) -> int:
+    count = 0
+    for row in modules:
+        matches = row["live_source_digest_status"] == status
+        if count < _U32_MAX:
+            count = decide("crown_drift_count_step", count, matches)
+        else:
+            count += matches
+    return count
 
 
 def validate_source_manifest(
@@ -781,19 +794,34 @@ def validate_source_manifest(
             }
             for row in module_receipts
         ),
-        "active_claimed_live_source_drift_count": sum(
-            1
-            for row in module_receipts
-            if row["live_source_digest_status"] == "active_claim_drift"
+        "active_claimed_live_source_drift_count": _count_live_source_drift(
+            module_receipts, "active_claim_drift"
         ),
-        "dirty_worktree_live_source_drift_count": sum(
-            1
-            for row in module_receipts
-            if row["live_source_digest_status"] == "dirty_worktree_drift"
+        "dirty_worktree_live_source_drift_count": _count_live_source_drift(
+            module_receipts, "dirty_worktree_drift"
         ),
         "secret_exclusion_scan": secret_scan,
         "findings": findings,
     }
+
+
+class _NegativeDisposition(IntEnum):
+    REJECTED = 0
+    EVALUATOR_MISSING = 1
+    ACCEPTED = 2
+    STATUS_UNSUPPORTED = 3
+
+
+def _missing_negative_code_count(expected_codes: tuple[str, ...], observed_codes: list[str]) -> int:
+    required = 0
+    witnessed = 0
+    for code in expected_codes:
+        required += 1
+        if code in observed_codes:
+            witnessed += 1
+    if is_u32(required):
+        return decide("crown_required_code_deficit", required, witnessed)
+    return required - witnessed
 
 
 def validate_negative_cases(
@@ -833,9 +861,24 @@ def validate_negative_cases(
         payload = load_json_object(case_path, findings, label=f"negative case {case_id}")
         fixtures_clear = fixtures_clear and len(findings) == prior_findings
         if negative_case_evaluator is None:
-            semantic_status_clear = False
             case_status = "missing_semantic_evaluator"
             case_codes: list[str] = []
+        else:
+            semantic_result = dict(
+                negative_case_evaluator(case_id, input_path, tuple(expected_codes))
+            )
+            case_status = str(semantic_result.get("status") or "")
+            case_codes = strings(semantic_result.get("error_codes"))
+
+        disposition = decide(
+            "crown_negative_disposition",
+            negative_case_evaluator is not None,
+            case_status == PASS,
+            case_status == "blocked",
+        )
+        if disposition != _NegativeDisposition.REJECTED:
+            semantic_status_clear = False
+        if disposition == _NegativeDisposition.EVALUATOR_MISSING:
             findings.append(
                 finding(
                     "CROWN_JEWEL_NEGATIVE_CASE_SEMANTIC_EVALUATOR_MISSING",
@@ -849,34 +892,26 @@ def validate_negative_cases(
                     },
                 )
             )
-        else:
-            semantic_result = dict(
-                negative_case_evaluator(case_id, input_path, tuple(expected_codes))
+        elif disposition == _NegativeDisposition.ACCEPTED:
+            findings.append(
+                finding(
+                    "CROWN_JEWEL_NEGATIVE_CASE_NOT_REJECTED",
+                    "Semantic negative case evaluator accepted a wrong input.",
+                    case_id=case_id,
+                    expected=["blocked"],
+                    observed=case_status,
+                )
             )
-            case_status = str(semantic_result.get("status") or "")
-            case_codes = strings(semantic_result.get("error_codes"))
-            if case_status == PASS:
-                semantic_status_clear = False
-                findings.append(
-                    finding(
-                        "CROWN_JEWEL_NEGATIVE_CASE_NOT_REJECTED",
-                        "Semantic negative case evaluator accepted a wrong input.",
-                        case_id=case_id,
-                        expected=["blocked"],
-                        observed=case_status,
-                    )
+        elif disposition == _NegativeDisposition.STATUS_UNSUPPORTED:
+            findings.append(
+                finding(
+                    "CROWN_JEWEL_NEGATIVE_CASE_STATUS_UNSUPPORTED",
+                    "Semantic negative case evaluator returned an unsupported status.",
+                    case_id=case_id,
+                    expected=["blocked"],
+                    observed=case_status,
                 )
-            elif case_status != "blocked":
-                semantic_status_clear = False
-                findings.append(
-                    finding(
-                        "CROWN_JEWEL_NEGATIVE_CASE_STATUS_UNSUPPORTED",
-                        "Semantic negative case evaluator returned an unsupported status.",
-                        case_id=case_id,
-                        expected=["blocked"],
-                        observed=case_status,
-                    )
-                )
+            )
         case_results.append(
             {
                 "case_id": case_id,
@@ -886,8 +921,7 @@ def validate_negative_cases(
                 "body_in_receipt": False,
             }
         )
-        missing = [code for code in expected_codes if code not in case_codes]
-        if missing:
+        if _missing_negative_code_count(expected_codes, case_codes):
             codes_clear = False
             findings.append(
                 finding(

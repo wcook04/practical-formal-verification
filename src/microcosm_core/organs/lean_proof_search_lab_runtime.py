@@ -210,6 +210,17 @@ def _classify_case(case: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _count_successful_lab_cases(rows: list[dict[str, Any]]) -> int:
+    total = 0
+    for row in rows:
+        met = bool(row["observed_ok"])
+        if total < 0xFFFFFFFF:
+            total = decide("fold_lean_lab_fixture_success", total, met)
+        elif met:
+            total += 1
+    return total
+
+
 def build_result(input_path: str | Path, command: str | None = None) -> dict[str, Any]:
     """
     Return build result for the organs lean proof search lab runtime flow.
@@ -224,8 +235,10 @@ def build_result(input_path: str | Path, command: str | None = None) -> dict[str
     rows = [_classify_case(case) for case in receipt.get("cases", [])]
     positive_rows = [row for row in rows if row["case_type"] == "positive"]
     negative_rows = [row for row in rows if row["case_type"] == "negative"]
-    positive_pass = all(row["observed_ok"] for row in positive_rows)
-    negative_pass = all(row["observed_ok"] for row in negative_rows)
+    passed_positive_count = _count_successful_lab_cases(positive_rows)
+    observed_negative_count = _count_successful_lab_cases(negative_rows)
+    positive_pass = passed_positive_count == len(positive_rows)
+    negative_pass = observed_negative_count == len(negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
     verified = decide(
@@ -256,8 +269,8 @@ def build_result(input_path: str | Path, command: str | None = None) -> dict[str
         "case_count": len(rows),
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
-        "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "passed_positive_case_count": passed_positive_count,
+        "observed_negative_case_count": observed_negative_count,
         "expected_negative_cases": dict(EXPECTED_NEGATIVE_CASES),
         "cases": rows,
         "verification_performed": True,

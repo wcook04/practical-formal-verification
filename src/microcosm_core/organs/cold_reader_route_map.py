@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.secret_exclusion_scan import (
     PASS,
@@ -721,10 +721,16 @@ def _mechanism_signal_support(
         )
     blocked = [signal for signal in signal_rows if signal["status"] != PASS]
     supported = decide("cold_route_mechanism_supported", bool(signals), bool(blocked))
+    signal_count = len(signal_rows)
+    blocked_count = len(blocked)
+    if is_u32(signal_count) and is_u32(blocked_count):
+        supported_count = decide("route_supported_mechanism_count", signal_count, blocked_count)
+    else:
+        supported_count = signal_count - blocked_count
     return {
         "status": PASS if supported else "blocked",
-        "signal_count": len(signal_rows),
-        "supported_signal_count": len(signal_rows) - len(blocked),
+        "signal_count": signal_count,
+        "supported_signal_count": supported_count,
         "signals": signal_rows,
     }
 

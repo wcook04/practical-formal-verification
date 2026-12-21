@@ -35,7 +35,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_benchmark_integrity_anti_gaming_replay"
@@ -1609,6 +1609,12 @@ def validate_locked_evaluator_policy(payload: object) -> dict[str, Any]:
     }
 
 
+def _add_held_out_guards(total: int, case_guards: int) -> int:
+    if is_u32(total) and is_u32(case_guards) and total <= 0xFFFFFFFF - case_guards:
+        return decide("benchmark_held_out_guard_total", total, case_guards)
+    return total + case_guards
+
+
 def validate_benchmark_cases(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1662,10 +1668,13 @@ def validate_benchmark_cases(payload: object) -> dict[str, Any]:
                 "body_in_receipt": False,
             }
         )
+    held_out_guard_count = 0
+    for row in exported:
+        held_out_guard_count = _add_held_out_guards(held_out_guard_count, len(row["held_out_guard_ids"]))
     return {
         "status": PASS if rows and not findings else "blocked",
         "benchmark_case_count": len(rows),
-        "held_out_guard_count": sum(len(row["held_out_guard_ids"]) for row in exported),
+        "held_out_guard_count": held_out_guard_count,
         "benchmark_cases": exported,
         "findings": findings,
         "observed_negative_cases": {},

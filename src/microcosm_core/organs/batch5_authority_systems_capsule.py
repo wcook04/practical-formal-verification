@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -453,13 +453,20 @@ def _trace_tape_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
         for span in spans
         if isinstance(span, Mapping)
     )
-    if len(rendered) <= max_chars:
-        tape = rendered
-        omitted = 0
+    rendered_length = len(rendered)
+    if is_u32(rendered_length) and is_u32(max_chars):
+        omitted = decide("authority_trace_omitted_chars", rendered_length, max_chars)
     else:
-        head_budget = max(0, max_chars - 48)
+        omitted = (
+            rendered_length - max(0, max_chars - 48)
+            if rendered_length > max_chars
+            else 0
+        )
+    if omitted or max_chars < 0:
+        head_budget = rendered_length - omitted
         tape = f"{rendered[:head_budget]}\n#r0001 omitted_trace_bytes"
-        omitted = len(rendered) - head_budget
+    else:
+        tape = rendered
     return {
         "status": "pass" if decide("pass_batch5_trace_pointer_witness", omitted > 0, "#r0001" in tape) else "blocked",
         "density_strategy": "byte_budget_pointer_tape",

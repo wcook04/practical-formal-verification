@@ -27,7 +27,7 @@ def test_all_registered_components_have_live_decisions_and_outcomes(decisions):
     organs = sorted(row["organ_id"] for row in registry)
     assert all(d.runtime for d in decisions)
     assert len({d.name for d in decisions}) == len(decisions)
-    for group in ("decisions", "behavior", "outcomes", "bodies"):
+    for group in ("decisions", "behavior", "outcomes", "bodies", "values"):
         assert {d.organ for d in decisions if d.organ and d.details["group"] == group} == set(organs)
     bindings = rattle.read(rattle.STUDY / "bindings.json")
     wired = {d.organ: d for d in decisions if d.organ and "derivation" in d.details}
@@ -44,7 +44,7 @@ def test_anchors_and_saved_verification_match(evidence):
     rattle.check_record(rattle.read(rattle.RECORD), evidence)
 
 
-@pytest.mark.parametrize("corrupt", ["claim", "extra", "drop", "mutant", "source", "scope", "binding", "predicates", "fallbacks", "invent"])
+@pytest.mark.parametrize("corrupt", ["claim", "extra", "drop", "mutant", "source", "scope", "binding", "predicates", "fallbacks", "invent", "values", "value_mutant", "arithmetic"])
 def test_stale_or_misleading_results_fail(decisions, evidence, corrupt):
     record = rattle.read(rattle.RECORD)
     results = record["results"]
@@ -60,6 +60,12 @@ def test_stale_or_misleading_results_fail(decisions, evidence, corrupt):
         results["body_parity"]["predicates"] -= 1
     elif corrupt == "fallbacks":
         results["body_parity"]["fallbacks"] = results["body_parity"]["comparisons"]
+    elif corrupt == "values":
+        record["value_count"] -= 1
+    elif corrupt == "value_mutant":
+        results["rejected_value_returns"] -= 1
+    elif corrupt == "arithmetic":
+        record["arithmetic_helpers"].pop()
     elif corrupt == "scope":
         record["scope_sha256"] = "0" * 64
     elif corrupt == "binding":
@@ -228,6 +234,14 @@ def test_behavior_inventory_binds_runners_open_work_and_shared_rules(decisions):
     assert report["effects"].keys() == {"json", "queue", "trace", "worker", "writes"}
     assert (rattle.STUDY / "predicates.rt").read_bytes() == rattle.predicate_file(decisions)
     assert report["shared"].keys() == {"crown", "replay"}
+    assert report["values"].keys() == rattle.VALUE_HOSTS.keys()
+    assert report["priority"].keys() == {"replay_state", "replay_report", "replay_producer", "replay_drift"}
+    for host, rules in report["values"].items():
+        assert rules and all(r["scope"] == host and r["source"] == rattle.VALUE_HOSTS[host] for r in rules)
+        assert all(r["group"] == "values" and "exact" in r["postconditions"] for r in rules)
+        assert all(len(r["arguments"]) == len(r["inputs"]) for r in rules)
+    for group in ("shared", "effects"):
+        assert all(r["group"] != "values" for h in report[group].values() for r in h["rules"])
     for item in report["components"].values():
         assert item["entry"] in item["functions"]
         assert item["flow"] and item["open"] and item["whole_component_proved"] is False
@@ -240,3 +254,50 @@ def test_generated_trial_exit_codes_fit_u8_for_large_suites():
     source = trial_program([], {"example": [[True, False]] * 4100})
     codes = [int(x) for x in re.findall(r"if !trial_\d+\(\) \{ return (\d+);", source)]
     assert len(codes) > 255 and min(codes) == 1 and max(codes) == 255
+
+
+def test_computation_examples_need_independent_witnesses():
+    args = {"left": "u32", "right": "u32"}
+    examples = [[0, 0, 0], [1, 1, 2], [3, 1, 4]]
+    with pytest.raises(ValueError, match="no witness for right"):
+        rattle.check_cases("total", args, examples, result="u32")
+    rattle.check_cases("total", args, examples + [[0, 1, 1]], result="u32")
+
+
+@pytest.mark.parametrize("wrong", [
+    "ensures exact { count ≤ result }",
+    "ensures exact { result ≡ count + result }",
+    "ensures exact { result ≡ 0 }",
+    "ensures exact { result ≡ count → false }",
+])
+def test_bound_or_recursive_spec_cannot_replace_exact_value(wrong):
+    with pytest.raises(ValueError, match="exact equation"):
+        rattle.exact_computation("counted", {"count": "u32"}, wrong)
+
+
+@pytest.mark.parametrize("body", [
+    'return decide("sample", *observations)',
+    'return decide("sample", 1)',
+    'decide("sample", observations)',
+    'unused = decide("sample", observations)\n    return observations',
+    'if False:\n        return decide("sample", observations)',
+    'decide = other\n    return decide("sample", observations)',
+])
+def test_computation_needs_an_observed_and_used_value(tmp_path, body):
+    source = "src/microcosm_core/schemas.py"
+    path = tmp_path / source
+    path.parent.mkdir(parents=True)
+    path.write_text(f"from plectis.rattle import decide\ndef read(observations):\n    {body}\n")
+    claim = dict(organ="", scope="schema", source=source, symbol="read",
+                 claim="Identity", outside="Input", cases=[[0, 0], [1, 1]])
+    block = "// schema\nfn sample(count: u32) -> u32\n    ensures exact { result ≡ count }\n{\n    count\n}"
+    with pytest.raises(ValueError, match="explicit observed|discarded|unused|shadowed"):
+        rattle.value_rule(tmp_path, block, {"sample": claim}, {}, {})
+
+
+def test_shared_arithmetic_must_be_the_declared_calculation():
+    claim = dict(organ="", scope="schema", source="src/microcosm_core/schemas.py", symbol="read",
+                 claim="Identity", outside="Input", cases=[[0, 0], [1, 1]], calculation="declared")
+    block = "// schema\nfn sample(count: u32) -> u32\n    ensures exact { result ≡ count }\n{\n    other(count)\n}"
+    with pytest.raises(ValueError, match="different arithmetic implementation"):
+        rattle.value_rule(ROOT, block, {"sample": claim}, {}, {})

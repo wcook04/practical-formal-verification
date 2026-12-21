@@ -19,7 +19,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
-from plectis.rattle import decide, verified
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -292,6 +292,19 @@ def _write_green_lab_artifacts(artifacts_dir: Path) -> None:
     )
 
 
+def _annotation_similarity(first: str, second: str) -> float:
+    matcher = SequenceMatcher(a=first, b=second)
+    matches = sum(block.size for block in matcher.get_matching_blocks())
+    length = len(first) + len(second)
+    if not length:
+        return 1.0
+    if is_u32(matches) and matches <= 2**31 - 1:
+        numerator = float(decide("weight_annotation_match_count", matches))
+    else:
+        numerator = 2.0 * matches
+    return numerator / length
+
+
 def _annotation_collapse_agrees(lab: Any, root: Path) -> bool:
     phase_one = lab.PHASE1_MINERS[0]
     phase_two = lab.PHASE2_MINERS[0]
@@ -313,7 +326,7 @@ def _annotation_collapse_agrees(lab: Any, root: Path) -> bool:
             node_id in lab.PHASE2_MINERS,
             bool(first),
             bool(second),
-            SequenceMatcher(a=first, b=second).ratio() >= 0.90,
+            _annotation_similarity(first, second) >= 0.90,
         )
         audit = lab.compute_lab_contract_audit(artifacts)
         observed = "ANNOTATION_COLLAPSE" in audit.get("hard_fails", [])

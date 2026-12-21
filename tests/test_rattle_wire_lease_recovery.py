@@ -46,10 +46,11 @@ def test_recovery_uses_sqlite_ranks_and_preserves_noneligible_jobs(
         original_decide = queue.decide
         decisions = []
 
-        def record(name: str, active: bool, has_expiry: bool, expiry_rank: int, clock_rank: int):
-            result = original_decide(name, active, has_expiry, expiry_rank, clock_rank)
-            assert name == "queue_lease_expired"
-            decisions.append((active, has_expiry, expiry_rank, clock_rank, result))
+        def record(name: str, *facts: bool | int):
+            result = original_decide(name, *facts)
+            if name == "queue_lease_expired":
+                active, has_expiry, expiry_rank, clock_rank = facts
+                decisions.append((active, has_expiry, expiry_rank, clock_rank, result))
             return result
 
         monkeypatch.setattr(queue, "decide", record)
