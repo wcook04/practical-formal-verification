@@ -228,7 +228,7 @@ export function createMap(canvas, model, hooks = {}) {
   // Layout reads are shared by fitting, hit testing and painting. Animation
   // frames reuse them until the surrounding DOM or viewport actually changes.
   let dimensions = null, chrome = null;
-  const chromeSelector = '.explorer__tools, .explorer__legend > *, .explorer__rings';
+  const chromeSelector = '.explorer__tools, .explorer__legend > *, .explorer__rings, .explorer__famkey:not([hidden])';
   const observedChrome = new Set();
   let observer = null;
   const size = () => dimensions || (dimensions = [canvas.clientWidth, canvas.clientHeight]);
@@ -251,13 +251,14 @@ export function createMap(canvas, model, hooks = {}) {
       const pr = panel.getBoundingClientRect();
       panelHidden = pr.width < 2 || pr.height < 2;
     }
-    const roleOf = (el) => (el.closest && el.closest('.explorer__legend') ? 'legend' : el.matches && el.matches('.explorer__rings') ? 'rings' : 'tools');
+    const roleOf = (el) => (el.closest && el.closest('.explorer__legend, .explorer__famkey') ? 'legend' : el.matches && el.matches('.explorer__rings') ? 'rings' : 'tools');
     return (chrome = elements.map((el) => {
       const r = el.getBoundingClientRect();
       const box = { x0: r.left - base.left, x1: r.right - base.left, y0: r.top - base.top, y1: r.bottom - base.top, role: roleOf(el) };
       // The open ring key is an overlay: the fit and the labels keep the
       // closed chip's footprint, so opening it moves and re-lays nothing.
       if (box.role === 'rings') {
+        if (stage.classList && stage.classList.contains('is-keyed')) return box;
         if (el.classList && el.classList.contains('is-compact') && !el.classList.contains('is-open')) ringChipBox = box;
         else return ringChipBox ? { ...ringChipBox } : null;
       }
@@ -275,12 +276,28 @@ export function createMap(canvas, model, hooks = {}) {
     if (w < 600 && h >= w) {
       const top = Math.max(0, ...chromeBoxes().filter((b) => b.role !== 'legend' && b.y1 < h / 2).map((b) => b.y1));
       limit = w / 2 - 6;
-      cy = Math.min(h - limit, top + 4 + limit);
+      // A band above the disc for the level family names at its top.
+      cy = Math.min(h - limit, top + 30 + limit);
       if (halo) return { k: Math.max(0.05, (limit - HALO_WORDS) / R.haloOuter), tx: cx, ty: cy };
       const full = 16 + TYPE.rowGap * 2 + 12;
       let k = Math.max(0.05, Math.min(limit / reach, (limit - full) / R.scale));
       if (R.scale * k < COMPACT_SCALE) k = Math.max(0.05, (limit - 16 - TYPE.rowGap - 10) / R.scale);
       return { k, tx: cx, ty: cy };
+    }
+    // A wide stage keeps the key in a column at its left (explorer.js
+    // fitRingKey): the disc is centred in the rest, as large as it allows.
+    if (stage && stage.classList && stage.classList.contains('is-keyed')) {
+      const col = chromeBoxes().filter((b) => b.role !== 'tools' && b.x1 < w * 0.4);
+      const right = col.length ? Math.max(...col.map((b) => b.x1)) + 8 : 0;
+      cx = (right + w) / 2;
+      limit = Math.min((w - right) / 2 - 12, h / 2 - 12);
+      for (const b of chromeBoxes()) {
+        if (col.includes(b)) continue;
+        const dx = Math.max(b.x0 - cx, 0, cx - b.x1), dy = Math.max(b.y0 - cy, 0, cy - b.y1);
+        limit = Math.min(limit, Math.max(Math.min(w, h) * 0.36, Math.sqrt(dx * dx + dy * dy) - 6));
+      }
+      if (halo) return { k: Math.max(0.05, (limit - HALO_WORDS) / R.haloOuter), tx: cx, ty: cy };
+      return { k: Math.max(0.05, Math.min(limit / reach, (limit - 16 - TYPE.rowGap * 2 - 12) / R.scale)), tx: cx, ty: cy };
     }
     // The disc fills the band between the control rows at the top and the
     // key at the bottom: centred in that band, as large as it allows.
@@ -1688,7 +1705,7 @@ viewIsFitted = false;
       ctx.stroke();
       const pitchPx = R.component * k * L.pitch;
       if (pitchPx >= 34 && (R.trackH + R.trackGap) * k >= 11) {
-        const font = face(600, 9.5, false, SANS);
+        const font = face(600, 10.5, false, SANS);
         TRACKS.forEach((t, i) => {
           const [a0, a1] = trackBand(i);
           const rm = ((a0 + a1) / 2) * k;
@@ -1942,7 +1959,7 @@ viewIsFitted = false;
       textWithHalo(`${o.host.label} · ${o.contracts}`, sx(o.box.x), sy(ch.y0) - 12, nameFont, legible(palette.ink), 0.95, 'center', 'middle');
     }
     // Its name under the baseline, when there is room.
-    const px = Math.min(12, Math.max(10, k * 18));
+    const px = Math.min(12.5, Math.max(11.5, k * 18));
     const font = face(700, px, false, SANS);
     const text = `SHARED CONTRACTS ${model.rattle?.totals?.shared_contracts ?? ''}`.trim();
     ctx.font = font;
@@ -2002,7 +2019,12 @@ viewIsFitted = false;
       const W = textWidth(font, text) + (extra.dotW || 0);
       const room = KEY_GAP * radius - 2 * WEDGE_SPARE;
       if (!extra.free && W > room) return;
-      const anchors = (extra.radii || [radius]).map((r) => ({ kind: 'arc', cx, cy, radius: r, mid: -Math.PI / 2, width: W, height: extra.height || px + 2 }));
+      // A name may slide along its own ring inside the key gap when a
+      // neighbouring ring's name already holds the middle (the halo rings
+      // sit close together when the map is small).
+      const slide = extra.slide ? Math.max(0, (room - W) / 2) / radius : 0;
+      const mids = slide > 0.002 ? [0, -slide, slide, -slide / 2, slide / 2] : [0];
+      const anchors = (extra.radii || [radius]).flatMap((r) => mids.map((d) => ({ kind: 'arc', cx, cy, radius: r, mid: -Math.PI / 2 + d, width: W, height: extra.height || px + 2 })));
       out.push({ id: `wedge:${id}`, priority: PRIORITY.wedge, ignore: extra.inside ? ['ring'] : undefined, anchors,
         data: { text, font, px, color, W, lit: !!extra.lit, dim: !!extra.dim, dotW: extra.dotW || 0, state: extra.state || null, track: extra.track ?? -1, lines: extra.lines || null } });
     };
@@ -2010,7 +2032,7 @@ viewIsFitted = false;
     if (halo) {
       const orbitLit = (kind) => !!(st.rule && st.rule.kind === kind);
       for (const [id, text, r, color, kind] of [['failures', 'FAILURE MODES', R.failures, palette.threat, 'anti_principle'], ['axioms', 'AXIOMS', R.axioms, palette.doctrine, 'axiom'], ['principles', 'PRINCIPLES', R.principles, palette.doctrine, 'principle']]) {
-        add(id, text, caps, capsPx, r * k, legible(color), { lit: orbitLit(kind), dim: anyLit && !orbitLit(kind) });
+        add(id, text, caps, capsPx, r * k, legible(color), { lit: orbitLit(kind), dim: anyLit && !orbitLit(kind), slide: true });
       }
       add('citations', 'CITATIONS', caps, capsPx, (R.cap1 ?? R.scale + 12) * k + 9, legible(palette.muted), { lit: !!st.rule, dim: anyLit && !st.rule });
     }
@@ -2023,7 +2045,7 @@ viewIsFitted = false;
     const top = -Math.PI / 2;
     const edge = top - KEY_GAP / 2;
     const ends = [];
-    const px = Math.min(12.5, Math.max(11, k * 19));
+    const px = Math.min(13.5, Math.max(11.5, k * 20));
     const lineH = px + 2;
     const nameFont = face(650, px, false, SANS);
     for (const g of TRACK_GROUPS) {
@@ -2090,7 +2112,7 @@ viewIsFitted = false;
       const all = view.k >= fittedK * 1.7;
       const named = all ? hosts.filter((o) => !topHosts().has(o.id)) : [];
       const half = Math.ceil(named.length / 2);
-      const hpx = Math.min(12, Math.max(10.5, k * 16));
+      const hpx = Math.min(12.5, Math.max(11.5, k * 16));
       const hFont = face(600, hpx, false, SANS);
       const hLine = hpx + 3;
       const sides = all ? [named.slice(0, half), named.slice(half)] : [named, []];
@@ -3123,7 +3145,7 @@ viewIsFitted = false;
   }
   // The scope chip, top left: the families in view whose names are off
   // screen. Its slot is the first free one beside or below the corner chrome.
-  function scopeChip(planner, missing, boxes, w) {
+  function scopeChip(planner, missing, boxes, w, h) {
     const kind = 'IN VIEW';
     const kindW = textWidth(FONT.chipKind, kind);
     const names = missing.map((s) => familyName(s.family));
@@ -3134,7 +3156,11 @@ viewIsFitted = false;
     const wd = kindW + 8 + fitted.width + 24, ht = 28;
     const left = w < 520 ? 12 : 18;
     const corner = boxes.filter((b) => b.role !== 'legend' && b.y0 < 80 && b.x0 < w / 2);
-    const slots = [[left, 14], ...corner.map((b) => [b.x1 + 10, 14]), [left, Math.max(14, ...corner.map((b) => b.y1 + 10))]];
+    // Then the other corners: on a phone the top band holds the level
+    // family names, and the bottom corners are clear of the disc.
+    const right = w - wd - left;
+    const below = Math.min(h, ...boxes.filter((b) => b.role === 'legend' && b.y0 > h * 0.6 && b.y0 < h).map((b) => b.y0)) - ht - 8;
+    const slots = [[left, 14], ...corner.map((b) => [b.x1 + 10, 14]), [left, Math.max(14, ...corner.map((b) => b.y1 + 10))], [right, 14], [left, below], [right, below]];
     for (const [x0, y0] of slots) {
       const box = { x0, y0, x1: x0 + wd, y1: y0 + ht };
       if (planner.test([{ t: 'r', ...box }])) continue;
@@ -3340,6 +3366,10 @@ viewIsFitted = false;
       // full size, then smaller, then a step further out.
       const tiers = [[famR, FONT.family, FONT.familyCount, 15]];
       if (halo) tiers.push([titleR + 2, FONT.family, FONT.familyCount, 15], [titleR, FONT.familySmall, FONT.familyCountSmall, 13], [titleR + 17, FONT.familySmall, FONT.familyCountSmall, 13]);
+      // Arc type that would stand on end (near 3 or 9 o'clock) waits until
+      // level type beside the rim has been tried, so a name is never read
+      // with the head tilted when the page has room for it level.
+      const steep = [];
       for (const [radius, nameFont, numFont0, height] of tiers) {
         const numFont = citeInline ? FONT.cite : numFont0;
         const nameW = textWidth(nameFont, name), numW = textWidth(numFont, num);
@@ -3355,7 +3385,7 @@ viewIsFitted = false;
           // stand side by side and read as one number ("12 19").
           const shape = arcDiscs(cx, cy, radius, mid, W + 2 * numW + 12, height);
           if (cite) shape.push(...arcDiscs(cx, cy, radius + CITE_STEP, mid, citeW, 12));
-          anchors.push({ kind: 'shape', shape, mid, radius, lower: lowerAt(mid), W, nameW, numW, name, num, cite, citeInline, nameFont, numFont });
+          (upright(t) ? steep : anchors).push({ kind: 'shape', shape, mid, radius, lower: lowerAt(mid), W, nameW, numW, name, num, cite, citeInline, nameFont, numFont });
         }
       }
       // Last, level type beyond the bezel on the family's own bearing (a
@@ -3374,6 +3404,7 @@ viewIsFitted = false;
           anchors.push({ kind: 'rect', flat: true, x0, y0, x1: x0 + W, y1: y0 + ht, name, num, cite, citeInline, nameW, gapW, numW, nameFont: FONT.familySmall, numFont: flatNum });
         }
       }
+      anchors.push(...steep);
       first.push({ id: `family:${s.family}`, priority: PRIORITY.family, anchors, data: { s }, ignore: ['route'] });
     }
     for (const source of candidateSources) for (const c of source({ k, cx, cy, w, h, lod }) || []) first.push(c);
@@ -3387,7 +3418,7 @@ viewIsFitted = false;
         const c = compObj.get(id);
         return onScreenAt(c.angle, nameFrom) || onScreenAt(c.angle, R.component * k);
       }));
-      if (missing.length) out.scope = scopeChip(planner, missing, boxes, w);
+      if (missing.length) out.scope = scopeChip(planner, missing, boxes, w, h);
     }
 
     // Then the doctrine's numbers, the components' names, titles and the wedge.

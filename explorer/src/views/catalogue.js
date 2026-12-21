@@ -2,7 +2,7 @@
 // further pages, all kept in the URL so a reload returns the same list.
 
 import { backingGlyph, contractGlyph, h, put } from '../dom.js';
-import { BACKING_OF, classWords, count } from '../evidence.js';
+import { BACKING_OF, classWords, count, familyName } from '../evidence.js';
 import { KINDS, RATTLE_INTRO, kindTitle, overviewRows } from '../rattle.js';
 import { kindTally } from './contractparts.js';
 import { FACETS, FACET_TITLES, componentRow, createCatalogue, filterSentence, loadFacets, readQuery, writeQuery } from './catalogue-core.js';
@@ -30,31 +30,39 @@ export async function mountCatalogue(root, { url, signal }) {
   const state = readQuery(url);
   const search = h('input', { type: 'search', id: 'cat-find', value: state.q, maxlength: '160', placeholder: 'Search component IDs, titles and summaries…', autocomplete: 'off', spellcheck: 'false' });
   const facetsHost = h('div', {}, h('p', { class: 'muted small' }, 'Loading the filters…'));
-  const sentence = h('p', { class: 'small muted', 'aria-live': 'polite' });
-  const listHost = h('div', {});
-  const tallyNote = h('p', { class: 'small cat-note' });
-  const markKey = h('p', { class: 'small cat-note' }, 'Each row starts with a mark for its kind of component: ',
-    Object.entries(BACKING_OF).flatMap(([cls, backing], i, all) => [i ? (i === all.length - 1 ? ' and ' : ', ') : '', h('span', { class: 'cat-mark' }, backingGlyph(backing, 'mark'), ` ${plainWords('evidence_class', cls).toLowerCase()}`)]), '.');
-  const page = h('div', { class: 'page page--wide cat' },
-    h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' }, h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', {}, 'Components')),
-    h('h1', { class: 'page-title' }, 'Components'),
-    h('div', { class: 'cat-head' },
-      h('div', {},
-        h('p', { class: 'page-lede' }, 'Every component in the system. Search by name or by words from its description, and narrow the list with the filters.'),
-        h('p', { class: 'small ct-intro' }, RATTLE_INTRO)),
-      h('div', { class: 'cat-key' }, markKey, tallyNote)),
-    h('div', { class: 'graph-layout' },
-      h('div', {},
-        h('div', { class: 'find', style: 'margin-top:0' }, h('label', { class: 'sr-only', for: 'cat-find' }, 'Search components'), search),
-        sentence, listHost),
-      h('aside', { 'aria-label': 'Filters' }, h('h2', { style: 'margin-top:0' }, 'Filters'), facetsHost)));
+  const sentence = h('p', { class: 'pg-note cat-sentence', 'aria-live': 'polite' });
+  const listHost = h('div', { class: 'cat-list' });
+  const tallyNote = h('p', { class: 'pg-note cat-note' });
+  const limitHost = h('div', { class: 'limit cat-limit', hidden: true });
+  const markKey = h('ul', { class: 'cat-key' }, Object.entries(BACKING_OF).map(([cls, backing]) => h('li', { class: 'cat-mark' }, backingGlyph(backing, 'mark'), h('span', {}, plainWords('evidence_class', cls)))));
+  const page = h('div', { class: 'page cat' },
+    h('div', { class: 'pg-top' },
+      h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' }, h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, 'Components'))),
+    h('div', { class: 'pg-grid pg-grid--head' },
+      h('header', { class: 'pg-head' },
+        h('h1', { class: 'page-title' }, 'Components'),
+        h('p', { class: 'page-lede' }, 'Every component in the system. Search by name or by words from its description, and narrow the list with the filters.')),
+      h('aside', { class: 'pg-side pg-side--flow cat-side', 'aria-label': 'Filters' },
+        limitHost,
+        h('details', { class: 'pg-section cat-filters', open: window.matchMedia('(min-width: 1200px)').matches || null },
+          h('summary', {}, h('h2', { class: 'pg-h' }, 'Filters')), facetsHost),
+        h('section', { class: 'pg-section pg-late' }, h('h2', { class: 'pg-h' }, 'How to read a row'),
+          h('p', { class: 'pg-note' }, 'Each row starts with a mark for its kind of component:'), markKey, tallyNote,
+          h('p', { class: 'pg-note ct-intro' }, RATTLE_INTRO))),
+      h('div', { class: 'pg-main' },
+        h('div', { class: 'cat-search' },
+          h('div', { class: 'find' }, h('label', { class: 'sr-only', for: 'cat-find' }, 'Search components'), search),
+          sentence),
+        listHost)));
   root.append(page);
 
   const catalogue = createCatalogue(listHost, {
     row: (item) => componentRow(item, {
       href: `/components/${encodeURIComponent(item.organ_id)}?${new URLSearchParams({ from: `/catalogue${window.location.search}#cat-${String(item.organ_id).replace(/[^A-Za-z0-9_.-]/g, '_')}` })}`,
       tally: kindTally(item.rattle || tallies?.get(item.organ_id)?.rattle),
+      family: 'kicker',
     }),
+    groupLabel: (item) => (item.classification?.family ? familyName(item.classification.family) : 'No family'),
     onReset: () => reset(),
   });
   let facets = null;
@@ -95,12 +103,12 @@ export async function mountCatalogue(root, { url, signal }) {
       }
       facetsHost.append(h('div', { class: 'facet', role: 'group', 'aria-label': FACET_TITLES[f] }, h('h3', {}, FACET_TITLES[f]), choices));
     }
-    facetsHost.append(h('button', { type: 'button', class: 'btn', onclick: reset }, 'Reset search and filters'));
+    facetsHost.append(h('button', { type: 'button', class: 'btn cat-reset', onclick: reset }, 'Reset search and filters'));
     if (rattle) {
       const by = Object.fromEntries((rattle.kinds || []).map((k) => [k.id, k.count]));
       facetsHost.append(h('div', { class: 'facet', role: 'group', 'aria-label': 'Proved contracts by kind' },
-        h('h3', { style: 'margin-top:1.4rem' }, 'Proved contracts by kind'),
-        h('p', { class: 'small muted', style: 'margin:0 0 0.4rem' }, `Contracts inside the ${rattle.totals?.components ?? 88} components. Shared code has ${rattle.totals?.shared_contracts ?? 0} more, listed on the Contracts page. Each kind opens the contracts list, filtered.`),
+        h('h3', {}, 'Proved contracts by kind'),
+        h('p', { class: 'pg-note' }, `Contracts inside the ${rattle.totals?.components ?? 88} components. Shared code has ${rattle.totals?.shared_contracts ?? 0} more, listed on the Contracts page. Each kind opens the contracts list, filtered.`),
         h('div', { class: 'facet__choices' }, KINDS.map((k) => h('a', { class: 'chip', href: `/contracts?kind=${k}`, 'data-route': '' }, contractGlyph(k), kindTitle(k), by[k] != null ? h('span', { class: 'chip__n' }, String(by[k])) : null)))));
     }
   }
@@ -126,8 +134,10 @@ export async function mountCatalogue(root, { url, signal }) {
     if (rattle?.totals) {
       const t = rattle.totals;
       put(tallyNote, `Each row ends with its count of proved contracts, then the count of each kind: `,
-        ...KINDS.flatMap((k, i) => [i ? (i === KINDS.length - 1 ? ' and ' : ', ') : '', contractGlyph(k), ` ${kindTitle(k).toLowerCase()}`]),
-        `. ${count(t.component_contracts ?? 0, 'contract')} in ${t.components ?? 0} components; none of the components is proved end to end.`);
+        ...KINDS.flatMap((k, i) => [i ? (i === KINDS.length - 1 ? ' and ' : ', ') : '', contractGlyph(k), ` ${kindTitle(k).toLowerCase()}`]), '.');
+      limitHost.hidden = false;
+      put(limitHost, h('span', { class: 'limit__label' }, 'What is not proved'),
+        `${count(t.component_contracts ?? 0, 'contract')} in ${t.components ?? 0} components; none of the components is proved end to end.`);
     }
     renderFacets();
     catalogue.refreshLabels();
