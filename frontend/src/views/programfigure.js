@@ -10,7 +10,7 @@ import { count, sourceHref } from '../evidence.js';
 import { listbox } from '../controls.js';
 import { term } from '../glossary.js';
 import { EASE, MS, reduced, tween, whenSeen } from '../motion.js';
-import { asksFor, nameParts, partWords, predicateTest, programModel } from '../program.js';
+import { asksFor, asksWords, nameParts, partWords, predicateTest, programModel } from '../program.js';
 import { COLS, WEIGHT, paintStrip, spread, tieData } from '../programpaint.js';
 import { contractHref, kindOne } from '../rattle.js';
 import { ruleText, thumbFor, whenReady } from '../thumbs.js';
@@ -27,12 +27,12 @@ const FILE_GAP = 26;
 export const dafnyMark = (cls = '') => svg('svg', { class: `prog-dafny ${cls}`.trim(), viewBox: '0 0 40 40', 'aria-hidden': 'true', focusable: 'false' },
   svg('circle', { cx: 20, cy: 20, r: 17, fill: 'none', stroke: 'currentColor', 'stroke-width': 5 }), svg('circle', { cx: 20, cy: 20, r: 7, fill: 'currentColor' }));
 
-export function programFigure(rattle, { componentId, source, here, texts = {}, proofs = [], memory = {} }) {
+export function programFigure(rattle, { componentId, source, here, texts = {}, proofs = [], memory = {}, still = false }) {
   const program = programModel(rattle, { componentId, texts, proofs });
   const { files, functions, items } = program;
   const kept = (memory.program ??= { chosen: null, ask: 'calls' });
   const own = files[0];
-  let chosen = null, lit = null, litItem = null, open = 0, seen = reduced() ? 1 : 0;
+  let chosen = null, lit = null, litItem = null, open = 0, seen = still || reduced() ? 1 : 0;
 
   // ---- The parts --------------------------------------------------------------
   const strip = h('canvas', { class: 'prog__strip', 'aria-hidden': 'true' });
@@ -54,6 +54,7 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, p
     return f.el = h('li', {}, f.button);
   }));
 
+  const kindEl = (it) => h('span', { class: 'prog__kind' }, it.kind === 'dafny' ? term('dafny', 'Dafny computation') : term(TERM_OF_KIND[it.kind], kindOne(it.kind)));
   const rows = h('ol', { class: 'prog__items', 'aria-label': 'What is proved, each at the line that calls it' }, items.map((it) => {
     const dafny = it.kind === 'dafny';
     const href = dafny ? it.proof.href : contractHref(it.name, `${here}#${it.key}`);
@@ -66,8 +67,9 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, p
     it.fnEl.addEventListener('click', () => choose(it.fn));
     it.el = h('li', { class: `prog__item kind--${dafny ? 'dafny' : it.kind}` }, it.dot,
       h('div', { class: 'prog__words' },
-        h('p', { class: 'prog__title' }, h('a', { href, 'data-route': '', id: it.key, title: it.name }, it.title), h('span', { class: 'prog__kind' }, dafny ? term('dafny', 'Dafny computation') : term(TERM_OF_KIND[it.kind], kindOne(it.kind))), it.fnEl),
-        h('p', { class: 'prog__claim' }, it.claim), it.testEl, it.ruleEl));
+        // The question it answers leads; its name, kind and line stand under it.
+        h('p', { class: `prog__title${it.question ? ' is-question' : ''}` }, h('a', { href, 'data-route': '', id: it.key, title: it.name }, it.question || it.title), it.question ? null : [kindEl(it), it.fnEl]),
+        it.question ? h('p', { class: 'prog__sub' }, h('span', { class: 'prog__name' }, it.title), kindEl(it), it.fnEl) : h('p', { class: 'prog__claim' }, it.claim), it.testEl, it.ruleEl));
     it.el.addEventListener('pointerenter', () => lightItem(it));
     it.el.addEventListener('pointerleave', () => lightItem(null));
     it.el.addEventListener('focusin', () => lightItem(it));
@@ -407,11 +409,12 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, p
     value: asks.some((a) => a.id === kept.ask) ? kept.ask : asks[0].id, label: 'Light the functions that', prefix: 'Light functions that', className: 'prog__ask',
     options: asks.map((a) => ({ value: a.id, label: a.words, count: a.keys.length })), onChange: (id) => { kept.ask = id; layout(); },
   }) : null;
+  const asked = asksWords(items);
   const proved = items.filter((i) => i.kind !== 'dafny').length;
   const figure = h('figure', { class: 'prog', 'aria-label': `${own.name}, drawn line by line, with the proved functions it calls` },
     h('figcaption', { class: 'prog__heads' },
       h('div', { class: 'prog__head prog__head--py' }, h('p', {}, h('strong', {}, `${n0(program.lines)} lines of Python`), files.length > 1 ? ` in ${files.length} files` : null, h('span', { class: 'prog__sayso' }, 'not itself proved')), picker),
-      h('div', { class: 'prog__head prog__head--rt' }, h('p', {}, h('strong', {}, proofs.length ? 'What it calls that is proved' : `${proved === 1 ? 'The proved contract' : `The ${proved} proved contracts`} it calls`), h('span', { class: 'prog__sayso' }, 'each tied to the line that calls it. Press ', h('span', { class: 'prog__names-hint' }, 'a function or '), 'a line number to read the code')))),
+      h('div', { class: 'prog__head prog__head--rt' }, h('p', {}, h('strong', {}, asked ? asked.head : proofs.length ? 'What it calls that is proved' : `${proved === 1 ? 'The proved contract' : `The ${proved} proved contracts`} it calls`), h('span', { class: 'prog__sayso' }, asked ? `${asked.by}. Press ` : 'each tied to the line that calls it. Press ', 'a line number to read the code')))),
     stage);
 
   let size = null, unseen = null, width = 0, height = 0, theme = null;

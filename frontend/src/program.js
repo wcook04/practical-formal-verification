@@ -22,15 +22,6 @@ export function contractTitle(name, componentId = '') {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The line that calls a contract: where its name is written, from the function's first line on. */
-export function callLine(lines, name, from = 1, to = lines.length) {
-  const quoted = new RegExp(`["']${name}["']`), bare = new RegExp(`(?<![A-Za-z0-9_])${name}(?![A-Za-z0-9_])`);
-  for (const [want, a, b] of [[quoted, from, to], [bare, from, to], [quoted, from, lines.length], [bare, from, lines.length], [quoted, 1, lines.length]]) {
-    for (let l = Math.max(1, a); l <= b; l += 1) if (want.test(lines[l - 1])) return l;
-  }
-  return null;
-}
-
 /**
  * The test a yes-or-no helper makes, as Python writes it: every such helper
  * is one `return` of one expression. Short ones on one line; long ones keep
@@ -123,8 +114,8 @@ export function programModel(rattle, { componentId = '', texts = {}, proofs = []
     const from = functions.filter((f) => f.file === file.path && f.contracts.includes(r.name));
     const fn = from.find((f) => r.line >= f.line && r.line <= f.end) ?? from[0];
     // A yes-or-no test is a whole function that is itself the contract's rule.
-    const line = r.kind === 'predicates' || !file.text ? r.line : callLine(file.text, r.name, r.line || fn?.line, fn?.end) ?? r.line;
-    items.push({ key: `at-${r.name}`, name: r.name, title: contractTitle(r.name, componentId), kind: r.kind, claim: r.claim, line, file, fn, rule: r });
+    const line = r.line; // Where the call begins, or the first line of a compiled predicate: the number every page gives.
+    items.push({ key: `at-${r.name}`, name: r.name, title: contractTitle(r.name, componentId), kind: r.kind, question: r.question || '', claim: r.claim, line, file, fn, rule: r });
   }
   for (const p of proofs) { const fn = functions.find((f) => f.proofs?.includes(p.id)); items.push({ key: 'at-dafny', name: p.id, title: p.title, kind: 'dafny', claim: p.claim, line: fn.line, file: fileOf.get(fn.file), fn, proof: p }); }
   items.sort((a, b) => files.indexOf(a.file) - files.indexOf(b.file) || a.line - b.line);
@@ -190,4 +181,25 @@ export function currentSection(tops, { line, atEnd = false, held = null } = {}) 
   let at = -1;
   tops.forEach((top, i) => { if (top !== null && top <= line) at = i; });
   return at;
+}
+
+/**
+ * What a component does, in the words every page uses. `opening` is its one
+ * checked sentence, `does`; for a record without one, the first two sentences
+ * of its plain description, or its one-line summary. `rest` is what remains
+ * to be said after that, once.
+ */
+export function openingWords(component, does = component?.does) {
+  const plain = (component?.plain || '').trim(), summary = component?.summary || '';
+  if (does && does !== summary) return { opening: does, rest: plain || summary };
+  if (!plain) return { opening: summary, rest: '' };
+  const said = plain.split(/(?<=[.?!]) +(?=[A-Z])/);
+  return { opening: said.slice(0, 2).join(' '), rest: said.slice(2).join(' ') };
+}
+
+/** The line over a program's contracts: how many questions it answers, and by what. */
+export function asksWords(items) {
+  const n = items.filter((i) => i.kind !== 'dafny').length, asked = items.every((i) => i.kind === 'dafny' || i.question);
+  if (!n || !asked) return null;
+  return { head: n === 1 ? 'This program answers this question' : `This program answers these ${n} questions`, by: n === 1 ? 'by a function proved for every input' : 'each by a function proved for every input' };
 }

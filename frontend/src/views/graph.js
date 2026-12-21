@@ -12,6 +12,7 @@ import { backingGlyph, copyButton, h, put, svg } from '../dom.js';
 import { BACKING_OF, count, setLabels, sourceHref } from '../evidence.js';
 import { backToLinks, bySource, componentLinks, linkGroups, linkKinds, linkWords, recordName, twoSides, typeWords } from '../links.js';
 import { EASE, MS, reduced, tween, whenSeen } from '../motion.js';
+import { openingWords } from '../program.js';
 import { tieData } from '../programpaint.js';
 import { backWords, safeBack } from '../rattle.js';
 import { failure } from './component.js';
@@ -126,7 +127,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
       const n = recordName(link.type, link.id, model, link.refKind), href = pageOf(link.type, link.id);
       const el = h('li', { class: `ln-row by--${by}` }, h('span', { class: 'ln-mark' }, mark(link.type, link, model)),
         h('div', { class: 'ln-row__words' }, record(link.type, link.id, link.refKind, 'ln-row__a'),
-          h('p', { class: 'ln-row__sub' }, link.refKind ? h('span', {}, typeWords(link.type, link.refKind)) : null, n.code ? pageLink(href, 'ln-row__page') : null, sub(link, n) ? h('code', {}, ...breaks(sub(link, n))) : null, n.code ? null : pageLink(href, 'ln-row__page'))));
+          h('p', { class: 'ln-row__sub' }, link.refKind ? h('span', {}, typeWords(link.type, link.refKind)) : null, link.type === 'organ' && model.byId.has(link.id) ? h('span', {}, openingWords(model.byId.get(link.id)).opening) : null, sub(link, n) ? h('code', {}, ...breaks(sub(link, n))) : null, pageLink(href, 'ln-row__page'))));
       const r = { el, by, dot: el.firstChild };
       el.addEventListener('pointerenter', () => light(r)); el.addEventListener('pointerleave', () => light(null));
       el.addEventListener('focusin', () => light(r)); el.addEventListener('focusout', () => light(null));
@@ -135,7 +136,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
     };
     const group = (x) => { const w = linkWords(x.kind); return h('section', { class: `ln-group by--${w.by}` }, h('h3', {}, x.title, ' ', h('span', { class: 'ln-n' }, String(x.links.length))), w.plain ? h('p', { class: 'ln-say' }, w.plain) : null, h('ul', {}, x.links.map((l) => row(l, w.by)))); };
     const [left, right] = twoSides(groups, (x) => 1.6 + (linkWords(x.kind).plain ? 1 : 0) + x.links.length);
-    const about = component ? component.summary : params.type === 'proof' ? model.kernelById.get(params.id)?.statement : params.type === 'doctrine_ref' ? model.ruleById.get(params.id)?.plain : null;
+    const about = component ? openingWords(component).opening : params.type === 'proof' ? model.kernelById.get(params.id)?.statement : params.type === 'doctrine_ref' ? model.ruleById.get(params.id)?.plain : null;
     const card = h('div', { class: 'ln-card' }, h('span', { class: 'ln-card__mark' }, mark(params.type, { id: params.id }, model)),
       h('p', { class: 'ln-card__type' }, what), h('p', { class: 'ln-card__name' }, me.code ? codeName(me.name) : me.name),
       about ? h('p', { class: 'ln-card__about' }, about) : null, pageLink(own, 'btn btn--small'));
@@ -202,14 +203,13 @@ function landing(page, model) {
   document.title = 'Linked records · Practical formal verification';
   const all = model.components.map((c) => ({ c, ...componentLinks(c, model) })).sort((a, b) => b.total - a.total || a.c.title.localeCompare(b.c.title));
   const most = all[0].total;
-  const to = (type, id) => withQuery('/graph', { type, id, from: '/graph?' });
   const items = [];
   const item = (el, words) => { items.push({ el, words: words.toLowerCase() }); return el; };
   const bars = all.map(({ c, total, parts }) => item(h('li', {}, h('a', { class: 'ln-bar', href: withQuery('/graph', { type: 'organ', id: c.id }), 'data-route': '', 'aria-label': `${c.title}: ${count(total, 'link')}, ${parts.map((p) => p.words).join(', ')}` },
-    h('span', { class: 'ln-bar__name' }, c.title), h('span', { class: 'ln-bar__track' }, h('span', { class: 'ln-bar__line', style: `flex-basis:${(total / most * 100).toFixed(2)}%` }, parts.map((p) => h('i', { class: `is-${p.id}`, style: `flex-grow:${p.n}` }))), h('span', { class: 'ln-bar__n' }, String(total))))), `${c.title} ${c.id}`));
+    h('span', { class: 'ln-bar__name' }, c.title), h('span', { class: 'ln-bar__track' }, h('span', { class: 'ln-bar__line', style: `width:calc((100% - 2rem) * ${(total / most).toFixed(4)})` }, parts.map((p) => h('i', { class: `is-${p.id}`, style: `flex-grow:${p.n}` }))), h('span', { class: 'ln-bar__n' }, String(total))))), `${c.title} ${c.id} ${c.does || ''}`));
   const proofs = model.kernels.map((k) => item(h('li', {}, h('a', { href: withQuery('/graph', { type: 'proof', id: k.id }), 'data-route': '' }, recordName('proof', k.id, model).name)), `${recordName('proof', k.id, model).name} ${k.id}`));
   const rules = [...model.rules].sort((a, b) => b.citedBy.length - a.citedBy.length).map((r) => item(h('li', {}, h('a', { href: withQuery('/graph', { type: 'doctrine_ref', id: r.id }), 'data-route': '' }, r.title), h('span', { class: 'ln-n' }, String(r.citedBy.length || ''))), `${r.title} ${r.id}`));
-  const none = h('p', { class: 'state', hidden: true }, 'No component, proof or design rule has these words in its name.');
+  const none = h('p', { class: 'state', hidden: true }, 'No component, proof or design rule has these words.');
   const find = searchBox({ id: 'ln-find', value: '', label: 'Find a component, proof or design rule', placeholder: 'Find a component, proof or design rule', onSearch: (q) => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     let left = 0;
@@ -224,8 +224,8 @@ function landing(page, model) {
       h('p', { class: 'cp-lede' }, 'Every component, proof and design rule is linked to files, saved results and other records. Choose one to see all of them drawn round it.')), find.el), none,
     h('div', { class: 'ln-start' },
       part('ln-start__bars', ['The ', String(all.length), ' components by number of links'],
-        h('p', { class: 'pg-note' }, 'The length of a bar and the number at its end are the number of links, in the parts named here.'),
-        h('p', { class: 'ln-key ln-key--parts' }, PARTS.map(([id, w]) => h('span', { class: `is-${id}` }, w))), h('ol', { class: 'ln-bars' }, bars)),
+        [h('p', { class: 'pg-note' }, 'The length of a bar and the number at its end are the number of links, in the parts named here.'),
+        h('p', { class: 'ln-key ln-key--parts' }, PARTS.map(([id, w]) => h('span', { class: `is-${id}` }, w)))], h('ol', { class: 'ln-bars' }, bars)),
       h('div', { class: 'ln-start__more' },
         part('', ['Dafny proofs ', h('span', { class: 'pg-h__n' }, String(proofs.length))], null, h('ul', { class: 'ln-list' }, proofs)),
         part('', ['Design rules ', h('span', { class: 'pg-h__n' }, String(rules.length))], h('p', { class: 'pg-note' }, 'The number is how many components cite the rule.'), h('ul', { class: 'ln-list' }, rules)))));

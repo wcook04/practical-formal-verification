@@ -18,6 +18,7 @@ import { KINDS, RATTLE_MISSING, backWords, kindCount, leadLine, replayWords, rew
 import { backPill, codeBlock, codeName, contractGroups, flowList } from './contractparts.js';
 import { headline } from '../proofclauses.js';
 import { contractTexts } from '../thumbs.js';
+import { asksWords, openingWords } from '../program.js';
 import { programFigure } from './programfigure.js';
 import { sectionBar } from './sectionbar.js';
 
@@ -25,6 +26,7 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
   const page = h('div', { class: 'page' }, h('p', { class: 'muted', role: 'status' }, 'Loading the component…'));
   root.append(page);
   let model, detail;
+  const ruleWords = contractTexts().catch(() => null);
   try {
     // Both reads use the same cancellation signal; neither depends on the other.
     const readParts = () => Promise.all([
@@ -61,10 +63,15 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
   const calling = r?.bodies_with_contract ?? 0;
   const proofs = (detail.subclaims || []).flatMap((s) => (s.component_bindings || []).filter((x) => x.organ_id === id).flatMap((x) => (x.runtime_refs || []).slice(0, 1).map((ref) => ({ ref, claim: kernel?.statement || s.statement || '' }))))
     .slice(0, kernel ? 1 : 0).map((x) => ({ ...x, id: kernel.id, title: proofShortName(kernel).replace(/^mcp\b/i, 'MCP'), rules: headline(kernel.id).map((x) => x.clause), href: `/proofs/${encodeURIComponent(kernel.id)}?${new URLSearchParams({ from: `${here}#at-dafny` })}` }));
-  // The words come with the drawing, so that no row grows after it is seen.
-  const [texts] = r?.functions?.length ? await Promise.all([sourceTexts(detail.source_files, signal), contractTexts().catch(() => null)]) : [{}];
+  // The page is drawn from the component's own record. The text of its files and
+  // of the rules is waited for only a moment, which is enough on most visits, so
+  // that no row grows after it is seen. When they take longer the drawing stands
+  // without them, and is drawn again once they are here.
+  const drawn = (texts, still) => programFigure(r, { componentId: id, source: model.source, here, texts, proofs, memory, still });
+  const words = r?.functions?.length ? Promise.all([sourceTexts(detail.source_files, signal), ruleWords]).then(([texts]) => texts) : null;
+  const inTime = words ? await Promise.race([words, new Promise((done) => { setTimeout(done, 350, null); })]) : null;
   if (signal?.aborted) return () => {};
-  const figure = r?.functions?.length ? programFigure(r, { componentId: id, source: model.source, here, texts, proofs, memory }) : null;
+  let figure = words ? drawn(inTime ?? {}, !inTime) : null;
   const fact = (dt, href, ...words) => h('div', { class: 'facts__item pc-fact' }, h('dt', { class: 'sr-only' }, dt), h('dd', {}, h('a', { class: 'pc-fact__a', href, 'data-route': '' }, ...words)));
   const facts = h('dl', { class: 'facts pc-facts' },
     r ? fact('Proved in Rattle', '#s-rattle', h('strong', {}, `${r.contracts ?? 0} ${r.contracts === 1 ? 'contract' : 'contracts'}`), ' proved in Rattle, for every input',
@@ -73,10 +80,10 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
     r?.function_bodies != null ? fact('Its Python', '#s-program', h('strong', {}, `${calling} of ${r.function_bodies}`), ` Python functions call ${calling === 1 && r.contracts === 1 ? 'it' : 'a contract'}`) : null,
     fact('Whole component proved', '#s-limits', h('strong', {}, 'Not proved'), ' as a whole'));
   // The first two sentences of the plain description open the page; the rest stands with what is not proved.
-  const said = (c.plain || '').split(/(?<=[.?!]) +(?=[A-Z])/);
+  const { opening, rest } = openingWords(c, detail.does || undefined);
   const hero = h('header', { class: 'pc-hero' },
     h('h1', { class: 'page-title' }, c.title),
-    h('p', { class: `cp-lede${c.plain ? ' cp-plain' : ''}` }, c.plain ? said.slice(0, 2).join(' ') : c.summary), facts);
+    h('p', { class: `cp-lede${c.plain?.startsWith(opening) ? ' cp-plain' : ''}` }, opening), facts);
 
   const program = r?.function_bodies != null ? h('section', { id: 's-program', class: 'pg-section pc-program', 'aria-label': 'Its code, and what is proved in it' },
     figure ? figure.el : h('p', { class: 'state' }, 'This snapshot has the counts and not the list of functions, so the file cannot be drawn.'),
@@ -91,9 +98,16 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
   const runLine = !rules.length || rules.every((x) => x.in_ordinary_replay == null) ? null
     : offRun === 0 ? `The component’s standard rerun calls ${rules.length === 1 ? 'it' : `all ${rules.length}`}.`
       : `The component’s standard rerun calls ${offRun === rules.length ? 'none' : rules.length - offRun} of them. The other${offRun === 1 ? '' : 's'} ${offRun === 1 ? 'is' : 'are'} called in other cases, such as when a saved result already exists.`;
+  const asked = asksWords(rules);
+  const list = () => (rules.length
+    ? h('div', { class: 'pc-contracts' }, groupsOf(rules.map((x) => (x.question ? { ...x, claim: x.question } : x)), { source: model.source, back: here }))
+    : h('p', { class: 'pg-note' }, 'The contract names are recorded, but this snapshot has no detail for them.'));
   const contracts = h('section', { id: 's-rattle', class: 'pg-section pc-rattle', 'aria-labelledby': 'h-rattle' },
     h('h2', { id: 'h-rattle', class: 'pg-h' }, 'Proved in Rattle'),
     r ? [
+      // Read together, the questions say what the program checks; how they were proved follows them.
+      asked ? h('p', { class: 'pg-text pc-asks' }, h('strong', {}, asked.head), `, ${asked.by}. Open one to read its rule.`) : null,
+      asked ? list() : null,
       h('div', { class: 'pc-intro' },
         h('div', {},
           h('p', { class: 'pg-text pg-text--serif ct-lead' }, leadLine(r)),
@@ -102,9 +116,7 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
         runLine || r.replay ? h('div', {}, h('h3', { class: 'pg-sub' }, 'When the component is run again'),
           runLine ? h('p', { class: 'pg-text' }, runLine) : null,
           r.replay ? h('p', { class: 'pg-text' }, replayWords(r.replay)) : null) : null),
-      rules.length
-        ? h('div', { class: 'pc-contracts' }, groupsOf(rules, { source: model.source, back: here }))
-        : h('p', { class: 'pg-note' }, 'The contract names are recorded, but this snapshot has no detail for them.'),
+      asked ? null : list(),
     ] : h('p', { class: 'state' }, RATTLE_MISSING));
   // The rule itself is read when a row opens, and set first in it.
   contracts.addEventListener('toggle', (e) => {
@@ -113,7 +125,8 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
     row.dataset.rule = 'asked';
     const name = row.id.replace(/^c-/, '');
     const place = h('div', { class: 'pc-rule' }, h('p', { class: 'pg-note', role: 'status' }, 'Fetching the rule…'));
-    row.querySelector('.ct-row__body')?.prepend(place);
+    const rule = rules.find((x) => x.name === name);
+    row.querySelector('.ct-row__body')?.prepend(rule?.question && rule.claim ? h('p', { class: 'pg-text pc-rule__say' }, rule.claim) : '', place);
     getEnvelope(apiPath('rattle', 'rules', name), { signal }).then(({ data }) => {
       const t = data.contract_text;
       if (!t?.text) { place.remove(); return; }
@@ -145,9 +158,9 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
   // The write-up often repeats the record's limit word for word; then the
   // page states it once, in the write-up.
   const repeated = ceiling && writeup.textContent.replace(/\s+/g, ' ').includes(ceiling.replace(/\s+/g, ' ').trim().slice(0, 120));
-  const limits = section('limits', said.length > 2 ? 'What it does, and what is not proved' : 'What is not proved',
+  const limits = section('limits', rest ? 'What it does, and what is not proved' : 'What is not proved',
     h('div', { class: 'pg-cols pg-cols--3' },
-      said.length > 2 ? h('div', { id: 's-plain' }, h('p', { class: 'pg-text pg-text--serif cp-rest' }, said.slice(2).join(' '))) : null,
+      rest ? h('div', { id: 's-plain' }, h('p', { class: `pg-text pg-text--serif cp-rest${c.plain === rest ? ' cp-plain' : ''}` }, rest)) : null,
       h('div', {},
         h('div', { class: 'limit pc-limit' }, h('ul', {},
           h('li', {}, 'The component as a whole is not proved.'),
@@ -206,6 +219,15 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
     h('div', { class: 'pg-main pc-main' }, contracts, dafny, limits, detailSection,
       h('div', { class: 'pc-records' }, h('div', { class: 'pg-stack' }, runs, linksSection), checks, rulesSection)));
   figure?.mount();
+  if (words && !inTime) words.then((texts) => {
+    if (signal?.aborted || !figure.el.isConnected) return;
+    const early = figure, held = early.el.contains(document.activeElement) ? document.activeElement.id : '';
+    figure = drawn(texts, false);
+    early.destroy();
+    early.el.replaceWith(figure.el);
+    figure.mount();
+    if (held) document.getElementById(held)?.focus({ preventScroll: true });
+  });
   return () => { figure?.destroy(); bar.destroy(); };
 }
 

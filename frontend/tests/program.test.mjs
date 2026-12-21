@@ -1,21 +1,20 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { asksFor, callLine, contractTitle, currentSection, lineTicks, nameParts, partWords, predicateTest, programModel, runnerPath, shortContract } from '../src/program.js';
+import { asksFor, asksWords, contractTitle, currentSection, lineTicks, nameParts, openingWords, partWords, predicateTest, programModel, runnerPath, shortContract } from '../src/program.js';
 import { lineFacts } from '../src/programpaint.js';
 
 const root = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const index = JSON.parse(read('receipts/code_lens/code_lens_join_index_v0.json'));
 
-test('a contract stands at the line that calls it, a yes-or-no test at its own function', () => {
-  const texts = { 'src/a.py': 'def _q(x):\n    return x\n\ndef run():\n    a = 1\n    if a:\n        return decide("k1", a)\n    # k1 again\n' };
+test('a contract stands at the line its record gives: where the call begins, or the first line of a yes-or-no test', () => {
+  const texts = { 'src/a.py': 'def _q(x):\n    return x\n\ndef run():\n    a = 1\n    if a:\n        return decide(\n            "k1", a)\n    # k1 again\n' };
   const p = programModel({ runner: 'src/a.py#run', functions: [{ name: 'run', line: 4, contracts: ['k1'], entry: true }, { name: '_q', line: 1, contracts: ['k2'] }],
-    rules: [{ name: 'k1', kind: 'decisions', symbol: 'run', source: 'src/a.py', line: 4 }, { name: 'k2', kind: 'predicates', symbol: '_q', source: 'src/a.py', line: 1 }] }, { texts });
+    rules: [{ name: 'k1', kind: 'decisions', symbol: 'run', source: 'src/a.py', line: 7 }, { name: 'k2', kind: 'predicates', symbol: '_q', source: 'src/a.py', line: 1 }] }, { texts });
   assert.deepEqual(p.items.map((i) => [i.name, i.line, i.fn.name]), [['k2', 1, '_q'], ['k1', 7, 'run']]);
-  assert.deepEqual(p.functions.map((f) => [f.name, f.line, f.end]), [['_q', 1, 2], ['run', 4, 8]]);
+  assert.deepEqual(p.functions.map((f) => [f.name, f.line, f.end]), [['_q', 1, 2], ['run', 4, 9]]);
   assert.equal(p.drawn, true);
-  assert.equal(callLine(['x', 'k10', 'k1'], 'k1'), 3);
 });
 
 test('every component: each listed function and each contract appears once, with its text and without it', () => {
@@ -33,8 +32,8 @@ test('every component: each listed function and each contract appears once, with
         if (!p.drawn) continue;
         calls += 1;
         assert.ok(it.line >= it.fn.line && it.line <= it.fn.end, `${id} ${it.name}: line ${it.line} is outside ${it.fn.name}, ${it.fn.line} to ${it.fn.end}`);
-        // Where a call is drawn, that line holds the contract's name or is the function that is its rule.
-        if (it.kind !== 'predicates') assert.ok(it.file.text[it.line - 1].includes(it.name), `${id} ${it.name} at line ${it.line}: ${it.file.text[it.line - 1]}`);
+        // Where a call is drawn, that line or the next holds the contract's name, or it is the function that is its rule.
+        if (it.kind !== 'predicates') assert.ok(it.file.text.slice(it.line - 1, it.line + 1).some((l) => l.includes(it.name)), `${id} ${it.name} at line ${it.line}: ${it.file.text[it.line - 1]}`);
       }
     }
   }
@@ -75,4 +74,24 @@ test('the section being read', () => {
   assert.equal(currentSection([300, 500], { line: 160 }), -1);
   assert.equal(currentSection([-900, -10, 400], { line: 160, atEnd: true }), 2);
   assert.equal(currentSection([-900, -10, 400], { line: 160, atEnd: true, held: 1 }), 1);
+});
+
+test('what a component does opens with two sentences, and the rest is kept', () => {
+  assert.deepEqual(openingWords({ plain: 'One thing. Two, e.g. this. Three? Four.', summary: 's' }), { opening: 'One thing. Two, e.g. this.', rest: 'Three? Four.' });
+  assert.deepEqual(openingWords({ plain: 'One. Two. Three.', summary: 's', does: 'Adds two.' }), { opening: 'Adds two.', rest: 'One. Two. Three.' });
+  assert.deepEqual(openingWords({ plain: 'One. Two. Three.', summary: 's', does: 's' }), { opening: 'One. Two.', rest: 'Three.' });
+  assert.equal(asksWords([{ kind: 'values', question: 'How many?' }, { kind: 'dafny' }]).head, 'This program answers this question');
+  assert.equal(asksWords([{ kind: 'values', question: 'How many?' }, { kind: 'values', question: '' }]), null);
+  assert.deepEqual(openingWords({ plain: '', summary: 'A summary.' }), { opening: 'A summary.', rest: '' });
+});
+
+test('the component page and the map give a call the same line, also where the call is spread over two', () => {
+  const r = index.rattle.components.mcp_tool_authority_replay, path = runnerPath(r.runner);
+  const p = programModel(r, { componentId: 'mcp_tool_authority_replay', texts: { [path]: read(path) } });
+  const at = Object.fromEntries(p.items.map((i) => [i.name, i.line]));
+  // The map's lines are the second number of each use; the server fills them from the same records.
+  for (const rule of r.rules) assert.equal(at[rule.name], rule.line, rule.name);
+  const text = read(path).split('\n'), spread = p.items.filter((i) => i.kind !== 'predicates' && !text[i.line - 1].includes(`"${i.name}"`));
+  assert.ok(spread.length >= 4, `${spread.length} calls spread over two lines`);
+  assert.deepEqual(p.items.map((i) => i.line).filter((l) => [1018, 2274, 2277, 2285].includes(l)), [1018, 2274, 2277, 2285]);
 });
