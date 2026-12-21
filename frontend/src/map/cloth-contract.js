@@ -10,8 +10,7 @@
 
 import { getEnvelope, apiPath } from '../api.js';
 import { h, put } from '../dom.js';
-import { contractWords } from '../evidence.js';
-import { contractHref, kindOne, predicateSources, sourceCode } from '../rattle.js';
+import { contractHref, predicateSources, sourceCode } from '../rattle.js';
 import { parseContract, runContract } from '../rattle-eval.js';
 import { describeThumb, thumbModel, whenReady } from '../thumbs.js';
 import { codeBlock } from '../views/contractparts.js';
@@ -83,7 +82,6 @@ export function createContractView(host, cloth) {
   /* ---- The words ------------------------------------------------------------------- */
   function words() {
     const { name, model } = open, record = records.get(name), text = record?.contract_text?.text ?? cloth.textOf(name);
-    const kind = record?.kind ?? cloth.kindOf(name) ?? 'shared', owner = host.model.components.find((c) => c.rattle?.rules.some((r) => r.name === name));
     open.contract = parseContract(text, cloth.helpersOf(name));
     // The first line only names the file.
     const lines = text.replace(/\n$/, '').split('\n'), skip = /^\/\//.test(lines[0]) ? 1 : 0;
@@ -92,19 +90,17 @@ export function createContractView(host, cloth) {
     const sources = record?.kind === 'predicates' ? predicateSources(record) : null;
     open.values = new Map(model.inputs.map((x) => [x.name, h('b', {})]));
     open.result = h('b', { class: 'cloth-view__result' });
-    const title = contractWords(name, owner?.id);
     put(root,
-      h('p', { class: `cloth-view__kind is-${kind}` }, kindOne(kind)),
-      h('h2', { class: 'cloth-view__name' }, title[0].toUpperCase() + title.slice(1)),
       h('p', { class: 'cloth-view__claim' }, record?.claim ?? ''),
       h('div', { class: 'cloth-view__run' },
         h('dl', { class: `cloth-view__inputs${model.inputs.length > 5 ? ' is-many' : ''}` }, model.inputs.map((x) => {
           const from = sources?.find((s) => s.input === x.name);
           return h('div', {}, h('dt', {}, h('code', {}, x.name), from ? h('small', {}, 'from ', h('code', {}, sourceCode(from))) : null), h('dd', {}, open.values.get(x.name)));
-        }), h('div', { class: 'cloth-view__answer' }, h('dt', {}, 'Answer'), h('dd', {}, open.result))),
+        })),
+        h('div', { class: 'cloth-view__answer' }, h('span', {}, 'Answer'), open.result, h('a', { href: contractHref(name), 'data-route': '' }, 'Open the contract')),
         h('p', { class: 'cloth-view__note' }, host.narrow ? 'Worked out on this page for the inputs at the box. Touch the picture to move the box.' : 'Worked out on this page for the inputs at the box. Move over the picture, or use the arrow keys.')),
-      h('div', { class: 'cloth-view__code' }, code, h('p', { class: 'cloth-view__note' }, 'The marked lines ran for these inputs.')),
-      h('p', { class: 'cloth-view__more' }, h('a', { href: contractHref(name), 'data-route': '' }, 'Open the contract')));
+      h('div', { class: 'cloth-view__code' }, code, h('p', { class: 'cloth-view__note' }, 'The marked lines ran for these inputs.')));
+    open.fit = null;
     readout();
   }
   function readout() {
@@ -117,7 +113,7 @@ export function createContractView(host, cloth) {
   }
 
   /* ---- The picture ------------------------------------------------------------------ */
-    function layoutOf(box) {
+  function layoutOf(box) {
     const narrow = host.narrow, id = `${open.name},${box.x},${box.w},${box.h},${narrow}`;
     if (open.layoutId !== id) {
       const room = narrow ? box : { ...box, w: Math.min(box.w * 0.55, box.w - 440) };
@@ -139,9 +135,11 @@ export function createContractView(host, cloth) {
     if (words <= 0) return;
     const left = host.narrow ? box.x : box.x + L.right + GAP;
     Object.assign(root.style, {
-      opacity: String(words), left: `${left}px`, top: `${host.narrow ? box.y + L.bottom + 34 : box.y - 4}px`,
-      width: `${host.narrow ? box.w : Math.min(1000, box.x + box.w - left)}px`, maxHeight: host.narrow ? 'none' : `${box.h + 4}px`, pointerEvents: t >= 1 ? 'auto' : 'none',
+      opacity: String(words), left: `${left}px`, top: `${host.narrow ? box.y + L.bottom + 14 + said(L, box).length * 16 + 12 : box.y - 4}px`,
+      width: `${host.narrow ? box.w : Math.min(1000, box.x + box.w - left)}px`, maxHeight: host.narrow ? 'none' : `${box.h + 4}px`, // On a phone a drag that begins on the words scrolls, as one on the picture's axes does.
+      pointerEvents: t >= 1 && !host.narrow ? 'auto' : 'none',
     });
+    if (!host.narrow) fill(box, L);
     ctx.save();
     ctx.globalAlpha *= words;
     ctx.translate(box.x, box.y);
@@ -150,6 +148,24 @@ export function createContractView(host, cloth) {
     coverage(L, box);
     cursor(L);
     ctx.restore();
+  }
+
+  /** The words are as large as the height beside the picture lets them be, then stand further apart. */
+  function fill(box, L) {
+    const id = `${box.w},${box.h}`;
+    if (open.fit === id) return;
+    open.fit = id;
+    const set = (k, v) => root.style.setProperty(k, v), rows = root.querySelectorAll('.cloth-view__inputs > div').length;
+    set('--cv-row', '0px'); set('--cv-line', '0px');
+    const most = Math.min(box.h, L.bottom + 34), tall = () => root.scrollHeight;
+    root.style.height = 'auto';
+    for (const k of [1.4, 1.3, 1.2, 1.1, 1]) { set('--cv', k); if (tall() <= most) break; }
+    const spare = most - tall();
+    if (spare <= 0) return;
+    set('--cv-row', `${Math.min(9, (spare * 0.4) / rows / 2).toFixed(2)}px`);
+    // Long lines wrap, so the room for each is found by trying.
+    for (let k = 9; k > 0; k -= 1) { set('--cv-line', `${k}px`); if (tall() <= most) return; }
+    set('--cv-line', '0px');
   }
 
   function axes(L) {
@@ -202,7 +218,7 @@ export function createContractView(host, cloth) {
     ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.font = font(12.5);
     const word = (s, gap = 16) => { ctx.fillStyle = inks.soft; ctx.fillText(s, at, y + 14); at += ctx.measureText(s).width + gap; };
     if (open.model.type === 'bool' || open.model.plane?.kind === 'line') {
-      const [no, yes] = open.model.type === 'bool' ? ['answer no', 'answer yes'] : ['', 'as high as the answer'];
+      const [no, yes] = open.model.type === 'bool' ? ['answer no', 'answer yes'] : ['', 'light up to the answer'];
       if (no) { ctx.fillStyle = swatch[0]; ctx.fillRect(at, y + 3, 13, 13); at += 19; word(no); }
       ctx.fillStyle = swatch[5]; ctx.fillRect(at, y + 3, 13, 13); ctx.strokeStyle = inks.line; ctx.strokeRect(at + 0.5, y + 3.5, 12, 12); at += 19; word(yes);
     } else {
@@ -215,13 +231,18 @@ export function createContractView(host, cloth) {
     ctx.fillStyle = inks.page; ctx.strokeStyle = inks.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(at + 5, y + 9.5, 4, 0, 7); ctx.fill(); ctx.stroke(); at += 15;
     word('worked example');
   }
-  /** What the picture covers, in the sentence the lists use too. */
+  /** What the picture covers, in the sentence the lists use too, in lines that fit under it. */
+  function said(L, box) {
+    if (open.sum) return open.sum;
+    const room = Math.max(200, host.narrow ? box.w : L.right), out = [''];
+    ctx.save(); ctx.font = font(12.5);
+    for (const w of describeThumb(open.name).split(' ')) { const s = `${out.at(-1)} ${w}`.trim(); if (ctx.measureText(s).width > room) out.push(w); else out[out.length - 1] = s; }
+    ctx.restore();
+    return (open.sum = out);
+  }
   function coverage(L, box) {
-    const room = Math.max(200, (host.narrow ? box.w : L.right));
-    ctx.font = font(12.5);
-    if (!open.sum) { open.sum = ['']; for (const w of describeThumb(open.name).split(' ')) { const s = `${open.sum.at(-1)} ${w}`.trim(); if (ctx.measureText(s).width > room) open.sum.push(w); else open.sum[open.sum.length - 1] = s; } }
-    ctx.fillStyle = host.inks.muted; ctx.textAlign = host.narrow ? 'left' : 'right';
-    open.sum.slice(0, 2).forEach((s, i) => ctx.fillText(s, host.narrow ? 0 : L.right, L.bottom + 14 + i * 16));
+    ctx.font = font(12.5); ctx.fillStyle = host.inks.muted; ctx.textAlign = host.narrow ? 'left' : 'right';
+    said(L, box).forEach((s, i) => ctx.fillText(s, host.narrow ? 0 : L.right, L.bottom + 14 + i * 16));
   }
   function cursor(L) {
     const { inks } = host, { pic } = L, { at, model } = open;
@@ -256,7 +277,7 @@ export function createContractView(host, cloth) {
     move(open.model.at(clamp(u, 0, 0.999), clamp(v, 0, 0.999)));
     return true;
   }
-  const height = (name, box) => { if (open?.name !== name || !open.model) return box.h; return layoutOf(box).bottom + 40 + root.offsetHeight; };
+  const height = (name, box) => { if (open?.name !== name || !open.model) return box.h; const L = layoutOf(box); return L.bottom + 26 + said(L, box).length * 16 + root.offsetHeight; };
   function close() { open = null; held = false; root.hidden = true; }
   return { draw, input, height, close, get given() { return open?.given ?? null; }, destroy() { stop(); root.remove(); } };
 }
