@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { between, column, createPhoneLayout, pointOf } from '../src/map/cloth-phone-layout.js';
+import { between, column, createPhoneLayout, pointOf, turned } from '../src/map/cloth-phone-layout.js';
 
 const program = (i, family, n, uses, dafny = 0) => {
   const items = Array.from({ length: uses + dafny }, (_, k) => ({ key: `contract:${i}_${k}`, name: `${i}_${k}`, label: `Contract ${k} of ${i}`, kind: k < uses ? 'decisions' : 'dafny', line: Math.round(((k + 1) * n) / (uses + dafny + 1)), p: i }));
@@ -70,4 +70,11 @@ test('a long file folds into columns on one ground and opens into one strip', ()
   assert.ok(Math.abs(foot(open, 2) - 1000) < 1e-6);
   const lying = between(open, { ...open, turn: -1 }, 1), a = pointOf(lying, n, 1, 0), z = pointOf(lying, n, n, 0);
   assert.ok(z.x > a.x + 990 && Math.abs(z.y - a.y) < 1e-6, 'lying down, the file reads from left to right');
+});
+
+test('a strip that lies down turns about its middle and arrives exactly', () => {
+  const up = { x: 100, y: 50, w: 20, len: 160, turn: 0, fold: 0, colw: 0 }, down = { x: 14, y: 300, w: 24, len: 360, turn: -1, fold: 0, colw: 0 };
+  for (const [t, to] of [[0, up], [1, down]]) for (const k of Object.keys(to)) assert.ok(Math.abs(turned(up, down, t)[k] - to[k]) < 1e-9);
+  const m = pointOf(turned(up, down, 0.5), 1001, 501, 0.5);
+  assert.ok(Math.abs(m.x - (110 + 194) / 2) < 0.5 && Math.abs(m.y - (130 + 288) / 2) < 0.5);
 });

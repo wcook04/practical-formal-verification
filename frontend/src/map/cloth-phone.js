@@ -7,7 +7,7 @@
 import { lineFacts, paintStrip } from '../programpaint.js';
 import { createCloth, createContractView } from './cloth.js';
 import { isDark, mixOklab } from './color.js';
-import { CHAR, EDGE, FOOT, GUTTER, LINE, between as mixed, column, createPhoneLayout, pointOf } from './cloth-phone-layout.js';
+import { CHAR, EDGE, FOOT, GUTTER, LINE, between as mixed, column, createPhoneLayout, pointOf, turned } from './cloth-phone-layout.js';
 import { loadClaims, loadPrograms, loadSource, rowsOf } from './programs-data.js';
 import { COLUMNS, MAXN, clamp, lerp, smooth } from './programs-layout.js';
 
@@ -145,10 +145,12 @@ export function createPhoneScene(host) {
     if (!a && !b) return null;
     // Shown at one end only: it stays where it is and fades.
     if (!a || !b) { const s = a || b, k = a ? 1 - smooth(t, 0, 0.45) : smooth(t, 0.55, 1); return { ...s, alpha: s.alpha * k }; }
+    // While a strip turns, its contracts step back so that the turn can be followed.
+    const dip = a.strip.turn === b.strip.turn ? 1 : 1 - 0.7 * Math.sin(Math.PI * t);
     return {
-      strip: mixed(a.strip, b.strip, t), read: smooth(lerp(a.read, b.read, t), 0.7, 1), bold: lerp(a.bold, b.bold, t), alpha: lerp(a.alpha, b.alpha, t),
+      strip: turned(a.strip, b.strip, t), read: smooth(lerp(a.read, b.read, t), 0.7, 1), bold: lerp(a.bold, b.bold, t), alpha: lerp(a.alpha, b.alpha, t),
       tie: t < 0.5 ? a.tie * (1 - smooth(t, 0, 0.25)) : b.tie * smooth(t, 0.8, 1), upright: t < 0.5 ? a.upright : b.upright,
-      cells: (r) => { const u = a.cells(r), v = b.cells(r); return u && v ? mixed(u, v, t) : u ? { ...u, alpha: 1 - smooth(t, 0, 0.4) } : v ? { ...v, alpha: smooth(t, 0.6, 1) } : null; },
+      cells: (r) => { const u = a.cells(r), v = b.cells(r); return u && v ? { ...mixed(u, v, t), alpha: dip } : u ? { ...u, alpha: 1 - smooth(t, 0, 0.4) } : v ? { ...v, alpha: smooth(t, 0.6, 1) } : null; },
     };
   }
 
@@ -350,7 +352,7 @@ export function createPhoneScene(host) {
     if (!L || cam.t !== undefined || cam.v === 'contract') return null;
     const dy = L.top - cam.y;
     if (cam.v === 'whole') {
-      const s = L.whole.sections.find((o) => y >= o.y + dy - 6 && y < o.end + dy + 12);
+      const s = y < L.whole.plait.y + dy ? L.whole.sections.findLast((o) => y >= o.y + dy - 12) : null;
       if (s) {
         // A press anywhere in a group opens it, at the program that was pressed.
         const row = s.rows.find((r) => y >= r.y + dy - 8 && y < r.foot + dy + 14), p = row?.list.find((o) => inside({ ...L.stand(cam, o.i).box, y: 0, h: H }, x, 1));

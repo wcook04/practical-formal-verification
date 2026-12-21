@@ -153,8 +153,16 @@ export function createPhoneLayout({ programs, families, groups = [] }) {
   return { resize, stand, kept, lineAt, lineCam, familyOf, programOf, view, get whole() { return whole; }, get top() { return top; }, get bottom() { return bottom; }, get size() { return { w: W, h: H }; }, HEAD, CARDS, PICTURE };
 }
 
-/** A strip between two places. */
+/** A thing between two places. */
 export const between = (a, b, t) => Object.fromEntries(Object.keys(a).map((k) => [k, lerp(a[k], b[k], t)]));
+/** A strip between two places: one that lies down or stands up turns about its middle. */
+export function turned(a, b, t) {
+  const s = between(a, b, t);
+  if (a.turn === b.turn) return s;
+  const middle = (q, sign) => { const v = (q.turn * Math.PI) / 2, u = (q.w / 2) * sign, l = (q.len / 2) * sign; return [u * Math.cos(v) - l * Math.sin(v), u * Math.sin(v) + l * Math.cos(v)]; };
+  const [ax, ay] = middle(a, 1), [bx, by] = middle(b, 1), [cx, cy] = middle(s, -1);
+  return { ...s, x: lerp(a.x + ax, b.x + bx, t) + cx, y: lerp(a.y + ay, b.y + by, t) + cy };
+}
 
 /** The point of a strip at `across` (0 to 1 of its width) and at line `line` of `n`. */
 export function pointOf(s, n, line, across) {
