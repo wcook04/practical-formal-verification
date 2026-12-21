@@ -23,6 +23,7 @@ import { allContracts, contractHref } from '../rattle.js';
 // The way back to the map with this choice: the ?from= value pages read.
 const mapBack = (key) => `/#o=${encodeURIComponent(key)}`;
 import { ownershipFigure, runsStrip, specificationParts, variantsPart } from './proofparts.js';
+import { codeName, contractGroups } from './contractparts.js';
 import { openExplainer } from './explain.js';
 import { kindCounts, placement, preview, readout, sharedKindCounts } from './readout.js';
 
@@ -87,7 +88,8 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     h('span', { class: 'key key--rules', 'data-halo-key': '', title: 'Principle, axiom and failure mode' }, ruleGlyph('principle'), ruleGlyph('axiom'), ruleGlyph('anti_principle'), 'Principle, axiom, failure mode'),
     h('span', { class: 'key', 'data-halo-key': '', title: 'A principle, axiom or failure mode the component’s own record cites' }, keyGlyph('cites'), 'Citation'),
     wiringKey);
-  const wiringBtn = h('button', { type: 'button', class: 'explorer-tool', 'aria-pressed': 'false', title: 'Show every connection declared in the source code between components' }, 'Declared connections');
+  const wiringBtn = h('button', { type: 'button', class: 'explorer-tool', 'aria-pressed': 'false', title: 'Show every connection declared in the source code between components' },
+    h('span', { class: 'tool-label--long' }, 'Declared connections'), h('span', { class: 'tool-label--short', 'aria-hidden': 'true' }, 'Connections'));
   const tools = h('div', { class: 'explorer__tools' },
     h('button', { type: 'button', class: 'explorer-tool', 'data-explorer-panel-toggle': '' }, h('span', { 'data-explorer-panel-label': '' }, 'Hide panel')),
     wiringBtn,
@@ -455,12 +457,15 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     }
     return wrap;
   }
-  // One large figure with its short label.
-  function figure(n, label, extra = '') {
-    return h('div', { class: `figure${extra ? ` figure--${extra}` : ''}` }, h('span', { class: 'figure__n figures' }, n), h('span', { class: 'figure__label' }, label));
+  // The shared facts list (app.css "Shared page primitives"): label above
+  // value; `key` sets a number the reader came for large, `no` a limit.
+  function factList(items, cls = '') {
+    return h('dl', { class: `facts map-facts ${cls}`.trim() }, items.filter(Boolean).map((f) => h('div', { class: `facts__item${f.key ? ' facts__item--key' : ''}${f.no ? ' facts__item--no' : ''}` },
+      h('dt', {}, f.label), h('dd', { class: 'figures' }, f.value, f.sub ? h('span', { class: 'facts__sub' }, f.sub) : null))));
   }
   function overviewView() {
     if (!model) return h('p', { class: 'muted' }, 'Loading…');
+    let overviewTerms = null;
     const t = model.totals;
     const rt = model.rattle;
     const order = ringOrder();
@@ -500,25 +505,32 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     if (rt) {
       const tt = rt.totals;
       const sharedValues = rt.shared.reduce((n, x) => n + (x.values || 0), 0);
+      // The three numbers a reader came for, the limit framed once, then
+      // one line for the rest; the definitions fold away below the key.
       wrap.append(
-        h('div', { class: 'figures-row' },
-          figure(nf(tt.contracts), 'contracts proved in Rattle'),
-          figure(`${tt.components ?? t.components} of ${t.components}`, 'components run proved contracts'),
-          figure(nf(tt.values), `computed values: ${nf(tt.values - sharedValues)} in components, ${nf(sharedValues)} shared`),
-          figure(nf(tt.components_proved_end_to_end ?? 0), 'components proved end to end', 'limit')),
+        h('p', { class: 'overview__lead' }, `A map of the ${t.components} Python components in Plectis and what two provers, Rattle and Dafny, check in them.`),
+        factList([
+          { label: 'Contracts proved in Rattle', value: nf(tt.contracts), key: true },
+          { label: 'Components that run them', value: `${tt.components ?? t.components} of ${t.components}`, key: true },
+          { label: 'Components proved end to end', value: nf(tt.components_proved_end_to_end ?? 0), key: true, no: true },
+        ], 'map-facts--three'),
+        limitBlock('The limit of the proof', PROVED_WORDS.limit, { class: 'limit overview__limitblock' }),
+        h('p', { class: 'overview__also figures' }, `Also proved: ${nf(tt.values)} computed values (${nf(tt.values - sharedValues)} in components, ${nf(sharedValues)} in shared code) with ${nf(tt.value_postconditions)} proved properties, and ${t.cores + t.kernels} computations in Dafny.`));
+      overviewTerms = h('details', { class: 'fold overview__terms' }, h('summary', { class: 'fold__head' }, h('span', { class: 'section-title' }, 'What the words mean')),
         h('ul', { class: 'overview__lines' },
           h('li', {}, `A component is one of ${t.components} Python programs in the Plectis toolkit.`),
           h('li', {}, 'Rattle and Dafny are provers: programs that check a stated rule holds for every allowed input, where a test checks only the inputs it tries.'),
           h('li', {}, 'Each contract states what one function must return. Rattle proves it for every value of the function’s Boolean and unsigned 32-bit inputs.'),
-          h('li', {}, `${nf(tt.values)} computed values: ${nf(tt.values - sharedValues)} in components, ${nf(sharedValues)} in shared code, with ${nf(tt.value_postconditions)} proved properties.`),
-          h('li', { class: 'overview__limit' }, PROVED_WORDS.limit)));
+          h('li', {}, `${nf(tt.values)} computed values: ${nf(tt.values - sharedValues)} in components, ${nf(sharedValues)} in shared code, with ${nf(tt.value_postconditions)} proved properties.`)));
     } else {
+      overviewTerms = null;
       wrap.append(h('p', { class: 'overview__lead' }, `Plectis is a toolkit of ${t.components} software mechanisms for AI research and engineering. The dials are computations proved in Dafny; the rings are recorded evidence.`),
         h('p', { class: 'note', 'data-rattle-missing': '' }, 'This index has no Rattle records, so the map shows the Dafny proofs and the recorded evidence only.'));
     }
-    wrap.append(layersGuide(), filmsBlock('films--panel'));
+    wrap.append(layersGuide(), overviewTerms, filmsBlock('films--panel'));
     if (rt) {
       wrap.append(h('div', { class: 'section-head' }, h('h2', { class: 'section-title' }, 'Kinds of contract'), h('span', { class: 'section-aside' }, 'Click to light one on the map')),
+        h('p', { class: 'note' }, 'Each stack on the map holds the kinds in this order, from the component outward, so a cell’s place in its stack names its kind as well as its colour.'),
         h('div', { class: 'kind-keys' }, KIND_ORDER.map((id) => kindButton(id, { cls: 'kind-row', withPlain: true }))));
     }
     wrap.append(
@@ -974,55 +986,46 @@ export async function mountExplorer(root, { url, navigate, signal }) {
   // Python, from the component's details.
   function contractSection(c, open = null) {
     const rt = c.rattle;
-    const rows = h('ol', { class: 'contracts' });
-    const rowEls = [];
-    rt.rules.forEach((rule, i) => {
-      const fn = h('span', { class: 'contract__fn' });
-      const body = h('div', { class: 'contract__body' }, h('p', { class: 'muted small' }, 'Loading the claim…'));
-      const row = h('details', { class: `contract contract--${rule.kind}`, 'data-contract': rule.name },
-        h('summary', {
-          class: 'contract__head',
-          onpointerenter: () => map?.hoverContract(c.id, i), onpointerleave: () => map?.hoverContract(null),
-          onfocus: () => map?.hoverContract(c.id, i), onblur: () => map?.hoverContract(null),
-        }, kindSwatch(rule.kind), h('span', { class: 'contract__name' }, contractWords(rule.name, c.id)), fn),
-        body);
-      rowEls.push([rule, row, fn, body]);
-      rows.append(h('li', {}, row));
-    });
-    const fill = (detail) => {
-      const byName = new Map((detail?.rattle?.rules || []).map((r) => [r.name, r]));
-      for (const [rule, row, fn, body] of rowEls) {
-        const r = byName.get(rule.name);
-        if (!r) { put(body, h('p', { class: 'note' }, 'Its claim is not in this component’s details.')); continue; }
-        fn.textContent = r.symbol ? `${r.symbol}()` : '';
-        const inputs = Object.entries(r.inputs || {});
-        const order = r.input_order || inputs.map(([n]) => n);
-        put(body, 
-          h('p', { class: 'contract__claim' }, r.claim || 'No claim is written down.'),
-          inputs.length ? h('p', { class: 'contract__inputs small' }, h('span', { class: 'contract__label' }, 'Inputs '),
-            order.map((n, j) => h('span', { class: 'contract__input' }, j ? ', ' : '', h('code', {}, n), ` ${inputTypeWords(r.inputs[n])}`))) : null,
-          r.postconditions?.length ? h('p', { class: 'contract__inputs small' }, h('span', { class: 'contract__label' }, 'Proved properties '), `${r.postconditions.length}`) : null,
-          r.outside ? h('div', { class: 'limit limit--small' }, h('span', { class: 'limit__label' }, 'Left to Python'), r.outside) : null,
-          h('p', { class: 'contract__links' },
-            h('a', { href: contractHref(r.name, mapBack(`comp:${c.id}`)), 'data-route': '' }, 'Read the contract'),
-            h('a', { href: `/components/${encodeURIComponent(c.id)}?${new URLSearchParams({ from: mapBack(`comp:${c.id}`) })}`, 'data-route': '' }, 'Open the component page')));
+    const back = mapBack(`comp:${c.id}`);
+    // The same grouped rows as the component page (contractparts.js), from
+    // the model's names and kinds at once, then filled from the details.
+    const holder = h('div', { class: 'map-contracts' });
+    const draw = (rules, filled) => {
+      put(holder, contractGroups(rules, { source: model.source }));
+      const index = new Map(rt.rules.map((r, i) => [r.name, i]));
+      for (const row of holder.querySelectorAll('details.ct-row')) {
+        const link = row.querySelector('.ct-row__go a');
+        const name = decodeURIComponent(((link?.getAttribute('href') || '').match(/^\/contracts\/([^?#]+)/) || [])[1] || '');
+        const i = index.get(name);
+        // Every row names its contract page in the closed line, with the
+        // way back to this choice on the map.
+        const href = contractHref(name, back);
+        if (link) link.setAttribute('href', href);
+        const summary = row.querySelector('summary');
+        if (summary && name) {
+          summary.append(h('a', { class: 'map-ct-open', href, 'data-route': '', title: `Open the contract page for ${name}`, onclick: (e) => e.stopPropagation() }, 'Open', h('span', { 'aria-hidden': 'true' }, ' →')));
+          if (i !== undefined) {
+            summary.addEventListener('pointerenter', () => map?.hoverContract(c.id, i));
+            summary.addEventListener('pointerleave', () => map?.hoverContract(null));
+            summary.addEventListener('focus', () => map?.hoverContract(c.id, i));
+            summary.addEventListener('blur', () => map?.hoverContract(null));
+          }
+        }
+        if (!filled) putIf(row.querySelector('.ct-row__body'), h('p', { class: 'muted small' }, 'Loading the claim…'));
+        if (open && name === open.name) { row.open = true; requestAnimationFrame(() => row.scrollIntoView({ block: 'nearest' })); }
       }
     };
-    componentDetail(c.id).then(fill).catch(() => {
-      for (const [, , , body] of rowEls) put(body, h('p', { class: 'note' }, 'The claim could not be loaded.'));
+    draw(rt.rules.map((r) => ({ name: r.name, kind: r.kind })), false);
+    componentDetail(c.id).then((detail) => {
+      const byName = new Map((detail?.rattle?.rules || []).map((r) => [r.name, r]));
+      draw(rt.rules.map((r) => byName.get(r.name) || { name: r.name, kind: r.kind }), true);
+    }).catch(() => {
+      for (const body of holder.querySelectorAll('.ct-row__body')) put(body, h('p', { class: 'note' }, 'The claim could not be loaded.'));
     });
-    if (open) {
-      const hit = rowEls.find(([rule]) => rule.name === open.name);
-      // Scroll so the opened row shows; the card's name stays pinned above it.
-      if (hit) { hit[1].open = true; requestAnimationFrame(() => hit[1].scrollIntoView({ block: 'nearest' })); }
-    }
     return h('section', { class: 'component-rattle', 'aria-label': 'Proved in Rattle' },
       h('div', { class: 'section-head' }, h('h3', { class: 'section-title' }, `Proved in Rattle: ${count(rt.contracts, 'contract')}`)),
-      h('p', { class: 'small' }, kindCounts(model, rt.byKind) + '.'),
-      rt.functionBodies ? h('p', { class: 'limit-line figures' }, limitGlyph(rt.withContract, rt.functionBodies, 96),
-        h('span', {}, h('strong', {}, String(rt.withContract)), ` of its ${rt.functionBodies} function bodies have a proved contract.`)) : null,
-      rows,
-      h('p', { class: 'note' }, `${PROVED_WORDS.domain} The component as a whole is not proved.`));
+      h('p', { class: 'small map-domain' }, PROVED_WORDS.domain),
+      holder);
   }
   async function componentCard(o, opts = {}) {
     const c = o.comp;
@@ -1037,14 +1040,25 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       guideRendered = true;
     };
     fullWriteup.addEventListener('toggle', showGuide);
+    const rt = c.rattle;
+    const pageHref = `/components/${encodeURIComponent(c.id)}?${new URLSearchParams({ from: mapBack(`comp:${c.id}`) })}`;
     const card = h('div', { class: 'component-card' },
-      cardHead([backingGlyph(c.backing, c.kernelId ? 'mark--proved' : 'mark'), 'Component', h('span', { class: 'card-kind__sub' }, `· ${classWords('evidence_class', c.evidenceClass)}`)]),
-      contextLine(familyName(c.family)),
+      cardHead([backingGlyph(c.backing, c.kernelId ? 'mark--proved' : 'mark'), h('span', { class: 'card-kind__text' }, 'Component', h('span', { class: 'card-kind__sub' }, ` · ${familyName(c.family)}`))]),
       h('h2', { class: 'card-title' }, c.title),
       h('p', { class: 'card-plain component-summary' }, c.summary || c.plain || 'No description is recorded.'),
-      classDescription('evidence_class', c.evidenceClass) ? h('p', { class: 'small muted card-kind-gloss' }, h('strong', {}, `${classWords('evidence_class', c.evidenceClass)}. `), classDescription('evidence_class', c.evidenceClass)) : null,
-      c.rattle ? contractSection(c, opts.contract) : null,
+      h('p', { class: 'card-ident' }, codeName(c.id, 'card-ident__code'), copyButton(c.id, 'Copy the name')),
+      rt ? factList([
+        { label: 'Proved contracts', value: nf(rt.contracts), key: true },
+        rt.functionBodies ? { label: 'Functions with a proved contract', value: `${rt.withContract} of ${rt.functionBodies}` } : null,
+        rt.byKind?.values ? { label: 'Computed values', value: nf(rt.byKind.values) } : null,
+        { label: 'Proved end to end', value: 'No', no: true },
+      ]) : null,
+      h('div', { class: 'actions card-actions' },
+        h('a', { class: 'btn btn--ink', href: pageHref, 'data-route': '' }, 'Open the component page'),
+        focusButton(o)),
       limitBlock('What it covers', 'Loading…', { 'data-limit': '' }),
+      classDescription('evidence_class', c.evidenceClass) ? h('p', { class: 'small muted card-kind-gloss' }, h('strong', {}, `${classWords('evidence_class', c.evidenceClass)}. `), classDescription('evidence_class', c.evidenceClass)) : null,
+      rt ? contractSection(c, opts.contract) : null,
       h('div', { class: 'section-head' }, h('h3', { class: 'section-title' }, 'Checks recorded for it'), h('span', { class: 'section-aside' }, 'From the component out')),
       column,
       h('p', { class: 'note' }, '“Not recorded” means the snapshot has no record. Nothing failed.'));
@@ -1056,7 +1070,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
         h('p', { class: 'small' }, 'The proof covers this one computation under its written assumptions.'),
         h('div', { class: 'actions' },
           h('button', { type: 'button', class: 'btn btn--ink', onclick: () => map.select(`kernel:${k.id}`) }, 'Read the proof'),
-          h('a', { class: 'btn', href: `/proofs/${encodeURIComponent(k.id)}`, 'data-route': '' }, 'Open the proof page'))));
+          h('a', { class: 'btn', href: `/proofs/${encodeURIComponent(k.id)}?${new URLSearchParams({ from: mapBack(`comp:${c.id}`) })}`, 'data-route': '' }, 'Open the proof page'))));
     }
     if (c.plain) card.append(h('details', { class: 'fullwriteup plain-explanation' }, h('summary', {}, 'Explanation in plain words'), h('p', { class: 'small', 'data-plain': '' }, c.plain)));
     const cites = c.ruleIds || [];
@@ -1100,8 +1114,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       h('p', { class: 'note' }, 'Newest first. Saved results of earlier runs.'),
       fullWriteup, mapDetails(o));
     card.append(h('div', { class: 'actions' },
-      focusButton(o),
-      h('a', { class: 'btn btn--ink', href: `/components/${encodeURIComponent(c.id)}`, 'data-route': '' }, 'Open the component page'),
+      h('a', { class: 'btn', href: pageHref, 'data-route': '' }, 'Open the component page'),
       h('a', { class: 'btn', href: withQuery('/graph', { type: 'organ', id: c.id }), 'data-route': '' }, 'Related records')), stepBack());
     clear(body).append(card);
     body.scrollTop = 0;
@@ -1161,7 +1174,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       chainStations(k, comp),
       h('div', { class: 'actions' },
         focusButton(o),
-        h('a', { class: 'btn btn--ink', href: `/proofs/${encodeURIComponent(k.id)}`, 'data-route': '' }, 'Open the proof page')),
+        h('a', { class: 'btn btn--ink', href: `/proofs/${encodeURIComponent(k.id)}?${new URLSearchParams({ from: mapBack(o.key) })}`, 'data-route': '' }, 'Open the proof page')),
       isOwnership ? h('div', {}, h('h3', { class: 'section-title' }, 'Why the rule had to change'), ownershipFigure(model.ownership, model.source)) : null,
       h('details', { class: 'fullwriteup tech' }, h('summary', {}, 'Technical detail'),
         h('h4', {}, 'The written specification, in Dafny'), specificationParts(k, model.source),
@@ -1194,7 +1207,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       h('div', { class: 'promise' }, h('span', { class: 'promise__label' }, 'The statement proved'), h('p', { class: 'promise__text' }, c.statement || 'No statement is recorded.')),
       h('div', { class: 'actions' },
         focusButton(o),
-        h('a', { class: 'btn btn--ink', href: `/proofs/${encodeURIComponent(c.proofId || c.id)}`, 'data-route': '' }, 'Open the proof page')));
+        h('a', { class: 'btn btn--ink', href: `/proofs/${encodeURIComponent(c.proofId || c.id)}?${new URLSearchParams({ from: mapBack(o.key) })}`, 'data-route': '' }, 'Open the proof page')));
     if (centre && c.admitted.length) {
       const list = h('ul', { class: 'rows rows--dense' });
       for (const a of c.admitted) {
@@ -1231,7 +1244,8 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     const host = o.host;
     const mine = ++cardRun;
     const rows = h('ol', { class: 'contracts' }, host.ruleNames.map((name) => h('li', {}, h('details', { class: 'contract', 'data-contract': name },
-      h('summary', { class: 'contract__head' }, kindSwatch('shared'), h('span', { class: 'contract__name' }, contractWords(name))),
+      h('summary', { class: 'contract__head' }, kindSwatch('shared'), h('span', { class: 'contract__name' }, contractWords(name)),
+        h('a', { class: 'map-ct-open', href: contractHref(name, mapBack(o.key)), 'data-route': '', title: `Open the contract page for ${name}`, onclick: (e) => e.stopPropagation() }, 'Open', h('span', { 'aria-hidden': 'true' }, ' →'))),
       h('div', { class: 'contract__body' }, h('p', { class: 'muted small' }, 'Loading the claim…'))))));
     const wrap = h('div', { class: 'host-card' },
       cardHead([hostStack(host.contracts, 1.6), 'Shared contracts']),
@@ -1387,17 +1401,32 @@ export async function mountExplorer(root, { url, navigate, signal }) {
   function fitRingKey() {
     if (destroyed || !stage.clientWidth) return;
     const was = ringKey.classList.contains('is-compact');
+    const wasKeyed = stage.classList.contains('is-keyed');
     ringKey.classList.remove('is-compact');
-    const kw = ringKey.offsetWidth, kh = ringKey.offsetHeight;
     const sw = stage.clientWidth, sh = stage.clientHeight;
+    // A stage much wider than tall keeps the whole key in a column at its
+    // left, the ring key above the marks, and the drawing fills the rest:
+    // the band beside the circle explains it instead of standing empty.
+    const keyed = sw >= 1100 && sw - sh >= 380;
+    stage.classList.toggle('is-keyed', keyed);
+    if (keyed) {
+      ringKey.classList.remove('is-open');
+      ringKeyChip.setAttribute('aria-expanded', 'false');
+      ringKeyChip.textContent = 'Ring key';
+      legend.style.top = `${ringKey.offsetTop + ringKey.offsetHeight + 16}px`;
+      if (was || !wasKeyed) map?.resize?.();
+      return;
+    }
+    legend.style.top = '';
+    const kw = ringKey.offsetWidth, kh = ringKey.offsetHeight;
     const cx = sw / 2, cy = sh / 2, reach = Math.min(sw, sh) / 2 - 12;
     const dx = Math.max(cx - (18 + kw), 0), dy = Math.max(cy - (14 + kh), 0);
-    // With the panel open it lists every ring already, so the corner key
-    // stays a chip until the panel is hidden.
-    const room = sw >= 600 && Math.hypot(dx, dy) - 6 >= reach * 0.95 && explorer.classList.contains('is-panel-collapsed');
+    // Open wherever the corner beside the circle has room for it, so the
+    // marks are explained beside the drawing on a wide window.
+    const room = sw >= 600 && Math.hypot(dx, dy) - 6 >= reach * 0.95;
     ringKey.classList.toggle('is-compact', !room);
     if (room) { ringKey.classList.remove('is-open'); ringKeyChip.setAttribute('aria-expanded', 'false'); ringKeyChip.textContent = 'Ring key'; }
-    if (was !== !room) map?.resize?.();
+    if (was !== !room || wasKeyed) map?.resize?.();
   }
 
   for (const t of TRACKS) {

@@ -258,6 +258,7 @@ export function createMap(canvas, model, hooks = {}) {
       // The open ring key is an overlay: the fit and the labels keep the
       // closed chip's footprint, so opening it moves and re-lays nothing.
       if (box.role === 'rings') {
+        if (stage.classList && stage.classList.contains('is-keyed')) return box;
         if (el.classList && el.classList.contains('is-compact') && !el.classList.contains('is-open')) ringChipBox = box;
         else return ringChipBox ? { ...ringChipBox } : null;
       }
@@ -275,12 +276,28 @@ export function createMap(canvas, model, hooks = {}) {
     if (w < 600 && h >= w) {
       const top = Math.max(0, ...chromeBoxes().filter((b) => b.role !== 'legend' && b.y1 < h / 2).map((b) => b.y1));
       limit = w / 2 - 6;
-      cy = Math.min(h - limit, top + 4 + limit);
+      // A band above the disc for the level family names at its top.
+      cy = Math.min(h - limit, top + 30 + limit);
       if (halo) return { k: Math.max(0.05, (limit - HALO_WORDS) / R.haloOuter), tx: cx, ty: cy };
       const full = 16 + TYPE.rowGap * 2 + 12;
       let k = Math.max(0.05, Math.min(limit / reach, (limit - full) / R.scale));
       if (R.scale * k < COMPACT_SCALE) k = Math.max(0.05, (limit - 16 - TYPE.rowGap - 10) / R.scale);
       return { k, tx: cx, ty: cy };
+    }
+    // A wide stage keeps the key in a column at its left (explorer.js
+    // fitRingKey): the disc is centred in the rest, as large as it allows.
+    if (stage && stage.classList && stage.classList.contains('is-keyed')) {
+      const col = chromeBoxes().filter((b) => b.role !== 'tools' && b.x1 < w * 0.4);
+      const right = col.length ? Math.max(...col.map((b) => b.x1)) + 8 : 0;
+      cx = (right + w) / 2;
+      limit = Math.min((w - right) / 2 - 12, h / 2 - 12);
+      for (const b of chromeBoxes()) {
+        if (col.includes(b)) continue;
+        const dx = Math.max(b.x0 - cx, 0, cx - b.x1), dy = Math.max(b.y0 - cy, 0, cy - b.y1);
+        limit = Math.min(limit, Math.max(Math.min(w, h) * 0.36, Math.sqrt(dx * dx + dy * dy) - 6));
+      }
+      if (halo) return { k: Math.max(0.05, (limit - HALO_WORDS) / R.haloOuter), tx: cx, ty: cy };
+      return { k: Math.max(0.05, Math.min(limit / reach, (limit - 16 - TYPE.rowGap * 2 - 12) / R.scale)), tx: cx, ty: cy };
     }
     // The disc fills the band between the control rows at the top and the
     // key at the bottom: centred in that band, as large as it allows.
@@ -1688,7 +1705,7 @@ viewIsFitted = false;
       ctx.stroke();
       const pitchPx = R.component * k * L.pitch;
       if (pitchPx >= 34 && (R.trackH + R.trackGap) * k >= 11) {
-        const font = face(600, 9.5, false, SANS);
+        const font = face(600, 10.5, false, SANS);
         TRACKS.forEach((t, i) => {
           const [a0, a1] = trackBand(i);
           const rm = ((a0 + a1) / 2) * k;
@@ -1942,7 +1959,7 @@ viewIsFitted = false;
       textWithHalo(`${o.host.label} · ${o.contracts}`, sx(o.box.x), sy(ch.y0) - 12, nameFont, legible(palette.ink), 0.95, 'center', 'middle');
     }
     // Its name under the baseline, when there is room.
-    const px = Math.min(12, Math.max(10, k * 18));
+    const px = Math.min(12.5, Math.max(11.5, k * 18));
     const font = face(700, px, false, SANS);
     const text = `SHARED CONTRACTS ${model.rattle?.totals?.shared_contracts ?? ''}`.trim();
     ctx.font = font;
@@ -2023,7 +2040,7 @@ viewIsFitted = false;
     const top = -Math.PI / 2;
     const edge = top - KEY_GAP / 2;
     const ends = [];
-    const px = Math.min(12.5, Math.max(11, k * 19));
+    const px = Math.min(13.5, Math.max(11.5, k * 20));
     const lineH = px + 2;
     const nameFont = face(650, px, false, SANS);
     for (const g of TRACK_GROUPS) {
@@ -2090,7 +2107,7 @@ viewIsFitted = false;
       const all = view.k >= fittedK * 1.7;
       const named = all ? hosts.filter((o) => !topHosts().has(o.id)) : [];
       const half = Math.ceil(named.length / 2);
-      const hpx = Math.min(12, Math.max(10.5, k * 16));
+      const hpx = Math.min(12.5, Math.max(11.5, k * 16));
       const hFont = face(600, hpx, false, SANS);
       const hLine = hpx + 3;
       const sides = all ? [named.slice(0, half), named.slice(half)] : [named, []];
@@ -3340,6 +3357,10 @@ viewIsFitted = false;
       // full size, then smaller, then a step further out.
       const tiers = [[famR, FONT.family, FONT.familyCount, 15]];
       if (halo) tiers.push([titleR + 2, FONT.family, FONT.familyCount, 15], [titleR, FONT.familySmall, FONT.familyCountSmall, 13], [titleR + 17, FONT.familySmall, FONT.familyCountSmall, 13]);
+      // Arc type that would stand on end (near 3 or 9 o'clock) waits until
+      // level type beside the rim has been tried, so a name is never read
+      // with the head tilted when the page has room for it level.
+      const steep = [];
       for (const [radius, nameFont, numFont0, height] of tiers) {
         const numFont = citeInline ? FONT.cite : numFont0;
         const nameW = textWidth(nameFont, name), numW = textWidth(numFont, num);
@@ -3355,7 +3376,7 @@ viewIsFitted = false;
           // stand side by side and read as one number ("12 19").
           const shape = arcDiscs(cx, cy, radius, mid, W + 2 * numW + 12, height);
           if (cite) shape.push(...arcDiscs(cx, cy, radius + CITE_STEP, mid, citeW, 12));
-          anchors.push({ kind: 'shape', shape, mid, radius, lower: lowerAt(mid), W, nameW, numW, name, num, cite, citeInline, nameFont, numFont });
+          (upright(t) ? steep : anchors).push({ kind: 'shape', shape, mid, radius, lower: lowerAt(mid), W, nameW, numW, name, num, cite, citeInline, nameFont, numFont });
         }
       }
       // Last, level type beyond the bezel on the family's own bearing (a
@@ -3374,6 +3395,7 @@ viewIsFitted = false;
           anchors.push({ kind: 'rect', flat: true, x0, y0, x1: x0 + W, y1: y0 + ht, name, num, cite, citeInline, nameW, gapW, numW, nameFont: FONT.familySmall, numFont: flatNum });
         }
       }
+      anchors.push(...steep);
       first.push({ id: `family:${s.family}`, priority: PRIORITY.family, anchors, data: { s }, ignore: ['route'] });
     }
     for (const source of candidateSources) for (const c of source({ k, cx, cy, w, h, lod }) || []) first.push(c);
