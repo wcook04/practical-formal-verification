@@ -53,7 +53,7 @@ export async function mountCoverage(root, { signal, memory = {} } = {}) {
       h('p', { class: 'page-lede' }, withTerms(`All ${total} components call small functions whose {contract|contracts} are {proved} in {rattle|Rattle}: ${number(called)} of their ${number(functions)} Python functions do so. The rest of the Python is tested and not proved. ${recorded}`))),
     figure.el,
     h('div', { class: 'cov-under' },
-      h('section', { class: 'cov-families', 'aria-labelledby': 'h-fam' }, h('h2', { class: 'pg-h', id: 'h-fam' }, 'The same, family by family'), familyTable(all, families)),
+      h('section', { class: 'cov-families', 'aria-labelledby': 'h-fam' }, h('h2', { class: 'pg-h', id: 'h-fam' }, 'By family'), familyTable(all, families)),
       h('section', { class: 'cov-exceptions', 'aria-labelledby': 'h-few' }, h('h2', { class: 'pg-h', id: 'h-few' }, 'Where the components differ'),
         few('s-not-both', `${single.length} were not rerun with both versions of Rattle`, single, `The other ${total - single.length} were rerun twice, with the generated {generated|Python version} and with the {backend|compiled library}, and the result was accepted both times. For these the rerun covers only their recorded details or their build.`),
         few('s-dafny', `${dafny.length} also contain a computation proved in Dafny`, dafny, 'A larger piece of work, such as ranking or packing, written and proved in {dafny|Dafny}. The prover rejected every {mutant|broken copy} tried, and the component calls the Python generated from the proof.'),
@@ -104,7 +104,7 @@ function coverageFigure({ all, families, model, memory }) {
       say: (c) => `${calling(c)} of its ${count(bodies(c), 'Python function')} ${calling(c) === 1 ? 'calls' : 'call'} a proved contract.` },
     { id: 'dafny', name: 'Computation proved in Dafny', on: (c) => c.checks.proof === true,
       say: (c) => { const k = kernel(c); return k ? `A larger computation is proved in Dafny${k.mutants.length ? `; the prover rejected ${count(k.mutants.length, 'broken copy', 'broken copies')} of it` : ''}.` : 'No computation proved in Dafny.'; } },
-    { id: 'both', tall: 1.5, name: 'Rerun with both versions', on: (c) => c.checks.backends !== false,
+    { id: 'both', name: 'Rerun with both versions', on: (c) => c.checks.backends !== false,
       say: (c) => (c.checks.backends === false ? 'Not rerun with both versions of Rattle.' : 'Rerun with the generated Python version and with the compiled library. Both results were accepted.') },
     { id: 'lean', name: 'Saved run of Lean', on: (c) => c.checks.lean === true, say: (c) => (c.checks.lean ? 'Has a saved run of Lean on example proofs.' : 'No saved run of Lean.') },
     { id: 'whole', name: 'Proved end to end', sub: `0 of ${total}`, words: 'No component. The Python around the proved functions is tested and not proved.',
@@ -126,12 +126,14 @@ function coverageFigure({ all, families, model, memory }) {
     h('figcaption', { class: 'covfig__top' }, h('h2', { class: 'fld__title', id: 'cov-title' }, `The ${total} components, one column each`),
       h('div', { class: 'fld__sort' }, h('span', { class: 'fld__sortlabel', 'aria-hidden': 'true' }, 'Sorted by'), arrange)),
     readout, h('div', { class: 'covfig__stage' }, labels, plot, under, xTitle));
+  // Its height is held before it can be measured, so nothing below it moves.
+  plot.style.height = `${Math.max(360, Math.min(760, window.innerHeight - 380))}px`;
 
   /** Where each row stands, from the room there is. */
   function measure() {
     const width = plot.clientWidth, room = Math.max(360, Math.min(760, window.innerHeight - (plot.getBoundingClientRect().top + window.scrollY) - 74));
     const one = width > 1700 ? 30 : 24, tops = [0];
-    for (const m of MARKS) tops.push(tops.at(-1) + one * (m.tall || 1));
+    for (let k = 0; k < MARKS.length; k += 1) tops.push(tops.at(-1) + one);
     const line = tops.at(-1) + 14;
     const unit = (room - line - 16) / (most + mostBodies * 0.21);
     const up = most * unit, down = mostBodies * unit * 0.21;
@@ -185,21 +187,19 @@ function coverageFigure({ all, families, model, memory }) {
       MARKS.forEach((r, k) => {
         if (!r.on) return;
         const mid = geo.marks + (geo.tops[k] + geo.tops[k + 1]) / 2, s = Math.min(w, 13), on = r.on(c);
-        if (r.id === 'both') parts.push(on ? svg('rect', { x: 0, y: mid - 1.5, width: geo.pitch, height: 3, class: 'cov-ran cov-ran--line' }) : svg('circle', { cx: w / 2, cy: mid, r: Math.max(3.5, s / 2 - 1), class: 'cov-hole' }));
-        else if (on) parts.push(svg('rect', { x: (w - s) / 2, y: mid - s / 2, width: s, height: s, rx: 1.5, class: 'cov-ran' }));
+        if (on) parts.push(svg('rect', { x: (w - s) / 2, y: mid - s / 2, width: s, height: s, rx: 1.5, class: 'cov-ran' }));
       });
       return svg('g', { class: 'cov-col', transform: `translate(${place[i].toFixed(2)} 0)` }, parts);
     });
     put(drawing, stripe, band,
       [10, 20].filter((v) => v <= most).map((v) => line(geo.base - v * unit, 'is-grid')), [40, 80].filter((v) => v <= mostBodies + 4).map((v) => line(geo.floor + v * per, 'is-grid')),
       line(geo.base, 'is-base'), line(geo.floor, 'is-base'), MARKS.map((r, k) => line(geo.marks + geo.tops[k], 'is-row')), columns,
-      // Nothing is known here: an open, dashed row that says so.
+      // No component has this: an open, dashed row that says so.
       svg('rect', { x: 0.5, y: geo.marks + geo.tops.at(-2) + 3, width: geo.width - 1, height: geo.tops.at(-1) - geo.tops.at(-2) - 4, rx: 3, class: 'cov-unknown' }),
       svg('text', { x: geo.width / 2, y: geo.marks + (geo.tops.at(-2) + geo.tops.at(-1)) / 2 + 1, class: 'cov-unknown__say' }, MARKS.at(-1).words));
     put(labels, ROWS.map((r, i) => { const [a, b] = rowSpan(i); return h('div', { class: `cov-label cov-label--${r.id}`, 'data-row': String(i), style: `top:${a.toFixed(1)}px;height:${(b - a).toFixed(1)}px` }, h('span', { class: 'cov-label__name' }, r.name), h('span', { class: 'cov-label__sub figures' }, r.sub),
       r.id === 'contracts' ? h('span', { class: 'cov-key' }, [...KINDS].reverse().map((k) => h('span', { class: `kind--${k}` }, contractGlyph(k), `${kindTitle(k)} `, h('span', { class: 'figures' }, number(sum(all, (c) => c.rattle?.byKind[k] || 0)))))) : null,
-      r.id === 'functions' ? h('span', { class: 'cov-key' }, h('span', {}, h('i', { class: 'cov-chip cov-chip--calls' }), 'calls a proved contract'), h('span', {}, h('i', { class: 'cov-chip' }), 'does not')) : null,
-      r.id === 'both' ? h('span', { class: 'cov-label__key' }, svg('svg', { viewBox: '0 0 12 12', width: 11, height: 11, 'aria-hidden': 'true' }, svg('circle', { cx: 6, cy: 6, r: 4.4, class: 'cov-hole' })), 'no such rerun') : null); }),
+      r.id === 'functions' ? h('span', { class: 'cov-key' }, h('span', {}, h('i', { class: 'cov-chip cov-chip--calls' }), 'calls a proved contract'), h('span', {}, h('i', { class: 'cov-chip' }), 'does not')) : null); }),
       [[0, geo.base], [10, geo.base - 10 * unit], [20, geo.base - 20 * unit]].filter(([v]) => v <= most).map(([v, y]) => h('span', { class: 'cov-tick figures', style: `top:${y.toFixed(1)}px` }, String(v))),
       [40, 80].filter((v) => v <= mostBodies + 4).map((v) => h('span', { class: 'cov-tick figures', style: `top:${(geo.floor + v * per).toFixed(1)}px` }, String(v))));
     plot.style.height = labels.style.height = `${geo.height}px`;

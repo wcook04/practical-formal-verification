@@ -125,6 +125,19 @@ export function sentenceFor(text, words, title = '') {
 }
 
 /**
+ * What a component's row shows for a search: its sentence, a sentence of the
+ * longer summary where only that has the word, and whether the word stands
+ * only in the component's ID, which the row then shows.
+ */
+export function rowText(c, words) {
+  const seen = (text) => words.some((w) => matches(`${c.title}\n${text}`, [w]));
+  const said = sentenceFor(c.plain || c.summary, words, c.title);
+  if (!words.length || seen(said)) return { said, id: false };
+  const other = sentences(c.summary).find((s) => seen(s));
+  return other ? { said: other, id: false } : { said, id: true };
+}
+
+/**
  * The yes-or-no checks sorted by what they tell a reader: `same` hold for
  * every component, `unknown` for none that is known, and `differ` hold for
  * some, with checks that hold for exactly the same components kept together.

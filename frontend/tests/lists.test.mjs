@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { markAt, sideBySide, stepFrom, underneath, unsorted } from '../src/field-layout.js';
-import { ownersInOrder, pieces, searchWords, selectComponents, selectContracts, sentenceFor, sortChecks, workOf } from '../src/lists.js';
+import { ownersInOrder, pieces, rowText, searchWords, selectComponents, selectContracts, sentenceFor, sortChecks, workOf } from '../src/lists.js';
 import { SHAPE, shapeOf, shapeOfText, shapesOf } from '../src/rule-shape.js';
 import { U32_MAX, edgeValues, runContract, truthTable } from '../src/rattle-eval.js';
 import { foldStrip, lineRows, markUnder, programsById, shapeBytes } from '../src/strip-layout.js';
@@ -158,6 +158,14 @@ test('a component row says what the component does, or the sentence that was sea
   assert.equal(sentenceFor(text, ['clock']), 'This check is given a list of records and a clock.');
   assert.equal(sentenceFor(text, ['clock'], 'A clock check'), 'It rejects any record older than a day.');
   assert.equal(workOf('One sentence only.'), 'One sentence only.');
+});
+
+test('a component found by its summary or its ID shows where the word stands', () => {
+  const c = { id: 'gate_seven', title: 'Checks records', plain: 'Records go stale. It rejects old ones.', summary: 'Compares dates. Writes a ledger.' };
+  assert.deepEqual(rowText(c, []), { said: 'It rejects old ones.', id: false });
+  assert.deepEqual(rowText(c, ['stale']), { said: 'Records go stale.', id: false });
+  assert.deepEqual(rowText(c, ['ledger']), { said: 'Writes a ledger.', id: false });
+  assert.deepEqual(rowText(c, ['seven']), { said: 'It rejects old ones.', id: true });
 });
 
 test('components sort and filter by what is recorded, and equal checks are kept together', () => {

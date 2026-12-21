@@ -12,7 +12,7 @@ import { parseFunctions } from './rattle-eval.js';
 export const SHAPES = [
   { id: 'every', label: 'Yes only when every condition holds', short: 'Every condition holds', says: 'The answer is yes only when all the conditions hold. One that fails makes it no.' },
   { id: 'any', label: 'Yes when at least one condition holds', short: 'At least one holds', says: 'The answer is yes as soon as one of the conditions holds.' },
-  { id: 'mixed', label: 'Yes for some mixtures of conditions', short: 'Some mixtures', says: 'Some conditions must hold together and others stand in for each other, or two inputs are compared.' },
+  { id: 'mixed', label: 'Yes for some mixtures of conditions', short: 'Mixed conditions', says: 'Some conditions must hold together and others stand in for each other, or two inputs are compared.' },
   { id: 'one', label: 'Yes or no from one input', short: 'One input', says: 'The answer depends on a single input: what type it has, or whether it is past a limit.' },
   { id: 'count', label: 'Counts one more, or not', short: 'Counts one more', says: 'A running total goes up by one when the conditions hold and stops at the largest number that fits.' },
   { id: 'sum', label: 'Adds or subtracts', short: 'Adds or subtracts', says: 'Two or more numbers are added or subtracted. A sum stops at the largest number that fits and a difference stops at zero.' },

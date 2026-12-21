@@ -92,7 +92,8 @@ main > .page .fld__how p { margin: 0; max-width: 66ch; font-size: var(--pg-small
 .fld__head svg { width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; color: var(--ct-ink); }
 .fld__heads.has-runs .fld__head { top: 20px; }
 .fld__run { position: absolute; top: 1px; padding-left: 4px; border-left: 1px solid var(--rule-control); font-size: var(--pg-small); line-height: 16px; color: var(--muted); white-space: nowrap; }
-.fld__headn { color: var(--muted); white-space: nowrap; }
+.fld__headn { display: block; color: var(--muted); white-space: nowrap; }
+.fld__heads--over .fld__headn { display: inline; }
 .fld__head:hover { background: color-mix(in oklab, var(--ink) 7%, transparent); color: var(--ink); }
 .fld__head:active { background: color-mix(in oklab, var(--ink) 13%, transparent); }
 .fld__head[aria-pressed="true"] { border-top-color: var(--ink); background: color-mix(in oklab, var(--ink) 12%, transparent); color: var(--ink); font-weight: 600; }
@@ -103,6 +104,7 @@ main > .page .fld__how p { margin: 0; max-width: 66ch; font-size: var(--pg-small
 
 /* What the marks mean; each is also a filter. */
 .kindkey { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1fr); gap: 2px var(--sp-2); margin-top: var(--sp-2); align-items: start; }
+.lb .choice__now { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kk { min-height: 28px; margin: 0; padding: 7px 9px 8px; border: 1px solid transparent; border-radius: var(--r-md); background: none; color: var(--ink-soft); font: inherit; font-size: var(--pg-small); line-height: 1.42; text-align: left; cursor: pointer; }
 .kk svg { width: 12px; height: 12px; margin-right: 7px; vertical-align: -1px; color: var(--ct-ink); }
 .kk__name { font-size: var(--fs-meta); font-weight: 650; color: var(--ink); }
@@ -307,16 +309,15 @@ main > .page .cov-head .page-lede { max-width: none; }
 .cov-label--dafny, .cov-label--both, .cov-label--lean, .cov-label--whole { right: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .cov-label--dafny .cov-label__name, .cov-label--both .cov-label__name, .cov-label--lean .cov-label__name, .cov-label--whole .cov-label__name { font-size: var(--pg-small); font-weight: 600; white-space: nowrap; }
 .cov-label--dafny .cov-label__sub, .cov-label--both .cov-label__sub, .cov-label--lean .cov-label__sub, .cov-label--whole .cov-label__sub { white-space: nowrap; }
-.cov-label--both { flex-wrap: wrap; align-content: center; gap: 0 6px; }
-.cov-label__key { flex: 1 0 100%; line-height: 1.2; }
-.cov-label__key svg { margin-right: 6px; vertical-align: -1px; }
 .cov-label.is-on .cov-label__name { color: var(--accent); }
 .cov-key { display: grid; gap: 1px; margin-top: 7px; color: var(--ink-soft); }
 .cov-key svg { width: 10px; height: 10px; margin-right: 7px; vertical-align: -0.5px; color: var(--ct-ink); }
 .cov-key--line { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: var(--pg-small); }
-main > .page .cov-key--line { margin: 0 0 12px; }
+main > .page .cov-key--line { margin: 0 0 12px; max-width: none; column-gap: 20px; }
+main > .page .cov-key--line > span { display: inline-flex; align-items: center; gap: 6px; }
+.cov-key--line svg { margin: 0; }
 .cov-key__lead { color: var(--muted); }
-.cov-key__phone { display: none; }
+main > .page .cov-key--line > .cov-key__phone { display: none; }
 .cov-chip { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 1.5px; vertical-align: -0.5px; background: color-mix(in oklab, var(--ink) 17%, var(--page)); }
 .cov-chip--calls { background: var(--ink-soft); }
 .cov-tick { position: absolute; right: 0; transform: translateY(-50%); font-size: 0.8125rem; line-height: 1; color: var(--muted); }
@@ -329,8 +330,6 @@ main > .page .cov-key--line { margin: 0 0 12px; }
 .cov-body { fill: color-mix(in oklab, var(--ink) 17%, var(--page)); }
 .cov-calls { fill: var(--ink-soft); }
 .cov-ran { fill: var(--weave-red-glow); }
-.cov-ran--line { opacity: 0.6; }
-.cov-hole { fill: var(--page); stroke: var(--ink); stroke-width: 1.6; }
 .cov-unknown { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
 .cov-unknown__say { fill: var(--ink); font-family: var(--font-sans); font-size: 13px; text-anchor: middle; dominant-baseline: central; }
 .cov-line { stroke: var(--rule); stroke-width: 1; }
@@ -372,7 +371,7 @@ main > .page .cov-few h3 { margin: 0; font-family: var(--font-sans); font-size: 
 /* A narrow window gets the families and the lists, which say the same in rows. */
 @media (max-width: 899px) {
   .covfig { display: none; }
-  .cov-key__phone { display: block; flex: 1 1 100%; color: var(--muted); }
+  main > .page .cov-key--line > .cov-key__phone { display: block; flex: 1 1 100%; color: var(--muted); }
   .covtab, .covtab tbody, .covtab tr, .covtab th, .covtab td { display: block; width: auto; }
   .covtab thead { display: none; }
   .covtab tbody tr { padding: 12px 0 14px; border-bottom: 1px solid var(--rule); }

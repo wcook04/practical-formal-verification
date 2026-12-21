@@ -11,13 +11,13 @@ import { listbox } from '../controls.js';
 import { contractGlyph, h, put, svg } from '../dom.js';
 import { BACKING_ORDER, CLASS_OF_BACKING, classWords, count, familyName, setLabels } from '../evidence.js';
 import { withTerms } from '../glossary.js';
-import { CHECK_FILTERS, COMPONENT_SORTS, byFamily, searchWords, selectComponents, sentenceFor, sentences } from '../lists.js';
+import { CHECK_FILTERS, COMPONENT_SORTS, byFamily, rowText, searchWords, selectComponents, sentences } from '../lists.js';
 import { EASE, MS, reduced, tween } from '../motion.js';
 import { KINDS, contractHref, kindCount, kindOne, kindTitle, listWords, loadRattle } from '../rattle.js';
 import { programsById } from '../strip-layout.js';
 import { thumbFor } from '../thumbs.js';
 import { failure } from './component.js';
-import { backToResults, marked, searchBox, welcomeBack } from './listparts.js';
+import { backToResults, marked, markedCode, searchBox, welcomeBack } from './listparts.js';
 import { PER, programStrips } from './program-strips.js';
 
 const KEYS = ['q', 'family', 'evidence_class', 'check', 'sort'];
@@ -98,12 +98,12 @@ export async function mountCatalogue(root, { url, signal, memory = {} }) {
   const query = () => { const p = new URLSearchParams(); for (const k of KEYS) if (state[k].trim()) p.set(k, state[k].trim()); const s = p.toString(); return s ? `?${s}` : ''; };
   const here = (c) => `/catalogue${query()}#${rowId(c.id)}`;
   function row(c) {
-    const text = c.plain || c.summary, why = sentences(text)[0], said = sentenceFor(text, words, c.title);
+    const why = sentences(c.plain || c.summary)[0], { said, id } = rowText(c, words);
     const bodies = c.rattle?.functionBodies || 0, withOne = c.rattle?.withContract || 0, also = others(c);
     return h('li', { class: 'row cat-row', id: rowId(c.id), 'data-id': c.id },
       h('div', { class: 'cat-row__what' },
         h('a', { class: 'row__title', href: `/components/${encodeURIComponent(c.id)}?${new URLSearchParams({ from: here(c) })}`, 'data-route': '', onclick: () => { memory.last = c.id; } }, marked(c.title, words)),
-        h('span', { class: 'row__sub' }, why && why !== said ? h('span', { class: 'cat-why' }, marked(why, words), ' ') : null, marked(said, words))),
+        h('span', { class: 'row__sub' }, why && why !== said ? h('span', { class: 'cat-why' }, marked(why, words), ' ') : null, marked(said, words), id ? [' ', markedCode(c.id, words)] : null)),
       strip(c),
       h('p', { class: 'cat-row__facts figures' },
         h('span', { class: 'cat-facts__main' }, h('b', { class: 'cat-n' }, String(c.rattle?.contracts || 0)), ` ${count(c.rattle?.contracts || 0, 'contract').replace(/^\S+ /, '')}, `, h('b', {}, num(c.lines)), ' lines'),

@@ -174,7 +174,7 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
         runs.length > 1 ? runs.map((r) => h('span', { class: 'fld__run figures', style: `left:${r.x.toFixed(1)}px;width:${r.w.toFixed(1)}px` }, r.w > 78 ? `${r.label} conditions` : r.label)) : null,
         h('button', {
           type: 'button', class: `fld__head${n ? '' : ' is-empty'}`, 'aria-pressed': String(on), 'data-id': g.id,
-          style: `left:${g.x.toFixed(1)}px;${layout.mode === 'under' ? `top:${g.y.toFixed(1)}px` : `width:${(g.w + 12).toFixed(1)}px`}`,
+          style: `left:${g.x.toFixed(1)}px;${layout.mode === 'under' ? `top:${g.y.toFixed(1)}px` : `width:${Math.min(g.w + 12, plot.clientWidth - g.x).toFixed(1)}px`}`,
           onclick: () => onGroup(how, on ? '' : g.id),
         }, h('span', {}, names.get(g.id)?.mark?.() || null, h('span', { class: 'fld__headname' }, names.get(g.id)?.label || g.id), ' ',
           h('span', { class: 'fld__headn figures' }, n === mine.length ? String(n) : `${n} of ${mine.length}`))),
