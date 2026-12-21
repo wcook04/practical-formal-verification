@@ -29,7 +29,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function bandLayout(groups, { x, y, w, h }) {
   const rope = clamp(h * 0.062, 1.6, 6), spread = h / 2 - rope - 1;
   const n = groups.reduce((s, g) => s + g.items.length, 0);
-  let turn = clamp(h * 0.3, 6, 30);
+  let turn = Math.min(clamp(h * 0.3, 6, 30), (w * 0.4) / (2 * groups.length));
   const high = Math.max(2, 2 * (spread - rope) - Math.max(3, h * 0.09));
   let cell = (w - turn * 2 * groups.length) / n;
   // A short wide band: cells stay near square and the crossings take the rest.
@@ -109,7 +109,7 @@ function cable(g, path, length, { rope, twist, strands, ink, other, pal, scale }
 
 /** Draw the band on a transparent canvas context. */
 export function drawBand(g, layout, dark) {
-  const { crossings, rope } = layout, pal = dark ? INKS.dark : INKS.light, scale = clamp(rope / 4.4, 0.55, 1.4);
+  const { crossings, rope } = layout, pal = dark ? INKS.dark : INKS.light, scale = clamp(rope / 3.4, 0.8, 1.5);
   const t = tables(layout), cuts = [crossings[0], ...crossings.slice(1, -1).flatMap((c, i, all) => (i ? [(c + all[i - 1]) / 2] : [])), crossings.at(-1)];
   // One piece round each inner crossing; the front cable changes every time.
   cuts.slice(0, -1).forEach((a, i) => {
