@@ -29,6 +29,10 @@
 .cloth-view .dafny .dafny__line { grid-template-columns: 6ch minmax(0, 1fr); }
 .cloth-view .dafny .dafny__text { display: block; min-width: 0; padding: 0 12px 0 calc(var(--in, 0ch) + 2ch); text-indent: calc(-1 * var(--in, 0ch) - 2ch); white-space: pre-wrap; overflow-wrap: break-word; }
 .cloth-view .dafny__line.is-ran { background: color-mix(in oklab, var(--select-bg) 65%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.cloth-view__rule { position: absolute; display: grid; gap: 4px; pointer-events: none; color: var(--ink); }
+.cloth-view__rule p { margin: 0; }
+.cloth-view__rule code { display: block; padding-left: 2ch; text-indent: -2ch; font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: break-word; }
+.cloth-view__rule .cloth-view__note { font-size: 0.8125rem; color: var(--muted); }
 .cloth-view__examples { display: grid; }
 .cloth-view__examples[hidden] { display: none; }
 .cloth-view__names, .cloth-view__examples button { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; padding: calc(4px + var(--cv-row)) 8px; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); font: calc(0.8125rem * var(--cv)) / 1.5 var(--font-mono); font-variant-numeric: tabular-nums; text-align: left; overflow-wrap: anywhere; }

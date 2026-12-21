@@ -68,9 +68,10 @@ export function createWords(host, changed, stage) {
   function refresh(p) { if (shown === p) for (const c of cards.values()) fill(c); }
   function fill(c) {
     const dafny = c.r.kind === 'dafny', t = dafny ? null : read?.ruleText(c.r.name); if (!read) begin();
-    const said = dafny ? (host.model.kernelById.get(c.r.name) || host.model.cores.find((k) => k.proofId === c.r.name))?.statement : claims?.get(c.r.name);
-    // The question leads and the name follows. A computation proved in Dafny has no question: its name leads, and its statement follows.
-    const asks = dafny ? '' : questions?.get(c.r.name) || '', lead = asks || c.r.label;
+    const proof = dafny ? host.model.kernelById.get(c.r.name) || host.model.cores.find((k) => k.proofId === c.r.name) : null;
+    const said = dafny ? proof?.statement : claims?.get(c.r.name);
+    // The question leads and the name follows; without a question the name leads.
+    const asks = (dafny ? proof?.question : questions?.get(c.r.name)) || '', lead = asks || c.r.label;
     if (c.name.textContent !== lead) { c.name.textContent = lead; c.own.textContent = asks ? c.r.label : ''; c.el.classList.toggle('pw-card--asks', Boolean(asks)); }
     if (said && c.claim.textContent !== said) c.claim.textContent = said;
     if (tests.has(c.r)) { c.test.textContent = tests.get(c.r); c.test.hidden = false; }

@@ -13,6 +13,7 @@
 import { getEnvelope, apiPath } from '../api.js';
 import { h, put } from '../dom.js';
 import { contractHref, predicateSources, sourceCode } from '../rattle.js';
+import { ensuresOf, ruleText } from '../rule-line.js';
 import { parseContract, runContract } from '../rattle-eval.js';
 import { describeThumb, thumbModel, whenReady } from '../thumbs.js';
 import { codeBlock } from '../views/contractparts.js';
@@ -29,7 +30,10 @@ export function createContractView(host, cloth) {
   const records = new Map();
   let open = null;                       // { name, model, contract, given, run, record, el, ... }
   const root = h('section', { class: 'cloth-view', hidden: true, 'aria-label': 'The contract' });
-  host.overlay.append(root);
+  // On a phone the rule comes first, over the picture, straight after the question.
+  const over = h('div', { class: 'cloth-view__rule' });
+  over.style.visibility = 'hidden';
+  host.overlay.append(root, over);
   // The words over the canvas are the page's own: a press there is not one on the map.
   for (const type of ['pointerdown', 'pointermove', 'wheel']) root.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
   const stop = whenReady(() => { if (open && !open.model) host.request(); });
@@ -100,6 +104,10 @@ export function createContractView(host, cloth) {
       el.style.setProperty('--in', `${el.textContent.search(/\S|$/)}ch`);
       breaks(el);
     }
+    const rules = host.narrow ? ensuresOf(text) : [], few = rules.length > 2 ? rules.slice(0, 1) : rules;
+    put(over, few.map((r) => { const el = codeBlock(ruleText(r), { label: 'The rule' }).querySelector('.dafny__text'); breaks(el); return h('p', {}, h('code', {}, ...el.childNodes)); }),
+      few.length < rules.length ? h('p', { class: 'cloth-view__note' }, `and ${rules.length - few.length} more rules, with the function below`) : null);
+    open.top = null;
     const sources = record?.kind === 'predicates' ? predicateSources(record) : null;
     open.values = new Map(model.inputs.map((x) => [x.name, h('b', {})]));
     open.result = h('b', { class: 'cloth-view__result' });
@@ -153,6 +161,13 @@ export function createContractView(host, cloth) {
   }
 
   /* ---- The picture ------------------------------------------------------------------ */
+  /** What the rule over the picture takes of a phone's box, and the box that is left. */
+  function under(box) {
+    if (!host.narrow || !open?.values) return box;
+    const id = `${box.w},${document.fonts?.status}`;
+    if (open.top?.id !== id) { over.style.width = `${box.w}px`; open.top = { id, high: over.offsetHeight + 10 }; }
+    return { ...box, y: box.y + open.top.high };
+  }
   function layoutOf(box) {
     const narrow = host.narrow, id = `${open.name},${box.x},${box.w},${box.h},${narrow}`;
     if (open.layoutId !== id) {
@@ -164,14 +179,15 @@ export function createContractView(host, cloth) {
     return open.L;
   }
 
-  function draw(name, box, t, from = null) {
+  function draw(name, room, t, from = null) {
     if (open?.name !== name || !open.model) { if (!start(name) && t <= 0) return; }
-    if (!open.model) { root.hidden = true; if (from) cloth.cell(name, from.x, from.y, from.w, from.h); return; }
-    const L = layoutOf(box), k = ease(clamp(t, 0, 1)), a = from ?? { x: box.x + L.pic.x, y: box.y + L.pic.y, w: L.pic.w, h: L.pic.h };
+    if (!open.model) { root.hidden = true; over.style.visibility = 'hidden'; if (from) cloth.cell(name, from.x, from.y, from.w, from.h); return; }
+    const box = under(room), L = layoutOf(box), k = ease(clamp(t, 0, 1)), a = from ?? { x: box.x + L.pic.x, y: box.y + L.pic.y, w: L.pic.w, h: L.pic.h };
     const at = (u, v) => u + (v - u) * k, pic = { x: at(a.x, box.x + L.pic.x), y: at(a.y, box.y + L.pic.y), w: at(a.w, L.pic.w), h: at(a.h, L.pic.h) };
     cloth.cell(name, pic.x, pic.y, pic.w, pic.h, { exact: t >= 1 });
     const words = clamp((t - 0.55) / 0.45, 0, 1);
     root.hidden = words <= 0;
+    Object.assign(over.style, { visibility: host.narrow && words > 0 ? 'visible' : 'hidden', opacity: String(words), left: `${room.x}px`, top: `${room.y}px` });
     if (words <= 0) return;
     const left = host.narrow ? box.x : box.x + L.right + GAP;
     Object.assign(root.style, {
@@ -319,13 +335,13 @@ export function createContractView(host, cloth) {
     return true;
   }
   /** Is this place on the picture? The cursor goes there, or to the nearest edge, unless one only looks. */
-  function point([x, y], box, look = false) {
+  function point([x, y], room, look = false) {
     if (!open?.model || !open.L) return false;
-    const { pic } = open.L, u = (x - box.x - pic.x) / pic.w, v = 1 - (y - box.y - pic.y) / pic.h;
+    const box = under(room), { pic } = open.L, u = (x - box.x - pic.x) / pic.w, v = 1 - (y - box.y - pic.y) / pic.h;
     if (!look) move(open.model.at(clamp(u, 0, 0.999), clamp(v, 0, 0.999)));
     return u >= 0 && u < 1 && v >= 0 && v < 1;
   }
-  const height = (name, box) => { if (open?.name !== name || !open.model) return box.h; const L = layoutOf(box); return L.bottom + 26 + said(L, box).length * 16 + root.offsetHeight; };
-  function close() { if (asked?.name === open?.name) asked = null; open = null; held = false; root.hidden = true; }
-  return { draw, input, point, height, give, close, get given() { return open?.given ?? null; }, destroy() { stop(); root.remove(); } };
+  const height = (name, box) => { if (open?.name !== name || !open.model) return box.h; const L = layoutOf(under(box)); return under(box).y - box.y + L.bottom + 26 + said(L, box).length * 16 + root.offsetHeight; };
+  function close() { if (asked?.name === open?.name) asked = null; open = null; held = false; root.hidden = true; over.style.visibility = 'hidden'; }
+  return { draw, input, point, height, give, close, get given() { return open?.given ?? null; }, destroy() { stop(); root.remove(); over.remove(); } };
 }

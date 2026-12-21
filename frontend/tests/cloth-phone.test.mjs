@@ -19,7 +19,7 @@ const wrap = (s, w) => { const out = ['']; for (const word of s.split(' ')) { co
 const sizes = [[390, 640], [360, 480], [430, 800], [320, 420]];
 
 for (const [w, h] of sizes) {
-  const L = createPhoneLayout({ programs, families, groups });
+  const L = createPhoneLayout({ programs, families, groups, ask: programs[20].items[1] });
   L.resize({ w, h, insets: { top: 0, bottom: 0 }, wrap });
 
   test(`every program and contract has its place inside ${w} pixels`, () => {
@@ -39,7 +39,20 @@ for (const [w, h] of sizes) {
   test(`strips are wide enough to tell apart at ${w} pixels, and sections follow each other`, () => {
     for (const p of programs) assert.ok(L.stand({ v: 'whole', y: 0 }, p.i).box.w >= 13, `${p.i} is ${L.stand({ v: 'whole', y: 0 }, p.i).box.w} wide`);
     L.whole.sections.forEach((s, k, all) => assert.ok(!k || s.y >= all[k - 1].end));
+    for (const s of L.whole.sections) {
+      assert.deepEqual(s.rows.flatMap((r) => r.names.map((n) => n.p.i)), s.f.list.map((p) => p.i), 'every program is named, once');
+      for (const r of s.rows) r.names.forEach((n, k, all) => {
+        assert.ok(n.y + n.lines.length * n.step <= r.end + 0.01);
+        if (k) assert.ok(n.y >= all[k - 1].y + all[k - 1].lines.length * n.step && n.lane < all[k - 1].lane);
+      });
+    }
     for (const f of families) f.list.forEach((p, k) => { if (k) { const a = L.stand({ v: 'family', f: f.id, y: 0 }, f.list[k - 1].i).box, b = L.stand({ v: 'family', f: f.id, y: 0 }, p.i).box; assert.ok(b.y >= a.y + a.h - 0.01); } });
+  });
+
+  test(`one lit line and its question stand over the first group at ${w} pixels`, () => {
+    const q = L.whole.ask, p = programs[20], m = pointOf(q.strip, p.n, q.r.line, 0.5);
+    assert.ok(q.head < q.words && q.words + 26 < m.y && q.said < q.end && q.end < L.whole.sections[0].y);
+    assert.ok(m.x >= 15.9 && m.x <= w - 15.9);
   });
 
   test(`no two cards or contracts overlap at ${w} pixels`, () => {

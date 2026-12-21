@@ -17,6 +17,7 @@ const many = (n, one, more = `${one}s`) => `${nf.format(n)} ${n === 1 ? one : mo
 const CLASS = [null, 'code', 'comment', 'string', 'keyword', 'name', 'number'];
 const KIND = { decisions: 'Decision', predicates: 'Compiled predicate', outcomes: 'Outcome rule', values: 'Computed value', shared: 'Shared contract', dafny: 'Proved in Dafny', unknown: 'Contract' };
 const move = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const ASKED = 'contract:replace_best_bid';   // the lit line whose question stands over the whole map
 const START = { v: 'whole', y: 0, x: 0 };
 
 export function createPhoneScene(host) {
@@ -38,7 +39,7 @@ export function createPhoneScene(host) {
     strips.clear(); cloth.palette(); focus.palette?.();
   }
   const font = (size, weight = 400, face = 'sans') => `${weight} ${size}px ${host.fonts[face]}`;
-  const FONTS = { title: () => font(15.5, 600), foot: () => font(14.5, 600), named: () => font(14), said: () => font(14) };
+  const FONTS = { title: () => font(15.5, 600), foot: () => font(14.5, 600), named: () => font(14), said: () => font(14), small: () => font(12.5), where: () => font(13) };
   function wrap(s, wide, style) {
     ctx.font = FONTS[style]();
     const out = ['']; let known = widths.get(style); if (!known) widths.set(style, known = new Map());
@@ -52,7 +53,7 @@ export function createPhoneScene(host) {
     ({ w: W, h: H } = host.size);
     if (!D) return;
     widths.clear();
-    L ||= createPhoneLayout({ ...D, groups: cloth.named() });
+    L ||= createPhoneLayout({ ...D, groups: cloth.named(), ask: D.items.get(ASKED) || null });
     L.resize({ w: W, h: H, insets: host.insets, wrap });
   }
 
@@ -69,10 +70,11 @@ export function createPhoneScene(host) {
     notBefore = performance.now() + 4000;
     setTimeout(() => { if (!destroyed) host.request(); }, 4050);
   }
+  function fetchWords() {
+    if (!asked && performance.now() >= notBefore) { asked = true; loadWords(host.rattle, { signal: host.signal }).then((v) => { wording = v; host.request(); }).catch(() => { asked = false; failed(); }); }
+  }
   function fetchText(p) {
-    if (performance.now() < notBefore) return;
-    if (!asked) { asked = true; loadWords(host.rattle, { signal: host.signal }).then((v) => { wording = v; host.request(); }).catch(() => { asked = false; failed(); }); }
-    if (sources.has(p.i)) return;
+    if (performance.now() < notBefore || sources.has(p.i)) return;
     sources.set(p.i, null);
     Promise.all(p.files.map((f) => loadSource(f, { signal: host.signal }))).then((parts) => {
       const src = { runs: [], lines: [], functions: [], missing: false };
@@ -90,10 +92,10 @@ export function createPhoneScene(host) {
   const end = (cam) => (cam.t === undefined ? cam : end(cam.b));
   const idOf = (cam) => `${cam.v}|${cam.f ?? ''}|${cam.p ?? ''}|${cam.c ?? ''}`;
   /** What each contract of a program answers and claims, once it is here. */
-  const told = new Map();
+  const told = new Map(), proofOf = (r) => (r.kind === 'dafny' ? host.model.kernelById.get(r.name) || host.model.cores.find((k) => k.proofId === r.name) : null);
   function claimsOf(cam) {
     if (cam.p === undefined || !wording) return null;
-    if (!told.has(cam.p)) told.set(cam.p, new Map(D.programs[cam.p].items.map((r) => [r.name, { question: wording.questions.get(r.name), claim: wording.claims.get(r.name) }])));
+    if (!told.has(cam.p)) told.set(cam.p, new Map(D.programs[cam.p].items.map((r) => [r.name, { question: wording.questions.get(r.name) || proofOf(r)?.question, claim: wording.claims.get(r.name) }])));
     return told.get(cam.p);
   }
   const boxFor = (cam) => ({ x: EDGE, y: L.top + 8 - (cam.y || 0), w: W - 2 * EDGE, h: H - L.top - L.bottom - 16 });
@@ -192,6 +194,7 @@ export function createPhoneScene(host) {
   function draw(cam) {
     if (!L) { text('Reading 88 programs', W / 2, H / 2, { size: 15, color: host.inks.muted, align: 'center' }); return; }
     const to = end(cam);
+    fetchWords();
     if (to.v === 'program' || to.v === 'lines') fetchText(D.programs[to.p]);
     ctx.save();
     // A pinch is felt at once; the level changes when it is let go.
@@ -215,7 +218,28 @@ export function createPhoneScene(host) {
     ctx.globalAlpha = 1;
   }
 
+  /** One lit line of one program, and the question it asks. */
+  function asks(cam, alpha) {
+    const q = L.whole.ask, dy = L.top - cam.y; if (!q || q.end + dy < 0) return;
+    const p = D.programs[q.r.p], s = { ...q.strip, y: q.strip.y + dy }, a = alpha * host.lit(q.r.key), color = ink.kind[q.r.kind], wide = W - 2 * EDGE;
+    strip(p, { strip: s, alpha, read: 0, bold: 1 });
+    const question = wording?.questions.get(q.r.name), m = pointOf(s, p.n, q.r.line, 0), high = s.w;
+    ctx.globalAlpha = a * smooth(host.opening ?? 1, 0.6, 1);
+    ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.5; ctx.strokeRect(m.x - 3.5, s.y - high - 1.5, 7, high + 3);
+    q.where.forEach((v, k) => text(v, EDGE, q.said + dy + k * 17, { size: 13, color: ink.muted }));
+    if (!wording) return;
+    ctx.fillStyle = color; ctx.fillRect(EDGE, q.head + dy - 10, 10, 10);
+    text(question ? 'This lit line asks a proved function' : 'This lit line uses a proved contract', EDGE + 16, q.head + dy, { size: 13.5, weight: 600, color: ink.soft });
+    // As large as two lines allow.
+    let size = 21, rows; do { ctx.font = font(size, 600, 'serif'); rows = broken(question || q.r.label, wide); size -= 1; } while (rows.length > 2 && size > 14); size += 1;
+    rows.forEach((v, k) => text(v, EDGE, q.words + dy + k * 26, { size, weight: 600, face: 'serif' }));
+    // From the words down to the line, clear of the letters.
+    const foot = q.words + dy + (rows.length - 1) * 26 + 9; ctx.fillStyle = color; ctx.fillRect(m.x - 0.75, foot, 1.5, Math.max(0, s.y - high - 3 - foot));
+  }
+  function broken(s, wide) { const out = ['']; for (const w of s.split(' ')) { const t = `${out.at(-1)} ${w}`.trim(); if (ctx.measureText(t).width > wide) out.push(w); else out[out.length - 1] = t; } return out; }
+
   function sections(cam, alpha) {
+    asks(cam, alpha);
     const dy = L.top - cam.y, small = 11.5;
     const turned = (s, y) => { ctx.save(); ctx.translate(EDGE + 4, y); ctx.rotate(-Math.PI / 2); text(s, 0, 0, { size: small, weight: 600, color: ink.soft, align: 'center' }); ctx.restore(); };
     const heading = (name, said, y) => { text(name, EDGE, y + 20, { size: 20, weight: 600, face: 'serif' }); text(said, EDGE, y + 41, { size: 14, color: ink.muted }); };
@@ -236,9 +260,9 @@ export function createPhoneScene(host) {
           text(many(p.n, 'line'), Math.max(x + w / 2, EDGE + 60), y - 6, { size: 12, weight: 600, color: ink.soft, align: 'center' });
         }
         for (const n of r.names) {
-          const b = L.stand(cam, n.p.i).box, y = n.y + dy + 9;
-          ctx.fillStyle = ink.muted; ctx.fillRect(b.x + b.w, Math.round(n.at + dy), n.x - 9 - b.x - b.w, 1); ctx.fillRect(n.x - 9, Math.round(Math.min(y, n.at + dy)), 1, Math.abs(y - n.at - dy)); ctx.fillRect(n.x - 9, Math.round(y), 5, 1);
-          ctx.fillStyle = ink.page; n.lines.forEach((v, k) => { ctx.font = font(14); ctx.fillRect(n.x - 3, y - 9 + k * 18, ctx.measureText(v).width + 6, 18); text(v, n.x, y + 5 + k * 18, { size: 14, color: ink.soft }); ctx.fillStyle = ink.page; });
+          const b = L.stand(cam, n.p.i).box, y = Math.round(n.y + dy + n.step / 2), at = Math.round(n.at + dy), size = n.step < 18 ? 12.5 : 14;
+          ctx.fillStyle = ink.muted; ctx.fillRect(b.x + b.w, at, n.lane - b.x - b.w + 1, 1); ctx.fillRect(n.lane, Math.min(y, at), 1, Math.abs(y - at) + 1); ctx.fillRect(n.lane, y, n.x - 4 - n.lane, 1);
+          n.lines.forEach((v, k) => { ctx.font = font(size); ctx.fillStyle = ink.page; ctx.fillRect(n.x - 3, y - n.step / 2 + k * n.step, ctx.measureText(v).width + 6, n.step); text(v, n.x, y + size * 0.36 + k * n.step, { size, color: ink.soft }); });
         }
         if (r.ground - r.y > 88) turned('Lines of Python', g - (r.ground - r.y) / 2); if (r.foot - r.ground > 66) turned('Contracts', g + 6 + (r.foot - r.ground) / 2);
       }
@@ -390,10 +414,11 @@ export function createPhoneScene(host) {
     if (!L || cam.t !== undefined || cam.v === 'contract') return null;
     const dy = L.top - cam.y;
     if (cam.v === 'whole') {
+      const q = L.whole.ask; if (q && y >= q.y + dy && y <= q.end + dy) return { key: q.r.key, part: 'callout' };
       const s = y < L.whole.plait.y + dy ? L.whole.sections.findLast((o) => y >= o.y + dy - 12) : null;
       if (s) {
         // A press anywhere in a group opens it, at the program that was pressed.
-        const row = s.rows.find((r) => y >= r.y + dy - 8 && y < r.foot + dy + 14), p = row?.list.find((o) => inside({ ...L.stand(cam, o.i).box, y: 0, h: H }, x, 1));
+        const row = s.rows.find((r) => y >= r.y + dy - 8 && y < r.end + dy + 14), named = row?.names.find((n) => x >= n.x - 6 && y >= n.y + dy - 3 && y <= n.y + dy + n.lines.length * n.step + 3)?.p, p = named ?? row?.list.find((o) => inside({ ...L.stand(cam, o.i).box, y: 0, h: H }, x, 1));
         pressed = p ? p.i : null;
         return { key: s.f.key, part: 'group' };
       }

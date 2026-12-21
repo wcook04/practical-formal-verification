@@ -568,11 +568,13 @@ export function createScene(host) {
       return f ? { key: f.key, part: 'name' } : null;
     }
     if (!p) return null;
+    // The line under the question that stands over the map needs no second label with it.
+    const told = (r, part) => (o && r.key === call.key ? 'callout' : part);
     const b = L.boxes(g, p), cs = L.cells(g, p, b);
-    for (const c of cs) if (x >= c.x - 1 && x <= c.x + c.w + 1 && y >= c.y - 1 && y <= c.y + c.h + 1) return { key: c.r.key, part: 'cell', line: c.r.line, file: c.r.file };
+    for (const c of cs) if (x >= c.x - 1 && x <= c.x + c.w + 1 && y >= c.y - 1 && y <= c.y + c.h + 1) return { key: c.r.key, part: told(c.r, 'cell'), line: c.r.line, file: c.r.file };
     const m = L.marks(g, p, b); let best = null, least = Math.max(slop, m.high);
     for (const r of p.items) { const mx = b.sx + L.columnOf(p, r.line) * b.colw, d = Math.abs(m.at.get(r) - y); if (x >= mx - 3 && x <= mx + b.sw + 12 && d <= least) { least = d; best = r; } }
-    if (best) return { key: best.key, part: 'mark', line: best.line, file: best.file };
+    if (best) return { key: best.key, part: told(best, 'mark'), line: best.line, file: best.file };
     if (y > g.ground) return { key: p.key, part: 'name' };
     const col = clamp(Math.floor((x - b.sx) / (b.colw || 1e9)), 0, p.m - 1);
     const line = Math.floor((y - L.lineY(g, p, b, g.t > 0.5 ? 1 : col * MAXN + 1)) / b.sy) + 1 + (g.t > 0.5 ? 0 : col * MAXN);

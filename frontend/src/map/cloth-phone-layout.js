@@ -16,12 +16,13 @@
 
 import { MAXN, clamp, lerp } from './programs-layout.js';
 
+const nf = new Intl.NumberFormat('en-GB');
 export const EDGE = 16;                  // the margin of the page round it
-const LEFT = 58, SKY = 172, PITCH = 9.5, RING = 15;
+const ASK = 26, LEFT = 58, SKY = 172, PITCH = 9.5, RING = 15;
 export const LINE = 19, GUTTER = 46, CHAR = 7.55, FOOT = 96;
 const TOWER = 62, CARDS = EDGE + TOWER + 40, PICTURE = 54;
 
-export function createPhoneLayout({ programs, families, groups = [] }) {
+export function createPhoneLayout({ programs, families, groups = [], ask = null }) {
   let W = 390, H = 600, top = 0, bottom = 0, wrap = (s) => [s];
   let whole = null; const family = new Map(), program = new Map();
   const front = families.filter((f) => !f.aside);
@@ -34,25 +35,31 @@ export function createPhoneLayout({ programs, families, groups = [] }) {
   /* ---- Everything: one skyline for each group, then the plait ------------------- */
   function makeWhole() {
     const at = new Map(), sections = [], wide = W - LEFT - EDGE;
-    let y = 10;
+    // First one lit line and the question it asks: its program lies down under
+    // the words. The room is two lines of a question, before it is known too.
+    const top = 14, q = ask && { r: ask, head: top + 13, words: top + 40, strip: { x: EDGE, y: top + 82 + ASK, w: ASK, len: W - 2 * EDGE, turn: -1, fold: 0, colw: 0 }, said: top + 82 + ASK + 19, y: top - 8 };
+    if (q) { q.where = wrap(`Line ${nf.format(ask.fileLine)} of ${programs[ask.p].title}`, W - 2 * EDGE, 'where'); q.end = q.said + (q.where.length - 1) * 17 + 9; }
+    let y = q ? q.end + 16 : 10;
     for (const f of front) {
       const s = { f, y, rows: [] }, slots = f.list.reduce((n, p) => n + p.m, 0);
       // Room above the strips for the length of a file that folds into columns.
       y += f.list.some((p) => p.m > 1) ? 80 : 62;
-      // Two rows where one would make the strips too thin to tell apart or to press.
-      const rows = [[]], most = wide / slots < 20 ? Math.ceil(slots / 2) : slots;
-      for (const p of f.list) { if (rows.at(-1).reduce((n, o) => n + o.m, 0) + p.m > most && rows.at(-1).length) rows.push([]); rows.at(-1).push(p); }
-      const slot = Math.min(44, wide / Math.max(...rows.map((r) => r.reduce((n, p) => n + p.m, 0))));
+      // At most seven columns to a row, so that every program has its name beside it.
+      const most = Math.ceil(slots / Math.ceil(slots / 7)), rows = [[]], count = (list) => list.reduce((n, p) => n + p.m, 0);
+      for (const p of f.list) { if (count(rows.at(-1)) + p.m > most && rows.at(-1).length) rows.push([]); rows.at(-1).push(p); }
+      const slot = Math.min(44, (wide - Math.min(174, wide * 0.55)) / Math.max(...rows.map(count)));
       for (const list of rows) {
         const tall = Math.max(...list.map((p) => Math.min(MAXN, p.n))) * (SKY / MAXN), ground = y + tall;
         const deep = Math.max(...list.map((p) => p.stack.length * PITCH + p.dafny * RING));
-        // Few strips leave room beside them for their names, each level with its strip's top.
-        const x1 = LEFT + slot * list.reduce((n, p) => n + p.m, 0) + 14, names = [];
-        if (list.length < 6 && W - EDGE - x1 > 110) {
-          let end = y - 8;
-          for (const p of list) { const lines = wrap(p.title, W - EDGE - x1, 'said'), at = ground - Math.min(MAXN, p.n) * (SKY / MAXN), y0 = Math.max(end, at - 9); names.push({ p, lines, x: x1, y: y0, at }); end = y0 + lines.length * 18 + 6; }
-        }
-        s.rows.push({ list, y, ground, foot: ground + 6 + deep, names });
+        // The names stand beside, each with a line of its own from its strip's
+        // top: the tallest strip's runs furthest out, so that no two cross.
+        const close = list.length > 3, step = close ? 15 : 18, out = LEFT + slot * count(list) + 6, x1 = out + (list.length - 1) * 3 + 9, names = [];
+        let end = y - step / 2;
+        list.forEach((p, k) => {
+          const lines = wrap(p.title, W - EDGE - x1, close ? 'small' : 'said'), at = ground - Math.min(MAXN, p.n) * (SKY / MAXN), y0 = Math.max(end, at - step / 2);
+          names.push({ p, lines, x: x1, y: y0, at, lane: out + (list.length - 1 - k) * 3, step }); end = y0 + lines.length * step + 6;
+        });
+        const foot = ground + 6 + deep, last = Math.max(foot, end - 6); s.rows.push({ list, y, ground, foot, end: last, names });
         let x = LEFT;
         for (const p of list) {
           const w = slot * 0.8, high = Math.min(MAXN, p.n) * (SKY / MAXN), span = slot * p.m, cx = x + (span - w) / 2 - slot * 0.1;
@@ -62,7 +69,7 @@ export function createPhoneLayout({ programs, families, groups = [] }) {
           at.set(p.i, { strip: { x: x + slot * 0.1, y: ground - high, w, len: p.n * (SKY / MAXN), turn: 0, fold: 1, colw: slot }, cells, box: { x, y, w: span, h: ground + 6 + deep - y } });
           x += span;
         }
-        y = ground + 6 + deep + 26;
+        y = last + 26;
       }
       s.end = y - 26; y += 14;
       sections.push(s);
@@ -75,7 +82,7 @@ export function createPhoneLayout({ programs, families, groups = [] }) {
     for (const g of groups) { const need = Math.max(g.min ?? 0, g.items.length * 22 + 34); if (n + need > W - 2 * EDGE) close(); row.push(g); n += need; }
     close();
     plait.end = y;
-    return { at, sections, plait, tall: y + 20 };
+    return { at, sections, plait, ask: q, tall: y + 20 };
   }
 
   /* ---- One group: every program named, its strip lying down, its contracts under it --- */
