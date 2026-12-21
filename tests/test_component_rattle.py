@@ -293,6 +293,53 @@ def test_component_list_has_contract_counts_and_a_kind_filter(snapshot, schemas,
     assert call(snapshot, "/api/v1/components", "limit=5&rattle_kind=decisions&cursor=" + first)[0] == 400
 
 
+def test_every_compiled_predicate_has_a_complete_input_plan(snapshot, schemas):
+    """The plan served is the plan that runs, and it turns each Python example into inputs with the recorded result."""
+    from plectis.rattle import decide
+    from plectis.rattle._generated import BODY_PLANS
+    from plectis.rattle._projection import project
+
+    running = dict(BODY_PLANS.values())
+    seen = 0
+    for name, encoded in snapshot.rattle_rules.items():
+        rule = json.loads(encoded)
+        assert ("input_plan" in rule) == (rule["kind"] == "predicates") == (name in running)
+        if name not in running:
+            continue
+        validate(schemas, "RattleRuleDetail", rule)
+        rows, (columns, literals) = rule["input_plan"], running[name]
+        assert [row["input"] for row in rows] == rule["input_order"]
+        assert [(rule["parameters"].index(row["argument"]), row["field"], row["operation"]) for row in rows] == list(columns)
+        assert all(row["constants"] == (literals if row["operation"] == "tag" else {}) for row in rows)
+        for case in rule["python_cases"]:
+            if "fixture" not in case:
+                facts = project((columns, literals), case["arguments"], decide)
+                assert facts is None or decide(name, *facts) is case["result"]
+                seen += 1
+    assert len(running) == 250 and seen > 250
+
+
+def test_input_operations_give_the_codes_in_the_reference():
+    from plectis.rattle import decide
+    from plectis.rattle._projection import project
+
+    def run(operation, *values, field=None):
+        return [(facts and facts[0]) for value in values
+                for facts in [project((((0, field, operation),), {"commit": 13}), (value,), decide)]]
+
+    assert run("tag", None, False, 0, 0.0, "", [], {}) == [0, 1, 2, 3, 4, 5, 6]
+    assert run("tag", True, 1, 1.5, "other", "commit", [0], {"a": 0}) == [7, 8, 9, 12, 13, 10, 11]
+    assert run("tag", {}, {"a": None}, {"a": 1}, field="a") == [0, 0, 8]
+    assert run("length", [], [0, 0], {"a": 1}, "abc") == [0, 2, 1, 3]
+    for operation in ("number_floor", "number_ceil", "number_exact"):
+        assert run(operation, -1, -0.5, 0, False, 1, True, 1.0, 2) == [0, 0, 1, 1, 2, 2, 2, 3]
+        assert run(operation, 4294967293, 4294967294, 2 ** 40, 1e300) == [4294967294] + [4294967295] * 3
+        assert run(operation, None, "1", [], float("nan")) == [None] * 4
+    assert run("number_floor", 1.5) == [2] and run("number_ceil", 1.5) == [3] and run("number_exact", 1.5) == [4294967295]
+    plan = (((0, None, "tag"), (0, None, "number_ceil")), {})
+    assert [project(plan, (value,), decide) for value in (0, 1, 1.5, True)] == [(2, 1), (8, 2), (9, 3), (7, 2)]
+
+
 def test_texts_repeat_every_rule_detail_in_one_response(snapshot, schemas):
     status, headers, body = call(snapshot, "/api/v1/rattle/texts")
     assert status == 200 and headers["ETag"] and len(body) < component_rattle.MAX_TEXTS_BYTES + 300

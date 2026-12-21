@@ -132,12 +132,17 @@ def _rule(row, kinds):
         _require(type(row["in_ordinary_replay"]) is bool, "value replay evidence: " + name)
 
 
+def _plain(value, limit):
+    """One line for readers, with typographic apostrophes and quotation marks."""
+    return _text(value, limit) and not set(value) & {"\n", "'", '"'}
+
+
 def question_ok(value):
-    return _text(value, MAX_QUESTION) and value.endswith("?") and "\n" not in value
+    return _plain(value, MAX_QUESTION) and value.endswith("?")
 
 
 def does_ok(value):
-    return _text(value, MAX_DOES) and "\n" not in value
+    return _plain(value, MAX_DOES)
 
 
 def _plain_words(section, rules):
@@ -262,11 +267,27 @@ def _functions(rows, item, rule_names, organ):
              "function counts: " + organ)
 
 
+INPUT_OPERATIONS = ("tag", "length", "number", "number_floor", "number_ceil", "number_exact")
+
+
+def _input_plan(plan, row):
+    """How a compiled predicate's Python arguments become its inputs: one column per input, and the literal codes."""
+    name = row["name"]
+    _require(type(plan) is dict and set(plan) == {"columns", "literals"}, "input plan fields: " + name)
+    columns, literals = plan["columns"], plan["literals"]
+    _require(type(columns) is list and len(columns) == len(row["input_order"]) and all(
+        type(column) is list and len(column) == 3 and type(column[0]) is int and 0 <= column[0] < len(row["parameters"])
+        and (column[1] is None or _text(column[1], 200)) and column[2] in INPUT_OPERATIONS for column in columns),
+        "input plan columns: " + name)
+    _require(type(literals) is dict and all(type(key) is str and key and len(key) <= 400 for key in literals)
+             and sorted(literals.values()) == list(range(13, 13 + len(literals))), "input plan literals: " + name)
+
+
 def _detail(name, detail, row, owner, notes):
     _require(type(detail) is dict and {"contract_text", "cases", "case_count", "cases_origin", "cases_note_ref",
                                        "owner"} <= set(detail)
              and set(detail) <= {"contract_text", "cases", "case_count", "cases_origin", "cases_note_ref", "owner",
-                                 "helper_refs",
+                                 "helper_refs", "input_plan",
                                  "python_cases", "python_case_count", "python_cases_note_ref"},
              "rule detail fields: " + name)
     _require(detail["cases_origin"] in CASES_ORIGINS and _note(notes, detail["cases_note_ref"]), "cases origin: " + name)
@@ -282,6 +303,10 @@ def _detail(name, detail, row, owner, notes):
     _require(("python_cases" in detail) == ("python_case_count" in detail) == ("python_cases_note_ref" in detail)
              == (row["kind"] == "predicates"),
              "python cases: " + name)
+    # An index saved before the plans were recorded has none of them.
+    _require("input_plan" not in detail or row["kind"] == "predicates", "input plan of a contract that is not compiled")
+    if "input_plan" in detail:
+        _input_plan(detail["input_plan"], row)
     if "python_cases" in detail:
         _python_cases(detail["python_cases"], len(row["parameters"]))
         _require(type(detail["python_case_count"]) is int and len(detail["python_cases"]) == min(
@@ -537,6 +562,12 @@ def rule_index(section):
         view = {**copy.deepcopy(rows[name]), **copy.deepcopy(detail)}
         view["helpers"] = [copy.deepcopy(section["helpers"][ref]) for ref in view.pop("helper_refs", [])]
         view["cases"] = [{"arguments": case[:-1], "result": case[-1]} for case in view["cases"]]
+        if "input_plan" in view:
+            plan = view["input_plan"]
+            view["input_plan"] = [
+                {"input": key, "argument": view["parameters"][position], "field": field, "operation": operation,
+                 "constants": dict(plan["literals"]) if operation == "tag" else {}}
+                for key, (position, field, operation) in zip(view["input_order"], plan["columns"], strict=True)]
         view["cases_note"] = notes[view.pop("cases_note_ref")]
         if "python_cases_note_ref" in view:
             view["python_cases_note"] = notes[view.pop("python_cases_note_ref")]

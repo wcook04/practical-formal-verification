@@ -27,7 +27,7 @@ def worded():
     for number, row in enumerate(rules_of(section)):
         row["question"] = f"Is this made-up question number {number}?"
     for number, item in enumerate(section["components"].values()):
-        item["does"] = f"Made-up sentence number {number}."
+        item["does"] = f"Made-up sentence\u2019s number {number}."
     section["source_sha256"][component_rattle.PLAIN_WORDS] = "0" * 64
     return index
 
@@ -71,8 +71,11 @@ def test_sentences_are_on_the_component_rows_and_searchable(worded, snapshot):
     for query in ("", "view=map"):
         rows = data(snapshot, "/api/v1/overview", query)["components"]
         assert {row["organ_id"]: row["does"] for row in rows} == {organ: item["does"] for organ, item in components.items()}
-    found = data(snapshot, "/api/v1/components", "q=made-up+sentence+number+7.")["items"]
-    assert [row["organ_id"] for row in found] == [list(components)[7]] and found[0]["does"] == "Made-up sentence number 7."
+    # A straight and a typographic apostrophe find the same text.
+    for apostrophe in ("%27", "%E2%80%99"):
+        found = data(snapshot, "/api/v1/components", f"q=made-up+sentence{apostrophe}s+number+7.")["items"]
+        assert [row["organ_id"] for row in found] == [list(components)[7]]
+        assert found[0]["does"] == "Made-up sentence\u2019s number 7."
 
 
 def test_an_index_needs_all_the_words_or_none(worded):
@@ -119,6 +122,8 @@ def test_the_builder_stops_on_a_wrong_words_file(tmp_path):
             "at most 90": {**good, "contracts": {"a": "x" * 90 + "?"}},
             "ends in": {**good, "contracts": {"a": "It is."}},
             "at most 110": {**good, "components": {"b": "x" * 111}},
+            "no straight quotation mark: a": {**good, "contracts": {"a": "Isn't it?"}},
+            "no straight quotation mark: b": {**good, "components": {"b": 'It is "it".'}},
             "schema_version": {**good, "schema_version": "v2"},
             "duplicate name": '{"contracts": {"a": "Is it?", "a": "Is it so?"}}'}.items():
         with pytest.raises(ValueError, match=problem):

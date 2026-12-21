@@ -102,10 +102,11 @@ export function createStaticApi(load) {
     const all = (await cached('api/v1/components.json')).data.items;
     const meta = (await cached('api/v1/index.json')).data;
     let rows = all;
-    const search = (query.q || '').trim().toLowerCase();
+    const plain = (value) => value.toLowerCase().replaceAll('\u2019', "'");
+    const search = plain((query.q || '').trim());
     if ('q' in query) {
       if (!search || query.q.length > MAX_SEARCH_LENGTH) bad('search must contain 1 to 160 characters with non-whitespace text');
-      rows = rows.filter((row) => [row.organ_id, row.title, row.summary, ...(row.does ? [row.does] : [])].join('\n').toLowerCase().includes(search));
+      rows = rows.filter((row) => plain([row.organ_id, row.title, row.summary, ...(row.does ? [row.does] : [])].join('\n')).includes(search));
     }
     for (const name of CLASSIFICATION_FIELDS) {
       if (!(name in query)) continue;

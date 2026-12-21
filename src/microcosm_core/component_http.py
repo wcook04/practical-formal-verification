@@ -252,6 +252,11 @@ def _public_text(value, field=""):
             _public_text(child, field)
 
 
+def _search_text(value):
+    """Ignore case, and treat a typographic apostrophe as the straight one."""
+    return value.casefold().replace("\u2019", "'")
+
+
 class ComponentSnapshot:
     """Private preindexed copies of one validated public index revision."""
 
@@ -342,8 +347,8 @@ class ComponentSnapshot:
             kind: frozenset(identity for identity, item in rattle["components"].items() if item["by_kind"][kind])
             for kind in component_rattle.COMPONENT_KINDS}
         self.ids = tuple(sorted(self.components))
-        self.search_text = MappingProxyType({row["organ_id"]: "\n".join(
-            row[field] for field in ("organ_id", "title", "summary", "does") if field in row).casefold()
+        self.search_text = MappingProxyType({row["organ_id"]: _search_text("\n".join(
+            row[field] for field in ("organ_id", "title", "summary", "does") if field in row))
             for row in summaries})
         self.nodes = {}
         for kind, rows in index["nodes"].items():
@@ -671,7 +676,7 @@ def _dispatch(snapshot, path, query):
     if resource == "components":
         _allowed(query, {*_CLASSIFICATION_FIELDS, "rattle_kind", "q", "limit", "cursor"})
         ids = set(snapshot.ids)
-        search = query.get("q", "").strip().casefold()
+        search = _search_text(query.get("q", "").strip())
         if "q" in query:
             if not search or len(query["q"]) > MAX_SEARCH_LENGTH:
                 _bad("search must contain 1 to 160 characters with non-whitespace text")

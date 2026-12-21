@@ -416,6 +416,9 @@ def build_rattle_section(root, inventory=None):
                   "cases_origin": origin, "cases_note_ref": note_ref(note)}
         if helper_needs[decision.name]:
             detail["helper_refs"] = helper_needs[decision.name]
+        if decision.plan is not None:
+            columns, literals = decision.plan
+            detail["input_plan"] = {"columns": [list(column) for column in columns], "literals": dict(literals)}
         if decision.raw is not None:
             record_cases = bodies[decision.organ][details["symbol"]]["cases"]
             if len(record_cases) != len(decision.raw):
@@ -565,8 +568,8 @@ def plain_words(root, contracts, components):
     if set(words) != {"schema_version", "contracts", "components"} or words["schema_version"] != PLAIN_WORDS_SCHEMA:
         raise ValueError("unsupported fields or schema_version in " + PLAIN_WORDS)
     for key, expected, accepted, rule in (
-            ("contracts", contracts, question_ok, f"one line of at most {MAX_QUESTION} characters that ends in '?'"),
-            ("components", components, does_ok, f"one line of at most {MAX_DOES} characters")):
+            ("contracts", contracts, question_ok, f"one line of at most {MAX_QUESTION} characters that ends in '?', with no straight quotation mark"),
+            ("components", components, does_ok, f"one line of at most {MAX_DOES} characters, with no straight quotation mark")):
         for problem, names in (("missing", set(expected) - set(words[key])), ("unknown", set(words[key]) - set(expected)),
                                ("not " + rule, {name for name, text in words[key].items() if not accepted(text)})):
             if names:

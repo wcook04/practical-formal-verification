@@ -336,7 +336,16 @@ def openapi_document():
     python_case["properties"]["fixture"] = _object(name=text, source=text, select={"type": "array", "items": {
         "type": ["string", "integer"]}}, field=text, value_python=text)
     schemas["RattleRuleDetail"]["allOf"][1]["properties"].update(python_cases=_array(python_case),
-                                                                     python_case_count=count, python_cases_note=text)
+                                                                     python_case_count=count, python_cases_note=text,
+        input_plan={**_array(_object(
+            input={**text, "description": "Name of the contract's input."},
+            argument={**text, "description": "The Python parameter that is read; the function's own name for it."},
+            field={"type": ["string", "null"], "description": "The dictionary field that is read, or null for the value itself."},
+            operation={"enum": ["tag", "length", "number", "number_floor", "number_ceil", "number_exact"]},
+            constants={"type": "object", "additionalProperties": count, "description": "For tag: the code of each text "
+                       "that the Python expression compares with. Empty for the other operations."})),
+            "description": "How the Python arguments of a compiled predicate become its inputs, in input order. Only "
+            "compiled predicates have it."})
     schemas["RattleListRow"] = _object(contracts=count, by_kind={"type": "object", "additionalProperties": count},
                                        replay=replay_mode)
     schemas["ComponentSummary"]["properties"]["rattle"] = _ref("RattleListRow")

@@ -504,8 +504,45 @@ never carries such a field as a JSON `true`. Such an example has `fixture`
 field's value as Python source text, for example `True`), and each entry of
 its `arguments` is the argument as Python source text, for example
 `{'source_mutation_authorized': True}`, to be printed as code.
+
+A predicate also has `input_plan`: how `src/plectis/rattle/_projection.py` turns
+the Python arguments into the numbers the contract receives. It has one row per
+input, in `input_order`: `input`, `argument` (the Python parameter), `field` (the
+dictionary field that is read, or `null` for the argument itself), `operation` and
+`constants`. For `tag`, `constants` gives the code of each text that the Python
+expression compares with, for example `{"commit": 13, "HEAD": 14}`; for the other
+operations it is empty. The operations are:
+
+- `tag`: one code for the type of the value and whether it is empty or zero.
+
+  | Value | Empty, zero or `False` | Any other |
+  |---|---|---|
+  | `None`, or a field that is missing | 0 | |
+  | `bool` | 1 | 7 |
+  | `int` | 2 | 8 |
+  | `float` | 3 | 9 |
+  | `str` | 4 | the code in `constants`, or 12 |
+  | `list` | 5 | 10 |
+  | `dict` | 6 | 11 |
+
+- `length`: the number of items of a list or dictionary, or of characters of a
+  text.
+- `number_floor`, `number_ceil`, `number_exact`: a position in the order of
+  numbers. A negative number gives 0 and a whole number `n` gives `n + 1`, so 0
+  gives 1 and 1 gives 2; `False` and `True` count as 0 and 1. From 4294967294
+  upwards the result is 4294967295. A number between `n` and `n + 1` gives
+  `n + 1` for `number_floor`, `n + 2` for `number_ceil` and 4294967295 for
+  `number_exact`. The compiler chooses the operation that keeps the expression's
+  comparison correct.
+
+For the function `budget > 0 and budget <= 10` on an `int` or `float`, the plan
+reads `budget` twice, as `tag` and as `number_ceil`: 0 gives 2 and 1, 1 gives 8
+and 2, 1.5 gives 9 and 3, and `True` gives 7 and 2. When a value has a type that
+its operation does not accept, or is `NaN` for a number operation, the contract
+is not called and the Python expression itself gives the answer.
+
 `/api/v1/rattle` also has `rule_index`: one row per
-rule (`name`, `kind`, `owner_type`, `owner_id`, `symbol`, `claim`,
+rule (`name`, `kind`, `owner_type`, `owner_id`, `symbol`, `claim`, `question`,
 `in_ordinary_replay`), components by ID and then shared hosts, for listing and
 search. It is not part of the overview.
 
@@ -525,8 +562,9 @@ searches it. Both are written for readers, in `core/plain_words.json`. They
 are no part of the proof: the recorded `claim` and the `ensures` clauses state
 what was checked. The index builder records the file's SHA-256 and stops when a
 contract or component has no entry, when a name is unknown, when a question is
-longer than 90 characters or does not end in "?", or when a sentence is longer
-than 110. An index saved without the file has neither field.
+longer than 90 characters or does not end in "?", when a sentence is longer
+than 110, or when either has a straight apostrophe or quotation mark. The search
+treats `'` and `’` as the same character. An index saved without the file has neither field.
 
 `/api/v1/rattle/texts` has `contracts`, keyed by rule name, and `helpers`, which
 maps the name of each called Rattle function to its text. Each contract has
