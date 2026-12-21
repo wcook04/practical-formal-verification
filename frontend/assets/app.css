@@ -1023,3 +1023,103 @@ a.ref:hover { text-decoration: underline; }
    lead still steps down there, stays larger than the small one, and its
    caption keeps a readable measure. */
 @container (max-width: 24rem) { .vid--mid { grid-template-columns: 10rem minmax(0, 1fr); gap: 0.85rem; } }
+
+/* ---- Proved contracts (Rattle) --------------------------------------------
+   The four contract kinds keep their inks (tokens.css --kind-*) on every
+   mark: the map's cells, the panel's swatches, stacks and rows. */
+.kind-swatch { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 2px; background: var(--kind-decisions); }
+.kind-swatch--decisions { background: var(--kind-decisions); }
+.kind-swatch--predicates { background: var(--kind-predicates); }
+.kind-swatch--outcomes { background: var(--kind-outcomes); }
+.kind-swatch--values { background: var(--kind-values); }
+.kind-swatch--shared { background: color-mix(in srgb, var(--ink) 80%, transparent); }
+.kind-fill--decisions { fill: var(--kind-decisions); }
+.kind-fill--predicates { fill: var(--kind-predicates); }
+.kind-fill--outcomes { fill: var(--kind-outcomes); }
+.kind-fill--values { fill: var(--kind-values); }
+.kind-fill--shared { fill: var(--ink); fill-opacity: 0.8; }
+.stack-glyph, .hosts-glyph, .limit-glyph { display: block; flex: none; overflow: visible; }
+.limit-glyph__all { fill: none; stroke: var(--muted); stroke-width: 1; }
+.limit-glyph__with { fill: var(--ink-soft); }
+.guide__mark .stack-glyph, .guide__mark .hosts-glyph { width: auto; height: auto; max-height: 30px; }
+.guide__mark .limit-glyph { width: 26px; height: 6px; }
+
+/* The headline figures, four across (two on a phone). */
+.figures-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1rem; margin: 0.6rem 0 1rem; }
+.figure { display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.45rem; border-top: 2px solid var(--ink); }
+.figure__n { font-family: var(--font-serif); font-size: 34px; line-height: 1; font-weight: 500; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; letter-spacing: -0.01em; }
+.figure__label { font-size: 13.5px; line-height: 1.3; color: var(--ink-soft); }
+.figure--limit { border-top-color: var(--muted); }
+.figure--limit .figure__n { color: var(--ink-soft); }
+.overview__lines { list-style: none; margin: 0 0 0.8rem; padding: 0; font-family: var(--font-serif); font-size: 16px; line-height: 23px; color: var(--ink); }
+.overview__lines li { padding: 0.18rem 0; }
+.overview__limit { margin-top: 0.3rem; padding: 0.45rem 0.7rem !important; border-left: 3px solid var(--muted); background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
+
+/* The kind keys: rows in the panel, buttons under the drawing. */
+.kind-keys { display: grid; gap: 0; border-top: 1px solid var(--home-line); }
+.kind-row {
+  display: grid; grid-template-columns: 14px 1fr auto; gap: 0.1rem 0.6rem; align-items: center; width: 100%; text-align: left;
+  padding: 0.5rem 0.25rem; border: 0; border-bottom: 1px solid var(--home-line); background: none; cursor: pointer; font: inherit; color: var(--ink);
+}
+.kind-row .kind-swatch { width: 12px; height: 12px; }
+.kind-row__name { font-weight: 600; font-size: 0.95rem; }
+.kind-row__n { font-size: 0.95rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.kind-row__plain { grid-column: 2 / -1; font-size: var(--fs-small); color: var(--muted); line-height: 1.4; }
+.kind-row:hover, .kind-row[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.kind-row[aria-pressed="true"] .kind-row__name { text-decoration: underline; text-underline-offset: 3px; }
+.explorer__kinds { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
+.kind-key {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 30px; padding: 0 0.65rem;
+  border: 0; border-radius: var(--r-pill); cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--ink);
+  background: color-mix(in srgb, var(--page) 80%, transparent); box-shadow: 0 0 0 1px var(--home-line);
+}
+.kind-key__n { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.kind-key:hover { box-shadow: 0 0 0 1px var(--home-line-strong); }
+.kind-key[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--ink); }
+.key--missing { font-style: italic; }
+
+/* Rings in their three groups. */
+.ring-group__name { margin: 0.9rem 0 0.2rem; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.family-row__stacks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; margin-top: 0.2rem; }
+
+/* A component's contracts, one row each. */
+.component-rattle { margin: 0.9rem 0 0.2rem; }
+.component-rattle .section-title { margin-top: 0.4rem; }
+.limit-line { display: flex; align-items: center; gap: 0.6rem; margin: 0.35rem 0 0.5rem; font-size: 0.92rem; color: var(--ink-soft); }
+.contracts { list-style: none; margin: 0.3rem 0 0.4rem; padding: 0; border-top: 1px solid var(--home-line); }
+.contract { border-bottom: 1px solid var(--home-line); }
+.contract__head {
+  display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 0.05rem 0.6rem; align-items: center;
+  padding: 0.42rem 0.2rem; cursor: pointer; list-style: none; font-size: 0.92rem;
+}
+.contract__head::-webkit-details-marker { display: none; }
+.contract__head:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.contract__name { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contract__fn { grid-column: 2; font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contract__fn:empty { display: none; }
+.contract[open] > .contract__head .contract__name { font-weight: 650; white-space: normal; }
+.contract__body { padding: 0.1rem 0.2rem 0.7rem calc(12px + 0.75rem); }
+.contract__claim { margin: 0.1rem 0 0.4rem; font-family: var(--font-serif); font-size: 1rem; line-height: 1.5; color: var(--ink); }
+.contract__inputs { margin: 0.2rem 0; color: var(--ink-soft); }
+.contract__label { font-weight: 650; color: var(--ink-soft); }
+.contract__links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.5rem 0 0; font-size: var(--fs-small); }
+.limit--small { margin-top: 0.4rem; padding: 0.45rem 0.65rem; font-size: 0.86rem; }
+.dock__fn { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.dock__fn code { font-size: 0.8rem; }
+.dock__kind .kind-swatch { width: 10px; height: 10px; }
+.row__go > .stack-glyph { align-self: end; }
+
+/* Coverage: the ring groups and the contracts by family. */
+.measures__group { margin: 2rem 0 0.4rem; }
+.kinds-table { max-width: 980px; }
+.kinds-table th .key { gap: 0.35rem; font-weight: 600; }
+.kinds-table__bar { width: 34%; min-width: 120px; }
+.kind-bar { display: flex; gap: 1px; height: 12px; width: calc(var(--share) * 100%); min-width: 4px; }
+.kind-bar__part { display: block; height: 100%; border-radius: 1px; }
+@media (max-width: 600px) {
+  .kind-key { min-height: 26px; padding: 0 0.5rem; font-size: 0.78rem; gap: 0.3rem; }
+  .kind-key .kind-swatch { width: 9px; height: 9px; }
+}
+.contract__kind { font-family: var(--font-sans); font-size: 0.8rem; }
+.guide__mark .hosts-glyph { width: 30px; height: auto; }
+.kinds-table td:first-child { min-width: 15em; }

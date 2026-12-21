@@ -10,7 +10,7 @@
 // relationText): one sentence per level, absence stated as a count rather
 // than left silent, and a pointed object restated against the chosen one.
 
-import { TRACKS, count, familyName, membersOf, obligationWords, proofShortName, ruleKindWords, supportWords, CORE_NAMES, moduleWords } from '../evidence.js';
+import { KIND_ORDER, TRACKS, contractWords, count, familyName, kindLabel, membersOf, obligationWords, proofShortName, ruleKindWords, supportWords, CORE_NAMES, moduleWords } from '../evidence.js';
 
 const list = (ids) => (ids.length <= 4 ? ids.join(', ') : `${ids.slice(0, 3).join(', ')} and ${ids.length - 3} more`);
 
@@ -21,7 +21,20 @@ export function readout(model, o) {
   if (o.type === 'rule') return ruleReadout(model, o.rule);
   if (o.type === 'kernel') return kernelReadout(model, o.kernel);
   if (o.type === 'core') return coreReadout(model, o.core);
+  if (o.type === 'host') return { lines: [{ ink: 'kind', mark: 'Column of cells', text: `one cell per shared contract, ${count(o.host.contracts, 'contract')} in all. Shared contracts have kinds of their own, so they are drawn in one ink.` }] };
   return null;
+}
+
+/** A component's proved contracts by kind, in words: "2 decisions, 3 predicates". */
+export function kindCounts(model, byKind) {
+  return KIND_ORDER.filter((k) => byKind?.[k]).map((k) => count(byKind[k], kindLabel(model, k).toLowerCase())).join(', ');
+}
+/** A shared host's contracts by their own (shared) kinds, in words. */
+export function sharedKindCounts(model, byKind) {
+  const label = (id) => (model.rattle?.sharedKinds.find((k) => k.id === id)?.label || id).toLowerCase();
+  const order = (model.rattle?.sharedKinds || []).map((k) => k.id);
+  return Object.keys(byKind || {}).filter((k) => byKind[k]).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99))
+    .map((k) => count(byKind[k], label(k))).join(', ');
 }
 
 // Each line names what is seen first (`mark`), then what it means.
@@ -29,6 +42,10 @@ function componentReadout(model, c) {
   const lines = [];
   const kinds = TRACKS.filter((t) => t.ink !== 'unknown');
   const has = kinds.filter((t) => c.checks[t.id]).length;
+  if (c.rattle) {
+    lines.push({ ink: 'kind', mark: 'Stack of cells', text: `its ${count(c.rattle.contracts, 'contract')} proved in Rattle, one cell each: ${kindCounts(model, c.rattle.byKind)}.` });
+    if (c.rattle.functionBodies) lines.push({ ink: 'column', mark: 'Thin bar', text: `${c.rattle.withContract} of its ${c.rattle.functionBodies} function bodies have a proved contract. The open part is Python with none.` });
+  }
   lines.push({ ink: 'column', mark: 'Outlined column', text: `${has} of its ${kinds.length} kinds of check are recorded${has < kinds.length ? `; ${kinds.length - has} are not` : ''}.` });
   if (c.kernelId) {
     const k = model.kernelById.get(c.kernelId);
@@ -190,6 +207,7 @@ export function preview(model, o, chosen = null, info = undefined) {
     const cites = (c.ruleIds || []).length;
     const k = c.kernelId ? model.kernelById.get(c.kernelId) : null;
     const counts = [];
+    if (c.rattle) counts.push(`${count(c.rattle.contracts, 'contract')} proved in Rattle · ${c.rattle.withContract} of ${c.rattle.functionBodies} function bodies`);
     if (model.rules.length) counts.push(cites ? `Its record cites ${count(cites, 'rule')}` : 'Its record cites no rule');
     counts.push(k ? `Contains a proved computation: ${proofShortName(k)}` : 'No proved computation inside it');
     return { kind: `Component · ${familyName(c.family)}`, name: c.title, relation: rel, purpose: c.summary || c.plain || '', counts };
@@ -204,11 +222,16 @@ export function preview(model, o, chosen = null, info = undefined) {
     if (r.kind === 'axiom') counts.push(`${count(r.principles.length, 'principle')} rest on it`);
     return { kind: `${ruleKindWords(r.kind)} · ${r.id}`, name: r.title, relation: rel, purpose: r.reader?.plain || r.plain || '', counts };
   }
+  if (o.type === 'host') {
+    const host = o.host;
+    return { kind: 'Shared contracts', name: host.label, relation: rel, purpose: 'Proved in Rattle and called from shared code that belongs to no single component.',
+      counts: [`${count(host.contracts, 'contract')}: ${sharedKindCounts(model, host.byKind)}`] };
+  }
   const p = o.type === 'kernel' ? o.kernel : o.core;
   const comp = o.type === 'kernel' && o.componentId ? model.byId.get(o.componentId) : null;
   const name = o.type === 'kernel' ? proofShortName(p) : CORE_NAMES[p.id]?.[0] || moduleWords(p.id);
   const purpose = o.type === 'kernel' ? (comp ? `It makes one decision inside “${comp.title}”.` : 'It is used by no component.') : `It ${CORE_NAMES[p.id]?.[1] || 'is part of the toolkit'}.`;
-  return { kind: o.type === 'kernel' ? 'Proved computation' : 'Proved computation in the toolkit', name, relation: rel, purpose,
+  return { kind: o.type === 'kernel' ? 'Proved in Dafny' : 'Proved in Dafny, in the toolkit', name, relation: rel, purpose,
     counts: [`${count(p.verifiedTasks || 0, 'proof check')} passed · ${count(p.mutants.length, 'broken copy', 'broken copies')} rejected`] };
 }
 
@@ -216,8 +239,9 @@ export function preview(model, o, chosen = null, info = undefined) {
 export function kindLine(model, o) {
   if (o.type === 'rule') return `${ruleKindWords(o.rule.kind)} · ${o.rule.id}`;
   if (o.type === 'component') return familyName(o.comp.family);
-  if (o.type === 'kernel') return 'Proved computation inside a component';
-  return 'Proved computation in the toolkit';
+  if (o.type === 'kernel') return 'Proved in Dafny, inside a component';
+  if (o.type === 'host') return 'Shared contracts, proved in Rattle';
+  return 'Proved in Dafny, in the toolkit';
 }
 
 /**
@@ -234,6 +258,7 @@ export function placement(model, o) {
     if (!comp) return 'No component uses it, so it is drawn below the centre.';
     return `On the line from the centre to ${comp.title}${o.depth ? `, ${o.depth === 1 ? 'one step' : `${o.depth} steps`} further in so it does not touch a neighbour’s dial` : ''}.`;
   }
+  if (o.type === 'host') return 'Above the centre, with the other shared contracts: they belong to the shared code every component runs, not to one component.';
   if (o.type === 'core') {
     return o.core.id === 'replay_admission'
       ? 'At the centre, where every component’s rerun route leads.'

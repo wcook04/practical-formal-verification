@@ -7,7 +7,7 @@
 // indexes may have no cores or explorer extension; those parts stay empty.
 
 import { ApiError, apiPath, getEnvelope } from './api.js';
-import { BACKING_OF, DOCTRINE_KINDS, FAMILY_ORDER, TRACKS } from './evidence.js';
+import { BACKING_OF, DOCTRINE_KINDS, FAMILY_ORDER, KIND_ORDER, TRACKS } from './evidence.js';
 
 /** Load the overview. One request, so no revision can be mixed. */
 export async function loadOverview({ signal, fetchImpl } = {}) {
@@ -67,8 +67,64 @@ function recordOf(r) {
   };
 }
 
+// A component's Rattle summary (overview components[].rattle): its proved
+// contracts in map order with their kinds, and the measure of the limit,
+// function bodies with a contract against all its function bodies. An index
+// without Rattle records leaves it null; nothing is inferred.
+function rattleOf(r) {
+  if (!r || typeof r !== 'object') return null;
+  const names = list(r.rule_names);
+  const kinds = list(r.rule_kinds);
+  const byKind = {};
+  for (const k of KIND_ORDER) byKind[k] = Number(r.by_kind?.[k]) || 0;
+  const rules = names.map((name, i) => ({ name, kind: kinds[i] || 'unknown', index: i }));
+  return {
+    contracts: Number.isFinite(r.contracts) ? r.contracts : rules.length,
+    byKind,
+    rules,
+    postconditions: Number(r.postconditions) || 0,
+    functionBodies: Number.isFinite(r.function_bodies) ? r.function_bodies : null,
+    withContract: Number.isFinite(r.bodies_with_contract) ? r.bodies_with_contract : null,
+    replay: r.replay || null,
+    provedEndToEnd: r.proved_end_to_end === true,
+  };
+}
+// The overview's Rattle record: totals, the four kinds, the shared hosts and
+// the stated limits, kept as the API words them.
+function rattleOverview(r) {
+  if (!r || typeof r !== 'object' || !r.totals) return null;
+  const kinds = list(r.kinds).filter((k) => k && k.id).map((k) => ({ id: k.id, label: k.label || '', description: k.description || '', count: Number(k.count) || 0 }));
+  kinds.sort((a, b) => (KIND_ORDER.indexOf(a.id) + 1 || 99) - (KIND_ORDER.indexOf(b.id) + 1 || 99));
+  return {
+    schema: r.schema || '',
+    status: r.status || '',
+    totals: { ...r.totals },
+    kinds,
+    ceiling: r.authority_ceiling || '',
+    anti: r.anti_claim || '',
+    open: list(r.open),
+    replayLimited: list(r.replay_limited),
+    // The shared rules have kinds of their own (decisions, protocol,
+    // priority, projection, packing, values), not the four component kinds.
+    sharedKinds: list(r.shared_kinds).filter((k) => k && k.id).map((k) => ({ id: k.id, label: k.label || k.id, description: k.description || '', count: Number(k.count) || 0 })),
+    shared: list(r.shared).filter((h) => h && h.host_id).map((h) => ({
+      id: h.host_id, label: h.label || h.host_id, contracts: Number(h.contracts) || list(h.rule_names).length,
+      values: Number(h.values) || 0, flow: list(h.flow), open: list(h.open), ruleNames: list(h.rule_names),
+      byKind: Object.fromEntries(Object.entries(h.by_kind || {}).map(([k, n]) => [k, Number(n) || 0])), sources: list(h.sources),
+    })),
+    sourceRefs: list(r.source_refs),
+  };
+}
+// The three Rattle rings, read from each component's own summary when the
+// coverage view does not carry the measure.
+const RATTLE_CHECK = {
+  rattle: (r) => r.contracts > 0,
+  backends: (r) => r.replay === 'admitted_both_backends',
+};
+
 /** Join the overview into the map's model. Exported for tests. */
 export function build(data, revision) {
+  const rattle = rattleOverview(data.rattle);
   const explorer = data.explorer || {};
   const details = explorer.proof_details || {};
   const cov = data.coverage || {};
@@ -178,9 +234,15 @@ export function build(data, revision) {
       replayRoute: routeOf.get(s.organ_id) || null,
       importsOut: imports.filter((e) => e.from === s.organ_id),
       importsIn: imports.filter((e) => e.to === s.organ_id),
+      rattle: rattle ? rattleOf(s.rattle) : null,
     };
     c.checks = {};
-    for (const t of TRACKS) c.checks[t.id] = t.measure && presence.has(t.measure) ? presence.get(t.measure).has(c.id) : null; // a measure the snapshot does not carry stays unknown, never false
+    for (const t of TRACKS) {
+      // A measure the snapshot does not carry stays unknown, never false.
+      if (t.measure && presence.has(t.measure)) c.checks[t.id] = presence.get(t.measure).has(c.id);
+      else if (RATTLE_CHECK[t.id] && rattle) c.checks[t.id] = c.rattle ? RATTLE_CHECK[t.id](c.rattle) : false;
+      else c.checks[t.id] = null;
+    }
     if (kernel && !kernel.componentId) kernel.componentId = c.id;
     return c;
   });
@@ -238,6 +300,7 @@ export function build(data, revision) {
     reviews: list(explorer.requirements_reviews),
     clauses: list(explorer.claim_clause_coverage),
     localRuns: data.local_runs || null,
+    rattle,
     source: sourceRevision,
     links: { componentIds: new Set(byId.keys()), proofIdOfDir, source: sourceRevision, revision, guides: explorer.guides ?? null },
     totals: {
@@ -260,6 +323,8 @@ export function build(data, revision) {
       principles: rules.filter((r) => r.kind === 'principle').length,
       failures: rules.filter((r) => r.kind === 'anti_principle').length,
       citations: rules.reduce((n, r) => n + r.citedBy.length, 0),
+      contracts: components.reduce((n, c) => n + (c.rattle?.contracts || 0), 0),
+      maxStack: Math.max(0, ...components.map((c) => c.rattle?.rules.length || 0)),
     },
   };
 }

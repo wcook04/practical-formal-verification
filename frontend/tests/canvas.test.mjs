@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createMap } from '../src/map/engine.js';
 import { build } from '../src/data.js';
 
-function fixture(t, reduced = false, hooks = {}) {
+function fixture(t, reduced = false, hooks = {}, data = null) {
   const saved = new Map();
   let map;
   const install = (key, value) => { saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { value, writable: true, configurable: true }); };
@@ -45,7 +45,7 @@ function fixture(t, reduced = false, hooks = {}) {
   install('getComputedStyle', () => ({ getPropertyValue: (name) => name === '--m-ground' ? '#ffffff' : '' }));
   install('requestAnimationFrame', (callback) => { const id = nextFrame++; frames.set(id, callback); return id; });
   install('cancelAnimationFrame', (id) => frames.delete(id));
-  const model = build({
+  const model = build(data || {
     components: [{ organ_id: 'a', title: 'Component A', summary: '', claim_id: 'claim::a', classification: { family: 'formal_math_and_proof', evidence_class: 'semantic_validator' }, formal_subclaim_ids: [], proof_ids: [], receipt_refs: [], wires_to: [], doctrine_ref_ids: ['AX-1'], route_ids: [] }],
     kernels: [], cores: [], coverage: { component_presence: {} },
     explorer: { doctrine: { nodes: [{ id: 'AX-1', kind: 'axiom', title: 'An axiom' }], edges: [] } },
@@ -165,4 +165,74 @@ test('gestures paint cached frames, one per display frame, then settle with one 
   for (let i = 0; i < 120; i += 1) f.tick(now += 16);
   assert.equal(f.map.paintStats().last, 'full', 'the gesture settles on a crisp full paint');
   assert.equal(f.pending(), 0, 'and then stops asking for frames');
+});
+
+// The Rattle layer: two components with stacks, one shared host.
+function rattleData() {
+  const comp = (id, kinds) => ({
+    organ_id: id, title: `Component ${id}`, summary: '', claim_id: `claim::${id}`, classification: { family: 'formal_math_and_proof', evidence_class: 'semantic_validator' },
+    formal_subclaim_ids: [], proof_ids: [], receipt_refs: [], wires_to: [], doctrine_ref_ids: [], route_ids: [],
+    rattle: {
+      contracts: kinds.length, by_kind: kinds.reduce((m, k) => ({ ...m, [k]: (m[k] || 0) + 1 }), {}), postconditions: 2, function_bodies: 40, bodies_with_contract: kinds.length,
+      replay: 'admitted_both_backends', proved_end_to_end: false, rule_names: kinds.map((k, i) => `${id}_${k}_${i}`), rule_kinds: kinds,
+    },
+  });
+  return {
+    components: [comp('a', ['decisions', 'decisions', 'predicates', 'outcomes', 'values']), comp('b', ['predicates', 'outcomes'])],
+    kernels: [], cores: [], coverage: { component_presence: {} },
+    rattle: {
+      totals: { components: 2, contracts: 9, component_contracts: 7, shared_contracts: 2, values: 1, value_postconditions: 2, function_bodies: 80, bodies_with_contract: 7, components_proved_end_to_end: 0 },
+      kinds: [{ id: 'values', label: 'Computed value', count: 1 }, { id: 'decisions', label: 'Decision', count: 3 }, { id: 'predicates', label: 'Compiled predicate', count: 2 }, { id: 'outcomes', label: 'Outcome rule', count: 2 }],
+      shared: [{ host_id: 'crown', label: 'Component harness', contracts: 2, values: 0, by_kind: { decisions: 2 }, flow: [], open: [], rule_names: ['crown_x', 'crown_y'] }],
+    },
+  };
+}
+
+test('every contract gets a cell: hovering one names its contract without moving the camera', (t) => {
+  const told = [];
+  const f = fixture(t, false, { skipReveal: true, onHover: (o, info) => told.push([o && o.key, info]) }, rattleData());
+  f.tick(0);
+  f.map.select('comp:a');
+  for (let now = 16; now < 1600; now += 16) f.tick(now);
+  const settled = f.paints();
+  f.map.hoverContract('a', 4);
+  const [key, info] = told.at(-1);
+  assert.equal(key, 'comp:a');
+  assert.deepEqual(info.cell, { index: 4, name: 'a_values_4', kind: 'values', componentId: 'a' });
+  assert.equal(f.map.selectedKey(), 'comp:a', 'a hover never replaces the choice');
+  f.tick(1700);
+  assert.ok(f.paints() - settled <= 1, 'one repaint for the hover, no camera tween');
+  assert.equal(f.pending(), 0);
+  f.map.hoverContract('a', 99);
+  assert.equal(told.at(-1)[1].cell, null, 'no cell past the top of the stack');
+  f.map.hoverContract(null);
+  assert.equal(told.at(-1)[0], null);
+});
+
+test('a kind lit from the key repaints once and lets go; the shared host is a chosen object', (t) => {
+  const f = fixture(t, false, { skipReveal: true }, rattleData());
+  f.tick(0);
+  for (let now = 16; now < 1600; now += 16) f.tick(now);
+  const before = f.paints();
+  f.map.emphasiseKind('predicates');
+  f.tick(1700);
+  f.map.emphasiseKind(null);
+  f.tick(1716);
+  assert.ok(f.paints() - before <= 2);
+  assert.equal(f.pending(), 0);
+  const host = f.map.objectFor('host:crown');
+  assert.equal(host.type, 'host');
+  assert.equal(host.contracts, 2);
+  f.map.select('host:crown');
+  assert.equal(f.map.selectedKey(), 'host:crown');
+});
+
+test('an index without Rattle records still draws the old map', (t) => {
+  const f = fixture(t, false, { skipReveal: true });
+  f.tick(0);
+  assert.ok(f.paints() >= 1);
+  assert.equal(f.map.objectFor('host:crown'), null);
+  f.map.emphasiseKind('values');
+  f.map.hoverContract('a', 0);
+  f.tick(16);
 });
