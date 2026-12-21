@@ -23,11 +23,14 @@ export function segmented({ value, options, label, onChange, className = '' }) {
   const root = h('div', { class: `seg ${className}`.trim(), role: 'radiogroup', 'aria-label': label });
   const buttons = options.map((o) => h('button', { type: 'button', role: 'radio', class: 'seg__option', onclick: () => pick(o.value) },
     o.mark || null, h('span', {}, o.label), o.count != null ? h('span', { class: 'seg__count' }, String(o.count)) : null));
-  const draw = () => options.forEach((o, i) => {
-    const on = o.value === now;
-    buttons[i].setAttribute('aria-checked', String(on));
-    buttons[i].tabIndex = on ? 0 : -1;
-  });
+  const draw = () => {
+    // With nothing chosen the first option takes the Tab stop.
+    const stop = Math.max(0, options.findIndex((o) => o.value === now));
+    options.forEach((o, i) => {
+      buttons[i].setAttribute('aria-checked', String(o.value === now));
+      buttons[i].tabIndex = i === stop ? 0 : -1;
+    });
+  };
   function pick(next) { if (next === now) return; now = next; draw(); onChange?.(next); }
   root.addEventListener('keydown', (e) => {
     const i = Math.max(0, options.findIndex((o) => o.value === now));

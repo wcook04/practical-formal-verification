@@ -1,0 +1,90 @@
+// The contract page's words, line trace and fast checker, over every contract.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { checkClauses, edgeValues, parseContract, runContract } from '../src/rattle-eval.js';
+import { breaksAt, mutants } from '../src/rattle-mutants.js';
+import { compileBody, compileRules, wrongAt } from '../src/instrument-check.js';
+import { caseAt, clauseHere, domainWords, inputWords, linesOf, ruleWords, show, textOf, traceOf } from '../src/instrument-words.js';
+
+const section = JSON.parse(readFileSync(new URL('../../receipts/code_lens/code_lens_join_index_v0.json', import.meta.url), 'utf8')).rattle;
+const rules = [...Object.values(section.components), ...section.shared].flatMap((o) => o.rules).map((r) => ({ ...r, ...section.rule_details[r.name] }));
+const parsed = new Map(rules.map((r) => [r.name, parseContract(r.contract_text.text, (r.helper_refs ?? []).map((n) => section.helpers[n].text).join('\n'))]));
+const examplesOf = (r) => r.cases.map((row) => Object.fromEntries(r.input_order.map((n, i) => [n, row[i]])));
+let state = 7;
+const draw = (n) => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return Math.floor((state / 2 ** 32) * n); };
+const some = (c, n) => { const edges = edgeValues(c); return Array.from({ length: n }, () => Object.fromEntries(c.inputs.map((x) => [x.name, x.type === 'bool' ? draw(2) === 1 : edges[draw(edges.length)]]))); };
+
+test('every ensures clause reads as a sentence and leaves no notation in it', () => {
+  let clauses = 0;
+  for (const c of parsed.values()) {
+    for (const e of c.ensures) {
+      const w = ruleWords(c, e);
+      const all = textOf([...w.words, ...(w.cases ?? []).flatMap((k) => [...(k.when ?? []), ...k.value])]);
+      assert.match(textOf(w.words), /^[A-Za-z0-9].*\.$/, c.name);
+      assert.doesNotMatch(all, /\b(eqb|leb|ltb|cond|undefined|NaN)\b|≡|&&|\|\||→/, `${c.name}: ${all}`);
+      // Every input the clause names is named in the words.
+      const names = new Set();
+      const walk = (n) => { if (n.op === 'name' && n.name !== 'result') names.add(n.name); n.args.forEach(walk); };
+      walk(e.clause);
+      for (const n of names) assert.ok(all.includes(n), `${c.name} loses ${n}`);
+      clauses += 1;
+    }
+  }
+  assert.ok(clauses > 1200);
+  const said = (name, i = 0) => textOf(ruleWords(parsed.get(name), parsed.get(name).ensures[i]).words);
+  assert.equal(said('benchmark_held_out_guard_total'), 'The result is total + case_guards if total + case_guards ≤ 4,294,967,295, otherwise 4,294,967,295.');
+  assert.equal(said('affinity_clock_distance', 2), 'The result is 0 exactly when a ≥ 1,440 or b ≥ 1,440 or a = b.');
+  assert.equal(said('packed_total', 2), 'If used ≤ budget, then the result is at most budget.');
+  assert.equal(said('governance_group_blocks_from_dependencies'), 'The result is true exactly when has_dependencies and ((requires_all and all_blocking) or (not requires_all and any_blocking)).');
+});
+
+test('on every example one case applies, the trace ends in the answer and the clause sides are filled in', () => {
+  for (const r of rules) {
+    const c = parsed.get(r.name), lines = linesOf(c);
+    for (const inputs of examplesOf(r)) {
+      const run = runContract(c, inputs), checks = checkClauses(c, inputs, run.result);
+      const trace = traceOf(run);
+      assert.equal(trace.at(-1).kind, 'return');
+      assert.equal(trace.at(-1).value, run.result);
+      assert.equal(new Set(trace.map((t) => t.line)).size, trace.length);
+      for (const t of trace) { assert.ok(lines.has(t.line)); assert.doesNotMatch(t.why, /undefined|NaN|no answer/); }
+      c.ensures.forEach((e, i) => {
+        const here = clauseHere(c, e, checks[i], { ...inputs, result: run.result });
+        if (here.said === undefined) assert.equal(here.required, here.returned, `${r.name} ${inputWords(c, inputs)}`);
+        else assert.doesNotMatch(here.said, /undefined|NaN|no answer/);
+        const cases = ruleWords(c, e).cases;
+        if (cases) assert.ok(caseAt(cases, checks[i].seen) >= 0, r.name);
+      });
+    }
+  }
+});
+
+test('the fast checker agrees with the evaluator on functions as written and as changed', () => {
+  for (const r of rules) {
+    const c = parsed.get(r.name), body = compileBody(c), check = compileRules(c);
+    const tries = [...examplesOf(r).slice(0, 4), ...some(c, 12)];
+    for (const inputs of tries) {
+      const values = c.inputs.map((x) => inputs[x.name]);
+      const run = runContract(c, inputs);
+      assert.strictEqual(body(values), run.result, r.name);
+      assert.equal(check(values, run.result), -1, r.name);
+    }
+    const all = mutants(c);
+    for (let k = 0; k < Math.min(3, all.length); k += 1) {
+      const m = all[draw(all.length)];
+      const changed = parseContract(m.text, '');
+      changed.helpers = new Map([...c.helpers, [changed.name, changed]]);
+      const wrong = wrongAt(c, changed);
+      for (const inputs of tries.slice(-14)) assert.equal(wrong(c.inputs.map((x) => inputs[x.name])), Boolean(breaksAt(c, changed, inputs)), `${r.name} ${m.from} to ${m.to} at ${inputWords(c, inputs)}`);
+    }
+  }
+});
+
+test('the number of inputs is counted from their types', () => {
+  assert.equal(domainWords(parsed.get('governance_group_blocks_from_dependencies')).text, '16 combinations of the inputs');
+  assert.equal(domainWords(parsed.get('affinity_clock_distance')).text, '18,446,744,073,709,551,616 pairs of whole numbers');
+  assert.equal(domainWords(parsed.get('jsonl_blank_codepoint')).text, '4,294,967,296 whole numbers');
+  assert.match(domainWords(parsed.get('json_prefix_encoding')).text, /^about 1\.4 × 10⁴⁸ /);
+  assert.equal(show(true), 'true');
+});

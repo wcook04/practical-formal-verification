@@ -183,8 +183,8 @@
 @media (prefers-reduced-motion: reduce) { .ct-row > summary, .ctl-host > summary { transition: none; } }
 
 /* Long paths and names wrap instead of widening a column. */
-.ct-row__grid > div, .ctp-main, .ctp-side, .ctp-main > section, .ctp-side > section, .cp-steps, .cp-steps > section { min-width: 0; }
-.ct-row__body p.small code, .ctp-main p code, .cp .writeup code { overflow-wrap: anywhere; }
+.ct-row__grid > div, .cp-steps, .cp-steps > section { min-width: 0; }
+.ct-row__body p.small code, .cp .writeup code { overflow-wrap: anywhere; }
 .cp-side > .cp-checks { align-self: start; }
 .ctl-hostlinks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.15rem 1rem; font-size: 0.9rem; }
 .ctl-hostlinks li { padding: 0.2rem 0; border-bottom: 1px solid var(--home-line); }
@@ -256,25 +256,16 @@ code.ct-wbr, .ct-row__meta code.ct-wbr, .row__sub code.ct-wbr { overflow-wrap: n
 /* Head: kind line, the claim as the title, the machine name small. */
 .ctp-kind { color: var(--ink-soft); }
 .ctp-kind .kind-mark { color: var(--ct-ink); }
-main > .page .ctp-head .page-title { max-width: 44ch; }
 .ctp-head .ct-gloss { margin: var(--sp-1) 0 0; max-width: var(--pg-measure); font-size: var(--pg-small); color: var(--ink-soft); }
 .ctp-name { margin-top: var(--sp-2); }
-.ctp-name__label { font-weight: 600; color: var(--muted); }
 code.ctp-name__code { color: var(--code-ink); }
 
 /* Grid: the side column (limit, then facts) sits right from 1200px. */
-@media (min-width: 1200px) {
-  .ctp-grid > .ctp-side { grid-column: 2; grid-row: 1; }
-}
-.ctp-side { gap: var(--sp-3); }
 main > .page .ctp-reach { max-width: none; }
 main > .page .ctp-reach .limit__label { font-family: var(--font-sans); }
-main .ctp-side dl.facts.ctp-facts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
 .ctp-facts .facts__item > dd { font-size: 0.9375rem; overflow-wrap: normal; }
 .ctp-facts dd code { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--code-ink); }
 .ctp-facts dd a code { color: inherit; }
-.ctp-kindval { display: inline-flex; align-items: center; gap: var(--sp-1); }
-.ctp-kindval .kind-mark { color: var(--ct-ink); width: 12px; height: 12px; }
 .ctp-where { display: block; margin-top: 2px; font-size: var(--pg-small); line-height: 1.45; color: var(--muted); }
 .ctp-where a { color: var(--accent); }
 code.ctp-symbol { font-weight: 650; font-size: 0.875rem; }
@@ -282,12 +273,6 @@ code.ctp-symbol { font-weight: 650; font-size: 0.875rem; }
 .ctp-facts .ct-tag { margin-bottom: 4px; }
 
 /* Main column: what it checks beside the contract text on a wide window. */
-.ctp-main { gap: var(--sp-5); }
-.ctp-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5) var(--pg-gap); align-items: start; }
-@container (min-width: 1300px) { .ctp-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
-.ctp-plain { margin: 0 0 var(--sp-2); max-width: var(--pg-measure); font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.6; color: var(--ink); }
-.ctp-main .pg-section > p.small { max-width: var(--pg-measure); line-height: 1.55; }
-.ctp-main .pg-section > .pg-sub:first-child { margin-top: 0; }
 .ct-notation { margin: var(--sp-2) 0 0; font-family: var(--font-sans); font-size: var(--pg-small); line-height: 1.55; color: var(--muted); max-width: var(--pg-measure); }
 .ct-notation__label { font-weight: 650; color: var(--ink-soft); }
 .ctp-excerpt { background: var(--vs-bg); box-shadow: 0 0 0 1px var(--vs-line); }
@@ -307,8 +292,6 @@ main .rt-code { max-height: 40rem; }
 .ct-post__clause .tok-d, .ct-post__clause .tok-f { color: var(--vs-fn); font-weight: 400; }
 
 /* Inputs: the table, then the category key beside it on a wide window. */
-.ctp-inputs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2) var(--sp-5); align-items: start; }
-@container (min-width: 900px) { .ctp-inputs > p { grid-column: 1 / -1; } }
 .ct-inputs .ct-in-name code { font-weight: 650; }
 .ct-table .ct-sub { display: block; margin-top: 2px; font-size: var(--pg-small); line-height: 1.4; color: var(--muted); font-weight: 400; }
 .ct-table code.ct-sub { font-family: var(--font-mono); font-size: 0.75rem; color: var(--faint); }
@@ -358,40 +341,19 @@ main > .page .ct-paired .ct-group--rt { padding-left: 16px; }
 @container (min-width: 900px) { .ctp-captions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ctp-captions .ct-caption { margin: 0 0 var(--sp-2); max-width: var(--pg-measure); line-height: 1.55; }
 .ctp-captions .pg-sub { margin-top: 0; }
-.ctp-pair-note { margin: 0 0 var(--sp-1); color: var(--ink-soft); max-width: var(--pg-measure); }
 .ctp-exgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4) var(--pg-gap); align-items: start; }
 @container (min-width: 1200px) { .ctp-exgrid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ctp-ex { min-width: 0; }
 .ctp-ex > .pg-sub:first-child { margin-top: 0; }
 .ctp-ex .ct-caption { max-width: var(--pg-measure); margin: 0 0 var(--sp-2); line-height: 1.55; }
 /* The head sits in the main column so the side column starts beside it. */
-@media (min-width: 1200px) {
-  .ctp-grid { grid-template-rows: auto 1fr; row-gap: var(--sp-4); }
-  .ctp-grid > .ctp-head { grid-column: 1; grid-row: 1; margin-top: 0; }
-  .ctp-grid > .ctp-side { grid-column: 2; grid-row: 1 / span 2; }
-  .ctp-grid > .ctp-main { grid-column: 1; grid-row: 2; }
-  main .ctp-side dl.facts.ctp-facts { grid-template-columns: minmax(0, 1fr); }
-}
-.ctp-grid { margin-top: var(--sp-2); }
-.ctp-inline { display: block; }
-/* Tables in the main column take the width their columns need. */
-.ctp-main .table-frame { width: fit-content; }
-.ctp-main .table-frame:has(.ct-paired) { width: auto; }
 main > .page .table.ct-paired { width: 100%; }
 main > .page .table.ct-inputs { width: auto; min-width: min(100%, 36rem); }
 .ct-py { min-width: 26ch; }
-@container (min-width: 1100px) { .ctp-pair--small { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
 main .rt-code code { min-width: 0; }
-.ctp-inputs { grid-template-columns: minmax(0, 1fr); }
-@container (min-width: 900px) { .ctp-inputs:has(.ct-key) { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); } }
-.ctp-main .table-frame:has(.ct-paired) { width: fit-content; }
 main > .page .table.ct-paired { width: auto; }
 code.ct-pycode { overflow-wrap: normal; word-break: normal; }
 .ct-inputs code.ct-wrap { overflow-wrap: normal; }
-/* The side column follows the reader only where it fits the window. */
-@media (min-width: 1200px) and (min-height: 1000px) {
-  .ctp-side.ctp-side { position: sticky; top: calc(var(--topbar-h) + var(--sp-2)); }
-}
 .ct-word { font-family: var(--font-mono); font-size: 0.8125rem; }
 .ct-word--true { color: var(--ink-soft); }
 .ct-word--false { color: var(--ink); font-weight: 700; padding: 1px 6px; margin-left: -6px; border-radius: 4px; background: var(--code-bg); box-shadow: inset 0 0 0 1px var(--rule-strong); }
@@ -404,20 +366,9 @@ code.ct-inputlist__name { font-family: var(--font-mono); font-size: 0.8125rem; f
 .ct-inputlist__type { font-size: var(--pg-small); color: var(--ink-soft); }
 /* The result column stays in view while a wide examples table scrolls. */
 main > .page .ct-cases:not(.ct-paired) td.ct-expect, main > .page .ct-cases:not(.ct-paired) th.ct-expect { position: sticky; right: 0; background: var(--page); z-index: 1; }
-/* Wide main column: what it checks and the inputs on the left, the contract text on the right. */
-@container (min-width: 1300px) {
-  .ctp-pair { grid-template-areas: 'checks text' 'inputs inputs'; }
-  .ctp-pair--tall { grid-template-areas: 'checks text' 'inputs text'; grid-template-rows: auto 1fr; }
-  .ctp-pair > #s-checks { grid-area: checks; }
-  .ctp-pair > #s-text { grid-area: text; }
-  .ctp-pair > #s-inputs { grid-area: inputs; }
-  .ctp-pair--tall .ctp-inputs { grid-template-columns: minmax(0, 1fr); }
-  .ctp-pair--tall .ctp-inputs > p { grid-column: auto; }
-}
 main .rt-code { max-height: none; }
 .ctp-blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), max-content)); gap: var(--sp-3) var(--sp-4); align-items: start; }
 .ctp-blocks .table-frame { width: auto; }
-main > .page .ctp-head .page-title.ctp-claim--long { font-size: 1.5rem; line-height: 1.3; max-width: 68ch; }
 .ctp-nowrap { white-space: nowrap; }
 
 /* ==== Visual pass: every contract ======================================== */
@@ -538,12 +489,7 @@ main .ct-row__grid { gap: 0 var(--sp-4); }
 main .ct-row__body p.small { line-height: 1.55; }
 main .ct-row > summary { padding: 10px 8px 10px 4px; }
 .ct-row__claim { font-size: var(--pg-body); line-height: 1.45; }
-.ct-row__body p.small code.ct-wbr, .ctp-main p code.ct-wbr, main .ctp-facts code.ct-wbr { overflow-wrap: normal; word-break: normal; }
-@container (min-width: 1300px) {
-  .ctp-pair--four { grid-template-areas: 'checks text' 'inputs cases'; }
-  .ctp-pair--four.ctp-pair--tall { grid-template-areas: 'checks text' 'inputs text' 'cases text'; grid-template-rows: auto auto 1fr; }
-  .ctp-pair > #s-cases { grid-area: cases; }
-}
+.ct-row__body p.small code.ct-wbr, main .ctp-facts code.ct-wbr { overflow-wrap: normal; word-break: normal; }
 main > .page .ct-cases:not(.ct-paired) td.ct-expect, main > .page .ct-cases:not(.ct-paired) th.ct-expect { box-shadow: 12px 0 0 var(--page); }
 @media (max-width: 700px) { main > .page .ct-cases:not(.ct-paired) td.ct-expect, main > .page .ct-cases:not(.ct-paired) th.ct-expect { position: static; box-shadow: none; } }
 /* Second pass: the head is the title, the count, what Rattle is and the

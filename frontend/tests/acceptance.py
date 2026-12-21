@@ -270,6 +270,98 @@ def list_checks(browser, base, check, out):
         ctx.close()
 
 
+def contract_instrument(page, base, check) -> None:
+    """The contract page as something to use: run it, change a symbol in it, put it back."""
+    before = page.viewport_size
+    page.set_viewport_size({"width": 1440, "height": 790})
+    ready = "!!document.querySelector('.ins-change__tally') && !/Trying/.test(document.querySelector('.ins-change__tally').textContent)"
+    text = lambda selector: page.locator(selector).first.inner_text()
+    page.goto(f"{base}/contracts/affinity_clock_distance", wait_until="load")
+    page.wait_for_selector(".pic__edge", state="attached")
+    page.wait_for_function(ready, timeout=60000)
+    seen = page.evaluate("""() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const rules = [...document.querySelectorAll('.ins-line--rule')].map((e) => e.getBoundingClientRect().bottom);
+      return { picture: box('.pic__fill'), stage: box('.pic__stage'), rules: Math.max(...rules), code: box('.ins-code'), result: box('.ins-result').bottom, height: innerHeight };
+    }""")
+    check("a contract's first screen holds the whole picture, every ensures clause, the running function and the result",
+          seen["stage"]["width"] >= 420 and seen["picture"]["bottom"] <= seen["height"] and seen["rules"] < seen["height"]
+          and seen["code"]["bottom"] <= seen["height"] and seen["result"] < seen["height"], json.dumps(seen)[:300])
+    check("the domain is stated beside the inputs, with the limit on the Python that supplies them",
+          "No precondition" in text(".ins-domain") and "has no proof" in text(".ins-domain"), text(".ins-domain"))
+    check("the picture says how many inputs the proof covers and how many the examples try",
+          "Proved on all 18,446,744,073,709,551,616 pairs" in text(".pic__says") and "try 9 of them" in text(".pic__says"), text(".pic__says"))
+
+    page.locator(".ins-chip").nth(4).click()
+    check("choosing a worked example runs it: 23:59 and 00:01 are 2 minutes apart",
+          text(".ins-result__value") == "2" and page.locator(".ins-rule__state").all_inner_texts() == ["holds"] * 3, text(".ins-result"))
+    ran = page.evaluate("[...document.querySelectorAll('.ins-line--body')].filter((e) => e.classList.contains('is-ran')).length")
+    check("the lines that ran are marked and the others are not", 0 < ran < page.locator(".ins-line--body").count(), str(ran))
+    faint = page.evaluate("""() => {
+      const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const paint = (layers) => { probe.clearRect(0, 0, 1, 1); for (const c of layers) { probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); } return [...probe.getImageData(0, 0, 1, 1).data]; };
+      const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const low = [];
+      for (const line of document.querySelectorAll('.ins-line')) for (const el of [line.querySelector('.dafny__text'), ...line.querySelectorAll('.dafny__text *, .ins-trace *')]) {
+        if (!el.textContent.trim() || el.classList.contains('is-changed')) continue;
+        const grounds = []; let see = 1;
+        for (let e = el; e; e = e.parentElement) { grounds.unshift(getComputedStyle(e).backgroundColor); see *= Number(getComputedStyle(e).opacity); }
+        const under = paint(grounds), ink = paint([...grounds, getComputedStyle(el).color]);
+        const a = lum(under), b = lum(ink), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        if (ratio < 4.5 || see < 1) low.push(`${el.className} ${el.textContent.slice(0, 20)} ${ratio.toFixed(2)}`);
+      }
+      return low;
+    }""")
+    check("every line of the function is readable, whether it ran or not", not faint, "; ".join(faint[:5]))
+    page.locator("#s-inputs input").first.fill("1440")
+    page.keyboard.press("Enter")
+    check("typing an input runs the function at once", text(".ins-result__value") == "0", text(".ins-result__value"))
+    page.locator(".pic__stage").focus()
+    page.keyboard.press("ArrowLeft")
+    page.wait_for_timeout(700)
+    check("an arrow key on the picture moves the input", page.locator("#s-inputs input").first.input_value().replace(",", "") != "1440", page.locator("#s-inputs input").first.input_value())
+
+    frame = "[...document.querySelectorAll('.ins-code, .ins-play, .ins-change, .pic__stage')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; })"
+    rest = page.evaluate(frame)
+    page.locator(".ins-miss").click()
+    page.wait_for_selector(".ins-diff")
+    page.wait_for_timeout(900)
+    verdict = text(".ins-change")
+    check("a mistake the examples miss: they all pass, the input shown breaks a rule, and the page says Rattle would reject it",
+          "Rattle would reject this function" in verdict and "All 9 worked examples still pass" in verdict
+          and page.locator(".ins-rule.is-broken").count() >= 1 and "Striped" in text(".pic__says"), verdict[:300])
+    check("showing the mistake moves nothing on the page", page.evaluate(frame) == rest, f"{rest} {page.evaluate(frame)}")
+    page.locator(".ins-back").click()
+    page.wait_for_timeout(300)
+    check("putting it back restores the proved function",
+          page.locator(".ins-diff").count() == 0 and page.locator(".ins-rule.is-broken").count() == 0 and page.locator(".ins-sym.is-changed").count() == 0)
+    page.locator('.ins-sym[tabindex="0"]').focus()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".ins-pick")
+    page.locator(".ins-pick").nth(1).focus()
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".ins-diff")
+    check("a symbol can be changed from the keyboard alone", page.locator(".ins-sym.is-changed").count() == 1)
+    page.locator(".ins-back").click()
+
+    served = page.evaluate("async (u) => (await (await fetch(u)).json()).data", f"{base}/api/v1/rattle/rules/affinity_clock_distance")
+    if (served.get("generated_python") or {}).get("text"):
+        check("the call in the component and the Python version that runs stand side by side",
+              'decide("affinity_clock_distance", a, b)' in text("#s-guards .is-call") and page.locator("#s-guards .ins-pane").count() == 2
+              and "_checked_u32(1440 - _checked_u32(b - a))" in page.locator("#s-guards").inner_text(), page.locator("#s-guards").inner_text()[:200])
+    else:
+        check("without the source text the page still names the file and line of the call", f"line {served['line']}" in text("#s-guards"))
+    said = "Two separate scripts read this line"
+    check("a contract that was written by hand is not said to come from a Python line", said not in page.locator("main").inner_text())
+    page.goto(f"{base}/contracts/body_public_reveal_walkthrough_walkthrough_budget_minutes_valid", wait_until="load")
+    page.wait_for_selector("#s-python")
+    about = text("#s-python")
+    check("a compiled predicate says that a mistake in its Python line would be in both, and what happens to a value it does not cover",
+          said in about and "would be in both" in about and "tested and has no proof" in about and "original Python line runs instead" in about, about[:200])
+    page.set_viewport_size(before)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", default="http://127.0.0.1:8767")
@@ -867,7 +959,7 @@ def main(argv=None):
         supplied = page.locator(".ct-inputs tbody").inner_text()
         check("a compiled predicate's inputs name the Python fields they stand for",
               "row.get('benchmark_score_claimed')" in supplied
-              and page.evaluate("[...document.querySelectorAll('#s-inputs .ct-keytable tbody tr')].some((r) => r.cells[0].textContent === '7' && r.cells[1].textContent === 'true')"), supplied[:160])
+              and page.evaluate("[...document.querySelectorAll('.ins-key .ct-keytable tbody tr')].some((r) => r.cells[0].textContent === '7' && r.cells[1].textContent === 'true')"), supplied[:160])
         page.goto(f"{base}/contracts/no_such_contract", wait_until="load")
         page.wait_for_selector("h1")
         page.wait_for_function("document.querySelector('h1').textContent !== ''")
@@ -876,6 +968,7 @@ def main(argv=None):
         page.wait_for_selector(".back-pill")
         check("a way back to another site is refused",
               "evil" not in (page.locator(".back-pill").get_attribute("href") or ""))
+        contract_instrument(page, base, check)
         page.goto(f"{base}/contracts", wait_until="load")
         page.wait_for_selector(".ct-list .row")
         total = page.locator(".ctl-head .ct-figure__n").first.inner_text()

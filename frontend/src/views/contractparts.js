@@ -103,20 +103,24 @@ export function inputsTable(rule, { sources = undefined } = {}) {
   if (rule.kind !== 'predicates') return table;
   const notes = [];
   if (from?.some((s) => s.mode === 'category')) {
-    const seen = new Set((rule.cases || []).flatMap((c) => (c.arguments || []).filter((v, i) => from[i]?.mode === 'category')));
-    const keyed = CATEGORY_WORDS.filter(([n]) => seen.has(n) || n === 0 || n === 7);
-    const named = [...seen].some((n) => n > 12);
-    notes.push(h('div', { class: 'ct-key' },
-      h('p', { class: 'small ct-key__lede' }, 'Python first sorts each value into a numbered category. The numbers in this contract\'s examples:'),
-      h('table', { class: 'table ct-table ct-keytable' },
-        h('thead', {}, h('tr', {}, h('th', { scope: 'col', class: 'num' }, 'Number'), h('th', { scope: 'col' }, 'The Python value is'))),
-        h('tbody', {}, keyed.map(([n, w]) => h('tr', {}, h('td', { class: 'num figures' }, String(n)), h('td', {}, w))),
-          named ? h('tr', {}, h('td', { class: 'num figures' }, '13+'), h('td', {}, 'one of the strings the expression compares against')) : null))));
+    notes.push(h('div', { class: 'ct-key' }, categoryKey(rule, from)));
   } else if (!from) {
     notes.push(h('p', { class: 'small muted' }, `Python turns the values the expression reads into ${order.length === 1 ? 'this numbered input' : 'these numbered inputs'}. The records do not name the value behind each one, and the recorded examples do not settle it.`));
   }
   if (from) notes.push(h('p', { class: 'small muted ct-key__note' }, 'Which Python value each input stands for is read from the expression and matched against every recorded Python example.'));
   return [table, ...notes];
+}
+
+/** What each numbered category in a compiled predicate's examples stands for. */
+export function categoryKey(rule, from) {
+  const seen = new Set((rule.cases || []).flatMap((c) => (c.arguments || []).filter((v, i) => from[i]?.mode === 'category')));
+  const keyed = CATEGORY_WORDS.filter(([n]) => seen.has(n) || n === 0 || n === 7);
+  const named = [...seen].some((n) => n > 12);
+  return [h('p', { class: 'small ct-key__lede' }, 'Python first sorts each value into a numbered category. The numbers in this contract\'s examples:'),
+    h('table', { class: 'table ct-table ct-keytable' },
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col', class: 'num' }, 'Number'), h('th', { scope: 'col' }, 'The Python value is'))),
+      h('tbody', {}, keyed.map(([n, w]) => h('tr', {}, h('td', { class: 'num figures' }, String(n)), h('td', {}, w))),
+        named ? h('tr', {}, h('td', { class: 'num figures' }, '13+'), h('td', {}, 'one of the strings the expression compares against')) : null))];
 }
 
 /**
