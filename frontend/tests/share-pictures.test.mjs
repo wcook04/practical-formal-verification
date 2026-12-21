@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { COMPONENT, CONTRACT, componentLayout, contractLayout, createCards, darkInks, humanise, middleOf, png, widthOf } from '../share_pictures.mjs';
+import { layer, wordsOf } from '../share_families.mjs';
+import { PROOFS } from '../src/proof-words.js';
 import { foldStrip } from '../src/strip-layout.js';
 import { createStudio, normalText } from '../src/thumb-studio.js';
 import { weaveInks } from '../src/thumb-weave.js';
@@ -151,4 +153,28 @@ test('the same export gives the same bytes, and a small file', () => {
     assert.ok(a.length < 60000);
   }
   assert.ok(png(cards.component('few')).equals(png(again.component('few'))));
+});
+
+test('the pictures of the other pages are there, at their size, with the numbers of the records', () => {
+  const t = section.totals, heads = readFileSync(new URL('frontend/page_heads.py', root), 'utf8');
+  const words = wordsOf({ programs: t.components, contracts: t.contracts, functions: t.function_bodies, calling: t.bodies_with_contract, computations: Object.keys(PROOFS).length });
+  assert.deepEqual(Object.keys(words).sort(), ['break', 'catalogue', 'contracts', 'coverage', 'guide', 'map', 'proof']);
+  for (const [key, title] of Object.entries(words)) {
+    const file = readFileSync(new URL(`frontend/assets/share/${key}.png`, root)), picture = read(file);
+    assert.deepEqual([picture.w, picture.h], [1200, 630], key);
+    assert.ok(file.length < 150_000, `${key}: ${file.length} bytes`);
+    assert.ok(file.includes(Buffer.from(`tEXtTitle\0${title}`, 'latin1')), `${key}: draw it again with share_pictures.mjs --families; its title is now "${title}"`);
+  }
+  // A page and its picture that say the same thing say it in the same words.
+  for (const key of ['map', 'guide', 'catalogue', 'contracts']) assert.ok(heads.includes(`"${words[key]}"`), key);
+});
+
+test('the layer the plait is drawn on: a line, a shape and a cut', () => {
+  const { g, part } = layer(20, 10), at = (x, y) => [...part.subarray((y * 20 + x) * 4, (y * 20 + x) * 4 + 4)].map(Math.round);
+  Object.assign(g, { strokeStyle: 'rgba(200,100,50,1)', lineWidth: 4 });
+  g.beginPath(); g.moveTo(0, 5); g.lineTo(20, 5); g.stroke();
+  assert.deepEqual([at(10, 4), at(10, 1)], [[200, 100, 50, 1], [0, 0, 0, 0]]);
+  Object.assign(g, { globalCompositeOperation: 'destination-out', fillStyle: 'rgba(0,0,0,1)' });
+  g.beginPath(); g.moveTo(8, 0); g.lineTo(12, 0); g.lineTo(12, 10); g.lineTo(8, 10); g.closePath(); g.fill();
+  assert.deepEqual([at(10, 4), at(5, 4)], [[0, 0, 0, 0], [200, 100, 50, 1]]);
 });

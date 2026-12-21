@@ -3,6 +3,7 @@
 // component, its program with the lines that call a proved function.
 //
 //   node frontend/share_pictures.mjs <export folder> [plain_words.json]
+//   node frontend/share_pictures.mjs --families <export folder> [folder to write to]
 //
 // It reads <folder>/api/v1/components.json, programs.json and
 // rattle/texts.json, the colours of <folder>/assets/tokens.css, and the plain
@@ -20,6 +21,9 @@
 // cut to the few used here (share_letters.json). A message shows the picture
 // about 500 pixels wide, or only its middle square: the rule stands whole
 // inside that square. The same input gives the same bytes.
+//
+// With --families it draws the seven pictures of the pages that are not one
+// contract or one component into frontend/assets/share (share_families.mjs).
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -37,7 +41,7 @@ export const CONTRACT = { width: 1000, height: 525 }, COMPONENT = { width: 1200,
 /** What a messenger keeps when it cuts the middle square out: from and to, across. */
 export const middleOf = ({ width, height }) => [Math.ceil((width - height) / 2), Math.floor((width + height) / 2)];
 const ROWS = 3;                           // rows of neighbours beside the rule
-const SITE = 'Practical Formal Verification';
+export const SITE = 'Practical Formal Verification';
 const QUIET = 0.4;                        // how much of a neighbour's colour is left
 const KINDS = ['decisions', 'predicates', 'outcomes', 'values'];
 
@@ -54,7 +58,7 @@ export function darkInks(css) {
   const kinds = Object.fromEntries(KINDS.map((k) => [k, of(`kind-${k}`)]));
   return { ground: of('page'), ink: of('ink'), soft: of('ink-soft'), muted: of('muted'), dafny: of('weave-red-glow'), kinds: { ...kinds, other: of('kind-shared') } };
 }
-const family = (kind) => (KINDS.includes(kind) ? kind : 'other');
+export const family = (kind) => (KINDS.includes(kind) ? kind : 'other');
 
 // ---------------------------------------------------------------------------
 // A sheet of pixels and the few shapes the drawings need.
@@ -62,8 +66,8 @@ const family = (kind) => (KINDS.includes(kind) ? kind : 'other');
 const SHADES = 4;                         // steps of a soft edge of a letter
 /** The largest difference of one colour part. */
 const apart = (a, b) => Math.max(Math.abs((a & 255) - (b & 255)), Math.abs(((a >>> 8) & 255) - ((b >>> 8) & 255)), Math.abs(((a >>> 16) & 255) - ((b >>> 16) & 255)));
-const pack = (c) => (0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
-function over(a, b, t) {
+export const pack = (c) => (0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
+export function over(a, b, t) {
   if (t >= 1) return b;
   if (t <= 0) return a;
   const part = (s) => Math.round(((a >>> s) & 255) + (((b >>> s) & 255) - ((a >>> s) & 255)) * t) << s;
@@ -180,7 +184,7 @@ function set(face, words) {
   return { at, width: x };
 }
 export const widthOf = (face, words, size) => (set(face, words).width * size) / 1000;
-function write(out, face, words, size, left, baseline, colour) {
+export function write(out, face, words, size, left, baseline, colour) {
   const { at } = set(face, words), k = size / 1000;
   // Each letter starts on a whole pixel, so that a letter written twice is the same pixels twice.
   for (const [c, x] of at) { const from = Math.round(left + x * k), edges = outline(face, c); if (edges.length) out.fill(edges.map((v, i) => (i % 2 ? baseline - v * k : from + v * k)), colour); }
@@ -189,7 +193,7 @@ function write(out, face, words, size, left, baseline, colour) {
  * Words in one of `sizes`, [size, most lines], the first that fits `width`:
  * over as few lines as it can take, of as even a length as can be.
  */
-function titled(words, sizes, width, face = 'serif') {
+export function titled(words, sizes, width, face = 'serif') {
   const parts = words.split(' '), known = new Map();
   const len = (a, b) => { const key = a * 100 + b; if (!known.has(key)) known.set(key, widthOf(face, parts.slice(a, b).join(' '), 1)); return known.get(key); };
   // rows[n][b]: the shortest longest line when the first b + 1 words take n + 1 lines, and where they break.
@@ -223,9 +227,10 @@ function chunk(type, body) {
 }
 /**
  * The sheet as PNG bytes. The `main` colours that cover most keep their exact value;
- * a rare shade on a soft edge takes the nearest of those kept.
+ * a rare shade on a soft edge takes the nearest of those kept. `title` is held
+ * in the file as text.
  */
-export function png({ w, h, px, main = 24 }, { apartBy = 12, level = 9 } = {}) {
+export function png({ w, h, px, main = 24 }, { apartBy = 12, level = 9, title = '' } = {}) {
   const count = new Map();
   for (let i = 0; i < px.length;) { const c = px[i]; let n = 1; while (i + n < px.length && px[i + n] === c) n += 1; count.set(c, (count.get(c) ?? 0) + n); i += n; }
   const order = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([c]) => c);
@@ -247,7 +252,7 @@ export function png({ w, h, px, main = 24 }, { apartBy = 12, level = 9 } = {}) {
   const head = Buffer.alloc(13);
   head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 3;
   const colours = Buffer.from(kept.flatMap((c) => [c & 255, (c >>> 8) & 255, (c >>> 16) & 255]));
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('PLTE', colours), chunk('IDAT', deflateSync(raw, { level, memLevel: 9 })), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), ...(title ? [chunk('tEXt', Buffer.from(`Title\0${title}`, 'latin1'))] : []), chunk('PLTE', colours), chunk('IDAT', deflateSync(raw, { level, memLevel: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
 // ---------------------------------------------------------------------------
@@ -295,6 +300,23 @@ export function createCards({ texts, programs, titles, words = {}, inks }) {
     return out;
   }
 
+  /** One strip of a program: its text on its side, its lit lines, and under each the rule it calls. */
+  function stripOf(out, program, rows, f, { left, top: y0, strip, tie, size, unit = 2, line: wide = 4, ring = 17 }) {
+    const foot = y0 + strip, half = wide / 2;
+    out.rect(left, y0, left + f.w, foot, inks.ink, 0.07);
+    text(out, rows.slice(f.from, f.to), left, foot, f.w, strip, inks.ink);
+    for (const file of program.files) if (file.from > f.from && file.from < f.to) { const x = left + ((file.from - f.from) / (f.to - f.from)) * f.w; out.rect(x - 3, y0, x + 3, foot, inks.ground); }
+    const drawn = f.marks.filter((m) => !m.dafny);
+    for (const m of drawn) {
+      const ink = inks.kinds[kindOf(m.name)], x = left + m.x, to = left + m.at;
+      out.rect(x - half, y0, x + half, foot, ink);
+      const t = tiePath(foot, x, foot + tie, to);
+      out.curve(Object.fromEntries(Object.entries(t).map(([p, [v, u]]) => [p, [u, v]])), wide * 0.75, ink);
+    }
+    for (const m of drawn) out.lay(weave(m.name, size, unit), Math.round(left + m.at - size / 2), Math.round(foot + tie), size, size);
+    for (const m of f.marks) if (m.dafny) { out.disc(left + m.x, y0 + strip / 2, ring * 1.4, inks.ground); out.disc(left + m.x, y0 + strip / 2, ring, inks.dafny, ring * 0.65); }
+  }
+
   /** A program from its first line to its last, as on the component list, with the rules it calls. */
   function component(id) {
     const out = sheet(inks.ground, COMPONENT), program = programs.get(id), { folds, size, strip, tie, step, top, left, ...at } = componentLayout(program, titles.get(id), words.components?.[id]);
@@ -304,33 +326,19 @@ export function createCards({ texts, programs, titles, words = {}, inks }) {
     say(out, at.does, 'sans', inks.soft);
     say(out, at.proved, 'sans', inks.muted);
     say(out, at.site, 'sans', inks.muted);
-    folds.forEach((f, k) => {
-      const y0 = top + k * step, foot = y0 + strip;
-      out.rect(left, y0, left + f.w, foot, inks.ink, 0.07);
-      text(out, rows.slice(f.from, f.to), left, foot, f.w, strip, inks.ink);
-      for (const file of program.files) if (file.from > f.from && file.from < f.to) { const x = left + ((file.from - f.from) / (f.to - f.from)) * f.w; out.rect(x - 3, y0, x + 3, foot, inks.ground); }
-      const drawn = f.marks.filter((m) => !m.dafny);
-      for (const m of drawn) {
-        const ink = inks.kinds[kindOf(m.name)], x = left + m.x, to = left + m.at;
-        out.rect(x - 2, y0, x + 2, foot, ink);
-        const t = tiePath(foot, x, foot + tie, to);
-        out.curve(Object.fromEntries(Object.entries(t).map(([p, [v, u]]) => [p, [u, v]])), 3, ink);
-      }
-      for (const m of drawn) out.lay(weave(m.name, size, 2), Math.round(left + m.at - size / 2), Math.round(foot + tie), size, size);
-      for (const m of f.marks) if (m.dafny) { out.disc(left + m.x, y0 + strip / 2, 24, inks.ground); out.disc(left + m.x, y0 + strip / 2, 17, inks.dafny, 11); }
-    });
+    folds.forEach((f, k) => stripOf(out, program, rows, f, { left, top: top + k * step, strip, tie, size }));
     return out;
   }
-  return { studio, kindOf, contract, component, contracts: studio.names(), components: [...programs.keys()] };
+  return { studio, kindOf, weave, palette, stripOf, inks, programs, titles, contract, component, contracts: studio.names(), components: [...programs.keys()] };
 }
 
 // Lines set from x with the first one's capitals at `top`; `foot` is where they end.
-function block({ size, lines }, x, top, lead) {
+export function block({ size, lines }, x, top, lead) {
   const y = lines.map((_, i) => Math.round(top + size * 0.7 + i * size * lead));
   return { size, lines, x, y, foot: Math.round(y.at(-1) + size * 0.24) };
 }
 /** One line that ends at `right`, or starts at `left`, on a baseline. */
-const small = (words, size, y, { left, right }) => ({ size, lines: [words], x: left ?? right - widthOf('sans', words, size), y: [y] });
+export const line = (words, size, y, { left, right }) => ({ size, lines: [words], x: left ?? right - widthOf('sans', words, size), y: [y] });
 
 /**
  * Where a contract's words and picture stand: { question, x, y, size, unit,
@@ -341,10 +349,10 @@ export function contractLayout(name, asked) {
   const { width, height } = CONTRACT, left = 40, room = width - 2 * left;
   const question = block(titled(asked ?? humanise(name), [[58, 1], [54, 1], [50, 1], [48, 2], [45, 2], [42, 2], [39, 2], [36, 3]], room), left, 32, 1.12);
   const code = titled(name, [[21, 1], [19, 1], [17, 1], [15, 1]], room, 'sans');
-  const site = small(SITE, 23, height - 60, { right: width - left });
-  const proved = small('Proved for every input in Rattle', 27, height - 60, { left });
+  const site = line(SITE, 23, height - 60, { right: width - left });
+  const proved = line('Proved for every input in Rattle', 27, height - 60, { left });
   const from = question.foot + 16, cell = Math.floor((proved.y[0] - 20 - 20 - from) / ROWS), size = cell * ROWS;
-  return { question, proved, site, name: small(name, code.size, height - 28, { left }), cell, size, unit: 2.5, x: Math.round((width - size) / 2), y: from + Math.floor((proved.y[0] - 40 - from - size) / 2) };
+  return { question, proved, site, name: line(name, code.size, height - 28, { left }), cell, size, unit: 2.5, x: Math.round((width - size) / 2), y: from + Math.floor((proved.y[0] - 40 - from - size) / 2) };
 }
 
 /**
@@ -356,7 +364,7 @@ export function componentLayout(program, name, sentence) {
   const left = 48, width = COMPONENT.width - 2 * left, height = COMPONENT.height, gap = 10, between = 24, rules = program.marks.filter((m) => !m.dafny).length;
   const title = block(titled(name, [[60, 1], [54, 1], [48, 1], [44, 1], [44, 2]], width), left, 36, 1.12);
   const does = sentence ? block(titled(sentence, [[34, 1], [34, 2], [31, 2], [29, 2]], width, 'sans'), left, title.foot + 18, 1.25) : { size: 30, lines: [], x: left, y: [], foot: title.foot };
-  const proved = small(`${rules} ${rules === 1 ? 'function' : 'functions'} proved for every input in Rattle`, 27, height - 34, { left }), site = small(SITE, 27, height - 34, { right: left + width });
+  const proved = line(`${rules} ${rules === 1 ? 'function' : 'functions'} proved for every input in Rattle`, 27, height - 34, { left }), site = line(SITE, 27, height - 34, { right: left + width });
   const from = does.foot + 24, room = proved.y[0] - 20 - 22 - from;
   const folded = (count) => {
     const per = Math.max(1, Math.ceil(program.lines / count)), each = (room - between * (count - 1)) / count;
@@ -371,7 +379,7 @@ export function componentLayout(program, name, sentence) {
 
 // The program's text on its side, each line reading upwards: averaged where
 // several lines share a pixel, bars where a line has room.
-function text(out, rows, left, foot, width, tall, ink) {
+export function text(out, rows, left, foot, width, tall, ink) {
   const each = width / rows.length, colour = pack(ink), k = 0.82;
   const cover = new Float32Array(Math.ceil(width) * tall);
   const W = Math.ceil(width);
@@ -409,7 +417,8 @@ function drawShare(folder, wordsFile, turn, of) {
   return bytes;
 }
 
-async function main(given, words) {
+async function main(given, words, to) {
+  if (given === '--families') { if (!words) { console.error('usage: node share_pictures.mjs --families <export folder> [folder to write to]'); return 2; } return (await import('./share_families.mjs')).drawFamilies(resolve(words), to && resolve(to)); }
   if (!given) { console.error('usage: node share_pictures.mjs <export folder> [plain_words.json]'); return 2; }
   const folder = resolve(given), wordsFile = words && resolve(words), { contracts, components } = readExport(folder, wordsFile);
   for (const name of [...contracts, ...components]) if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(name)) throw new Error(`share pictures: ${name} cannot be a file name`);
@@ -425,4 +434,7 @@ async function main(given, words) {
   return 0;
 }
 if (!isMainThread && workerData?.sharePictures) { const { folder, wordsFile, turn, of } = workerData.sharePictures; parentPort.postMessage(drawShare(folder, wordsFile, turn, of)); }
-else if (isMainThread && process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv[2], process.argv[3]);
+else if (isMainThread && process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Not awaited here: share_families.mjs imports this file, which must be finished by then.
+  main(...process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => { console.error(error); process.exitCode = 1; });
+}
