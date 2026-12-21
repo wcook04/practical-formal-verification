@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote
 
@@ -67,12 +68,13 @@ def shorten(text: str, limit: int = DESCRIPTION_LIMIT) -> str:
 class Heads:
     def __init__(self, out: Path, file_id, site_url: str = SITE_URL):
         self.out, self.file_id, self.site_url = out, file_id, site_url.rstrip("/") + "/"
+        self._record = lru_cache(maxsize=8)(self._read_record)
         self.components = {row["organ_id"]: row for row in self._data("api/v1/components.json")["items"]}
 
     def _data(self, path: str) -> dict:
         return json.loads((self.out / path).read_text(encoding="utf-8"))["data"]
 
-    def _record(self, kind: str, identity: str) -> dict:
+    def _read_record(self, kind: str, identity: str) -> dict:
         return self._data(f"api/v1/{kind}/{self.file_id(identity)}.json")
 
     def _picture(self, family: str, own: str | None = None) -> str | None:

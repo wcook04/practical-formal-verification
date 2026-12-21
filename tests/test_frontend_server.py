@@ -10,9 +10,11 @@ SHA-256 the served snapshot records for it.
 
 import hashlib
 from http.client import HTTPConnection
+import importlib
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import threading
 from wsgiref.simple_server import make_server
 
@@ -358,3 +360,67 @@ def test_a_shared_link_shows_the_page_s_own_title_words_and_picture(tmp_path):
     names = (ROOT / "frontend" / "src" / "evidence.js").read_text(encoding="utf-8")
     for core, name in heads_module.CORE_NAMES.items():
         assert f"{core}: ['{name}'" in names
+
+
+def _frontend_module(name):
+    if str(ROOT / "frontend") not in sys.path:
+        sys.path.insert(0, str(ROOT / "frontend"))
+    return importlib.import_module(name)
+
+
+def test_an_exported_page_names_every_script_it_imports():
+    import re
+    page_scripts = _frontend_module("page_scripts")
+    src = ROOT / "frontend" / "src"
+    scripts = page_scripts.Scripts(src)
+    shell = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    export = (ROOT / "frontend" / "export_static.py").read_text(encoding="utf-8")
+    routes = re.findall(r'"([^"]*)"', re.search(r"routes = \[(.*?)\]", export)[1])
+    for route in [*routes, "contracts/a", "components/a", "proofs/a"]:
+        named = scripts.of(route)
+        assert len(set(named)) == len(named) and "src/main.js" not in named
+        reached = {src / "main.js", *(ROOT / "frontend" / path for path in named)}
+        assert scripts.views[scripts.view(route)] in {path.resolve() for path in reached}
+        # Nothing that any of them imports is missing from the page.
+        for path in reached:
+            for found in re.findall(r"""(?:from|import)\s*['"](\.{1,2}/[^'"]+)['"]""", path.read_text(encoding="utf-8")):
+                assert (path.parent / found).resolve() in {p.resolve() for p in reached}, (route, path.name, found)
+    page = scripts.write(shell, "contracts/a")
+    assert page.index('modulepreload" href="../src/views/contract.js"') < page.index('<script type="module"')
+    assert 'modulepreload" href="/src/' not in page
+
+
+def test_an_exported_page_holds_its_record_for_a_reader_without_scripts(tmp_path):
+    import xml.etree.ElementTree as ElementTree
+    page_heads, page_text = _frontend_module("page_heads"), _frontend_module("page_text")
+
+    def record(path, data):
+        target = tmp_path / "api" / "v1" / f"{path}.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps({"data": data}), encoding="utf-8")
+    record("components", {"items": [{"organ_id": "one", "title": "Check one", "summary": "It checks one thing."}]})
+    record("components/one", {"rattle": {"contracts": 1, "rules": [{"name": "clock_distance"}]}})
+    record("rattle/rules/clock_distance", {
+        "claim": "The shorter way round.", "kind": "values", "examples": 9, "owner": {"type": "component", "id": "one"},
+        "contract_text": {"source": "formal/rattle/a.rt", "line_start": 3, "line_end": 8, "text": "fn a(b: u32) -> u32\n    ensures { b <= 1 && b < 2 }\n"}})
+    record("proofs/proof~3a~3adafny~3a~3aegress", {"modeled_contracts": [
+        {"statement": "Each flag matches its rule.", "limits": "Lowercasing is trusted.", "entry_theorem_refs": ["formal/E.dfy#Exact"]}]})
+    encode = lambda identity: identity.replace(":", "~3a")  # noqa: E731
+    facts = {"components": ["one"], "rattle_rules": ["clock_distance"], "proofs": ["proof::dafny::egress"], "cores": []}
+    texts = page_text.Texts(page_heads.Heads(tmp_path, encode), facts, encode)
+    shell = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+
+    contract = texts.write(shell, "contracts/clock_distance")
+    words = contract.partition("<noscript>")[2].partition("</noscript>")[0]
+    assert "ensures { b &lt;= 1 &amp;&amp; b &lt; 2 }" in words and "9 worked examples" in words
+    assert "practical-formal-verification/blob/main/formal/rattle/a.rt#L3-L8" in words
+    assert 'href="../components/one"' in words and 'href="../api/v1/rattle/rules/clock_distance.json"' in words
+    assert '<link rel="describedby" type="text/plain" href="../llms.txt">' in contract
+    assert 'href="../contracts/clock_distance"' in texts.of("components/one")
+    proof = texts.of("proofs/proof::dafny::egress")
+    assert "Limits: Lowercasing is trusted." in proof and "formal/E.dfy" in proof
+    assert 'href="proofs/proof%3A%3Adafny%3A%3Aegress"' in texts.of("coverage")
+    guide = page_text.llms_txt(facts, page_heads.SITE_URL)
+    assert "rattle/rules/clock_distance.json" in guide and "—" not in guide
+    rows = ElementTree.fromstring(page_text.sitemap(["", "contracts/clock_distance"], page_heads.SITE_URL, "2026-12-21"))
+    assert [row[0].text for row in rows] == [page_heads.SITE_URL, page_heads.SITE_URL + "contracts/clock_distance"]
