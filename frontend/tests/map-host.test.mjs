@@ -56,7 +56,7 @@ function standIn(log) {
   };
 }
 
-function fixture(t, { still = false, hooks = {} } = {}) {
+function fixture(t, { still = false, hooks = {}, data = DATA } = {}) {
   const saved = new Map();
   let map;
   const install = (key, value) => { saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { value, writable: true, configurable: true }); };
@@ -88,7 +88,7 @@ function fixture(t, { still = false, hooks = {} } = {}) {
   const tick = (now) => { const batch = [...frames]; frames.clear(); for (const [, f] of batch) f(now); };
   const log = [];
   let clock = 0;
-  map = createMap(canvas, build(DATA, 'r'), { skipReveal: true, scene: standIn(log), ...hooks });
+  map = createMap(canvas, build(data, 'r'), { skipReveal: true, scene: standIn(log), ...hooks });
   const settle = () => { let n = 0; while (frames.size && n < 400) { clock += 16; const before = paints; tick(clock); assert.ok(paints - before <= 1, 'one paint per display frame'); n += 1; } assert.equal(frames.size, 0, 'nothing keeps running once the map is still'); return n; };
   return { map, canvas, document, window, fonts, inFonts, observers, log, settle, tick: () => tick(clock += 16),
     pending: () => frames.size, paints: () => paints, reads: () => reads, size(w, h) { width = w; height = h; },
@@ -341,6 +341,12 @@ test('an address opened before the drawing has its data opens at its place', asy
   assert.deepEqual([f.map.place().level, f.map.place().line, f.map.selectedKey()], ['lines', 12, 'comp:a']);
 });
 
+test('an index without Rattle records still opens a map', (t) => {
+  const f = fixture(t, { data: { ...DATA, rattle: undefined } });
+  f.settle();
+  assert.equal(f.map.place().level, 'whole');
+});
+
 test('addresses read back as they were written, and nonsense is nothing', () => {
   const at = { level: 'program', family: 'f', comp: 'a', contract: null, line: null };
   assert.deepEqual(placeOf(hashOf(at)), { key: 'comp:a', level: null, line: null });
@@ -348,5 +354,5 @@ test('addresses read back as they were written, and nonsense is nothing', () => 
   assert.deepEqual(placeOf(hashOf({ ...at, level: 'lines', line: 1573 })), { key: 'comp:a', level: 'lines', line: 1573 });
   for (const h of ['', '#', '#main', '#o=', '#o=%E0%A4%A', null]) assert.equal(placeOf(h), null);
   assert.deepEqual(trailOf(null), []);
-  assert.deepEqual(trailOf({ level: 'contract', contract: 'x' }, 'crown').map((s) => s.key), ['host:crown', 'contract:x']);
+  assert.deepEqual(trailOf({ level: 'contract', contract: 'x', owner: 'host:crown' }).map((s) => s.key), ['host:crown', 'contract:x']);
 });

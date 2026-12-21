@@ -1,6 +1,9 @@
 // A place on the map as plain data, and as the end of an address. No DOM.
 //
-//   { level, family, comp, contract, line }
+//   { level, family, comp, contract, line, owner }
+//
+// `owner` is the key of the code in view when no single program owns it:
+// 'host:<id>' for code many programs share, 'core:<id>' for the rest.
 //
 // The address names the one thing and, where that is not enough, how close:
 //   #o=comp%3Aagent_x                       the program
@@ -15,7 +18,7 @@ export function keyOf(place) {
   if (!place) return '';
   if (place.level === 'family') return place.family ? `family:${place.family}` : '';
   if (place.level === 'contract' && place.contract) return `contract:${place.contract}`;
-  return place.comp && place.level !== 'whole' ? `comp:${place.comp}` : '';
+  return place.level === 'whole' ? '' : place.comp ? `comp:${place.comp}` : place.owner || '';
 }
 const levelOf = (key) => ({ family: 'family', contract: 'contract' })[String(key).split(':')[0]] || (key ? 'program' : 'whole');
 
@@ -41,20 +44,20 @@ export function placeOf(hash) {
 }
 
 /** Two places a reader would call the same: the line may differ. */
-export const samePlace = (a, b) => Boolean(a && b) && ['level', 'family', 'comp', 'contract'].every((k) => (a[k] || null) === (b[k] || null));
+export const samePlace = (a, b) => Boolean(a && b) && ['level', 'family', 'comp', 'contract', 'owner'].every((k) => (a[k] || null) === (b[k] || null));
 
 /**
  * The way here, for breadcrumbs: [{ key, level }], the last one is here and
  * the whole map, which comes before them all, is left to the reader of this
- * list. A contract of the shared code stands under its caller, `host`.
+ * list. A contract of the shared code stands under its caller, `owner`.
  */
-export function trailOf(place, host = null) {
+export function trailOf(place) {
   const out = [];
   if (!place || place.level === 'whole') return out;
   if (place.family) out.push({ key: `family:${place.family}`, level: 'family' });
   if (place.level === 'family') return out;
   if (place.comp) out.push({ key: `comp:${place.comp}`, level: 'program' });
-  else if (host) out.push({ key: `host:${host}`, level: 'program' });
+  else if (place.owner) out.push({ key: place.owner, level: 'program' });
   if (place.level === 'contract' && place.contract) out.push({ key: `contract:${place.contract}`, level: 'contract' });
   return out;
 }

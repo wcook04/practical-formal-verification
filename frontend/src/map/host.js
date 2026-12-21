@@ -152,7 +152,12 @@ export function createMap(canvas, model, hooks = {}) {
 
   /* ---- Where the reader is ------------------------------------------------------------ */
   let told = null;
-  const placeAt = (c = cam) => { const p = scene.placeOf(c); return { level: 'whole', family: null, comp: null, contract: null, line: null, ...p, trail: trailOf(p, p.contract ? all.get(`contract:${p.contract}`)?.host?.id : null) }; };
+  const placeAt = (c = cam) => {
+    const p = { level: 'whole', family: null, comp: null, contract: null, line: null, owner: null, ...scene.placeOf(c) };
+    const host = !p.owner && p.contract ? all.get(`contract:${p.contract}`)?.host : null;
+    if (host) p.owner = `host:${host.id}`;
+    return { ...p, trail: trailOf(p) };
+  };
   /** The place, or the one a flight is going to. */
   const place = () => placeAt(flight?.to || cam);
   let lineTimer = 0;
