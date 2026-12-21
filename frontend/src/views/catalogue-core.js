@@ -47,13 +47,15 @@ export function apiParams(state) {
   return params;
 }
 
-export function componentRow(item, { href, onEnter, onLeave, onPick, tally = null } = {}) {
+export function componentRow(item, { href, onEnter, onLeave, onPick, tally = null, family = true } = {}) {
   const backing = BACKING_OF[item.classification?.evidence_class || item.evidence_class] || 'unknown';
   const formal = (item.formal_subclaim_ids || []).length > 0;
   const inner = [
     backingGlyph(backing, formal ? 'mark--proved' : 'mark'),
     h('span', { class: 'row__title' }, item.title || item.organ_id),
-    h('span', { class: 'row__sub' }, `${item.classification?.family ? familyName(item.classification.family) : ''}. ${item.summary || ''}`),
+    family === 'kicker'
+      ? h('span', { class: 'row__sub' }, item.classification?.family ? h('span', { class: 'row__family' }, familyName(item.classification.family)) : null, item.summary || '')
+      : h('span', { class: 'row__sub' }, `${item.classification?.family ? familyName(item.classification.family) : ''}. ${item.summary || ''}`),
     tally,
   ];
   const el = onPick
@@ -71,7 +73,7 @@ export function componentRow(item, { href, onEnter, onLeave, onPick, tally = nul
  * receives every matching ID (fetched separately, all pages) so the map
  * can light them; `row` builds one list row.
  */
-export function createCatalogue(host, { pageSize = 25, row, onMatches, onReset, expectedRevision = () => '' } = {}) {
+export function createCatalogue(host, { pageSize = 25, row, onMatches, onReset, expectedRevision = () => '', groupLabel = null } = {}) {
   const run = latestOnly();
   const matchRun = latestOnly();
   let list = null;
@@ -101,17 +103,34 @@ export function createCatalogue(host, { pageSize = 25, row, onMatches, onReset, 
     actions.append(box);
   }
 
+  // Rows, with a heading row wherever the group (the family) changes.
+  function fill() {
+    clear(items);
+    items.classList.toggle('rows--grouped', Boolean(groupLabel && list.total <= pageSize));
+    let last = null;
+    // A list that fits on its first page is grouped; a longer one keeps the
+    // API's order so further pages append below without reordering.
+    const grouped = groupLabel && list.total <= pageSize;
+    const ordered = grouped
+      ? list.items.map((item, i) => [groupLabel(item), i, item]).sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]).map((x) => x[2])
+      : list.items;
+    for (const item of ordered) {
+      const group = grouped ? groupLabel(item) : null;
+      if (group && group !== last) items.append(h('li', { class: 'rows__group' }, h('span', { class: 'rows__group-name' }, group)));
+      last = group;
+      items.append(row(item));
+    }
+  }
+
   function refreshLabels() {
     if (destroyed || !list?.items.length) return;
     // Reword retained rows without restarting pagination or clearing errors.
-    clear(items);
-    for (const item of list.items) items.append(row(item));
+    fill();
   }
 
   function render() {
     if (destroyed) return;
-    clear(items);
-    for (const item of list.items) items.append(row(item));
+    fill();
     const shown = list.items.length;
     status.textContent = list.total === 0
       ? 'No component matches.'
