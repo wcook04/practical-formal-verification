@@ -55,7 +55,7 @@ export async function mountCoverage(root, { signal, memory = {} } = {}) {
     h('div', { class: 'cov-under' },
       h('section', { class: 'cov-families', 'aria-labelledby': 'h-fam' }, h('h2', { class: 'pg-h', id: 'h-fam' }, 'By family'), familyTable(all, families)),
       h('section', { class: 'cov-exceptions', 'aria-labelledby': 'h-few' }, h('h2', { class: 'pg-h', id: 'h-few' }, 'Where the components differ'),
-        few('s-not-both', `${single.length} were not rerun with both versions of Rattle`, single, `The other ${total - single.length} were rerun twice, with the generated {generated|Python version} and with the {backend|compiled library}, and the result was accepted both times. For these the rerun covers only their recorded details or their build.`),
+        few('s-not-both', `${single.length} were not rerun with both versions of Rattle`, single, `The other ${total - single.length} were rerun twice, with the generated {generated|Python version} and with the {backend|compiled library}, and the result was accepted both times. For the ${single.length} below, the rerun covers only their recorded details or their build.`),
         few('s-dafny', `${dafny.length} also contain a computation proved in Dafny`, dafny, 'A larger piece of work, such as ranking or packing, written and proved in {dafny|Dafny}. The prover rejected every {mutant|broken copy} tried, and the component calls the Python generated from the proof.'),
         few('s-lean', `${lean.length} have a saved run of Lean`, lean, '{lean|Lean} checks mathematical proofs. These components run it on example proofs and save what it said, which is about the mathematics in the example.'))));
   figure.start();
