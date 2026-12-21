@@ -1016,7 +1016,19 @@ def main(argv=None):
         page.wait_for_selector(".back-pill")
         check("a Dafny proof page opened from its component shows a way back",
               "Back to Replay sandbox policy decisions" in page.locator(".back-pill").inner_text()
-              and "Components" in page.locator(".trail").inner_text())
+              and page.locator(".pf-id code").inner_text() == "proof::dafny::sandbox_policy"
+              and page.locator(".pf-facts a[href$='/components/agent_sandbox_policy_escape_replay']").count() == 1)
+        # Each proof page opens on the exact clauses and every rejected copy, nothing folded.
+        for short in ("budget_packing", "dependency_reachability", "egress_policy", "evidence_diff", "information_flow", "mcp_authority", "navigation_metrics",
+                      "ownership_classification", "premise_ranking", "sandbox_policy", "tactic_selection", "walkthrough_validation", "repair", "replay_admission", "compatibility", "views"):
+            core = short in ("repair", "replay_admission", "compatibility", "views")
+            page.goto(f"{base}/proofs/{short if core else 'proof::dafny::' + short}", wait_until="load")
+            page.wait_for_selector(".pf-copy")
+            clauses, copies = page.locator(".pf-rule__code .dafny__line"), page.locator(".pf-copy .pf-diff").count()
+            served = page.request.get(f"{base}/api/v1/{'cores/' + short if core else 'proofs/proof%3A%3Adafny%3A%3A' + short}").json()["data"]
+            rejected = len(served.get("proof", served)["negative_controls"])
+            check(f"{short}: the first screen gives {clauses.count()} lines of Dafny and all {rejected} rejected copies",
+                  clauses.count() >= 2 and clauses.first.is_visible() and page.locator(".pf-copy").count() == rejected and copies >= rejected)
 
         # An index from before the Rattle records still loads, and says so.
         def without_rattle(route):
@@ -1039,7 +1051,7 @@ def main(argv=None):
         for path in ("/components/agent_benchmark_integrity_anti_gaming_replay", "/contracts/benchmark_held_out_guard_total", "/contracts",
                      "/contracts/replay_producer", "/proofs/proof%3A%3Adafny%3A%3Asandbox_policy"):
             rp.goto(f"{base}{path}", wait_until="load")
-            rp.wait_for_selector("main dl.facts, .chain, .ct-list .row")
+            rp.wait_for_selector("main dl.facts, .pf-rules .dafny__line, .ct-list .row")
             name = path.strip("/").replace("/", "-")
             rp.screenshot(path=str(args.out / f"phone-{name}.png"))
             check(f"{path} reflows at phone width", not rp.evaluate("document.documentElement.scrollWidth > window.innerWidth"))
