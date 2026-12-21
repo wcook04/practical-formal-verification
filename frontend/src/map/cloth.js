@@ -5,7 +5,7 @@
 //
 //   cell(name, x, y, w, h, { alpha })      true once the true picture is there
 //   knot(key, x, y, r, { alpha })          the Dafny ring
-//   plait(box, { alpha })                  the band with everything in it
+//   plait(box, { alpha, groups })          the band with everything in it, or with some of its files
 //   plaitParts(box) -> [{ key, x, y, w, h }]   smallest first, for picking
 //   palette()                              the theme changed
 
@@ -20,7 +20,8 @@ const NAME_FROM = 74;                    // a band this high has room for the na
 
 export function createCloth(host) {
   const { ctx, model } = host;
-  let inks = kindInks(host), band = null, last = '', rings = new Map();
+  let inks = kindInks(host), rings = new Map();
+  const bands = new Map(), placed = new Map();   // one entry for each row of the plait
   const stop = whenReady(() => host.request());
   host.signal?.addEventListener('abort', stop, { once: true });
 
@@ -74,26 +75,32 @@ export function createCloth(host) {
     ctx.globalAlpha = before;
   }
 
-  let placed = { id: '', layout: null };
+  /** The groups, each with the least width that leaves room for its name. */
+  function named() {
+    ctx.save(); ctx.font = `500 12px ${host.fonts.sans}`;
+    const out = groups.map((g) => ({ ...g, min: ctx.measureText(names.get(g.key)).width + 14 }));
+    ctx.restore();
+    return out;
+  }
   /** The same band for the same box: it is asked for in every frame. */
-  function layoutOf(box) {
-    const id = `${box.x},${box.y},${box.w},${box.h}`;
-    if (placed.id !== id) {
+  function layoutOf(box, some = null) {
+    const key = some?.[0].key ?? 'all', id = `${box.x},${box.y},${box.w},${box.h}`;
+    let at = placed.get(key);
+    if (at?.id !== id) {
       const head = box.h >= NAME_FROM ? 17 : 0;
-      ctx.save(); ctx.font = `500 12px ${host.fonts.sans}`;
-      const named = head ? groups.map((g) => ({ ...g, min: ctx.measureText(names.get(g.key)).width + 14 })) : groups;
-      ctx.restore();
-      placed = { id, head, layout: bandLayout(named, { x: box.x + 4, y: box.y + head, w: box.w - 8, h: box.h - head }) };
+      at = { id, key, head, layout: bandLayout(some ?? (head ? named() : groups), { x: box.x + 4, y: box.y + head, w: box.w - 8, h: box.h - head }) };
+      placed.set(key, at);
     }
-    return placed;
+    return at;
   }
 
   /** The two cables as one picture. While the view moves the last one is stretched. */
-  function cables(box, layout) {
+  function cables(box, { key, layout }) {
+    let { band, last } = bands.get(key) ?? {};
     const { dpr } = host.size, id = `${Math.round(box.w * 2)},${Math.round(box.h * 2)},${dpr},${inks.dark}`;
     if (band?.id === id) return band;
     const still = last === id;
-    last = id;
+    bands.set(key, { band, last: id });
     if (band && band.dark === inks.dark && !still) { host.request(); return band; }
     const pad = 6, q = Math.min(dpr, 8000 / (box.w + 2 * pad));
     const canvas = Object.assign(document.createElement('canvas'), { width: Math.ceil((box.w + 2 * pad) * q), height: Math.ceil((box.h + 2 * pad) * q) });
@@ -101,14 +108,15 @@ export function createCloth(host) {
     g.setTransform(q, 0, 0, q, (pad - box.x) * q, (pad - box.y) * q);
     drawBand(g, layout, inks.dark);
     band = { id, canvas, dark: inks.dark, left: pad / box.w, top: pad / box.h };
+    bands.set(key, { band, last: id });
     return band;
   }
 
-  function plait(box, { alpha = 1 } = {}) {
+  function plait(box, { alpha = 1, groups: some = null } = {}) {
     if (alpha <= 0.004 || box.w < 40 || box.h < 10) return;
-    const { size } = host, { layout, head } = layoutOf(box);
+    const { size } = host;
     if (box.x > size.w || box.x + box.w < 0 || box.y > size.h || box.y + box.h < 0) return;
-    const before = ctx.globalAlpha, rope = cables(box, layout);
+    const at = layoutOf(box, some), { layout, head } = at, before = ctx.globalAlpha, rope = cables(box, at);
     ctx.globalAlpha = before * alpha;
     ctx.drawImage(rope.canvas, box.x - box.w * rope.left, box.y - box.h * rope.top, box.w * (1 + 2 * rope.left), box.h * (1 + 2 * rope.top));
     ctx.globalAlpha = before;
@@ -131,21 +139,24 @@ export function createCloth(host) {
     }
     ctx.globalAlpha = before; ctx.textAlign = 'left';
   }
-  const plain = (it, a, gap) => { const before = ctx.globalAlpha; ctx.globalAlpha = before * a; ctx.fillStyle = inks.shared; ctx.fillRect(it.x + gap / 2, it.y, it.w - gap, it.h); ctx.globalAlpha = before; };
+  const plain = (it, a, gap) => { const before = ctx.globalAlpha; ctx.globalAlpha = before * a; ctx.fillStyle = flat(it.key.slice(9)); ctx.fillRect(it.x + gap / 2, it.y, it.w - gap, it.h); ctx.globalAlpha = before; };
 
-  function plaitParts(box) {
-    const { layout } = layoutOf(box);
+  function plaitParts(box, some = null) {
+    const { layout } = layoutOf(box, some);
     return [...layout.items.map(({ key, x, y, w, h }) => ({ key, x, y, w, h })), ...layout.eyes.filter((e) => e.key.startsWith('host:'))];
   }
 
-  function palette() { placed.id = ''; inks = kindInks(host); rings.clear(); band = null; }
+  function palette() { placed.clear(); bands.clear(); inks = kindInks(host); rings.clear(); flats.clear(); }
 
   /** The six colours of a contract's threads, lowest answer or "no" first. */
   const swatches = (name) => weaveInks(Object.fromEntries(Object.entries(coloursOf(name)).map(([k, c]) => [k, rgb(c)]))).ramp.map(([c]) => `rgb(${c.join(',')})`);
+  /** The plain colour of a contract's cloth, for the moment before its picture is there. */
+  const flats = new Map();
+  const flat = (name) => { const k = kinds.get(name) ?? 'shared'; if (!flats.has(k)) flats.set(k, swatches(name)[0]); return flats.get(k); };
   const examplesOf = (name) => { const t = texts.get(name); return t ? t.cases.map((row) => Object.fromEntries(t.order.map((x, i) => [x, row[i]]))) : []; };
 
   return {
-    cell, knot, plait, plaitParts, palette, swatches, examplesOf,
+    cell, knot, plait, plaitParts, named, palette, swatches, flat, examplesOf,
     kindOf: (name) => kinds.get(name) ?? null, textOf: (name) => texts.get(name)?.text ?? '', helpersOf: (name) => texts.get(name)?.helpers ?? '',
     prepare: (list, size) => prepare(list, { size }), destroy: stop,
   };

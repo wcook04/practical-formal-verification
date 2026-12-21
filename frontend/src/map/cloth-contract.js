@@ -6,6 +6,7 @@
 //   draw(name, box, t, from)      t from 0 (the cell at `from`) to 1 (open)
 //   input(event, box, phase, spot)   true when the cursor used the event
 //   height(name, box)             how tall the view is, for a page that scrolls
+//   give(name, inputs)            stand the cursor at these inputs, now or once it is open
 //   close()                       takes its words away
 
 import { getEnvelope, apiPath } from '../api.js';
@@ -54,12 +55,19 @@ export function createContractView(host, cloth) {
     const model = thumbModel(name);
     if (!model) { open = { name }; return false; }
     // Begin on a worked example that is accepted, or on one with a number.
-    const given = beginAt(name, model);
+    const given = { ...beginAt(name, model), ...told(name, model) };
     open = { name, model, given };
     load(name);
     run();
     words();
     return true;
+  }
+  let asked = null;
+  /** The inputs asked for by name, where the contract has them. */
+  const told = (name, model) => (asked?.name === name ? Object.fromEntries(model.inputs.filter((x) => x.name in asked.inputs).map((x) => [x.name, asked.inputs[x.name]])) : {});
+  function give(name, inputs) {
+    asked = inputs ? { name, inputs } : null;
+    if (asked && open?.name === name && open.model) move({ ...open.given, ...told(name, open.model) });
   }
   function beginAt(name, model) {
     const sets = cloth.examplesOf(name).filter((x) => model.place(x).inside);
@@ -278,6 +286,6 @@ export function createContractView(host, cloth) {
     return true;
   }
   const height = (name, box) => { if (open?.name !== name || !open.model) return box.h; const L = layoutOf(box); return L.bottom + 26 + said(L, box).length * 16 + root.offsetHeight; };
-  function close() { open = null; held = false; root.hidden = true; }
-  return { draw, input, height, close, get given() { return open?.given ?? null; }, destroy() { stop(); root.remove(); } };
+  function close() { if (asked?.name === open?.name) asked = null; open = null; held = false; root.hidden = true; }
+  return { draw, input, height, give, close, get given() { return open?.given ?? null; }, destroy() { stop(); root.remove(); } };
 }
