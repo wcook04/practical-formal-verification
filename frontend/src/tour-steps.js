@@ -55,13 +55,6 @@ export function missedMistake(rule) {
   } catch { return null; }
 }
 
-/** The family whose programs have the most Dafny computations. */
-function familyOfMost(model) {
-  const counts = new Map();
-  for (const k of model?.kernels || []) { const f = model.byId?.get(k.componentId)?.family; if (f) counts.set(f, (counts.get(f) || 0) + 1); }
-  return [...counts].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
-}
-
 /**
  * The stops, in order. `model` is data.js build(); `rule` is the shown
  * contract's own record (/api/v1/rattle/rules/<name>), or null. The stop about
@@ -83,7 +76,7 @@ export function walkSteps(model, rule, { pending = false } = {}) {
   const program = `component:${SHOWN.component}`, at = `contract:${SHOWN.contract}`;
   const pairs = combinations(rule?.inputs);
   const wrong = missedMistake(rule);
-  const most = familyOfMost(model);
+  const computation = model?.kernels?.find((k) => k.componentId);
   const whole = totals.components_proved_end_to_end;
   const uses = totals.functions_calling_a_contract ?? totals.bodies_with_contract, functions = totals.functions_inventoried ?? totals.function_bodies;
 
@@ -133,8 +126,8 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       caption: 'proved in Dafny',
       say: [['dafny', 'Dafny'], ` is a second language with its own prover: ${nf(inside)} of its computations are in programs, and ${nf(outside)} are in the shared code beside ${nf(totals.shared_contracts)} contracts.`],
       light: ['dafny'], fly: 'all', ring: 'all',
-      // A phone shows a family or two at a time, so it goes to the one with the most of them.
-      small: { light: ['components', 'dafny'], ...(most ? { fly: `family:${most}` } : {}) },
+      // A phone shows a family or two at a time, so it opens one program at its own Dafny proof.
+      small: computation ? { light: [`component:${computation.componentId}`, 'shared', `kernel:${computation.id}`], fly: `kernel:${computation.id}` } : null,
     },
     some(uses) && some(functions) && known(whole) && {
       id: 'limit',

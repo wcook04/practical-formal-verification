@@ -48,11 +48,11 @@ test('titles have at most four words, captions five, and each stop says one sent
 
 test('stops name things by the engine’s keys, and only the last has doors', () => {
   const steps = walkSteps(model, rule);
-  const KEY = /^(all|family:\S+|components|contracts|shared|dafny|component:\S+|contract:\S+)$/;
+  const KEY = /^(all|kernel:\S+|components|contracts|shared|dafny|component:\S+|contract:\S+)$/;
   for (const s of steps) for (const key of [...s.light, s.fly, s.ring, ...(s.small?.light || []), s.small?.fly || s.fly]) assert.match(key, KEY);
-  // On a phone the Dafny stop goes to the family with the most of them.
-  const kernels = [{ componentId: 'c1' }, { componentId: 'c3' }, { componentId: 'c2' }, { componentId: null }];
-  assert.equal(walkSteps({ ...model, kernels }, rule)[5].small.fly, 'family:f1');
+  // On a phone the Dafny stop opens a program at its own proof.
+  const kernels = [{ id: 'apart', componentId: null }, { id: 'k', componentId: 'c1' }];
+  assert.deepEqual(walkSteps({ ...model, kernels }, rule)[5].small, { light: ['component:c1', 'shared', 'kernel:k'], fly: 'kernel:k' });
   assert.deepEqual(steps.slice(0, -1).flatMap((s) => s.doors || []), []);
   assert.deepEqual(steps.at(-1).doors.map((d) => d.href.split('?')[0]), ['/guide', `/contracts/${SHOWN.contract}`]);
 });
