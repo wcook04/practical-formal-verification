@@ -182,3 +182,35 @@ dl.map-facts--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .host-card .contract__head > .map-ct-open { grid-column: 3; grid-row: 1; }
 .host-card .contract__head > .contract__fn { grid-column: 2; grid-row: 2; }
 .map-facts .facts__item { justify-content: space-between; }
+
+/* ---- Round two: the key column's counts and the families under it ------- */
+/* Each ring key row keeps its count in one right-hand column: the name takes
+   the room left and wraps, the count never leaves the box. */
+.explorer__stage.is-keyed .ringkey__row { grid-template-columns: 1.6em 22px minmax(0, 1fr) max-content; white-space: normal; }
+.explorer__stage.is-keyed .ringkey__name { white-space: normal; line-height: 18px; }
+.explorer__stage.is-keyed .ringkey__n { justify-self: end; text-align: right; padding-left: 0; }
+.explorer__famkey {
+  position: absolute; z-index: 3; left: 18px; width: 340px; box-sizing: border-box;
+  padding: 12px 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--page) 86%, transparent);
+  box-shadow: 0 0 0 1px var(--home-line-strong); font-size: 13px;
+}
+.explorer__famkey[hidden] { display: none; }
+.famkey__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0 0 8px; font-weight: 650; color: var(--ink); }
+.famkey__sub { font-weight: 400; color: var(--muted); }
+.famkey { list-style: none; margin: 0; padding: 0; }
+.famkey__row {
+  display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 0 10px; align-items: baseline;
+  width: 100%; padding: 6px 6px; border: 0; border-top: 1px solid var(--home-line); border-radius: 0;
+  background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.famkey__row:hover, .famkey__row:focus-visible { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.famkey__row[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.famkey__name { font-weight: 600; }
+.famkey__n { color: var(--ink-soft); text-align: right; }
+.famkey__sub2 { grid-column: 2; color: var(--muted); text-align: right; font-size: 12px; }
+/* While the column lists the families, the panel does not repeat them. */
+.explorer:has(.explorer__stage.has-famkey) .fold--families { display: none; }
+.famkey__name { grid-row: span 2; }
+.explorer__famkey.is-tight .famkey__sub2 { display: none; }
+.explorer__famkey.is-tight .famkey__name { grid-row: auto; }
+.explorer__famkey.is-tight .famkey__row { padding-block: 4px; }

@@ -135,7 +135,11 @@ export async function mountExplorer(root, { url, navigate, signal }) {
   const phoneStrip = h('div', { class: 'explorer__strip', 'aria-label': 'What is proved' });
   // The ring key and the tools share one row on a phone; elsewhere the row
   // has no box of its own (display: contents) and each stands on the map.
-  const stage = h('div', { class: 'explorer__stage' }, phoneStrip, canvas, h('div', { class: 'explorer__controls' }, ringKey, tools), legend, status);
+  // On a wide stage the families stand in the key column under the marks,
+  // each a button that lights its components on the map (filled once the
+  // model is read; hidden where the column has no room for it).
+  const famKey = h('div', { class: 'explorer__famkey', hidden: '' });
+  const stage = h('div', { class: 'explorer__stage' }, phoneStrip, canvas, h('div', { class: 'explorer__controls' }, ringKey, tools), legend, famKey, status);
 
   const state = readQuery(url);
   const search = h('input', { type: 'search', id: 'map-find', placeholder: 'Search the components…', value: state.q, maxlength: '160', autocomplete: 'off', spellcheck: 'false' });
@@ -266,6 +270,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     const sentence = filterSentence(state);
     filtered.hidden = !sentence;
     filteredText.textContent = sentence ? `Showing components ${sentence}.` : '';
+    for (const b of famKey.querySelectorAll('[data-family]')) b.setAttribute('aria-pressed', String(state.family === b.dataset.family));
   }
   function commitQuery() {
     const next = writeQuery(new URL(window.location.href), state);
@@ -500,6 +505,9 @@ export async function mountExplorer(root, { url, navigate, signal }) {
         keyGlyph('kernel'), h('span', { class: 'row__title' }, proofShortName(k)),
         h('span', { class: 'row__sub figures' }, `${count(k.verifiedTasks || 0, 'proof check')} passed · ${count(k.mutants.length, 'broken copy', 'broken copies')} rejected · in ${k.componentId ? model.byId.get(k.componentId)?.title : 'no component'}`))));
     }
+    // Hidden by map.css while the key column shows the same list.
+    const famFold = fold('Families', `${families.length}`, famRows);
+    famFold.classList.add('fold--families');
     const example = model.byId.get('agent_benchmark_integrity_anti_gaming_replay') || model.byId.get('mcp_tool_authority_replay');
     const wrap = h('div', { class: 'overview' }, h('h1', { class: 'explorer__title' }, 'What’s proved, and what isn’t'));
     if (rt) {
@@ -543,7 +551,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
         rt && example.rattle ? stackGlyph(example.rattle.rules.map((r) => r.kind), { cell: 2, width: 8 }) : backingGlyph(example.backing, example.kernelId ? 'mark--proved' : 'mark'),
         h('span', { class: 'row__title' }, `Start with ${example.title}`),
         h('span', { class: 'row__sub' }, example.rattle ? `Its ${count(example.rattle.contracts, 'proved contract')}, one row each.` : 'Read what it does, and what is proved about it.'))))) : null,
-      fold('Families', `${families.length}`, famRows));
+      famFold);
     if (rt && rt.shared.length) {
       const list = h('ul', { class: 'rows' });
       for (const host of [...rt.shared].sort((a, b) => b.contracts - a.contracts)) {
@@ -855,7 +863,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
     card.append(source, h('div', { class: 'actions' },
       focusButton(o),
       sourceLink ? h('a', { class: 'btn', href: sourceLink, rel: 'noopener', target: '_blank' }, `Open ${sourcePath}`) : null,
-      h('a', { class: 'btn', href: withQuery('/graph', { type: 'doctrine_ref', id: r.id }), 'data-route': '' }, 'Related records')), stepBack());
+      h('a', { class: 'btn', href: withQuery('/graph', { type: 'doctrine_ref', id: r.id, from: mapBack(o.key) }), 'data-route': '' }, 'Related records')), stepBack());
     clear(body).append(card);
     body.scrollTop = 0;
     // The rule's own record from the API, when this backend serves it.
@@ -1115,7 +1123,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       fullWriteup, mapDetails(o));
     card.append(h('div', { class: 'actions' },
       h('a', { class: 'btn', href: pageHref, 'data-route': '' }, 'Open the component page'),
-      h('a', { class: 'btn', href: withQuery('/graph', { type: 'organ', id: c.id }), 'data-route': '' }, 'Related records')), stepBack());
+      h('a', { class: 'btn', href: withQuery('/graph', { type: 'organ', id: c.id, from: mapBack(`comp:${c.id}`) }), 'data-route': '' }, 'Related records')), stepBack());
     clear(body).append(card);
     body.scrollTop = 0;
     let detail;
@@ -1414,10 +1422,23 @@ export async function mountExplorer(root, { url, navigate, signal }) {
       ringKeyChip.setAttribute('aria-expanded', 'false');
       ringKeyChip.textContent = 'Ring key';
       legend.style.top = `${ringKey.offsetTop + ringKey.offsetHeight + 16}px`;
+      // The families follow under the marks when the column has room.
+      famKey.hidden = !famKey.childElementCount;
+      const famTop = legend.offsetTop + legend.offsetHeight + 16;
+      famKey.style.top = `${famTop}px`;
+      // Short columns drop the contract counts first, then the list.
+      famKey.classList.remove('is-tight');
+      let fits = !famKey.hidden && famTop + famKey.offsetHeight <= sh - 12;
+      if (!fits && !famKey.hidden) { famKey.classList.add('is-tight'); fits = famTop + famKey.offsetHeight <= sh - 12; }
+      famKey.hidden = !fits;
+      stage.classList.toggle('has-famkey', fits);
       if (was || !wasKeyed) map?.resize?.();
       return;
     }
     legend.style.top = '';
+    famKey.hidden = true;
+    famKey.style.top = '';
+    stage.classList.remove('has-famkey');
     const kw = ringKey.offsetWidth, kh = ringKey.offsetHeight;
     const cx = sw / 2, cy = sh / 2, reach = Math.min(sw, sh) / 2 - 12;
     const dx = Math.max(cx - (18 + kw), 0), dy = Math.max(cy - (14 + kh), 0);
@@ -1441,6 +1462,26 @@ export async function mountExplorer(root, { url, navigate, signal }) {
           [nf(tt.values), 'computed values'], [nf(tt.components_proved_end_to_end ?? 0), 'proved end to end']]
           .map(([n, l], i) => h('div', { class: `strip-figure${i === 3 ? ' strip-figure--limit' : ''}` }, h('span', { class: 'strip-figure__n figures' }, n), h('span', { class: 'strip-figure__l' }, l)))),
       h('p', { class: 'strip-limit' }, PROVED_WORDS.limit));
+  }
+  {
+    const rank = (f) => (FAMILY_ORDER.includes(f) ? FAMILY_ORDER.indexOf(f) : FAMILY_ORDER.length);
+    const fams = [...new Set(model.components.map((c) => c.family))].sort((a, b) => rank(a) - rank(b));
+    const lit = () => (pinnedTrack ? trackSet(TRACKS.find((x) => x.id === pinnedTrack)) : currentMatches);
+    put(famKey,
+      h('p', { class: 'famkey__title', id: 'famkey-title' }, `The ${fams.length} families`, h('span', { class: 'famkey__sub' }, 'click one to light it')),
+      h('ul', { class: 'famkey', 'aria-labelledby': 'famkey-title' }, fams.map((fam) => {
+        const members = model.components.filter((c) => c.family === fam);
+        const contracts = members.reduce((n, c) => n + (c.rattle?.contracts || 0), 0);
+        const ids = new Set(members.map((c) => c.id));
+        return h('li', {}, h('button', {
+          type: 'button', class: 'famkey__row', 'data-family': fam, 'aria-pressed': String(state.family === fam), title: classDescription('family', fam),
+          onclick: () => { state.family = state.family === fam ? '' : fam; commitQuery(); },
+          onpointerenter: () => map?.setMatches(ids), onpointerleave: () => map?.setMatches(lit()),
+          onfocus: () => map?.setMatches(ids), onblur: () => map?.setMatches(lit()),
+        }, h('span', { class: 'famkey__name' }, familyName(fam)),
+        h('span', { class: 'famkey__n figures' }, count(members.length, 'component')),
+        model.rattle ? h('span', { class: 'famkey__sub2 figures' }, count(contracts, 'proved contract')) : null));
+      })));
   }
   if (model.rattle) put(kindKeyRow, ...KIND_ORDER.map((id) => kindButton(id)));
   else put(kindKeyRow, h('span', { class: 'key key--missing' }, 'Rattle records missing from this index'));
