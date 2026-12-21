@@ -5,11 +5,11 @@
 // from all of it to the text of a line (programs-layout.js holds the sums).
 // The engine (host.js) owns the canvas, the input and what is chosen.
 
-import { tween } from '../motion.js';
+import { EASE, reduced, tween } from '../motion.js';
 import { lineFacts, paintStrip, tiePath } from '../programpaint.js';
 import { createCloth } from './cloth.js';
 import { isDark, mixOklab } from './color.js';
-import { loadClaims, loadPrograms, loadSource, rowsOf } from './programs-data.js';
+import { loadPrograms, loadSource, loadWords, rowsOf } from './programs-data.js';
 import { COLUMNS, HEAD, MAXN, clamp, createLayout, lerp, smooth } from './programs-layout.js';
 import { createWords } from './programs-words.js';
 
@@ -280,7 +280,7 @@ export function createScene(host) {
     }
     ctx.restore();
   }
-  let late = null;
+  let late = null, questions = new Map();
   /** The Python itself, in the colours of an editor, with its line numbers. */
   function lines(p, b, x, y0, alpha, src) {
     const size = Math.min(b.sy * lerp(0.86, 0.72, smooth(b.sy, 9, 16)), (b.sw - 12) / b.cols / 0.602);
@@ -439,25 +439,90 @@ export function createScene(host) {
     ctx.globalAlpha = 1;
   }
 
-  /** Three notes in the empty sky over shorter programs: what the parts of the drawing are. */
+  /**
+   * In the empty sky over shorter programs: what one program is; and over one
+   * lit line, the question that line asks. After the opening the question
+   * visits three more lines in other families and comes back.
+   */
+  const ASKED = ['replace_best_bid', 'closeout_positive_report_pass', 'body_annex_knowledge_routing_reports_routed', 'count_denominator_rejection_reports'];
+  const call = { at: 0, from: 0, k: 1, spots: null, id: '', key: null, box: null, done: reduced(), begun: false, run: null, wait: 0 };
   function notes() {
-    const q = L.home, a = (1 - smooth(G.s, q.s0 * 1.05, q.s0 * 1.6)) * smooth(host.rest ?? 1, 0.3, 1) * smooth(host.opening ?? 1, 0.85, 1); if (a <= 0) return;
-    const size = lerp(12, 15, q.big), lead = size * 1.26, inSky = (x0, x1, y1) => seen.filter((v) => v.b.x < x1 && v.b.x + v.b.w > x0).every((v) => L.lineY(G, v.p, v.b, 1) > y1 + 5);
-    const say = (id, lines, target, foot = 5) => {
-      const f = D.families.find((v) => v.id === id); if (!f) return;
-      ctx.font = font(size, 600); const w = Math.max(...lines.map(widthOf)), k = target(f); if (!k) return;
-      const { p, b } = k, y = k.line ? L.lineY(G, p, b, k.line) : L.lineY(G, p, b, 1), x = b.sx + b.sw / 2, y0 = G.sky + size, y1 = y0 + (lines.length - 1) * lead;
-      const box = G.fx.get(id), left = clamp(x - 6, G.off + box.x, G.off + box.x + box.w - w);
-      if (!inSky(left, left + w, y1)) return;
-      ctx.globalAlpha = a;
-      lines.forEach((s, i) => text(s, left, y0 + i * lead, { size, weight: i ? 400 : 600, color: i ? ink.soft : ink.ink }));
-      ctx.fillStyle = ink.muted; ctx.fillRect(Math.round(x), y1 + foot, 1, Math.max(0, y - y1 - foot - 3));
-    };
-    const at = (p) => seen.find((v) => v.p === p);
-    say('architecture_and_navigation', ['One program', 'as tall as its code is long'], (f) => at(f.list[6]));
-    say('import_projection_and_drift', ['A lit line', 'uses a proved function;', 'drawn thicker than it is'], (f) => { const k = at(f.list.filter((p) => !p.dafny).at(-4)); return k && { ...k, line: Math.min(...k.p.stack.map((r) => r.line)) }; });
+    call.box = null; if ((host.opening ?? 1) < 1) call.begun = true;
+    const q = L.home, open = (1 - smooth(G.s, q.s0 * 1.05, q.s0 * 1.6)) * smooth(host.opening ?? 1, 0.85, 1), a = open * smooth(host.rest ?? 1, 0.3, 1); if (open <= 0) return;
+    const size = lerp(12, 15, q.big), lead = size * 1.26, over = (x0, x1) => Math.min(G.ground, ...seen.filter((v) => !v.p.aside && v.b.x < x1 && v.b.x + v.b.w > x0).map((v) => L.lineY(G, v.p, v.b, 1)));
+    let free = 0; // where the note on the left ends
+    const v = seen.find((o) => o.p === D.families[0].list.at(-1));
+    if (v) {
+      ctx.font = font(size, 400);
+      const x = v.b.sx + v.b.sw / 2, left = G.off + G.fx.get(v.p.family).x, next = D.families[1] ? G.off + G.fx.get(D.families[1].id).x : W, rows = wrap('as tall as its code is long', next - left - 10), y = over(left, next - 6) - 16 - rows.length * lead;
+      ctx.globalAlpha = a; text('One program', left, y, { size, weight: 600 }); rows.forEach((s, i) => text(s, left, y + (i + 1) * lead, { size, color: ink.soft }));
+      ctx.fillStyle = ink.muted; ctx.fillRect(Math.round(x), y + rows.length * lead + 5, 1, Math.max(0, L.lineY(G, v.p, v.b, 1) - y - rows.length * lead - 8)); free = next - 6;
+    }
+    const id = `${W}|${H}|${G.off}|${G.ground}|${G.s}|${questions.size}`;
+    if (call.id !== id) { call.id = id; call.spots = questions.size ? ASKED.map((name) => spotFor(name, over, free)).filter(Boolean) : null; if (!call.spots?.[call.at] || !call.spots[call.from]) { call.at = call.from = 0; call.k = 1; } }
+    const now = call.spots?.[call.at]; if (!now) { ctx.globalAlpha = 1; return; }
+    if (!call.done && call.begun && !call.run && !call.wait && host.opening >= 1) call.wait = setTimeout(() => visit(1), 900);
+    asks(now, call.k < 1 ? call.spots[call.from] : null, call.k, host.hover === now.r.key ? open : a);
     ctx.globalAlpha = 1;
   }
+  /** Where the question of one lit line stands: above its program, as low as the programs under it allow, in few lines. */
+  function spotFor(name, over, free) {
+    const r = D.items.get(`contract:${name}`), says = questions.get(name), v = r && seen.find((o) => o.p.i === r.p); if (!v || !says) return null;
+    const q = L.home, x = v.b.sx + L.columnOf(v.p, r.line) * v.b.colw + v.b.sw + 1, y = v.m.at.get(r), cell = v.c.find((o) => o.r === r), right = W - q.right;
+    let best = null;
+    for (const k of [1, 0.9]) {
+      const size = lerp(16.5, 23, q.big) * k, step = size * 1.24, small = lerp(12, 15, q.big), lead = small * 1.26;
+      for (let wide = size * 6.5; wide <= size * 17; wide += size * 0.5) {
+        ctx.font = font(size, 600, 'serif'); const rows = wrap(says, wide), w1 = Math.max(...rows.map(widthOf)); if (w1 > wide) continue;
+        ctx.font = font(small, 600); const mark = small * 0.95, head = wrap('This lit line asks a proved function', wide - mark), w = Math.max(w1, mark + Math.max(...head.map(widthOf))), high = head.length * lead + 4 + rows.length * step;
+        for (let left = Math.max(free, x - w); left <= Math.min(x - 4, right - w); left += 4) {
+          const foot = Math.min(over(left - 10, left + w + 10) - 14, y - 24), top = foot - high;
+          // The number of lines above a long program is in the way too.
+          const long = seen.some((o) => o.p.m > 1 && Math.abs(o.b.sx + o.b.span / 2 - left - w / 2) < w / 2 + 44 && top < L.lineY(G, o.p, o.b, 1) + 4);
+          if (long || top < q.top + 4) continue;
+          const cost = y - foot + rows.length * step * 0.8 + head.length * lead + (1 - k) * 600;
+          if (!best || cost < best.cost) best = { cost, r, x, y, high: v.m.high, sx: x - v.b.sw - 1, sw: v.b.sw, cell, left, w, top, foot, size, step, small, lead, mark, head, rows };
+        }
+      }
+      if (best) break;
+    }
+    return best;
+  }
+  /** The question, and one line in the colour of its kind: down past the lit line that asks it, to the cell of its contract. */
+  function asks(v, was, k, alpha) {
+    const go = was ? EASE.move(k) : 1, m = (n) => (was ? lerp(was[n], v[n], go) : v[n]), color = ink.kind[v.r.kind], x = Math.round(m('x')), end = was ? lerp(was.cell.y, v.cell.y, go) : v.cell.y;
+    ctx.globalAlpha = alpha; ctx.fillStyle = color;
+    const down = (y0, y1) => ctx.fillRect(x, y0, 1.5, Math.max(0, y1 - y0)), low = end + v.cell.h / 2;
+    down(m('foot') + 5, G.ground); down(G.ground + L.home.plait + 9, low); // behind the shared code
+    if (go >= 1) {
+      ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.5;
+      ctx.strokeRect(v.sx - 1.5, v.y - v.high / 2 - 1.5, v.sw + 3, v.high + 3); ctx.strokeRect(v.cell.x - 1.5, v.cell.y - 1.5, v.cell.w + 3, v.cell.h + 3);
+    }
+    const say = (o, seenBy) => {
+      if (seenBy <= 0) return;
+      ctx.globalAlpha = alpha * seenBy; ctx.fillStyle = ink.kind[o.r.kind]; ctx.fillRect(o.left, o.top + o.small * 0.33, o.small * 0.66, o.small * 0.66);
+      o.head.forEach((s, i) => text(s, o.left + o.mark, o.top + o.small + i * o.lead, { size: o.small, weight: 600, color: ink.soft }));
+      const y = o.top + o.head.length * o.lead + 4;
+      o.rows.forEach((s, i) => text(s, o.left, y + o.size * 0.95 + i * o.step, { size: o.size, weight: 600, face: 'serif', color: host.hover === o.r.key ? ink.accent : ink.ink }));
+    };
+    if (was) say(was, 1 - k * 3); say(v, was ? k * 2.5 - 1.5 : 1);
+    if (!was) { call.key = v.r.key; call.box = { x: v.left - 6, y: v.top - 4, w: v.w + 12, h: v.foot - v.top + 8 }; }
+  }
+  /** On to the next line; from the last one back to the first, where it stays. */
+  function visit(n) {
+    call.wait = 0; if (destroyed || call.done) return;
+    const to = n % (call.spots?.length || 1); if (to === call.at) { call.done = true; return; }
+    call.from = call.at; call.at = to; call.k = 0;
+    call.run = tween((k) => { call.k = k; host.request(); }, { ms: 320, ease: EASE.linear, done: () => { call.run = null; if (to) call.wait = setTimeout(() => visit(n + 1), 1020); else call.done = true; } });
+  }
+  /** Any hand on the page ends the visits at once. */
+  function settle() {
+    for (const e of HANDS) window.removeEventListener(e, settle, true);
+    const away = call.at !== 0 || call.k < 1; call.done = true; clearTimeout(call.wait); call.run?.cancel(); call.run = null; call.at = 0; call.k = 1;
+    if (away) host.request();
+  }
+  const HANDS = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'];
+  if (!call.done) for (const e of HANDS) window.addEventListener(e, settle, { capture: true, passive: true });
 
   /** The connections a component's own record declares, from the chosen one only. */
   function wires() {
@@ -490,8 +555,10 @@ export function createScene(host) {
   /* ---- What is where ------------------------------------------------------------------ */
   function pick(cam, x, y, slop = 4) {
     if (!L || cam.o > 0.5) return null;
-    const g = L.geometry(cam), q = L.home;
+    const g = L.geometry(cam), q = L.home, o = g.f < 0.05 ? call.box : null;
+    if (o && x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h) return { key: call.key, part: 'callout' };
     if (g.f < 0.2) {
+      slop = Math.max(slop, 9); // from afar the nearest lit line is meant
       const v = { x: g.off, y: g.ground + 5, w: g.total, h: q.plait };
       if (y > v.y - 2 && y < v.y + v.h + 2) { const k = cloth.plaitParts(v).find((o) => x >= o.x - 1 && x <= o.x + o.w + 1 && y >= o.y - slop && y <= o.y + o.h + slop); return k ? { key: k.key, part: 'ground' } : null; }
     }
@@ -561,7 +628,7 @@ export function createScene(host) {
     D = data; L = createLayout(D); model.programs = D.facts;
     resize(); host.request();
   });
-  ready.then(() => loadClaims({ signal: host.signal })).then((m) => { if (destroyed) return; words.say(m); }).catch(() => {});
+  ready.then(() => loadWords(host.rattle, { signal: host.signal })).then((m) => { if (destroyed) return; questions = m.questions; words.say(m); host.request(); }).catch(() => {});
   palette();
   resize();
   return {
@@ -575,6 +642,6 @@ export function createScene(host) {
     input: (event, cam, phase, spot) => (L && focus && cam.o > 0.5 ? focus.input(event, roomFor(cam), phase, spot) : false),
     give: (name, inputs) => { if (focus) focus.give?.(name, inputs); else { gift = [name, inputs]; bringFocus(); } },
     rested: (cam) => (L ? L.rested(cam) : null),
-    destroy() { destroyed = true; words.destroy(); focus?.destroy?.(); cloth.destroy?.(); },
+    destroy() { destroyed = true; settle(); words.destroy(); focus?.destroy?.(); cloth.destroy?.(); },
   };
 }

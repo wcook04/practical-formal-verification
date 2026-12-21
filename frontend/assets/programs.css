@@ -9,32 +9,37 @@
 .pw-card--outcomes { --pw-ink: var(--kind-outcomes-ink); }
 .pw-card--values { --pw-ink: var(--kind-values-ink); }
 .pw-card--dafny { --pw-ink: var(--weave-red-glow); }
-.pw-head { margin: 0; font-size: 13.5px; line-height: 19px; }
+.pw-ask { margin: 0; font: 600 17.5px/22px var(--font-serif); text-wrap: pretty; }
+.pw-head { margin: 1px 0 0; font-size: 13px; line-height: 17px; }
 .pw-name, .pw-line { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer; }
-.pw-name { font-size: 15.5px; font-weight: 600; color: var(--ink); margin-right: 8px; }
-.pw-kind { color: var(--pw-ink); font-weight: 600; margin-right: 6px; white-space: nowrap; }
+.pw-name { color: var(--ink); }
+.pw-kind { color: var(--pw-ink); font-weight: 600; margin-right: 8px; white-space: nowrap; }
+.pw-own { margin-right: 8px; } .pw-own:empty { display: none; }
 .pw-line { color: var(--muted); white-space: nowrap; }
-.pw-name:hover, .pw-line:hover, .is-chosen .pw-name { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.pw-name:hover, .pw-line:hover, .is-chosen .pw-name { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .pw-name:focus-visible, .pw-line:focus-visible, .pw-open:focus-visible, .pw-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
-.pw-claim { margin: 0; font-size: 14px; line-height: 17.5px; max-width: 96ch; text-wrap: pretty; user-select: text; }
+.pw-claim { margin: 2px 0 0; font-size: 14px; line-height: 18px; max-width: 96ch; text-wrap: pretty; user-select: text; }
 .pw-rule { margin: 7px 0 0; font: 12.5px/17px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); user-select: text; }
 .pw-test { margin: 2px 0 0; font: 12.5px/17px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-soft); user-select: text; }
-.pw-test[hidden], .pw-card:not([data-size="both"]) .pw-test { display: none; }
 .pw-ensures { color: var(--pw-ink); }
 .pw-open { display: inline-flex; align-items: center; min-height: 24px; margin-top: 6px; font-size: 13.5px; }
-.pw-card[data-size="full"] .pw-name { font-size: 18px; line-height: 24px; }
-.pw-card[data-size="rule"] .pw-body, .pw-card[data-size="rule"] .pw-open, .pw-card[data-size="both"] .pw-body, .pw-card[data-size="both"] .pw-open, .pw-card[data-size="said"] .pw-rule, .pw-card[data-size="said"] .pw-open { display: none; }
-.pw-card[data-size="rule"] .pw-rule, .pw-card[data-size="both"] .pw-rule { margin-top: 2px; }
 .pw-use { color: var(--muted); }
-.pw-card:not([data-size="full"]) .pw-use { display: none; }
+/* What a card says, from least to most: asked, said, rule, both, full. */
+.pw-test[hidden], .pw-card:not([data-size="both"]) .pw-test, .pw-card:not([data-size="full"]) :is(.pw-use, .pw-body, .pw-open),
+.pw-card:is([data-size="asked"], [data-size="said"]) .pw-rule, .pw-card[data-size="asked"] :is(.pw-claim, .pw-kind, .pw-own),
+.pw-card--asks:not([data-size="full"]) .pw-claim { display: none; }
+.pw-card:is([data-size="rule"], [data-size="both"]) .pw-rule { margin-top: 2px; }
+.pw-card[data-size="asked"] :is(.pw-ask, .pw-head) { display: inline; margin: 0 8px 0 0; }
+.pw-card[data-size="asked"] { font-size: 15.5px; line-height: 20px; }
+.pw-card[data-size="full"] .pw-ask { font-size: 19px; line-height: 24px; margin-bottom: 4px; }
+.pw-card[data-size="full"] .pw-claim { margin-top: 7px; }
 .pw-more { position: absolute; left: 0; top: 0; min-height: 36px; padding: 6px 14px; border: 1px solid var(--rule-control); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 600 14px/1.3 var(--font-sans); cursor: pointer; }
 .pw-more:hover { border-color: var(--accent); color: var(--accent); }
 /* Cards are measured here, out of sight, before the drawing leaves room for them. */
 .programs-words--bench { visibility: hidden; }
 .programs-words--bench * { pointer-events: none !important; }
-.is-tight .pw-name { font-size: 14px; }
-.is-tight .pw-head { font-size: 12.5px; line-height: 16px; }
-.is-tight .pw-claim { font-size: 13px; line-height: 15.5px; max-width: none; }
+.is-tight .pw-ask { font-size: 15.5px; line-height: 20px; }
+.is-tight .pw-head { font-size: 12.5px; line-height: 16px; margin-top: 0; }
 .is-tight .pw-rule, .is-tight .pw-test { font-size: 12px; line-height: 15px; }
 /* The card in hand says its rule too, over its neighbours if it has to. */
 .pw-card.is-raised { z-index: 2; background: var(--page); box-shadow: 0 0 0 6px var(--page), 0 0 0 7px var(--rule-strong); }
@@ -44,9 +49,12 @@
 .pw-card.is-up[hidden] { display: none; }
 /* The pointer goes through to the card underneath, so no row is skipped. */
 .pw-card.is-raised .pw-rule, .pw-card.is-raised .pw-test { pointer-events: none; }
-.is-large .pw-name { font-size: 19px; }
-.is-large .pw-card[data-size="full"] .pw-name { font-size: 21px; line-height: 28px; }
-.is-large .pw-head { font-size: 16px; line-height: 25px; }
-.is-large .pw-claim { font-size: 16.5px; line-height: 22px; }
-.is-large .pw-rule, .is-large .pw-test { font-size: 14.5px; line-height: 20px; }
+.is-large .pw-ask { font-size: 20.5px; line-height: 26px; }
+.is-large .pw-head { font-size: 14px; line-height: 20px; }
+.is-large .pw-rule, .is-large .pw-test { font-size: 13.5px; line-height: 19px; }
+.is-large .pw-claim { font-size: 15px; line-height: 20px; }
+.is-grand .pw-ask, .is-large .pw-card[data-size="full"] .pw-ask { font-size: 24px; line-height: 30px; }
+.is-grand .pw-head { font-size: 16px; line-height: 23px; margin-top: 2px; }
+.is-grand .pw-rule, .is-grand .pw-test, .is-large .pw-card[data-size="full"] .pw-rule { font-size: 14.5px; line-height: 21px; }
+.is-grand .pw-claim, .is-large .pw-card[data-size="full"] :is(.pw-claim, .pw-head) { font-size: 16px; line-height: 22px; }
 .is-large .pw-open { font-size: 16px; }

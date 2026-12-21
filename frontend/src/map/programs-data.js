@@ -8,7 +8,7 @@ import { MAXN } from './programs-layout.js';
 
 const NAMES = { mcp: 'MCP', json: 'JSON', jsonl: 'JSONL', sha: 'SHA', id: 'ID', ids: 'IDs', url: 'URL', dag: 'DAG', sql: 'SQL', sqlite: 'SQLite', api: 'API', utf8: 'UTF-8', lean: 'Lean', python: 'Python' };
 /** A group's name as a phrase: its commas kept, one capital. */
-export function phrase(name) { const s = name.replace(/ & /g, ' and ').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+export { phrase } from '../evidence.js';
 /** A contract's name in words, with its initials as people write them. */
 export function nameOf(name, comp = '') {
   const s = contractWords(name, comp).split(' ').map((w) => NAMES[w] || w).join(' ');
@@ -70,7 +70,7 @@ export function joinPrograms(raw, model) {
       const also = shared.uses.filter((u) => q.files.includes(u[0]));
       return add({ key: `comp:${c.id}`, id: c.id, title: c.title, family: id, comp: c, list: q.files, uses: [...q.uses, ...also], computations: q.computations });
     });
-    families.push({ id, key: `family:${id}`, name: phrase(familyName(id)), list });
+    families.push({ id, key: `family:${id}`, name: familyName(id), list });
   }
   const taken = new Set(raw.programs.flatMap((q) => q.files));
   const loose = shared.files.filter((k) => !taken.has(k)).sort((a, b) => files[b].lines - files[a].lines).map((k) => {
@@ -110,8 +110,6 @@ export async function loadWords(given = null, options = {}) {
   const data = (given && await given().catch(() => null)) || (await getEnvelope(apiPath('rattle'), options)).data, rows = data.rule_index || [];
   return { claims: new Map(rows.map((r) => [r.name, r.claim])), questions: new Map(rows.filter((r) => r.question).map((r) => [r.name, r.question])) };
 }
-/** The sentence of every contract. */
-export const loadClaims = (options = {}) => loadWords(null, options).then((v) => v.claims);
 /** One row for each line of a program: [first column, end], or null where nothing is known. */
 export function rowsOf(p) {
   return p.files.flatMap((f) => Array.from({ length: f.lines }, (_, l) => (f.shape && f.shape[2 * l + 1] ? [f.shape[2 * l], f.shape[2 * l + 1]] : null)));

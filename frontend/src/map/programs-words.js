@@ -1,5 +1,5 @@
-// The words beside one program, as real text over the drawing: each
-// contract's name, its sentence and its rule, level with its picture. They can
+// The words beside one program, as real text over the drawing: the question
+// each contract answers, its name and its rule, level with its picture. They can
 // be selected, copied and followed; the drawing says where they stand.
 
 import { clear, h } from '../dom.js';
@@ -12,7 +12,7 @@ const KIND = { decisions: 'Decision', predicates: 'Compiled predicate', outcomes
 export function createWords(host, changed, stage) {
   const root = h('div', { class: 'programs-words', hidden: true }), bench = h('div', { class: 'programs-words programs-words--bench', 'aria-hidden': 'true' });
   host.overlay?.append(root, bench);
-  let shown = null, cards = new Map(), claims = null, pointed = null;
+  let shown = null, cards = new Map(), claims = null, questions = null, pointed = null;
   // What the cards say is read by code that comes when the first card is made.
   let texts = false, read = null, asked = null, stop = () => {};
   const begin = () => (asked ||= new Promise((done) => requestAnimationFrame(done)).then(() => Promise.all([import('../thumbs.js'), import('../program.js'), import('../proofclauses.js')])).then(([thumbs, program, proof]) => {
@@ -34,17 +34,18 @@ export function createWords(host, changed, stage) {
 
   function card(p, r) {
     const f = p.files.find((v) => v.id === r.file), dafny = r.kind === 'dafny';
-    const name = h('button', { type: 'button', class: 'pw-name' }, r.label);
+    const name = h('button', { type: 'button', class: 'pw-name' }), own = h('span', { class: 'pw-own' });
     name.addEventListener('click', () => host.go(r.key));
     const line = h('button', { type: 'button', class: 'pw-line' }, `line ${nf.format(r.fileLine)}${p.files.length > 1 ? ` of ${f.name}` : ''}`);
     line.addEventListener('click', () => host.go(r.key, { level: 'lines' }));
     const claim = h('p', { class: 'pw-claim' }), rule = h('pre', { class: 'pw-rule' }), test = h('pre', { class: 'pw-test', hidden: true });
     const el = h('article', { class: `pw-card pw-card--${r.kind}` },
-      h('p', { class: 'pw-head' }, name, ' ', h('span', { class: 'pw-kind' }, KIND[r.kind]), ' ', line, ' ', h('span', { class: 'pw-use' }, r.kind === 'predicates' ? 'this helper’s answer comes from the contract' : dafny ? 'runs the proved computation' : 'calls the contract')),
+      h('p', { class: 'pw-ask' }, name), h('p', { class: 'pw-head' }, h('span', { class: 'pw-kind' }, KIND[r.kind]), ' ', own, ' ', line, ' ', h('span', { class: 'pw-use' }, r.kind === 'predicates' ? 'this helper’s answer comes from the contract' : dafny ? 'runs the proved computation' : 'calls the contract')),
       claim, test, rule,
       dafny ? h('a', { class: 'pw-open', href: `/proofs/${encodeURIComponent(r.name)}`, 'data-route': true }, 'Open the proof') : h('a', { class: 'pw-open', href: contractHref(r.name), 'data-route': true }, 'Open the contract'));
-    return { el, claim, test, rule, r };
+    return { el, name, own, claim, test, rule, r };
   }
+  const dress = (el, scale) => { for (const v of ['grand', 'large', 'tight']) el.classList.toggle(`is-${v}`, scale === v); };
   function build(p) {
     clear(root); cards = new Map(); pointed = null;
     for (const r of p.items) {
@@ -68,6 +69,9 @@ export function createWords(host, changed, stage) {
   function fill(c) {
     const dafny = c.r.kind === 'dafny', t = dafny ? null : read?.ruleText(c.r.name); if (!read) begin();
     const said = dafny ? (host.model.kernelById.get(c.r.name) || host.model.cores.find((k) => k.proofId === c.r.name))?.statement : claims?.get(c.r.name);
+    // The question leads and the name follows. A computation proved in Dafny has no question: its name leads, and its statement follows.
+    const asks = dafny ? '' : questions?.get(c.r.name) || '', lead = asks || c.r.label;
+    if (c.name.textContent !== lead) { c.name.textContent = lead; c.own.textContent = asks ? c.r.label : ''; c.el.classList.toggle('pw-card--asks', Boolean(asks)); }
     if (said && c.claim.textContent !== said) c.claim.textContent = said;
     if (tests.has(c.r)) { c.test.textContent = tests.get(c.r); c.test.hidden = false; }
     if (dafny && read && !c.rule.firstChild) c.rule.append(...read.headline(c.r.name).map((v) => h('span', { class: 'pw-ensures' }, `ensures ${v.clause.replace(/\s+/g, ' ')}\n`)));
@@ -77,38 +81,34 @@ export function createWords(host, changed, stage) {
   /**
    * How tall each card of a program is, and how much it says. `wide(lean)` is
    * the width there is when the source gives way by `lean`, 0 to 1. Beside the
-   * text: everything. Beside the whole program: name and sentence always; the
-   * widest source and the largest words in which every rule fits too, or else
-   * as many rules as can be had; then the Python tests that still find room.
+   * text: everything. Beside the whole program: the largest words in which
+   * every question fits with its name and line, the rules too if all of them
+   * fit, then the Python tests; with very many contracts, the question and the
+   * line alone. All the cards of a program say the same things.
    */
   function fit(p, wide, space, all) {
     if (!p.items.length) return { tall: [], size: [], scale: 'plain', wide: wide(0) };
     clear(bench);
     const list = p.items.map((r) => { const c = card(p, r); fill(c); bench.append(c.el); return c.el; });
     const measure = (size) => { for (const el of list) el.dataset.size = size; return list.map((el) => Math.ceil(el.getBoundingClientRect().height)); };
-    const total = (a) => a.reduce((n, v) => n + v, 0), wear = (scale, w) => { bench.classList.toggle('is-large', scale === 'large'); bench.classList.toggle('is-tight', scale === 'tight'); for (const el of list) el.style.width = `${Math.floor(w)}px`; };
+    const total = (a) => a.reduce((n, v) => n + v, 0), wear = (scale, w) => { dress(bench, scale); for (const el of list) el.style.width = `${Math.floor(w)}px`; };
     const { row, near, big } = stage();
     if (all) {
       const scale = big > 0.5 ? 'large' : 'plain', w = wide(0); wear(scale, w);
       const tall = measure('full').map((v) => Math.max(v, near) + 22); clear(bench);
       return { tall, size: tall.map(() => 'full'), scale, wide: w };
     }
+    const scales = big > 0.3 ? ['grand', 'large', 'plain', 'tight'] : ['large', 'plain', 'tight'];
+    const GAP = { grand: 18, large: 14, plain: 10, tight: 7 }, LEAST = { grand: row, large: row, plain: 36, tight: 20 };
+    const say = (scale, lean, size) => { const w = wide(lean); wear(scale, w); return { tall: measure(size).map((v) => Math.max(v, LEAST[scale]) + GAP[scale]), size: p.items.map(() => size), scale, lean, wide: w }; };
+    const fits = (v) => total(v.tall) <= space;
     let best = null;
-    search: for (const lean of [0, 0.5, 1]) for (const scale of big > 0.3 ? ['large', 'plain', 'tight'] : ['plain', 'tight']) {
-      const w = wide(lean); wear(scale, w);
-      const gap = { large: 14, plain: 9, tight: 7 }[scale], least = scale === 'large' ? row + gap : 27, high = (size) => measure(size).map((v) => Math.max(v + gap, least));
-      const tall = high('said'), size = tall.map(() => 'said'); let left = space - total(tall);
-      if (left < 0) {
-        if (best || lean < 1 || scale !== 'tight') continue;
-        left = Infinity; // it has to scroll in any case, so it says everything
-      }
-      const add = (more, name) => { for (const k of tall.map((v, i) => [more[i] - v, i]).sort((a, b) => a[0] - b[0]).map((v) => v[1])) { const d = more[k] - tall[k]; if (d > left) break; left -= d; tall[k] = more[k]; size[k] = name; } };
-      add(high('rule'), 'rule');
-      const rules = size.filter((v) => v === 'rule').length, whole = rules === size.length;
-      if (whole) add(high('both'), 'both');
-      if (whole || !best || rules > best.rules) best = { tall, size, scale, rules, lean, wide: w };
-      if (whole) break search;
+    search: for (const scale of scales) for (const size of scale === 'grand' || scale === 'large' ? ['rule'] : ['rule', 'said']) for (const lean of [0, 0.5, 1]) {
+      const v = say(scale, lean, size); if (!fits(v)) continue;
+      const more = size === 'rule' ? say(scale, lean, 'both') : null; best = more && fits(more) ? more : v; break search;
     }
+    for (const lean of [0, 0.5, 1]) if (!best) { const v = say('tight', lean, 'asked'); if (fits(v)) best = v; }
+    best ||= say('plain', 1, 'both'); // it has to scroll in any case, so it says everything
     clear(bench);
     return best;
   }
@@ -120,7 +120,7 @@ export function createWords(host, changed, stage) {
    */
   function raise(el, q, c, k, foot) {
     el.style.minHeight = ''; el.classList.remove('is-up');
-    const high = el.offsetHeight, claim = cards.get(q.r).claim, own = claim.offsetTop + claim.offsetHeight, up = q.y + high > foot;
+    const high = el.offsetHeight, head = el.querySelector('.pw-head'), own = head.offsetTop + head.offsetHeight, up = q.y + high > foot;
     el.classList.toggle('is-up', up);
     if (up) {
       const from = q.y + own - high - 4, top = c.reduce((y, v, i) => (i < k && v.y < from && v.y + v.h > from ? v.y : y), from);
@@ -137,7 +137,7 @@ export function createWords(host, changed, stage) {
     const { p, c, G, H, alpha, box, cards: now } = at, size = now.from || now, close = G.read > 0.5, plan = close ? size.read : size.row, side = close ? box.near + 18 : box.row + 14;
     if (shown !== p) { shown = p; build(p); }
     root.hidden = false;
-    root.classList.toggle('is-tight', plan.scale === 'tight'); root.classList.toggle('is-large', plan.scale === 'large');
+    dress(root, plan.scale);
     const up = pointed || p.items.find((r) => r.key === host.hover || r.key === host.chosen) || null;
     let above = null, below = null, any = false;
     c.forEach((q, k) => {
@@ -160,9 +160,9 @@ export function createWords(host, changed, stage) {
     [above, below].forEach((r, k) => {
       const b = more[k], show = !any && r && close;
       b.hidden = !show;
-      if (show && b.dataset.key !== r.key) { b.dataset.key = r.key; b.textContent = `${k ? 'Next contract, line' : 'Contract before, line'} ${nf.format(r.fileLine)}: ${r.label}`; }
+      if (show && b.dataset.key !== r.key) { b.dataset.key = r.key; b.textContent = `${k ? 'Next contract, line' : 'Contract before, line'} ${nf.format(r.fileLine)}: ${questions?.get(r.name) || r.label}`; }
       if (show) b.style.transform = `translate(${c[0].x}px,${k ? H - 60 : box.top + 14}px)`;
     });
   }
-  return { place, fit, tests: readTests, refresh, say(m) { claims = m; again(); }, destroy() { stop(); root.remove(); bench.remove(); } };
+  return { place, fit, tests: readTests, refresh, say(m) { ({ claims, questions } = m); again(); }, destroy() { stop(); root.remove(); bench.remove(); } };
 }
