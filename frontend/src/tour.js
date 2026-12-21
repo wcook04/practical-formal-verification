@@ -83,6 +83,7 @@ function open({ root, engine, steps: read, record, done }) {
   const title = h('h2', { id: 'tour-title', class: 'tour__title' });
   const caption = h('p', { class: 'tour__caption' });
   const say = h('p', { class: 'tour__say' });
+  const code = h('p', { class: 'tour__code', hidden: '' });
   const doors = h('p', { class: 'tour__doors', hidden: '' });
   const dots = h('p', { class: 'tour__dots', 'aria-hidden': 'true' });
   const back = h('button', { type: 'button', class: 'tour__btn tour__back', onclick: () => move(-1) }, 'Back');
@@ -92,7 +93,7 @@ function open({ root, engine, steps: read, record, done }) {
   const live = h('p', { class: 'sr-only', 'aria-live': 'polite' });
   const text = h('div', { class: 'tour__text', id: 'tour-text' }, caption, say);
   const card = h('div', { class: 'tour', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tour-title', 'aria-describedby': 'tour-text', tabindex: '-1', 'data-waiting': '' },
-    h('div', { class: 'tour__head' }, title, shutBtn), text, doors, h('div', { class: 'tour__foot' }, dots, back, next), live);
+    h('div', { class: 'tour__head' }, title, shutBtn), text, code, doors, h('div', { class: 'tour__foot' }, dots, back, next), live);
 
   /* ---- Words -------------------------------------------------------------- */
   function write(step) {
@@ -100,6 +101,8 @@ function open({ root, engine, steps: read, record, done }) {
     caption.textContent = step.caption;
     say.replaceChildren(...step.say.map((part) => (typeof part === 'string' ? document.createTextNode(part)
       : Array.isArray(part) ? term(part[0], part[1]) : h('b', { class: 'tour__number' }, part.number))));
+    code.hidden = !step.code;
+    code.replaceChildren(...(step.code ? [h('code', {}, step.code.before, h('ins', {}, step.code.to), step.code.after)] : []));
     doors.hidden = !step.doors?.length;
     doors.replaceChildren(...(step.doors || []).map((d) => h('a', { class: `tour__door${d.main ? ' tour__door--main' : ''}`, href: d.href, 'data-route': '', onclick: (e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) close({ left: true }); } }, d.words)));
     const last = stepFrom(steps, at, 1) === null;
@@ -166,7 +169,7 @@ function open({ root, engine, steps: read, record, done }) {
     card.dataset.mode = place.mode;
     engine.light(step.light);
     const mine = ++flight;
-    const landed = engine.flyTo(step.fly, { insets: place.insets, ...(step.share ? { share: step.share } : {}), ...(jump ? { ms: 0 } : {}) });
+    const landed = engine.flyTo(step.fly, { insets: place.insets, ...(step.share ? { share: step.share } : {}), ...(step.level ? { level: step.level } : {}), ...(step.inputs ? { inputs: step.inputs } : {}), ...(jump ? { ms: 0 } : {}) });
     follow(jump ? 60 : 1400);
     Promise.resolve(landed).then(() => {
       if (shut || mine !== flight) return;

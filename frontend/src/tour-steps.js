@@ -6,6 +6,8 @@
 // opens its definition (glossary.js). Things are named by the engine's keys,
 // never by where they stand on the drawing.
 
+import { parseContract, runContract } from './rattle-eval.js';
+import { breaksAt, judge, mutants } from './rattle-mutants.js';
 import { contractHref } from './rattle.js';
 
 /** The contract the walk opens. "How it works" explains the same one by hand. */
@@ -22,10 +24,41 @@ export function combinations(inputs) {
   return 2n ** BigInt(types.reduce((bits, t) => bits + (t === 'bool' ? 1 : 32), 0));
 }
 
+/** The pair of times "How it works" opens with: twenty past midnight and twenty to midnight. */
+const PAIR = { a: 20, b: 1420 };
+const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/**
+ * The change of one symbol the walk tells of, the same as on "How it works":
+ * a minus on the line that goes round midnight, turned into a plus.
+ * Every worked example still passes, and PAIR gets an answer the rule does
+ * not allow. Worked out from the served text; null when that is no longer so.
+ */
+export function missedMistake(rule) {
+  const text = rule?.contract_text?.text;
+  if (!text || !rule.cases?.length) return null;
+  try {
+    const contract = parseContract(text);
+    const names = rule.input_order || rule.arguments;
+    const examples = rule.cases.map((c) => Object.fromEntries(names.map((n, i) => [n, c.arguments[i]])));
+    const line = contract.lines.findIndex((l) => l.includes('return 1440 - (b - a)'));
+    const found = mutants(contract).filter((m) => m.line === line && m.from === '-' && m.to === '+')
+      .map((change) => ({ change, verdict: judge(contract, change, examples) })).find(({ verdict }) => verdict.missed);
+    const broken = found && breaksAt(contract, found.verdict.changed, PAIR);
+    if (!broken || broken.problem) return null;
+    const { change } = found;
+    const start = text.lastIndexOf('\n', change.at) + 1, end = text.indexOf('\n', change.at);
+    return {
+      examples: examples.length, inputs: PAIR, proved: runContract(contract, PAIR).result, changed: broken.result,
+      code: { before: text.slice(start, change.at).trimStart(), from: change.from, to: change.to, after: text.slice(change.at + change.from.length, end) },
+    };
+  } catch { return null; }
+}
+
 /**
  * The stops, in order. `model` is data.js build(); `rule` is the shown
  * contract's own record (/api/v1/rattle/rules/<name>), or null. The stop about
- * its inputs needs that record: while it is still being read (`pending`) the
+ * a mistake needs that record: while it is still being read (`pending`) the
  * stop keeps its place, so the number of stops does not change on the way,
  * and tour.js waits for it before showing it.
  */
@@ -37,61 +70,64 @@ export function walkSteps(model, rule, { pending = false } = {}) {
   const own = home?.rattle?.contracts;
   const has = home?.rattle?.rules?.some((r) => r.name === SHOWN.contract);
   const inside = model?.totals?.linkedKernels, outside = model?.totals?.cores;
-  const at = `contract:${SHOWN.contract}`;
+  const program = `component:${SHOWN.component}`, at = `contract:${SHOWN.contract}`;
   const pairs = combinations(rule?.inputs);
-  const examples = rule?.cases?.length;
+  const wrong = missedMistake(rule);
   const whole = totals.components_proved_end_to_end;
+  const uses = totals.functions_calling_a_contract ?? totals.bodies_with_contract, functions = totals.functions_inventoried ?? totals.function_bodies;
 
   return [
     some(components) && some(families) && {
       id: 'components',
       title: `${nf(components)} Python programs`,
       caption: `in ${nf(families)} families`,
-      say: ['Each program, called a ', ['component', 'component'], ' here, does one job, and components with similar jobs stand together.'],
+      say: ['Each program, called a ', ['component', 'component'], ' on the other pages, is as tall as its code is long, and stands beside programs with similar jobs.'],
       light: ['components'], fly: 'all', ring: 'all',
     },
     some(totals.contracts) && {
       id: 'contracts',
       title: `${nf(totals.contracts)} proved functions`,
-      caption: 'one mark for each',
-      say: ['Each is a small function with a written rule, and ', ['rattle', 'Rattle'], ', a program prover, has proved that it follows the rule for every input.'],
+      caption: 'lit where they’re used',
+      say: ['Each bright mark is a line of Python that uses a small function, and ', ['rattle', 'Rattle'], ', a program prover, has proved that the function follows its written rule for every input.'],
       light: ['contracts', 'shared'], fly: 'all', ring: 'all',
-    },
-    some(inside) && some(outside) && {
-      id: 'dafny',
-      title: `${nf(inside + outside)} larger computations`,
-      caption: 'proved in Dafny',
-      say: [`${nf(inside)} are inside components and ${nf(outside)} do the system’s own work, such as checking reruns; `, ['dafny', 'Dafny'], ' is a second language with its own prover.'],
-      light: ['dafny'], fly: 'dafny', ring: 'dafny', share: 0.82,
     },
     some(own) && {
       id: 'component',
-      title: 'One component, close up',
+      title: 'One program, opened',
       caption: `${nf(own)} proved functions`,
-      say: ['This one runs small checks on routing, saved data and market figures, and its Python calls these functions while it works.'],
-      light: [`component:${SHOWN.component}`], fly: `component:${SHOWN.component}`, ring: `component:${SHOWN.component}`, share: 0.8,
+      say: ['This is its whole Python code, small, with a line drawn from each proved function to the place that uses it.'],
+      light: [program], fly: program, ring: program, share: 0.9, level: 'program',
     },
     has && {
       id: 'contract',
-      title: 'One contract, opened',
+      title: 'One rule’s picture',
       caption: 'minutes between two times',
-      say: ['A ', ['contract', 'contract'], ' is a function and its rule together; this one gives the shortest way round the clock between two times of day.'],
-      light: [at], fly: at, ring: at, share: 0.6,
+      say: ['Each spot is a pair of inputs, lighter where the answer is larger; the dots are ', ['example', 'worked examples'],
+        ...(pairs === null ? ['.'] : [', and the proof covers all ', { number: nf(pairs) }, ' pairs.'])],
+      light: [at], fly: at, ring: at, share: 0.9, level: 'contract',
     },
-    has && ((pairs !== null && some(examples)) || (pending && !rule)) && {
-      id: 'inputs',
-      title: 'Proved for every input',
-      caption: 'all pairs at once',
-      say: rule ? [`The worked examples list ${nf(examples)} pairs of inputs; the proof covers all `, { number: nf(pairs) }, '.'] : [],
-      light: [at], fly: at, ring: at, share: 0.92,
+    has && (wrong || (pending && !rule)) && {
+      id: 'mistake',
+      title: 'A mistake examples miss',
+      caption: 'one minus made a plus',
+      say: wrong ? [`All ${nf(wrong.examples)} worked examples still pass, but no proof can: ${clock(wrong.inputs.a)} and ${clock(wrong.inputs.b)} would come out ${nf(wrong.changed)} minutes apart instead of ${nf(wrong.proved)}.`] : [],
+      code: wrong?.code, inputs: wrong?.inputs,
+      light: [at], fly: at, ring: at, share: 0.9, level: 'contract',
     },
-    some(totals.bodies_with_contract) && some(totals.function_bodies) && known(whole) && {
+    some(inside) && some(outside) && some(totals.shared_contracts) && {
+      id: 'dafny',
+      title: `${nf(inside + outside)} larger computations`,
+      caption: 'proved in Dafny',
+      say: [['dafny', 'Dafny'], ` is a second language with its own prover: ${nf(inside)} of its computations are in programs, and ${nf(outside)} are in the shared code beside ${nf(totals.shared_contracts)} contracts.`],
+      light: ['dafny', 'shared'], fly: 'all', ring: 'all',
+    },
+    some(uses) && some(functions) && known(whole) && {
       id: 'limit',
       title: 'What isn’t proved',
-      caption: 'the Python around the calls',
-      say: [`${nf(totals.bodies_with_contract)} of the ${nf(totals.function_bodies)} Python functions call a proved one; the Python around those calls isn’t proved, and `,
-        whole === 0 ? 'no component is proved ' : `${nf(whole)} of the ${nf(components)} components are proved `, ['endtoend', 'end to end'], '.'],
-      light: ['functions'], fly: 'functions', ring: 'functions', share: 0.82,
+      caption: 'the Python around them',
+      say: [`${nf(uses)} of the ${nf(functions)} Python functions use a proved one; the Python around those lines isn’t proved, and `,
+        whole === 0 ? 'no program is proved ' : `${nf(whole)} of the ${nf(components)} programs are proved `, ['endtoend', 'end to end'], '.'],
+      light: ['components'], fly: 'all', ring: 'all',
       doors: [
         { href: '/guide', words: 'See how it works', main: true },
         has && { href: contractHref(SHOWN.contract, '/'), words: 'Try the clock contract' },

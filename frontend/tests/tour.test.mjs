@@ -1,18 +1,23 @@
 // The guided walk: its stops and their numbers, and where the card stands.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { cardPlace, dimPath, holePath, isSheet, keyAction, leaderOf, litBox, overlap, roomOf, spring, stepFrom } from '../src/tour-logic.js';
-import { SHOWN, combinations, spoken, walkSteps } from '../src/tour-steps.js';
+import { SHOWN, combinations, missedMistake, spoken, walkSteps } from '../src/tour-steps.js';
 
 const components = Array.from({ length: 5 }, (_, i) => ({ id: i ? `c${i}` : SHOWN.component, family: `f${i % 2}`, rattle: { contracts: 3 + i, rules: i ? [] : [{ name: SHOWN.contract }] } }));
 const model = {
   components, byId: new Map(components.map((c) => [c.id, c])),
   totals: { linkedKernels: 3, cores: 2 },
-  rattle: { totals: { contracts: 1234, bodies_with_contract: 40, function_bodies: 1900, components_proved_end_to_end: 0 } },
+  rattle: { totals: { contracts: 1234, shared_contracts: 21, bodies_with_contract: 40, function_bodies: 1900, components_proved_end_to_end: 0 } },
 };
-const rule = { inputs: { a: 'u32', b: 'u32' }, cases: Array(6).fill({}) };
+// The real contract, as the index holds it.
+const section = JSON.parse(readFileSync(new URL('../../receipts/code_lens/code_lens_join_index_v0.json', import.meta.url), 'utf8')).rattle;
+const { cases, ...details } = section.rule_details[SHOWN.contract];
+const kept = [...Object.values(section.components), ...section.shared].flatMap((o) => o.rules).find((r) => r.name === SHOWN.contract);
+const rule = { ...kept, ...details, cases: (cases || kept.cases).map((row) => ({ arguments: row.slice(0, 2), result: row[2] })) };
 const ids = (steps) => steps.map((s) => s.id);
-const ALL = ['components', 'contracts', 'dafny', 'component', 'contract', 'inputs', 'limit'];
+const ALL = ['components', 'contracts', 'component', 'contract', 'mistake', 'dafny', 'limit'];
 
 test('the walk has seven stops and takes every number from the data', () => {
   const steps = walkSteps(model, rule);
@@ -20,12 +25,13 @@ test('the walk has seven stops and takes every number from the data', () => {
   assert.equal(steps[0].title, '5 Python programs');
   assert.equal(steps[0].caption, 'in 2 families');
   assert.equal(steps[1].title, '1,234 proved functions');
-  assert.equal(steps[2].title, '5 larger computations');
-  assert.equal(steps[3].caption, '3 proved functions');
-  assert.match(spoken(steps[5]), /list 6 pairs of inputs; the proof covers all 18,446,744,073,709,551,616\.$/);
+  assert.equal(steps[2].caption, '3 proved functions');
+  assert.match(spoken(steps[3]), /the proof covers all 18,446,744,073,709,551,616 pairs\.$/);
+  assert.equal(steps[5].title, '5 larger computations');
+  assert.match(spoken(steps[5]), /3 of its computations are in programs, and 2 are in the shared code beside 21 contracts\.$/);
   assert.match(spoken(steps[6]), /^40 of the 1,900 Python functions/);
   // No digit is typed into the stops themselves.
-  const other = walkSteps({ ...model, rattle: { totals: { contracts: 7, bodies_with_contract: 7, function_bodies: 7, components_proved_end_to_end: 0 } } }, { inputs: { a: 'bool' }, cases: [{}] });
+  const other = walkSteps({ ...model, rattle: { totals: { contracts: 7, shared_contracts: 7, bodies_with_contract: 7, function_bodies: 7, components_proved_end_to_end: 0 } } }, { ...rule, inputs: { a: 'bool' } });
   for (const s of other) assert.doesNotMatch(`${s.title} ${s.caption} ${spoken(s)}`, /\b(88|877|824|53|16|615|2,978)\b/);
 });
 
@@ -42,23 +48,35 @@ test('titles have at most four words, captions five, and each stop says one sent
 
 test('stops name things by the engine’s keys, and only the last has doors', () => {
   const steps = walkSteps(model, rule);
-  const KEY = /^(all|components|contracts|shared|dafny|functions|component:\S+|contract:\S+)$/;
+  const KEY = /^(all|components|contracts|shared|dafny|component:\S+|contract:\S+)$/;
   for (const s of steps) for (const key of [...s.light, s.fly, s.ring]) assert.match(key, KEY);
   assert.deepEqual(steps.slice(0, -1).flatMap((s) => s.doors || []), []);
   assert.deepEqual(steps.at(-1).doors.map((d) => d.href.split('?')[0]), ['/guide', `/contracts/${SHOWN.contract}`]);
 });
 
 test('a stop is left out when the data does not carry its number', () => {
-  assert.deepEqual(ids(walkSteps(model, null)), ALL.filter((id) => id !== 'inputs'));
+  assert.deepEqual(ids(walkSteps(model, null)), ALL.filter((id) => id !== 'mistake'));
   assert.deepEqual(ids(walkSteps(model, null, { pending: true })), ALL);
-  assert.deepEqual(ids(walkSteps({ ...model, rattle: null }, rule)), ['components', 'dafny', 'component', 'contract', 'inputs']);
+  assert.deepEqual(ids(walkSteps({ ...model, rattle: null }, rule)), ['components', 'component', 'contract', 'mistake']);
   assert.deepEqual(ids(walkSteps({ components, byId: new Map(), totals: {}, rattle: null }, null)), ['components']);
+});
+
+test('the mistake is a real one: every worked example passes, and one pair of times gives an answer the rule rules out', () => {
+  const m = missedMistake(rule);
+  assert.equal(m.examples, rule.cases.length);
+  assert.equal(m.proved, 40);
+  assert.notEqual(m.changed, m.proved);
+  assert.equal(`${m.code.before}${m.code.from}${m.code.after}`, 'return 1440 - (b - a);');
+  assert.match(spoken(walkSteps(model, rule)[4]), /00:20 and 23:40 would come out 0 minutes apart instead of 40\.$/);
+  // Without that line there is nothing to tell, and the stop is left out.
+  assert.equal(missedMistake({ ...rule, contract_text: { text: rule.contract_text.text.replace('1440 - (b - a);', '40;') } }), null);
+  assert.equal(missedMistake(null), null);
 });
 
 test('if a component is ever proved end to end the last stop says so', () => {
   const m = structuredClone({ ...model, byId: null });
   m.rattle.totals.components_proved_end_to_end = 2;
-  assert.match(spoken(walkSteps(m, null).at(-1)), /2 of the 5 components are proved end to end\.$/);
+  assert.match(spoken(walkSteps(m, null).at(-1)), /2 of the 5 programs are proved end to end\.$/);
 });
 
 test('input combinations: two for a Boolean, 2^32 for a whole number', () => {

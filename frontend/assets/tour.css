@@ -57,6 +57,12 @@ html.is-touring :is(.explorer__stage > :not(canvas), .explorer__controls > *) { 
 .tour__say { margin: 0.7rem 0 0; font-size: clamp(1.0625rem, 0.95rem + 0.25vw, 1.25rem); line-height: 1.5; color: var(--ink-soft); text-wrap: pretty; }
 .tour__number { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
 
+/* The changed line as it now reads, with the new symbol marked; the caption names the old one. */
+.tour__code { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border-radius: 8px; background: color-mix(in oklab, var(--ink) 7%, transparent); overflow-x: auto; }
+.tour__code[hidden] { display: none; }
+.tour__code code { padding: 0; background: none; font-family: var(--font-mono); font-size: 1rem; line-height: 1.5; color: var(--ink); white-space: pre; }
+.tour__code ins { padding: 0.05em 0.3em; border-radius: 4px; font-weight: 700; color: var(--page); background: var(--weave-red-glow); text-decoration: none; }
+
 .tour__doors { display: grid; gap: 0.5rem; margin: 1.1rem 0 0; }
 .tour__doors[hidden] { display: none; }
 .tour__door {
@@ -109,4 +115,18 @@ html.is-touring .pop { z-index: 1110; }
 
 @media (prefers-reduced-motion: reduce) {
   .tour, .tour *, .tour-dim, .tour-ring, .tour-ring *, .tour-click { transition: none !important; animation: none !important; }
+}
+
+/* A phone on its side: everything a size down, and the changed line goes, since the caption names it. */
+@media (max-height: 520px) {
+  .tour { padding: 0.75rem 0.95rem; }
+  .tour__title { font-size: 1.4rem; }
+  .tour__caption { margin-top: 0.15rem; font-size: 1.0625rem; }
+  .tour__say { margin-top: 0.35rem; font-size: 0.9375rem; line-height: 1.35; }
+  .tour__code { display: none; }
+  .tour__doors { grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-top: 0.6rem; }
+  .tour__door { justify-content: center; min-height: 2.25rem; padding: 0 0.4rem; font-size: 0.875rem; white-space: nowrap; }
+  .tour__door::after { content: none; }
+  .tour__foot { margin-top: 0.55rem; }
+  .tour__btn { min-height: 2.25rem; font-size: 0.9375rem; }
 }
