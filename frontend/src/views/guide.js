@@ -78,12 +78,12 @@ function exampleTable(lesson) {
     h('tbody', {}, rows));
 }
 
-// Step 1, in a window with room for it: the function itself, its rules folded away.
-function wholeFunction({ contract, start }) {
+// Step 1, in a window with room for it: the function's three rules in full. Step 3 shows its body.
+function rulesInFull({ contract, start }) {
   const open = contract.lines.indexOf('{');
-  const code = codePane({ label: 'The whole function', rows: [{ no: start + 1, text: contract.lines[1] }, { fold: true, words: `lines ${start + 2} to ${start + open - 1}: three rules about the answer, in step 4` },
-    ...contract.lines.slice(open, contract.lines.lastIndexOf('}') + 1).map((text, i) => ({ no: start + open + i, text }))] }).el;
-  return h('figure', { class: 'gd-roomy' }, h('figcaption', {}, 'The whole function, in ', h('code', {}, 'formal/rattle/values.rt')), code);
+  const code = codePane({ label: 'The function’s rules', wrap: true, rows: [...contract.lines.slice(1, open).map((text, i) => ({ no: start + 1 + i, text })),
+    { fold: true, words: `lines ${start + open} to ${start + contract.lines.lastIndexOf('}')}: the body of the function, in step 3` }] }).el;
+  return h('figure', { class: 'gd-roomy' }, h('figcaption', {}, 'The function’s three rules, in ', h('code', {}, 'formal/rattle/values.rt')), code);
 }
 
 // Step 3: the line before and after, as an editor shows a change.
@@ -192,7 +192,7 @@ export async function mountGuide(root, { signal, navigate }) {
       p('Twenty past midnight and twenty to midnight are 40 minutes apart. Subtract one from the other and you get 1,400: the long way round the clock.'),
       p('One small function in this project returns the short way, for any two times. The rest of this page is about that function.'),
       h('p', { class: 'gd-do' }, 'Drag a hand: ', h('span', { class: 'gd-nowrap' }, handMark('a'), ' the first time'), ' or ', h('span', { class: 'gd-nowrap' }, handMark('b'), ' the second'), '. The arrow keys work too.'),
-      wholeFunction(lesson)),
+      rulesInFull(lesson)),
     tests: section('tests',
       p('A day has 1,440 minutes, so there are 2,073,600 pairs of times. Each is one point of the square. The function comes with nine ', term('example', 'worked examples'), ': seven are the numbered dots.'),
       exampleTable(lesson),
@@ -281,12 +281,17 @@ make verify-rattle`,
         filmFigure({ size: 'mid', kind: 'Short video', title: 'Formal verification in brief', url: 'https://www.youtube.com/watch?v=pxpqpvvHNkQ', still: 'site-short-plectis-verification', seconds: 117, text: null }))));
 
   const door = (href, title, text) => h('a', { class: 'gd-door', href, 'data-route': '' }, h('b', {}, title), h('span', {}, text));
+  // On a phone each word opens its meaning; elsewhere all of them stand open.
+  const phone = matchMedia('(max-width: 700px)'), terms = h('div', {});
+  const listTerms = () => put(terms, termList({ fold: phone.matches }));
+  listTerms();
+  phone.addEventListener('change', listTerms);
   const end = h('div', { class: 'gd-end' },
     h('nav', { class: 'gd-doors', 'aria-label': 'Where to go next' },
       door('/', 'The map', 'All 877 contracts and 88 components in one drawing.'),
       door('/catalogue', 'The components', 'What each of the 88 programs does, and what is proved in it.'),
       door('/contracts', 'The contracts', 'Search the 877 rules; change an input or a symbol in any of them.')),
-    h('section', { class: 'gd-words-list', id: 'terms', 'aria-labelledby': 'h-terms' }, h('h2', { id: 'h-terms', class: 'gd-h' }, 'Words used on this site'), termList()));
+    h('section', { class: 'gd-words-list', id: 'terms', 'aria-labelledby': 'h-terms' }, h('h2', { id: 'h-terms', class: 'gd-h' }, 'Words used on this site'), terms));
   put(page, lead, program, many, limits, run, end);
 
   // The output line under the first command follows the reader's pair.
@@ -294,9 +299,11 @@ make verify-rattle`,
   const offOut = lesson.hear((s) => { const r = lesson.results(s); printed.textContent = `It prints ${n(r.written)}, for ${hhmm(s.a)} and ${hhmm(s.b)}: the pair on the clock above.`; });
 
   // For a reader who knows contracts: what is proved, by what, over which inputs, in the served text.
-  const bound = lesson.contract.ensures.find((e) => e.name === 'bounded');
-  const signature = () => h('p', { class: 'gd-sig' }, h('span', { class: 'gd-sig__say' }, 'Proved with ', term('rattle', 'Rattle'), ': it returns for every pair of ', term('u32'), ' inputs, no ', term('precondition'), ', and its rules hold'),
-    h('a', { href: contractPage, 'data-route': '' }, h('code', {}, codeWords(lesson.contract.lines[1].trim().replace(/^fn /, ''))), ' ', h('code', {}, codeWords(lesson.contract.lines[bound.line].trim())), h('span', { class: 'sr-only' }, ', open this contract')));
+  // The strongest rule comes first in the file: it gives the answer for every input.
+  const { lines, ensures } = lesson.contract, exact = ensures.find((e) => e.name === 'exact');
+  const signature = () => h('p', { class: 'gd-sig' }, h('span', { class: 'gd-sig__say' }, 'Proved with ', term('rattle', 'Rattle'), ' for every pair of ', term('u32'), ' inputs, with no ', term('precondition'), ': it always returns, and for two times the answer is the short way round'),
+    h('a', { href: contractPage, 'data-route': '' }, h('code', {}, codeWords(lines[1].trim().replace(/^fn /, ''))), ' ',
+      h('span', { class: 'gd-sig__rule' }, h('code', {}, codeWords(`${lines[exact.line].trim()} ${lines[exact.line + 1].trim()} … }`)), ` and ${ensures.length - 1} more rules`), h('span', { class: 'sr-only' }, ', open this contract')));
 
   // One figure beside the words, or one in each step when the window is narrow.
   const wide = matchMedia('(min-width: 1080px)');
@@ -315,8 +322,8 @@ make verify-rattle`,
       for (const [id, el] of Object.entries(phase)) {
         const s = makeStage(lesson, STAGE_OF[id], { fixed: true, signature: id === 'problem' ? signature() : null }), box = h('div', { class: 'gd-inline' });
         box.append(s.el);
-        el.querySelector('h2').after(box);
-        if (id === 'problem') box.before(el.querySelector('h2 ~ p'));
+        // The figure follows what it is about: the question in step 1, the changed line in step 3.
+        el.querySelector({ problem: 'h2 ~ p', mistake: '.gd-code' }[id] || 'h2').after(box);
         stages.push(s);
         s.start();
       }
@@ -356,6 +363,7 @@ make verify-rattle`,
     removeEventListener('scroll', onScroll);
     removeEventListener('resize', onScroll);
     wide.removeEventListener('change', build);
+    phone.removeEventListener('change', listTerms);
     cancelAnimationFrame(frame);
     offOut();
     barSize.disconnect();

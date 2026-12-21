@@ -156,8 +156,10 @@ export function withTerms(text) {
   });
 }
 
-/** Every entry, as the guide's list of terms. */
-export function termList(ids = Object.keys(TERMS)) {
+/** Every entry, as the guide's list of terms. With `fold`, each word opens its own meaning. */
+export function termList({ fold = false } = {}) {
+  const ids = Object.keys(TERMS);
+  if (fold) return h('div', { class: 'terms terms--fold' }, ids.map((id) => h('details', { class: 'terms__row', id: `term-${id}` }, h('summary', {}, heading(TERMS[id].word)), h('p', {}, TERMS[id].line))));
   return append(h('dl', { class: 'terms' }), ids.map((id) => h('div', { class: 'terms__row', id: `term-${id}` },
     h('dt', {}, heading(TERMS[id].word)), h('dd', {}, TERMS[id].line))));
 }

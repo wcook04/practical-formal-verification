@@ -75,7 +75,7 @@ const HEAD = 44, GAP = 28, READ = 176;
  */
 export function stageLayout(w, h, split, bar = false) {
   if (!split) {
-    const line = h > 900 ? 138 : 104;   // a large window sets the lines under the clock larger
+    const line = h > 900 ? 146 : 124;   // a large window sets the lines under the clock larger
     const box = Math.round(Math.min(w, h - line, 1160));
     const top = Math.round((h - line - box) / 2);
     return { stacked: false, clock: { x: Math.round((w - box) / 2), y: Math.max(0, top), box, margin: Math.round(Math.max(38, Math.min(62 + Math.max(0, box - 760) * 0.08, box * 0.1))) } };
@@ -104,7 +104,7 @@ export function stageLayout(w, h, split, bar = false) {
 
 /** The height the figure takes in a column `w` wide, when nothing else fixes it. */
 export function naturalHeight(w, split, bar = false) {
-  if (!split) return Math.min(w, 460) + 104;
+  if (!split) return Math.min(w, 460) + 124;
   if (w < 600) return stageLayout(w, 0, true, bar).height;
   return HEAD + AXIS.top + Math.round((w - AXIS.left - AXIS.right - GAP) * 0.655) + AXIS.bottom;
 }

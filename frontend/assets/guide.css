@@ -66,6 +66,7 @@ main > .page .gd-h { display: flex; align-items: baseline; gap: 0.5em; margin: 0
 .gd-more a, .gd .vid__title { padding-block: 2px; }
 .gd-sig a { display: flex; flex-wrap: wrap; align-items: center; min-height: 24px; justify-content: center; gap: 0 2.2ch; color: var(--ink-soft); text-decoration: none; border-radius: 4px; }
 .gd-sig code { font-family: Menlo, Monaco, "SF Mono", ui-monospace, monospace; font-size: 0.8125rem; color: var(--vs-fg); }
+.gd-sig__rule code { margin-right: 0.5ch; }
 .gd-sig a:hover { text-decoration: underline; text-decoration-color: var(--rule-control); text-underline-offset: 4px; }
 .gd-version { flex: none; }
 
@@ -196,6 +197,8 @@ main > .page .gd-h { display: flex; align-items: baseline; gap: 0.5em; margin: 0
 .gd-code__row--fold { color: var(--vs-gutter); font-family: var(--font-sans); font-size: 0.8125rem; line-height: 1.75; }
 .gd-code__row--fold .gd-code__no { font-family: inherit; }
 .vs-k { color: var(--vs-keyword); } .vs-x { color: var(--vs-control); } .vs-t { color: var(--vs-type); } .vs-f { color: var(--vs-fn); }
+/* An arrow is one sign: it never breaks after its hyphen. */
+.gd .vs-o { white-space: nowrap; }
 .vs-n { color: var(--vs-num); } .vs-s { color: var(--vs-str); } .vs-c { color: var(--vs-comment); } .vs-v { color: var(--vs-var); } .vs-o { color: var(--vs-op); }
 .gd-code__row.is-old { background: color-mix(in srgb, var(--gd-wrong) 13%, transparent); }
 .gd-code__row.is-new { background: color-mix(in srgb, var(--vs-num) 20%, transparent); }
@@ -265,7 +268,7 @@ main > .page .gd-h { display: flex; align-items: baseline; gap: 0.5em; margin: 0
   .gd-sq__call { font-size: 16px; }
   .gd-sq__n { font-size: 15px; }
 }
-@media (min-width: 1800px) and (min-height: 1120px) { .gd-roomy { display: block; } }
+@media (min-width: 1800px) and (min-height: 1120px) { .gd-roomy { display: block; } .gd-sig__rule { display: none; } }
 
 /* Later steps --------------------------------------------------------------- */
 .gd-step--program, .gd-step--many, .gd-step--limits, .gd-step--run { padding: clamp(48px, 9vh, 96px) 0 0; }
@@ -398,6 +401,15 @@ a.gd-pane__file:hover { color: var(--accent); }
 .gd .terms__row { break-inside: avoid; padding: 11px 0; border-top: 1px solid var(--rule); scroll-margin-top: calc(var(--gd-under) + 12px); }
 .gd .terms dt { font-weight: 650; color: var(--ink); }
 .gd .terms dd { margin: 2px 0 0; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-soft); }
+.gd .terms--fold { columns: auto; }
+.gd .terms--fold .terms__row { padding: 0; }
+.gd .terms summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 650; color: var(--ink); cursor: pointer; list-style: none; }
+.gd .terms summary::-webkit-details-marker { display: none; }
+.gd .terms summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 6px 0 12px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.gd .terms details[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.gd .terms summary:active { background: color-mix(in oklab, var(--ink) 7%, transparent); }
+.gd .terms summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.gd .terms details p { padding: 0 0 14px; font-size: 0.9375rem; line-height: 1.5; }
 .gd .terms__row:target { background: color-mix(in oklab, var(--accent) 14%, transparent); box-shadow: -10px 0 0 color-mix(in oklab, var(--accent) 14%, transparent), 10px 0 0 color-mix(in oklab, var(--accent) 14%, transparent); }
 
 /* Narrow windows: each step carries its own figure ---------------------------- */
