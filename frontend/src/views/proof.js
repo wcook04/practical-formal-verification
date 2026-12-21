@@ -145,6 +145,7 @@ export async function mountProof(root, { id, url, signal }) {
     const reset = h('button', { type: 'button', class: 'textbtn pf-reset', onclick: () => { running = null; swapped = false; input = structuredClone(lab.initial); draw(); } }, 'Start again');
     const view = segmented({ value: 'picture', label: 'Show', options: [{ value: 'picture', label: 'Picture' }, { value: 'code', label: 'Dafny' }], onChange: (v) => {
       pic.hidden = v === 'code';
+      hint.style.visibility = v === 'code' ? 'hidden' : '';
       if (v === 'code' && !code.firstChild) put(code, codeOf());
       code.hidden = v !== 'code';
       if (v === 'picture') draw();
@@ -188,7 +189,7 @@ export async function mountProof(root, { id, url, signal }) {
       running = c;
       if (plain() && lab.expose?.[c.file] && Object.values(lab.check(input, lab.run(input, c.file))).every(Boolean)) { input = structuredClone(lab.expose[c.file]); swapped = true; }
     }
-    for (const c of copies) c.run.addEventListener('click', () => { start(c); if (!pic.hidden) draw(); else { view.set('picture'); pic.hidden = false; code.hidden = true; draw(); } });
+    for (const c of copies) c.run.addEventListener('click', () => { start(c); if (!pic.hidden) draw(); else { view.set('picture'); pic.hidden = false; code.hidden = true; hint.style.visibility = ''; draw(); } });
     queueMicrotask(draw);
     // A claim or a fact on two lines gives its height back to the picture's panel.
     const above = new ResizeObserver(() => { const top = bench.closest('.pf')?.querySelector('.pf-facts'); if (top) bench.style.setProperty('--above', `${Math.max(0, Math.min(44, Math.round(top.getBoundingClientRect().bottom + scrollY) - 258))}px`); });
