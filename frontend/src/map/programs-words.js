@@ -96,7 +96,10 @@ export function createWords(host, changed, stage) {
       const w = wide(lean); wear(scale, w);
       const gap = { large: 14, plain: 9, tight: 7 }[scale], least = scale === 'large' ? row + gap : 27, high = (size) => measure(size).map((v) => Math.max(v + gap, least));
       const tall = high('said'), size = tall.map(() => 'said'); let left = space - total(tall);
-      if (left < 0 && !(lean === 1 && scale === 'tight')) continue;
+      if (left < 0) {
+        if (best || lean < 1 || scale !== 'tight') continue;
+        left = Infinity; // it has to scroll in any case, so it says everything
+      }
       const add = (more, name) => { for (const k of tall.map((v, i) => [more[i] - v, i]).sort((a, b) => a[0] - b[0]).map((v) => v[1])) { const d = more[k] - tall[k]; if (d > left) break; left -= d; tall[k] = more[k]; size[k] = name; } };
       add(high('rule'), 'rule');
       const rules = size.filter((v) => v === 'rule').length, whole = rules === size.length;
