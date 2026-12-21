@@ -176,7 +176,8 @@ export async function mountGuide(root, { signal, navigate }) {
       p(`On line ${line} of the function, a minus becomes a plus.`),
       changeBlock(lesson), passStrip(lesson),
       p(`Only examples 3 and 4 reach line ${line}, and both start at 00:00. Adding 0 and taking away 0 give the same answer.`),
-      p(h('b', { class: 'gd-red' }, '258,121 pairs'), ' now go wrong, one in eight. The function returns a wrong answer, or it stops because the sum falls below zero. Drag the point through the red corner and compare.')),
+      p(h('b', { class: 'gd-red' }, '258,121 pairs'), ' now go wrong, one in eight. The function returns a wrong answer, or it stops because the sum falls below zero. Drag the point through the red corner and compare.'),
+      h('p', { class: 'gd-more' }, h('a', { href: `/break?of=${NAME}`, 'data-route': '' }, 'Change a symbol yourself'))),
     rule: section('rule',
       p('A ', term('contract'), ' is the function together with rules about its answer. This one has three. Each starts with ', term('ensures'), ' and must hold whatever the inputs are. Press a rule to see it on the square.'),
       ruleList(lesson),
@@ -193,8 +194,8 @@ export async function mountGuide(root, { signal, navigate }) {
   // Step 5.
   const path = makePath({
     contract: lesson.contract, start: lesson.start, sourceUrl,
-    intro: h('div', {}, p('Rattle proved the function in ', h('code', {}, 'values.rt'), '. A ', term('generated', 'generator'), ' turned it, line by line, into the Python in ', h('code', {}, '_generated.py'), '. That is what runs, except on a Mac where the ', term('backend', 'compiled library'), ' has been built.'),
-      p('One component calls it to score saved runs: more points for a start near 16:00, when the New York stock market closes. Drag the hand to a start time, then step through the call.')),
+    intro: h('div', {}, p('Rattle proved the function in ', h('code', {}, 'values.rt'), '. A ', term('generated', 'generator'), ' turned it, line by line, into the Python that normally runs.'),
+      p('A component gives a saved run more points for a start near 16:00, the New York market close. Drag the hand, then step through its call.')),
   });
   const program = section('program', path.el);
 
@@ -217,7 +218,7 @@ export async function mountGuide(root, { signal, navigate }) {
       h('tbody', {},
         limit('The Python around each call', withTerms('It reads files, works out the inputs and uses the answer. It is tested. Of 2,978 {function|Python functions}, 615 call a contract; none has its own body proved, and no component is proved {endtoend|from end to end}.')),
         limit('Reading a value for a compiled predicate', withTerms('Before each of the 250 {predicate|compiled predicates}, a tested step turns the Python value into numbers. For a value it does not cover, such as a subclass or a not-a-number float, the original Python line runs and the contract is not used.')),
-        limit('The generator', withTerms('It turns proved functions into Python. Its output is run on all 4,816 worked examples, and compared with the {backend|compiled library} on 46,568 inputs.')),
+        limit('The generator', withTerms('It turns proved functions into Python. Its output is run on all 4,816 worked examples, and compared on 46,568 inputs with the {backend|compiled library}, which runs instead on a Mac where it has been built.')),
         limit('Rattle itself', withTerms('Its compiler, its checker and its library of logic are trusted. The proof is about {mir|the form Rattle’s compiler produces}, so the final machine code is trusted too.')),
         limit('That a rule is the right rule', 'A function and a rule that both took the long way round would be proved just as readily, so people have to read the rules. For the 250 compiled predicates, the function and its rule are written from the same Python line, so a mistake in that line is in both.'))));
 
