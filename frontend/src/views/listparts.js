@@ -57,6 +57,15 @@ export function welcomeBack(row) {
   row.addEventListener('animationend', () => row.classList.remove('is-back'), { once: true });
 }
 
+/** Change the page and leave the row the reader is on where it stands. */
+export function keepPlace(selector, change) {
+  const row = scrollY > 0 ? [...document.querySelectorAll(selector)].find((e) => e.getBoundingClientRect().bottom > 60) : null;
+  const id = row?.getBoundingClientRect().top < innerHeight ? row?.id : '', top = id ? row.getBoundingClientRect().top : 0;
+  change();
+  const now = id && document.getElementById(id);
+  if (now) window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: 'instant' });
+}
+
 /** After a filter: when the results' first row is above the window, bring it back just under the bar. */
 export function backToResults(results, bar) {
   const under = bar.getBoundingClientRect().bottom, top = results.getBoundingClientRect().top;

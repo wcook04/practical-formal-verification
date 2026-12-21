@@ -98,6 +98,8 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
     el.dataset.mode = layout.mode;
     headings();
     axisWords();
+    if (el.style.minHeight) el.style.minHeight = '';
+    if (!strip) memory.tall = [window.innerWidth, Math.round(el.getBoundingClientRect().height)];
     if (walk && had && !strip && had.mode !== 'strip' && !reduced()) travel(spot.map((p) => ({ ...p })), 950);
     else { still(); paint(); }
   }
@@ -257,6 +259,9 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
   watch.observe(plot);
   // Before the rules are sorted the figure already has its final height on a wide window.
   plot.style.height = `${roomy()}px`;
+  // On a page the reader comes back to, the figure takes the height it had, so the saved place is the same place.
+  const kept0 = memory.tall?.[0] === window.innerWidth && !folded() ? memory.tall[1] : 0;
+  if (kept0) el.style.minHeight = `${kept0}px`;
   let unseen = () => {};
   /** Once, when first seen: the pictures stand in the order of the components, then sort themselves. */
   function reveal() {
@@ -277,12 +282,13 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
       state = next;
       // A search folds the figure to a strip of what it found, so that the first result is in view.
       el.classList.toggle('is-folded', folded());
+      if (folded()) el.style.minHeight = '';
       if (ready && (was || folded())) { settle(); return; }
       if (!ready) plot.style.height = `${folded() ? STRIP : roomy()}px`;
       if (now >= 0 && !allowed(now)) letGo();
       if (layout) { headings(); paint(); }
     },
-    fail() { put(finding, 'The pictures could not be loaded. The list below is complete.'); plot.style.height = '0'; },
+    fail() { el.style.minHeight = ''; put(finding, 'The pictures could not be loaded. The list below is complete.'); plot.style.height = '0'; },
     /** The rules are sorted and the figure is in the page. */
     start(list, words) {
       marks = list;

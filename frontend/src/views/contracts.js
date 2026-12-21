@@ -22,7 +22,7 @@ import { flowList } from './contractparts.js';
 import { contractField } from './contract-field.js';
 import { contractPicks, specimen } from './contract-picks.js';
 import { failure } from './component.js';
-import { backToResults, familyWords, kindMark, marked, markedCode, rattleCode, searchBox, welcomeBack } from './listparts.js';
+import { backToResults, familyWords, keepPlace, kindMark, marked, markedCode, rattleCode, searchBox, welcomeBack } from './listparts.js';
 
 const PAGE = 60;
 // Words the empty page suggests. tests/acceptance.py searches for each of them.
@@ -310,16 +310,15 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
     if (signal?.aborted) return;
     const c = all.find((x) => x.name === shown1?.dataset.of);
     if (c) put(shown1.querySelector('.spec__code'), rattleCode(signatureOf(c.text)), rattleCode(c.rules.find((x) => x.startsWith('ensures bounded')) || c.rules[0]));
-    draw();
+    keepPlace('.ctl-row', draw);
   }).catch(() => { /* the rows stand without their rules */ });
   sorting.then(() => {
     if (signal?.aborted) return;
     picks.rule.hidden = false;
-    draw();
     const n = (id) => all.filter((c) => c.shape === id).length;
-    field.start(all.map((c) => ({
+    keepPlace('.ctl-row', () => { draw(); field.start(all.map((c) => ({
       c, group: { rule: c.shape, kind: c.kind, family: c.owner.type === 'shared' ? 'shared' : c.family }, run: shapes.get(c.name).conditions,
-    })), withTerms(`${number(n('every'))} of them say the same thing: answer yes only when every condition holds. ${number(all.length - n('every'))} say something else.`));
+    })), withTerms(`${number(n('every'))} of them say the same thing: answer yes only when every condition holds. ${number(all.length - n('every'))} say something else.`)); });
   }).catch((error) => { if (!signal?.aborted) field.fail(error); });
   if (cameTo) welcomeBack(document.getElementById(cameTo)?.closest('.ctl-row'));
   return () => { search.stop(); field.destroy(); };
