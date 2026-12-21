@@ -27,8 +27,8 @@ for (const [w, h] of sizes) {
       const s = L.stand(cam, p.i);
       for (const r of p.items) {
         const c = s.cells(r), m = pointOf(s.strip, p.n, r.line, 0.5);
-        assert.ok(c.x >= 13.9 && c.x + c.w <= w - 13.9, `${cam.v}: ${r.key} from ${c.x} to ${c.x + c.w}`);
-        assert.ok(m.x >= 13.9 && m.x <= w - 13.9, `${cam.v}: line ${r.line} at ${m.x}`);
+        assert.ok(c.x >= 15.9 && c.x + c.w <= w - 15.9, `${cam.v}: ${r.key} from ${c.x} to ${c.x + c.w}`);
+        assert.ok(m.x >= 15.9 && m.x <= w - 15.9, `${cam.v}: line ${r.line} at ${m.x}`);
         assert.ok(m.y < c.y + (cam.v === 'whole' ? 1 : 0), 'a contract stands under its line');
       }
     }

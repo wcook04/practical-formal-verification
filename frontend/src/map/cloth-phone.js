@@ -391,7 +391,7 @@ export function createPhoneScene(host) {
     const all = D.programs.filter((o) => o.aside === p.aside), k = all.indexOf(p); return all[clamp(k + dx, 0, all.length - 1)].key;
   }
 
-  const ready = loadPrograms(model, { signal: host.signal }).then((data) => { if (destroyed) return; D = data; model.programs = D.facts; resize(); host.request(); });
+  const ready = loadPrograms(model, { signal: host.signal, early: host.programs }).then((data) => { if (destroyed) return; D = data; model.programs = D.facts; resize(); host.request(); });
   palette(); resize();
   return {
     ready, resize, palette, draw, pick, boxOf, home, cameraFor, between, panned, zoomed, rested, placeOf, next,

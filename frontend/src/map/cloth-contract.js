@@ -95,6 +95,10 @@ export function createContractView(host, cloth) {
     const lines = text.replace(/\n$/, '').split('\n'), skip = /^\/\//.test(lines[0]) ? 1 : 0;
     const code = codeBlock(lines.slice(skip).join('\n'), { start: (record?.contract_text?.line_start ?? 1) + skip, label: 'The rule and the function, as written' });
     open.lines = [...code.querySelectorAll('.dafny__line')]; open.first = skip;
+    for (const el of code.querySelectorAll('.dafny__text')) {
+      el.style.setProperty('--in', `${el.textContent.search(/\S|$/)}ch`);
+      breaks(el);
+    }
     const sources = record?.kind === 'predicates' ? predicateSources(record) : null;
     open.values = new Map(model.inputs.map((x) => [x.name, h('b', {})]));
     open.result = h('b', { class: 'cloth-view__result' });
@@ -110,6 +114,14 @@ export function createContractView(host, cloth) {
       h('div', { class: 'cloth-view__code' }, code, h('p', { class: 'cloth-view__note' }, 'The marked lines ran for these inputs.')));
     open.fit = null;
     readout();
+  }
+  /** A long signature may go on in a new line after its bracket, so that no name is broken. */
+  function breaks(el) {
+    for (const node of [...el.childNodes]) {
+      if (node.nodeType !== 3) { breaks(node); continue; }
+      const parts = node.textContent.split(/(?<=\()(?=\S)/);
+      if (parts.length > 1) node.replaceWith(...parts.flatMap((t, i) => (i ? [document.createElement('wbr'), t] : [t])));
+    }
   }
   function readout() {
     if (!open?.values) return;

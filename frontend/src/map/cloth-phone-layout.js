@@ -16,7 +16,7 @@
 
 import { MAXN, clamp, lerp } from './programs-layout.js';
 
-export const EDGE = 14;
+export const EDGE = 16;                  // the margin of the page round it
 const LEFT = 58, SKY = 172, PITCH = 9.5, RING = 15;
 export const LINE = 19, GUTTER = 46, CHAR = 7.55, FOOT = 78;
 const TOWER = 62, CARDS = EDGE + TOWER + 40, PICTURE = 54;

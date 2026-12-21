@@ -24,6 +24,9 @@
 .cloth-view__answer a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cloth-view__note { max-width: 90ch; font-size: 0.8125rem; line-height: 1.45; color: var(--muted); }
 .cloth-view .dafny { max-width: 100%; font-size: calc(0.8125rem * var(--cv)); line-height: calc(1.5em + var(--cv-line)); }
-.cloth-view .dafny .dafny__line { grid-template-columns: 6ch auto; }
+/* A rule is never cut: a long line goes on under itself, in from where it began. */
+.cloth-view .dafny code { min-width: 0; }
+.cloth-view .dafny .dafny__line { grid-template-columns: 6ch minmax(0, 1fr); }
+.cloth-view .dafny .dafny__text { display: block; min-width: 0; padding: 0 12px 0 calc(var(--in, 0ch) + 2ch); text-indent: calc(-1 * var(--in, 0ch) - 2ch); white-space: pre-wrap; overflow-wrap: break-word; }
 .cloth-view .dafny__line.is-ran { background: color-mix(in oklab, var(--select-bg) 65%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
-@media (max-width: 699.9px) { .cloth-view__inputs.is-many { grid-template-columns: 1fr; } .cloth-view a { pointer-events: auto; } .cloth-view__answer a { min-height: 44px; } }
+@media (max-width: 699.9px) { .cloth-view .dafny { font-size: 0.78rem; } .cloth-view .dafny .dafny__line { grid-template-columns: 5ch minmax(0, 1fr); } .cloth-view__inputs.is-many { grid-template-columns: 1fr; } .cloth-view a { pointer-events: auto; } .cloth-view__answer a { min-height: 44px; } }
