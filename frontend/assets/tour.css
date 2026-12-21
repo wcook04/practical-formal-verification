@@ -14,6 +14,9 @@
 :root[data-theme="dark"] .tour-dim__mid { stop-opacity: 0.66; }
 :root[data-theme="dark"] .tour-dim__far { stop-opacity: 0.78; }
 
+/* On a small window the drawing takes all of it for the length of the walk. */
+html.is-touring-wide .explorer__stage { position: fixed; inset: 0; z-index: 1000; background: var(--page); }
+
 /* From the card to what it is about. */
 .tour-lead { fill: none; stroke: var(--tour-line); stroke-width: 1.5; }
 

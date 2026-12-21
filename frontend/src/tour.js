@@ -130,8 +130,18 @@ function open({ root, engine, steps: read, record, done }) {
     card.style.minHeight = `${Math.max(...heights.slice(0, -1), 0)}px`;
   }
 
+  // On a small window the drawing takes all of it for the length of the walk.
+  const small = matchMedia('(max-width: 899px), (max-height: 560px)');
+  let spreads = false;
+  function spread(on) {
+    if (on === spreads) return;
+    spreads = on;
+    doc.classList.toggle('is-touring-wide', on);
+    engine.resize?.();
+  }
+
   /* ---- The light ----------------------------------------------------------- */
-  const view = () => ({ width: innerWidth, height: innerHeight, top: Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) });
+  const view = () => ({ width: innerWidth, height: innerHeight, top: spreads ? 0 : Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) });
   const area = () => { const r = canvas.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
   /** Where the light should be. The whole drawing is lit with its scales and names, and so is anything that has landed with no place of its own. */
   function wanted() {
@@ -242,6 +252,7 @@ function open({ root, engine, steps: read, record, done }) {
   const onFocus = (event) => { if (!card.contains(event.target) && !event.target.closest?.('.pop')) next.focus({ preventScroll: true }); };
   function onResize() {
     clearTimeout(settle);
+    spread(small.matches);
     draw(false);
     // The drawing refits itself to the new window first.
     settle = setTimeout(() => { if (!shut) { measure(); show({ jump: true }); } }, 140);
@@ -267,6 +278,7 @@ function open({ root, engine, steps: read, record, done }) {
     document.removeEventListener('focusin', onFocus);
     for (const el of held) el.inert = false;
     doc.classList.remove('is-touring');
+    if (left) doc.classList.remove('is-touring-wide'); else spread(false);
     engine.hold(false);
     const parts = [dim, ring, card];
     if (left || reduced()) for (const el of parts) el.remove();
@@ -286,6 +298,7 @@ function open({ root, engine, steps: read, record, done }) {
   }
 
   doc.classList.add('is-touring');
+  spread(small.matches);
   // Under full screen only what is inside the shown element can be seen.
   (document.fullscreenElement || document.body).append(dim, ring, card);
   const top = canvas.getBoundingClientRect();
