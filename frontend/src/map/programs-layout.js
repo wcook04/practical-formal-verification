@@ -1,21 +1,40 @@
 // Where every program, line and contract stands, for any camera. Pure sums:
 // no canvas, no document, no clock, so each can be tested alone.
 //
-// A camera is { p, fx, s, vz, L, X, Y, o, c }:
+// A camera is { p, fx, s, vz, L, X, Y, l, r, o, c }:
 //   p, fx   the program the view hangs from, and how far across its slot
 //   s       width of one program's slot, in pixels: the one zoom that carries
 //           the reader from all the programs (12) to a single one (1,300)
 //   vz      further stretch of that program's lines, once it fills the window
 //   L, Y    the line held at height Y while its text is read
 //   X       where the hanging point stands across the window
+//   l, r    how much of the width something covers, beyond what always does
 //   o, c    how far the one-contract view has opened (0..1), and on which
 
 import { spread } from '../programpaint.js';
+
+/**
+ * Tops for boxes in order down a column, none overlapping, each as near its
+ * wish as the others allow; a box with more weight gives way less.
+ */
+export function stack(want, tall, weight) {
+  const before = []; let sum = 0;
+  for (const h of tall) { before.push(sum); sum += h; }
+  const groups = [];
+  want.forEach((y, k) => {
+    let v = { sum: (y - before[k]) * weight[k], w: weight[k], n: 1 };
+    while (groups.length && groups.at(-1).sum / groups.at(-1).w >= v.sum / v.w) { const o = groups.pop(); v = { sum: v.sum + o.sum, w: v.w + o.w, n: v.n + o.n }; }
+    groups.push(v);
+  });
+  return groups.flatMap((v) => Array(v.n).fill(v.sum / v.w)).map((z, k) => z + before[k]);
+}
 
 /** Lines in one column. A longer program goes on in the next column. */
 export const MAXN = 3700;
 /** Characters across a program's strip. */
 export const COLUMNS = 92;
+/** The side of a contract's picture beside the whole program, and beside its text. */
+export const ROW_PICTURE = 46, READ_PICTURE = 150;
 
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -33,11 +52,12 @@ const rowsOf = (p) => p.stack.length + p.dafny * 0.7;
  * are the files of shared code, whose contracts are woven into the ground.
  */
 export function createLayout({ programs: P, families: F }) {
+  let fit = (p) => ({ tall: p.items.map(() => 40) });
   let W = 1, H = 1, home = {}, room = 1, mid = 0; // room: the width nothing covers; mid: its middle
   const longest = Math.max(1, ...P.map(rowsOf));
   const front = F.filter((f) => !f.aside), back = F.filter((f) => f.aside);
 
-  function resize({ w, h, insets = {}, names = null }) {
+  function resize({ w, h, insets = {}, names = null, cards: measure = null }) {
     W = w; H = h; room = w - (insets.left || 0) - (insets.right || 0); mid = (insets.left || 0) + room / 2;
     const big = clamp((W - 1100) / 1400, 0, 1), roomy = clamp((H - 560) / 520, 0, 1), phone = W < 700;
     home = {
@@ -64,6 +84,8 @@ export function createLayout({ programs: P, families: F }) {
       home.r0 = clamp(Math.min(...P.filter((p) => !p.aside).map((p) => (room - names(p, home.hang) - 12) / rowsOf(p))), 8, 18);
       home.clothH = room;
     }
+    if (measure) fit = measure;
+    home.cards = new Map();
     home.cols = new Map();
     home.gy0 = H - home.foot - home.clothH - home.band;
     home.sF = clamp(room / 24, 34, 90);
@@ -73,8 +95,8 @@ export function createLayout({ programs: P, families: F }) {
   }
 
   /** Where every program starts, for one width of slot. */
-  function slots(s) {
-    const t = smooth(s, 200, Math.max(420, room * 0.86)), gap = Math.min(s * 1.15, 84);
+  function slots(s, cover = 0) {
+    const t = smooth(s, 200, Math.max(300, (room - cover) * 0.86)), gap = Math.min(s * 1.15, 84);
     const x = new Float64Array(P.length), w = new Float64Array(P.length), fx = new Map();
     let at = 0, total = 0;
     for (const f of [...front, ...back]) {
@@ -99,7 +121,7 @@ export function createLayout({ programs: P, families: F }) {
   }
   const tallest = (p) => Math.min(MAXN, p.n);
   function geometry(c) {
-    const G = { ...slots(c.s), cam: c };
+    const G = { ...slots(c.s, c.l + c.r), cam: c };
     G.off = c.X - (G.x[c.p] + G.w[c.p] * c.fx);
     const f = smooth(Math.log(c.s / home.s0) / Math.log(home.sF / home.s0), 0, 1), t = G.t;
     G.f = f;
@@ -142,15 +164,18 @@ export function createLayout({ programs: P, families: F }) {
   }
   const columnOf = (p, line) => Math.min(p.m - 1, Math.floor((line - 1) / MAXN));
 
-  /** One program's strip and the room beside it. */
-  function boxes(G, p) {
-    const x = G.off + G.x[p.i], w = G.w[p.i], t = G.t, s = G.s, u = p.i === G.cam.p ? G.read : 0;
-    const nameW = home.phone ? 0 : clamp(w * 0.19, 150, 330), char = home.read * 0.72 * 0.602;
-    const sx1 = x + (home.phone ? 12 : nameW + 26), sw1 = home.phone ? w * 0.36 : w * 0.29;
+  /** One program's strip and the room beside it; with `asked`, only the width of that room. */
+  function boxes(G, p, asked = null, slot = 0) {
+    const x = asked === null ? G.off + G.x[p.i] : 0, w = asked === null ? G.w[p.i] : slot, t = G.t, s = G.s, u = asked ?? (p.i === G.cam.p ? G.read : 0);
+    // The more contracts, the more of the width goes to their sentences.
+    const many = clamp((p.items.length - 8) / 5, 0, 1);
+    const nameW = home.phone ? 0 : clamp(w * lerp(0.19, 0.16, many), 150, 330), char = home.read * 0.72 * 0.602;
+    const sx1 = x + (home.phone ? 12 : nameW + 26), sw1 = home.phone ? w * 0.36 : w * lerp(0.29, 0.18, many);
     const sx2 = x + 58, sw2 = Math.min(121 * char, w * (home.phone ? 0.86 : 0.6));
     const sx = lerp(x + s * 0.1, lerp(sx1, sx2, u), t), sw = lerp(s * 0.8, lerp(sw1, sw2, u), t);
-    const colw = lerp(s * 0.8 + 1, 0, t);
-    return { x, w, sx, sw, cols: lerp(COLUMNS, sw2 / char, u), colw, sy: G.sy(p), gy: G.gy(p), u, nameW, span: sw + colw * (p.m - 1), rx: sx + sw + lerp(66, 52, u), rw: x + w - (sx + sw) - lerp(78, 62, u) };
+    const colw = lerp(s * 0.8 + 1, 0, t), rw = x + w - (sx + sw) - lerp(78, 62, u);
+    if (asked !== null) return rw;
+    return { x, w, sx, sw, cols: lerp(COLUMNS, sw2 / char, u), colw, sy: G.sy(p), gy: G.gy(p), u, nameW, span: sw + colw * (p.m - 1), rx: sx + sw + lerp(66, 52, u), rw };
   }
   const lineY = (G, p, b, line) => b.gy - above(p, line, G.t) * b.sy;
 
@@ -171,15 +196,36 @@ export function createLayout({ programs: P, families: F }) {
       return { x: lerp(x0, x0 + (k % cols) * (cw + gap), f), y: lerp(y, uy + Math.floor(k / cols) * (G.r + gap), f), w: lerp(wide, cw, f), h: lerp(tall, G.r, f) };
     };
     if (t <= 0.001 || !n) return p.items.map((r) => ({ r, ...under(r) }));
-    const top = b.gy - p.n * b.sy, bottom = Math.max(b.gy, top + n * 27);
-    const h = clamp((bottom - top) / n, 27, home.phone ? 190 : 270);
-    const ys = spread(p.items.map((r) => lineY(G, p, b, r.line) + b.sy / 2), h, top, bottom);
+    const card = cards(p, G.cam.l + G.cam.r), u = b.u, tall = p.items.map((_, k) => lerp(card.row.tall[k], card.read.tall[k], u));
+    const all = tall.reduce((q, h) => q + h, 0), top = b.gy - p.n * b.sy, lo = lerp(home.topP, top, smooth(G.cam.vz, 1, 1.02)), hi = Math.max(b.gy, lo + all);
+    // Beside the whole program a card is centred on its line; beside the text its first row is level with it.
+    const lines = p.items.map((r) => lineY(G, p, b, r.line) + b.sy / 2), want = lines.map((y, k) => y - lerp(tall[k] / 2, 13, u));
+    const weight = lines.map((y) => 1 + u * 400 * Math.exp(-(((y - G.cam.Y) / 90) ** 2)));
+    let from = stack(want, tall, weight);
+    if (u < 1) { // the first and the last stay beside the program
+      const within = []; let floor = lo; from.forEach((y, k) => { within[k] = Math.max(y, floor); floor = within[k] + tall[k]; });
+      let roof = hi; for (let k = n - 1; k >= 0; k -= 1) { within[k] = Math.min(within[k], roof - tall[k]); roof = within[k]; }
+      from = from.map((y, k) => lerp(within[k], y, u));
+    }
     // Out to the right first, then up: a cell never crosses the source.
     const across = smooth(t, 0.02, 0.5), up = smooth(t, 0.4, 0.95);
     return p.items.map((r, k) => {
       const v = under(r);
-      return { r, x: lerp(v.x, b.rx, across), y: lerp(v.y, ys[k] - h / 2 + 3, up), w: lerp(v.w, Math.max(80, b.rw), up), h: lerp(v.h, h - 6, up) };
+      return { r, k, x: lerp(v.x, b.rx, across), y: lerp(v.y, from[k], up), w: lerp(v.w, Math.max(80, b.rw), up), h: lerp(v.h, tall[k] - 7, up) };
     });
+  }
+  /** How tall each card has to be beside the whole program, and beside its text. */
+  function cards(p, cover = 0) {
+    const key = p.i + Math.round(cover) * 1000;
+    let c = home.cards.get(key);
+    if (!c) {
+      const wide = (u) => { const w = home.sP - cover, x = boxes({ s: w, t: 1, off: 0, x: [], w: [], cam: { p: -1 } }, p, u, w); return x; };
+      const row = wide(0) - ROW_PICTURE - 14, read = wide(1) - READ_PICTURE - 16, space = home.gyP - home.topP;
+      home.cards.set(key, c = { row: fit(p, row, space, false), read: fit(p, read, Infinity, true) });
+      c.row.wide = row; c.read.wide = read;
+      c.vz = Math.max(1, c.row.tall.reduce((q, h) => q + h, 0) / space);
+    }
+    return c;
   }
   /** Marks on the strip, moved apart just enough that none hides another. */
   function marks(G, p, b) {
@@ -194,7 +240,9 @@ export function createLayout({ programs: P, families: F }) {
   }
 
   /* ---- Cameras ---------------------------------------------------------------- */
-  const base = { vz: 1, L: 1, Y: 0, o: 0, c: null };
+  const base = { vz: 1, L: 1, Y: 0, l: 0, r: 0, o: 0, c: null };
+  const beyond = (insets, side) => Math.max(0, (insets?.[side] || 0) - home.cover[side]);
+  const cardsAt = (c) => cards(P[c.p], c.l + c.r), widest = (c) => home.sP - c.l - c.r, middle = (c) => mid + (c.l - c.r) / 2;
   /** Everything, in the width that is free. `insets` may say that something covers more of it than usual. */
   function homeCam(insets = null) {
     const left = home.left + Math.max(0, (insets?.left || 0) - home.cover.left), right = home.right + Math.max(0, (insets?.right || 0) - home.cover.right);
@@ -206,7 +254,10 @@ export function createLayout({ programs: P, families: F }) {
     for (let k = 0; k < 40; k += 1) { const m = (a + b) / 2; if (wide(m) > space) b = m; else a = m; }
     return a;
   }
-  const programCam = (i) => ({ ...base, p: i, fx: 0.5, s: home.sP, X: mid, Y: home.topP });
+  function programCam(i, insets = null) {
+    const c = { ...base, p: i, fx: 0.5, Y: home.topP, l: beyond(insets, 'left'), r: beyond(insets, 'right') };
+    return { ...c, vz: cardsAt(c).vz, s: widest(c), X: middle(c) };
+  }
   function familyCam(id, insets = null) {
     const f = F.find((q) => q.id === id), edge = home.phone ? 14 : 26;
     const left = edge + Math.max(home.cover.left, insets?.left || 0), right = edge + Math.max(home.cover.right, insets?.right || 0);
@@ -215,25 +266,25 @@ export function createLayout({ programs: P, families: F }) {
     const at = f.list[Math.floor(f.list.length / 2)].i, L = slots(a), q = L.fx.get(id);
     return { ...base, p: at, fx: 0.5, s: a, X: (left + W - right) / 2 - q.w / 2 - q.x + L.x[at] + L.w[at] / 2 };
   }
-  function lineCam(i, line, y = null) {
-    const c = programCam(i), G = geometry(c);
-    return { ...c, vz: Math.max(1.06, home.read / G.fits(P[i])), L: clamp(line, 1, P[i].n), Y: y ?? lerp(home.topP, H, 0.3) };
+  function lineCam(i, line, insets = null, y = null) {
+    const c = programCam(i, insets), G = geometry(c);
+    return { ...c, vz: Math.max(c.vz * 1.06, home.read / G.fits(P[i])), L: clamp(line, 1, P[i].n), Y: y ?? lerp(home.topP, H, 0.3) };
   }
-  const contractCam = (r) => ({ ...lineCam(r.p, r.line), o: 1, c: r.name });
+  const contractCam = (r, insets = null) => ({ ...lineCam(r.p, r.line, insets), o: 1, c: r.name });
 
   /** The same view, hung from another program's middle. */
   function rehang(c, i) {
     if (c.p === i && c.fx === 0.5) return { ...c };
-    const L = slots(c.s), off = c.X - (L.x[c.p] + L.w[c.p] * c.fx);
+    const L = slots(c.s, c.l + c.r), off = c.X - (L.x[c.p] + L.w[c.p] * c.fx);
     return { ...c, p: i, fx: 0.5, X: off + L.x[i] + L.w[i] * 0.5, ...(c.p === i ? {} : { vz: 1 }) };
   }
   /** Keep the drawing inside the window. */
   function held(cam) {
-    const c = { ...cam, s: clamp(cam.s, home.s0, home.sP) };
+    const c = { ...cam, s: clamp(cam.s, home.s0, widest(cam)) };
     c.vz = clamp(c.vz, 1, Math.max(1, (home.read * 1.15) / geometry(c).fits(P[c.p])));
-    const L = slots(c.s), off = c.X - (L.x[c.p] + L.w[c.p] * c.fx), k = smooth(c.s, home.s0, home.s0 * 3);
+    const L = slots(c.s, c.l + c.r), off = c.X - (L.x[c.p] + L.w[c.p] * c.fx), k = smooth(c.s, home.s0, home.s0 * 3);
     const all = P[c.p].aside ? L.x.at(-1) + L.w.at(-1) : L.total;
-    const hi = lerp(home.left, mid, k), lo = lerp(W - home.right, mid, k) - all;
+    const hi = lerp(home.left, middle(c), k), lo = lerp(W - home.right, middle(c), k) - all;
     c.X += (lo > hi ? hi : clamp(off, lo, hi)) - off;
     return c;
   }
@@ -242,14 +293,14 @@ export function createLayout({ programs: P, families: F }) {
   function zoomed(cam, k, x, y) {
     if (cam.o > 0) return k < 1 ? { ...cam, o: 0, c: null } : cam;
     const c = { ...cam }, G = geometry(c);
-    if (k > 1 ? c.s < home.sP * 0.985 : c.vz <= 1.001) {
+    if (k > 1 ? c.s < widest(c) * 0.985 : c.vz <= 1.001) {
       const p = programAt(G, x) || P[c.p];
       if (c.vz <= 1.001) Object.assign(c, { p: p.i, fx: clamp((x - G.off - G.x[p.i]) / G.w[p.i], 0, 1), X: x, vz: 1 });
-      c.s = clamp(c.s * k, home.s0, home.sP);
-      const L = slots(c.s);
+      c.s = clamp(c.s * k, home.s0, widest(c));
+      const L = slots(c.s, c.l + c.r);
       if (L.t > 0.5) { // near one program, its page settles in the middle
-        c.X += (mid - (c.X + L.w[c.p] * (0.5 - c.fx))) * (k > 1 ? 0.25 : 0.06);
-        if (c.s >= home.sP * 0.985) Object.assign(c, { fx: 0.5, X: mid, s: home.sP });
+        c.X += (middle(c) - (c.X + L.w[c.p] * (0.5 - c.fx))) * (k > 1 ? 0.25 : 0.06);
+        if (c.s >= widest(c) * 0.985) Object.assign(c, { fx: 0.5, X: middle(c), s: widest(c) });
       }
     } else {
       const q = P[c.p], b = boxes(G, q);
@@ -261,11 +312,16 @@ export function createLayout({ programs: P, families: F }) {
   function panned(cam, dx, dy) {
     if (cam.o > 0) return cam;
     const c = { ...cam };
-    if (slots(c.s).t < 0.9) c.X += dx;
+    if (slots(c.s, c.l + c.r).t < 0.9) c.X += dx;
     if (c.vz > 1.001) { const q = P[c.p], b = boxes(geometry(c), q); c.L = clamp(q.n - (b.gy - H / 2) / b.sy + 1, 1, q.n); c.Y = H / 2 + dy; }
     return held(c);
   }
   const reading = (cam) => cam.vz > 1.001 && geometry(cam).sy(P[cam.p]) > home.read * 0.97;
+
+  /** A program whose cards need more height than the window: it scrolls as one page. */
+  const long = (cam) => cam.o === 0 && slots(cam.s, cam.l + cam.r).t > 0.98 && cardsAt(cam).vz > 1.001 && cam.vz > 1.001;
+  /** Where a view settles once the hand is off it. */
+  function rested(cam) { return cam.o === 0 && slots(cam.s, cam.l + cam.r).t > 0.98 && cam.vz < cardsAt(cam).vz - 0.001 ? { ...programCam(cam.p), l: cam.l, r: cam.r, s: widest(cam), X: middle(cam), vz: cardsAt(cam).vz } : null; }
 
   /** The way from one view to another: always through the drawing itself. */
   function between(from, to) {
@@ -277,7 +333,7 @@ export function createLayout({ programs: P, families: F }) {
     if (a.o > 0) { const b = { ...a, o: 0 }, c = a; parts.push([420, (t) => (t < 1 ? { ...c, o: 1 - part(t, 0, 1) } : { ...b, c: null })]); a = { ...b, c: null }; }
     const goal = to.o > 0 ? { ...to, o: 0, c: null } : to;
     if (a.vz > 1.01 && a.p !== goal.p) { const c = a; parts.push([360, (t) => ({ ...c, vz: t < 1 ? Math.exp(lerp(Math.log(c.vz), 0, part(t, 0, 1))) : 1 })]); a = { ...c, vz: 1 }; }
-    if (['p', 'fx', 's', 'vz', 'X', 'L', 'Y'].some((k) => a[k] !== goal[k])) parts.push([a.s === goal.s ? 700 : 1000, glide(rehang(a, goal.p), goal)]);
+    if (['p', 'fx', 's', 'vz', 'X', 'L', 'Y', 'l', 'r'].some((k) => a[k] !== goal[k])) parts.push([a.s === goal.s ? 700 : 1000, glide(rehang(a, goal.p), goal)]);
     if (to.o > 0) parts.push([460, (t) => ({ ...to, o: part(t, 0, 1) })]);
     const ms = parts.reduce((n, q) => n + q[0], 0) || 1;
     return {
@@ -291,25 +347,27 @@ export function createLayout({ programs: P, families: F }) {
     };
   }
   function glide(a, goal) {
-    const L = slots(goal.s), end = { ...goal, fx: 0.5, X: goal.X + L.w[goal.p] * (0.5 - goal.fx) }, p = P[goal.p];
+    // What is covered counts for the nearer of the two views, where the words are.
+    const { l, r } = goal.s >= a.s ? goal : a;
+    const L = slots(goal.s, goal.l + goal.r), end = { ...goal, fx: 0.5, X: goal.X + L.w[goal.p] * (0.5 - goal.fx) }, p = P[goal.p];
     const la = Math.log(a.s), lb = Math.log(end.s), va = Math.log(a.vz), vb = Math.log(end.vz), inward = end.vz > a.vz;
     const both = Math.abs(la - lb) > 0.2 && Math.abs(va - vb) > 0.2;
-    const line = end.vz > 1 ? end.L : a.L, G = geometry(a), y0 = lineY(G, p, boxes(G, p), line), y1 = end.vz > 1 ? end.Y : a.Y;
+    const line = end.vz > 1 ? end.L : a.L, G = geometry({ ...a, l, r }), y0 = lineY(G, p, boxes(G, p), line), y1 = end.vz > 1 ? end.Y : a.Y;
     return (t) => {
       if (t >= 1) return { ...goal };
       const ks = both ? (inward ? part(t, 0, 0.68) : part(t, 0.32, 1)) : part(t, 0, 1), kv = both ? (inward ? part(t, 0.3, 1) : part(t, 0, 0.7)) : part(t, 0, 1);
-      return { ...base, p: goal.p, fx: 0.5, s: Math.exp(lerp(la, lb, ks)), vz: Math.exp(lerp(va, vb, kv)), X: lerp(a.X, end.X, ks), L: line, Y: lerp(y0, y1, kv) };
+      return { ...base, p: goal.p, fx: 0.5, s: Math.exp(lerp(la, lb, ks)), vz: Math.exp(lerp(va, vb, kv)), X: lerp(a.X, end.X, ks), L: line, Y: lerp(y0, y1, kv), l, r };
     };
   }
 
   /** What a view is of. */
   function place(cam) {
-    const t = slots(cam.s).t, far = cam.s <= Math.max(home.s0 * 1.7, home.phone ? 0 : 24);
+    const t = slots(cam.s, cam.l + cam.r).t, far = cam.s <= Math.max(home.s0 * 1.7, home.phone ? 0 : 24);
     if (far) return { level: 'whole', p: null, line: null };
     if (t <= 0.5) { const G = geometry(cam); return { level: 'family', p: programAt(G, mid) || P[cam.p], line: null }; }
     if (cam.o > 0.5) return { level: 'contract', p: P[cam.p], line: Math.round(cam.L) };
-    return cam.vz > 1.05 ? { level: 'lines', p: P[cam.p], line: Math.round(cam.L) } : { level: 'program', p: P[cam.p], line: null };
+    return cam.vz > cardsAt(cam).vz * 1.05 ? { level: 'lines', p: P[cam.p], line: Math.round(cam.L) } : { level: 'program', p: P[cam.p], line: null };
   }
 
-  return { resize, slots, geometry, boxes, lineY, columnOf, cells, marks, homeCam, familyCam, programCam, lineCam, contractCam, held, zoomed, panned, reading, between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
+  return { resize, slots, geometry, boxes, lineY, columnOf, cells, marks, homeCam, familyCam, programCam, lineCam, contractCam, held, zoomed, panned, reading, cardsOf: cards, long, rested, forget: () => home.cards?.clear(), between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
 }

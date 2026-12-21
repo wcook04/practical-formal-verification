@@ -2,7 +2,7 @@
    drawing gives each card its place and size; the size decides how much it says. */
 .programs-words { position: absolute; inset: 0; pointer-events: none; overflow: hidden; font-family: var(--font-sans); }
 .programs-words[hidden], .pw-card[hidden], .pw-more[hidden] { display: none; }
-.pw-card { position: absolute; left: 0; top: 0; box-sizing: border-box; overflow: hidden; color: var(--ink-soft); --pw-ink: var(--ink-soft); }
+.pw-card { position: absolute; left: 0; top: 0; box-sizing: border-box; color: var(--ink-soft); --pw-ink: var(--ink-soft); }
 .pw-card > *, .pw-more { pointer-events: auto; }
 .pw-card--decisions { --pw-ink: var(--kind-decisions-ink); }
 .pw-card--predicates { --pw-ink: var(--kind-predicates-ink); }
@@ -21,8 +21,18 @@
 .pw-ensures { color: var(--pw-ink); }
 .pw-open { display: inline-flex; align-items: center; min-height: 24px; margin-top: 6px; font-size: 13.5px; }
 .pw-card[data-size="full"] .pw-name { font-size: 18px; line-height: 24px; }
-.pw-card[data-size="rule"] .pw-body, .pw-card[data-size="said"] .pw-rule, .pw-card[data-size="said"] .pw-open, .pw-card[data-size="line"] .pw-claim, .pw-card[data-size="line"] .pw-rule, .pw-card[data-size="line"] .pw-open { display: none; }
-.pw-card[data-size="line"] { display: flex; align-items: center; }
-.pw-card[data-size="line"][hidden] { display: none; }
+.pw-card[data-size="rule"] .pw-body, .pw-card[data-size="rule"] .pw-open, .pw-card[data-size="said"] .pw-rule, .pw-card[data-size="said"] .pw-open { display: none; }
+.pw-card[data-size="rule"] .pw-rule { margin-top: 2px; }
+.pw-use { color: var(--muted); }
+.pw-card:not([data-size="full"]) .pw-use { display: none; }
 .pw-more { position: absolute; left: 0; top: 0; min-height: 36px; padding: 6px 14px; border: 1px solid var(--rule-control); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 600 14px/1.3 var(--font-sans); cursor: pointer; }
 .pw-more:hover { border-color: var(--accent); color: var(--accent); }
+/* Cards are measured here, out of sight, before the drawing leaves room for them. */
+.programs-words--bench { visibility: hidden; }
+.programs-words--bench * { pointer-events: none !important; }
+.is-tight .pw-name { font-size: 14px; }
+.is-tight .pw-head { font-size: 12.5px; line-height: 16px; }
+.is-tight .pw-claim { font-size: 13px; line-height: 15.5px; max-width: none; }
+.is-tight .pw-rule { font-size: 12px; line-height: 15px; }
+/* The card in hand says its rule too, over its neighbours if it has to. */
+.pw-card.is-raised { z-index: 2; background: var(--page); box-shadow: 0 0 0 6px var(--page), 0 0 0 7px var(--rule-strong); }

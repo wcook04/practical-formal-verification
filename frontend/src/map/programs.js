@@ -10,7 +10,7 @@ import { lineFacts, paintStrip, tiePath } from '../programpaint.js';
 import { createCloth, createContractView } from './cloth.js';
 import { isDark, mixOklab } from './color.js';
 import { loadClaims, loadPrograms, loadSource, rowsOf } from './programs-data.js';
-import { COLUMNS, MAXN, clamp, createLayout, lerp, smooth } from './programs-layout.js';
+import { COLUMNS, MAXN, READ_PICTURE, ROW_PICTURE, clamp, createLayout, lerp, smooth } from './programs-layout.js';
 import { createWords } from './programs-words.js';
 
 const nf = new Intl.NumberFormat('en-GB');
@@ -20,9 +20,9 @@ export function createScene(host) {
   const { ctx, model } = host;
   const cloth = createCloth(host);
   let D = null, L = null, ink = {}, W = 1, H = 1, G = null, seen = [], destroyed = false;
-  const strips = new Map(), sources = new Map(), claims = new Map(), widths = new Map();
+  const strips = new Map(), sources = new Map(), widths = new Map();
   const shared = { contracts: (model.rattle?.shared || []).reduce((n, v) => n + v.ruleNames.length, 0), cores: model.cores.length };
-  const words = createWords(host), focus = createContractView(host, cloth);
+  const words = createWords(host, () => { L?.forget(); measureAhead(); host.request(); }), focus = createContractView(host, cloth);
 
   /* ---- Ink and type ----------------------------------------------------------- */
   function palette() {
@@ -70,7 +70,8 @@ export function createScene(host) {
     for (const f of D.families) {
       f.lines = halves(f.name); f.min = Math.max(...f.lines.map(widthOf)) + 14 * big;
     }
-    L.resize({ w: W, h: H, insets: host.insets, names: (p, s) => { ctx.font = font(s, 500); p.halves = halves(p.title); return Math.max(...p.halves.map(widthOf)); } });
+    L.resize({ w: W, h: H, insets: host.insets, names: (p, s) => { ctx.font = font(s, 500); p.halves = halves(p.title); return Math.max(...p.halves.map(widthOf)); }, cards: words.fit });
+    measureAhead();
   }
 
   function stripOf(p) {
@@ -78,11 +79,20 @@ export function createScene(host) {
     if (!c) strips.set(p.i, c = paintStrip(sources.get(p.i)?.runs || p.rows || (p.rows = rowsOf(p)), { cols: COLUMNS, ink: ink.ink, dark: ink.dark }));
     return c;
   }
+  /** Work that can wait for a pause between two pictures. */
+  const idle = (run) => (globalThis.requestIdleCallback ? requestIdleCallback(run, { timeout: 400 }) : setTimeout(run, 16));
+  let ahead = 0;
+  /** How tall the cards of every program are, one program at a time, before a reader goes there. */
+  function measureAhead(i = 0, turn = ++ahead) {
+    if (destroyed || turn !== ahead || !D || host.narrow || i >= D.programs.length) return;
+    idle(() => { if (turn !== ahead || destroyed) return; if (!host.moving) L.cardsOf(D.programs[i]); measureAhead(host.moving ? i : i + 1, turn); });
+  }
   /** The text of a program, asked for when the reader comes near it. */
   function fetchSource(p) {
     if (sources.has(p.i)) return;
     sources.set(p.i, null);
-    Promise.all(p.files.map((f) => loadSource(f, { signal: host.signal }))).then((parts) => {
+    Promise.all(p.files.map((f) => loadSource(f, { signal: host.signal }))).then((parts) => idle(() => {
+      if (destroyed) return;
       const src = { runs: [], lines: [], functions: [], missing: null };
       parts.forEach((part, k) => {
         const f = p.files[k];
@@ -94,8 +104,7 @@ export function createScene(host) {
       const uses = p.items.map((r) => r.line);
       for (const f of src.functions) f.uses = uses.some((l) => l >= f.a && l <= f.z);
       sources.set(p.i, src); strips.delete(p.i); host.request();
-    }).catch(() => { if (!host.signal?.aborted) sources.delete(p.i); });
-    loadClaims(p, { signal: host.signal }).then((m) => { claims.set(p.i, m); host.request(); }).catch(() => {});
+    })).catch(() => { if (!host.signal?.aborted) sources.delete(p.i); });
   }
 
   /* ---- The drawing ---------------------------------------------------------------- */
@@ -144,12 +153,13 @@ export function createScene(host) {
     if (G.t < 0.5) { belongs(); wires(); notes(); }
     outline();
     const near = G.t > 0.3 ? seen.find((q) => q.p.i === cam.p) : null;
+    if (aim !== null) fetchSource(D.programs[aim]);
     if (near) { fetchSource(near.p); names(near); reading(near); }
     late?.();
-    words.place(near && cam.o < 1 ? { ...near, G, H, claims: claims.get(near.p.i), stay, alpha: smooth(G.t, 0.75, 1) * (1 - cam.o), box: L.home } : null);
+    words.place(near && cam.o < 1 ? { ...near, G, H, cards: L.cardsOf(near.p, cam.l + cam.r), alpha: smooth(G.t, 0.75, 1) * (1 - cam.o), box: L.home } : null);
     contract(cam, near);
   }
-  const roomFor = () => { const q = L.home, i = host.insets; return { x: (i.left || 0) + lerp(20, 60, q.big), y: q.top + 8, w: W - (i.left || 0) - (i.right || 0) - 2 * lerp(20, 60, q.big), h: H - q.top - q.bottom - 16 }; };
+  const roomFor = (cam) => { const q = L.home, i = host.insets, side = lerp(20, 60, q.big), x = (i.left || 0) + cam.l + side; return { x, y: q.top + 8, w: W - x - (i.right || 0) - cam.r - side, h: H - q.top - q.bottom - 16 }; };
   /** One contract, opened out of its cell over the program it stands in. */
   let opened = null;
   function contract(cam, near) {
@@ -158,11 +168,15 @@ export function createScene(host) {
     const c = near?.c.find((v) => v.r.name === name), pic = c ? pictureBox(c) : { x: W / 2, y: H / 2, w: 40, h: 40 };
     ctx.globalAlpha = smooth(cam.o, 0, 0.5); ctx.fillStyle = ink.page; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
     opened = name;
-    focus.draw(name, roomFor(), cam.o, pic);
+    focus.draw(name, roomFor(cam), cam.o, pic);
   }
-  /** A cell's picture. While its card goes up past the top, the picture waits there. */
-  const stay = (q) => (G.t > 0.98 ? Math.max(q.y, Math.min(L.home.top + 8, q.y + q.h - 76)) : q.y);
-  const pictureBox = (q) => ({ x: q.x, y: stay(q), w: lerp(q.w, Math.min(q.h, q.w * 0.42, 190), G.t), h: lerp(q.h, Math.min(q.h, q.w * 0.42, 190), G.t) - (stay(q) - q.y > 0 ? Math.max(0, Math.min(190, q.h) + stay(q) - q.y - q.h) : 0) });
+  /** A cell's picture: all of the cell from afar, a square at the left of its card close to. */
+  function pictureBox(q) {
+    const side = lerp(ROW_PICTURE, READ_PICTURE, G.read), w = lerp(q.w, Math.min(side, q.w), G.t), h = lerp(q.h, Math.min(side, q.h), G.t);
+    // Beside the text it waits at the top while its card goes by.
+    const y = G.read > 0 ? lerp(q.y, clamp(L.home.top + 8, q.y, Math.max(q.y, q.y + q.h - h)), G.read) : q.y;
+    return { x: q.x, y, w, h };
+  }
   function waiting() { text('Reading 88 programs', W / 2, H / 2, { size: 15, color: ink.muted || host.inks.muted, align: 'center' }); }
 
   /** Two scales at the left: lines of Python above, contracts below. */
@@ -191,7 +205,7 @@ export function createScene(host) {
       const x = b.sx + j * b.colw, y0 = L.lineY(G, p, b, l0), n = l1 - l0 + 1;
       if (y0 > H || y0 + n * b.sy < 0) continue;
       ctx.globalAlpha = base; ctx.fillStyle = plate; ctx.fillRect(x, y0, b.sw, n * b.sy);
-      const words = smooth(b.sy, 7, 10.5) * (p.i === G.cam.p && src && !src.missing ? 1 : 0);
+      const words = smooth(b.sy, 6.4, 7) * (p.i === G.cam.p && src && !src.missing ? 1 : 0);
       if (words < 1) {
         const top = Math.max(0, Math.floor(-y0 / b.sy)), end = Math.min(n, Math.ceil((H - y0) / b.sy));
         if (end > top) {
@@ -210,7 +224,7 @@ export function createScene(host) {
   let late = null;
   /** The Python itself, in the colours of an editor, with its line numbers. */
   function lines(p, b, x, y0, alpha, src) {
-    const size = Math.min(b.sy * 0.72, (b.sw - 12) / b.cols / 0.602);
+    const size = Math.min(b.sy * lerp(0.86, 0.72, smooth(b.sy, 9, 16)), (b.sw - 12) / b.cols / 0.602);
     ctx.font = font(size, 400, 'mono');
     const step = ctx.measureText('0'.repeat(50)).width / 50, a = Math.max(0, Math.floor(-y0 / b.sy)), z = Math.min(p.n, Math.ceil((H - y0) / b.sy));
     ctx.save(); ctx.beginPath(); ctx.rect(x, 0, b.sw, H); ctx.clip();
@@ -304,6 +318,8 @@ export function createScene(host) {
     ctx.globalAlpha = 1;
   }
 
+  /** Rings are few and small: while they are what is lit, they stand out more. */
+  const proud = (a) => 1 + 0.6 * a * (1 - (host.rest ?? 1));
   function marks({ p, b, m, away }) {
     const upTo = p.n * written(p);
     const wide = smooth(b.sw, 70, 200);
@@ -311,7 +327,7 @@ export function createScene(host) {
       const y = m.at.get(r), x = b.sx + L.columnOf(p, r.line) * b.colw;
       if (y < -20 || y > H + 20 || r.line > upTo) continue;
       const a = away * host.lit(r.key);
-      if (r.kind === 'dafny') { ctx.globalAlpha = 1; cloth.knot(r.key, lerp(x + b.sw / 2, x + b.sw + 2, wide), y, lerp(clamp(b.sw * 0.42, 3.4, 9), 10, wide), { alpha: a }); continue; }
+      if (r.kind === 'dafny') { ctx.globalAlpha = 1; cloth.knot(r.key, lerp(x + b.sw / 2, x + b.sw + 2, wide), y, lerp(clamp(b.sw * 0.42, 3.4, 9) * proud(a), 10, wide), { alpha: a }); continue; }
       ctx.fillStyle = ink.kind[r.kind];
       if (wide > 0 && b.sy > 5) { ctx.globalAlpha = a * wide * 0.2; ctx.fillRect(x, y - m.high / 2, b.sw, m.high); }
       ctx.globalAlpha = a * (1 - wide * smooth(b.sy, 3, 8)); ctx.fillRect(x, y - m.high / 2, b.sw, m.high);
@@ -333,9 +349,9 @@ export function createScene(host) {
       if (x > W || x + w < 0 || y > H || y + tall < 0) continue;
       const a = away * host.lit(r.key);
       ctx.globalAlpha = 1;
-      if (r.kind === 'dafny') { cloth.knot(r.key, x + w / 2, y + tall / 2, clamp(Math.min(w, tall) * 0.5, 3.5, 34), { alpha: a }); continue; }
+      if (r.kind === 'dafny') { cloth.knot(r.key, x + w / 2, y + tall / 2, clamp(Math.min(w, tall) * 0.5, 3.5, 34) * lerp(proud(a), 1, G.f), { alpha: a }); continue; }
       if (still) { const x1 = put(x + w), y1 = put(y + tall); x = put(x); y = put(y); w = x1 - x; tall = y1 - y; }
-      if (!cloth.cell(r.name, x, y, w, tall, { alpha: a, detail: smooth(Math.min(w, tall), 34, 60) })) { ctx.globalAlpha = a; ctx.fillStyle = ink.kind[r.kind]; ctx.fillRect(x, y, w, tall); ctx.globalAlpha = 1; }
+      if (!cloth.cell(r.name, x, y, w, tall, { alpha: a, detail: smooth(Math.min(w, tall), 34, 60) })) { ctx.globalAlpha = a; ctx.fillStyle = cloth.flat?.(r.name) || ink.kind[r.kind]; ctx.fillRect(x, y, w, tall); ctx.globalAlpha = 1; }
     }
     const hang = (1 - smooth(G.f, 0.05, 0.4)) * away;
     if (L.home.hang && hang > 0) {
@@ -353,7 +369,7 @@ export function createScene(host) {
   function tie({ p, b, c, m }) {
     const a = smooth(G.t, 0.55, 0.95); if (a <= 0 || p.i !== G.cam.p) return;
     for (const q of c) {
-      const pic = pictureBox(q), y = m.at.get(q.r), x1 = q.x - 6, y1 = q.y + pic.h / 2, t = tiePath(b.sx + b.sw + 4, y, x1, y1);
+      const pic = pictureBox(q), y = m.at.get(q.r), x1 = q.x - 6, y1 = q.y + lerp(pic.h / 2, 13, G.read), t = tiePath(b.sx + b.sw + 4, y, x1, y1);
       if (Math.min(y, y1) > H || Math.max(y, y1) < 0) continue;
       ctx.globalAlpha = a * 0.8 * host.lit(q.r.key); ctx.strokeStyle = ink.kind[q.r.kind]; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(...t.a); ctx.bezierCurveTo(...t.b, ...t.c, ...t.d); ctx.stroke();
@@ -438,6 +454,7 @@ export function createScene(host) {
   function boxOf(cam, key) {
     if (!L) return null;
     const g = L.geometry(cam), r = D.items.get(key), p = r ? D.programs[r.p] : D.byKey.get(key);
+    if (r && cam.o > 0.5 && cam.c === r.name) return roomFor(cam);
     if (p?.aside && g.t < 0.5) { const o = cloth.plaitParts({ x: g.off, y: g.ground + 5, w: g.total, h: L.home.plait }).find((v) => v.key === key); return o ? { x: o.x, y: o.y, w: o.w, h: o.h } : null; }
     if (r) { const b = L.boxes(g, p), c = L.cells(g, p, b).find((v) => v.r === r); return { x: c.x, y: c.y, w: c.w, h: c.h }; }
     if (p) {
@@ -457,15 +474,15 @@ export function createScene(host) {
     if (one === 'all') return L.homeCam(insets);
     const f = D.families.find((v) => v.key === one || v.id === one); if (f && !f.aside) return L.familyCam(f.id, insets);
     const r = D.items.get(one);
-    if (r) return r.kind === 'dafny' || level === 'program' ? (level === 'lines' ? L.lineCam(r.p, r.line) : L.programCam(r.p)) : level === 'lines' ? L.lineCam(r.p, r.line) : L.contractCam(r);
+    if (r) return r.kind === 'dafny' || level === 'program' ? (level === 'lines' ? L.lineCam(r.p, r.line, insets) : L.programCam(r.p, insets)) : level === 'lines' ? L.lineCam(r.p, r.line, insets) : L.contractCam(r, insets);
     const p = D.byKey.get(one); if (!p) return L.homeCam(insets);
     if (level === 'family' && !p.aside) return L.familyCam(p.family, insets);
-    return level === 'lines' || line ? L.lineCam(p.i, line || p.items[0]?.line || 1) : L.programCam(p.i);
+    return level === 'lines' || line ? L.lineCam(p.i, line || p.items[0]?.line || 1, insets) : L.programCam(p.i, insets);
   }
   function placeOf(cam) {
     if (!L) return { level: 'whole', family: null, comp: null, contract: null, line: null };
     const v = L.place(cam), p = v.p;
-    return { level: v.level, family: p && !p.aside ? p.family : null, comp: p?.comp && v.level !== 'family' ? p.id : null, contract: v.level === 'contract' ? cam.c : null, line: v.line };
+    return { level: v.level, family: p && !p.aside ? p.family : null, comp: p?.comp && v.level !== 'family' ? p.id : null, contract: v.level === 'contract' ? cam.c : null, line: v.line, owner: p?.aside && v.level !== 'family' && v.level !== 'whole' ? p.key : null };
   }
   function next(cam, key, dx, dy) {
     if (!L) return null;
@@ -481,17 +498,20 @@ export function createScene(host) {
     D = data; L = createLayout(D); model.programs = D.facts;
     resize(); host.request();
   });
+  ready.then(() => loadClaims({ signal: host.signal })).then((m) => { if (destroyed) return; words.say(m); }).catch(() => {});
   palette();
   resize();
   return {
     ready, resize, palette, draw, pick, boxOf, cameraFor, placeOf, next,
-    home: (o) => (L ? L.homeCam(o?.insets) : { p: 0, fx: 0, s: 1, vz: 1, L: 1, X: 0, Y: 0, o: 0, c: null }),
+    home: (o) => (L ? L.homeCam(o?.insets) : { p: 0, fx: 0, s: 1, vz: 1, L: 1, X: 0, Y: 0, l: 0, r: 0, o: 0, c: null }),
     isHome: (cam) => !L || cam.s < L.home.s0 + 0.01,
     between: (a, b) => (L ? L.between(a, b) : { ms: 1, at: () => ({ ...b }) }),
     zoomed: (cam, k, x, y) => (L ? L.zoomed(cam, k, x, y) : cam),
     panned: (cam, dx, dy) => (L ? L.panned(cam, dx, dy) : cam),
-    scrolled: (cam, dx, dy) => (!L ? null : L.reading(cam) ? L.panned(cam, 0, -dy) : Math.abs(dx) > Math.abs(dy) * 1.2 ? L.panned(cam, -dx, 0) : null),
-    input: (event, cam, phase, spot) => (L && cam.o > 0.5 ? focus.input(event, roomFor(), phase, spot) : false),
+    scrolled: (cam, dx, dy) => (!L ? null : L.reading(cam) || L.long(cam) ? L.panned(cam, 0, -dy) : Math.abs(dx) > Math.abs(dy) * 1.2 ? L.panned(cam, -dx, 0) : null),
+    input: (event, cam, phase, spot) => (L && cam.o > 0.5 ? focus.input(event, roomFor(cam), phase, spot) : false),
+    give: (name, inputs) => focus.give?.(name, inputs),
+    rested: (cam) => (L ? L.rested(cam) : null),
     destroy() { destroyed = true; words.destroy(); focus.destroy?.(); cloth.destroy?.(); },
   };
 }
