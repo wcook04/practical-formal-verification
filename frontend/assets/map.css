@@ -40,7 +40,7 @@ html.is-map-fullscreen .topbar { display: none; }
 .mhead__facts { margin: 0; font-size: var(--fs-meta); white-space: nowrap; }
 .mhead__facts:empty { display: none; }
 .explorer:not([data-level="whole"]) .mhead__title { font-size: 1.4375rem; }
-.mcrumbs ol { display: flex; margin: 0; padding: 0; list-style: none; font-size: var(--fs-micro); line-height: 1.35; white-space: nowrap; }
+.mcrumbs ol { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; font-size: var(--fs-micro); line-height: 1.35; white-space: nowrap; }
 .mcrumbs li + li::before { content: '›'; margin: 0 8px; color: var(--muted); }
 .mcrumbs [aria-current] { color: var(--ink); }
 .explorer[data-level="contract"] .mhead__title { font-size: 1.25rem; line-height: 1.35; }

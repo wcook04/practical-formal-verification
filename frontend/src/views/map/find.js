@@ -99,7 +99,7 @@ export function find(index, query) {
 /** Text cut into [part, isMatch] pairs, so a row can mark what was typed. */
 export function marked(text, query) {
   const source = String(text || '');
-  const words = fold(query).trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const words = fold(query).trim().split(/\s+/).filter(Boolean).map((w) => [...w].map((c) => c.replace(/[.*+?^${}()|[\]\\]/, '\\$&')).join('[\'’]?'));
   if (!words.length) return [[source, false]];
   const re = new RegExp(`(${words.sort((a, b) => b.length - a.length).join('|')})`, 'gi');
   return source.split(re).map((part, i) => [part, i % 2 === 1]).filter(([part]) => part);

@@ -21,6 +21,8 @@ const FAMILY_PLAIN = {
   formal_math_and_proof: 'Programs that prepare, run and check proofs written in Lean, a proof assistant for mathematics.',
 };
 
+// A word and the full stop after it stay on one line.
+const stopped = (word) => h('span', { style: 'white-space:nowrap' }, word, '.');
 const link = (href, text, cls = null) => h('a', { class: cls, href, 'data-route': '' }, text);
 
 // Every digit up to the trillions of millions, a power of two above.
@@ -105,8 +107,8 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
         const where = at ? `line ${nf(at.line)} of ${at.file}` : 'its Python program';
         const used = [' Used at ', o.comp ? link(`/components/${encodeURIComponent(o.comp.id)}?${new URLSearchParams({ from: mapBack(o.key) })}`, where) : where, '.'];
         if (at && o.comp) used[1].title = `${at.file}, line ${nf(at.line)}`;
-        put(line, 'Proved in Rattle for every input. No ', term('precondition'), '.', used);
-        page.rule(o.id).then((r) => { if (mine === run) put(line, `Proved in Rattle for ${domainOf(r.inputs)}. No `, term('precondition'), '.', used); }).catch(() => {});
+        put(line, 'Proved in Rattle for every input. No ', stopped(term('precondition')), used);
+        page.rule(o.id).then((r) => { if (mine === run) put(line, `Proved in Rattle for ${domainOf(r.inputs)}. No `, stopped(term('precondition')), used); }).catch(() => {});
         put(acts, steppers);
         return;
       }

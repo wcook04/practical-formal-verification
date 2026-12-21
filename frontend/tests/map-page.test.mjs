@@ -4,7 +4,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { build } from '../src/data.js';
-import { around, buildIndex, find } from '../src/views/map/find.js';
+import { around, buildIndex, find, marked } from '../src/views/map/find.js';
 import { heightsFor, landing } from '../src/views/map/sheet.js';
 import { addressFor, hashFor, keyInHash, lookup, nextSide, placeFor, stepBack } from '../src/views/map/state.js';
 import { combinationWords, contractTitle, label } from '../src/views/readout.js';
@@ -101,5 +101,14 @@ test('the first picture waits for no script it can do without', () => {
   for (const later of ['tour.js', 'markdown.js', 'lists.js', 'instrument-words.js', 'views/map/find.js', 'views/map/lists.js', 'views/map/parts.js', 'views/map/principles.js', 'views/map/dafny-card.js',
     'map/cloth-phone.js', 'map/cloth-contract.js', 'map/cloth-axes.js', 'views/contractparts.js', 'thumbs.js', 'thumb-studio.js', 'thumb-weave.js', 'thumb-layout.js', 'rattle-eval.js', 'proofclauses.js']) {
     assert.ok(!names.includes(later), `${later} is read before the picture stands`);
+  }
+});
+
+test('a word is found and marked whichever apostrophe it was typed with', () => {
+  const entries = buildIndex(model, [{ name: 'budget_fits', question: 'Is the walk’s time within its budget?', claim: '', kind: 'decisions', owner_id: 'budget_replay', owner_type: 'component' }]);
+  for (const typed of ["walk's", 'walk’s', 'walks']) {
+    const hit = find(entries, typed).groups[0].hits[0].entry;
+    assert.equal(hit.sub, 'Is the walk’s time within its budget?');
+    assert.deepEqual(marked(hit.sub, typed).filter(([, on]) => on), [['walk’s', true]]);
   }
 });
