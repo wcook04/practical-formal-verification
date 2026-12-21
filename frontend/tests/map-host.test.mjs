@@ -1,0 +1,317 @@
+// The map's engine with a controlled display clock and a small stand-in
+// scene: what it promises whatever the drawing is.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const media = { still: { matches: false, on: new Set() }, dark: { matches: false, on: new Set() } };
+const query = (m) => ({ get matches() { return m.matches; }, addEventListener: (_, f) => m.on.add(f), removeEventListener: (_, f) => m.on.delete(f) });
+globalThis.matchMedia = (q) => query(q.includes('reduced-motion') ? media.still : media.dark);
+const { createMap } = await import('../src/map/host.js');
+const { build } = await import('../src/data.js');
+const { hashOf, placeOf, trailOf } = await import('../src/map/place.js');
+
+const component = (id, family, rules, wires = []) => ({
+  organ_id: id, title: `Component ${id}`, summary: '', claim_id: `claim::${id}`, classification: { family, evidence_class: 'semantic_validator' },
+  formal_subclaim_ids: [], proof_ids: [], receipt_refs: [], wires_to: wires, doctrine_ref_ids: [], route_ids: [],
+  rattle: { contracts: rules.length, by_kind: {}, rule_names: rules.map((r) => r[0]), rule_kinds: rules.map((r) => r[1]), function_bodies: 4, bodies_with_contract: 2 },
+});
+const DATA = {
+  components: [
+    component('a', 'formal_math_and_proof', [['a_one', 'decisions'], ['a_two', 'values']]),
+    component('b', 'formal_math_and_proof', [['b_one', 'decisions']]),
+    component('c', 'entry_and_reveal', [['c_one', 'outcomes']]),
+  ],
+  rattle: { status: 'pass', totals: { contracts: 4 }, kinds: [], shared_kinds: [], shared: [] },
+  kernels: [], cores: [], coverage: { component_presence: {} }, explorer: { doctrine: { nodes: [], edges: [] } },
+};
+
+/** A drawing of the smallest kind: a camera is a zoom, a place and a shift. */
+function standIn(log) {
+  return (host) => {
+    const ids = host.model.components.map((c) => c.id), ruleNames = (id) => host.model.byId.get(id).rattle.rules.map((r) => r.name);
+    const at = (z, over = {}) => ({ z, x: 0, family: null, comp: null, contract: null, line: null, ...over });
+    log.host = host;
+    return {
+      resize: () => log.push('resize'), palette: () => log.push('palette'), destroy: () => log.push('destroy'),
+      home: () => at(1), isHome: (c) => c.z === 1 && !c.x,
+      cameraFor(key, { level, line, inputs }) {
+        log.asked = { key, level, line, inputs };
+        if (Array.isArray(key)) return at(1.5);
+        const [kind, id] = key.split(':');
+        if (kind === 'family') return at(2, { family: id });
+        if (kind === 'comp') return at(level === 'lines' ? 4 : 3, { comp: id, family: host.model.byId.get(id).family, line: line || null });
+        if (kind === 'contract') { const comp = ids.find((i) => ruleNames(i).includes(id)); return at(level === 'program' ? 3 : 5, { comp, family: host.model.byId.get(comp).family, contract: level === 'program' ? null : id }); }
+        return null;
+      },
+      between: (a, b) => ({ ms: 400, at: (t) => (t === 1 ? { ...b } : { ...a, z: a.z + (b.z - a.z) * t }) }),
+      zoomed: (c, f) => ({ ...c, z: c.z * f }), panned: (c, dx) => ({ ...c, x: c.x + dx }),
+      scrolled: (c, dx, dy) => (c.z >= 4 ? { ...c, line: (c.line || 0) + dy } : null),
+      placeOf: (c) => ({ level: c.contract ? 'contract' : c.z >= 4 ? 'lines' : c.comp ? 'program' : c.family ? 'family' : 'whole', family: c.family, comp: c.comp, contract: c.contract, line: c.line }),
+      draw: () => { log.draws = (log.draws || 0) + 1; log.lit = Object.fromEntries(['comp:a', 'contract:a_one', 'contract:a_two', 'comp:b', 'comp:c'].map((k) => [k, Math.round(host.lit(k) * 100) / 100])); },
+      pick: (c, x) => (x < 100 ? { key: 'comp:a', line: c.comp === 'a' ? 7 : null } : x < 200 ? { key: 'contract:a_two', part: 'cell' } : x < 300 ? { key: 'comp:b' } : null),
+      boxOf: (c, key) => (key === 'comp:a' ? { x: 0, y: 0, w: 100, h: 50 } : key === 'comp:b' ? { x: 200, y: 10, w: 100, h: 90 } : null),
+      next: (c, key, dx) => { const i = ids.indexOf(String(key).replace('comp:', '')); const to = ids[i + dx]; return to ? `comp:${to}` : null; },
+    };
+  };
+}
+
+function fixture(t, { still = false, hooks = {} } = {}) {
+  const saved = new Map();
+  let map;
+  const install = (key, value) => { saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { value, writable: true, configurable: true }); };
+  t.after(() => { map?.destroy(); for (let i = 0; i < 4; i += 1) tick(1e6 + i); media.still.matches = false; for (const [key, d] of saved) if (d) Object.defineProperty(globalThis, key, d); else delete globalThis[key]; });
+  const events = () => {
+    const on = new Map();
+    return { count: () => [...on.values()].reduce((n, s) => n + s.size, 0),
+      addEventListener(name, f) { if (!on.has(name)) on.set(name, new Set()); on.get(name).add(f); },
+      removeEventListener(name, f) { on.get(name)?.delete(f); },
+      emit(name, e = {}) { for (const f of [...on.get(name) || []]) f(e); } };
+  };
+  media.still.matches = still;
+  let paints = 0, reads = 0, width = 900, height = 700, inFonts;
+  const ctx = new Proxy({ clearRect() { paints += 1; } }, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  const canvas = { ...events(), style: {}, width: 0, height: 0, after() {}, getContext: () => ctx,
+    get clientWidth() { reads += 1; return width; }, get clientHeight() { reads += 1; return height; },
+    getBoundingClientRect() { reads += 1; return { left: 10, top: 20, right: 10 + width, bottom: 20 + height }; } };
+  const observers = [];
+  class Observer { constructor(f) { this.f = f; this.off = false; observers.push(this); } observe() {} disconnect() { this.off = true; } }
+  const fonts = { ...events(), ready: new Promise((ok) => { inFonts = ok; }) };
+  const document = { ...events(), hidden: false, documentElement: {}, fonts, querySelector: () => null, createElement: () => ({ ...events(), style: {}, remove() {}, after() {} }) };
+  const window = { ...events(), devicePixelRatio: 1, ResizeObserver: Observer, matchMedia: globalThis.matchMedia };
+  const frames = new Map();
+  let id = 1;
+  install('window', window); install('document', document);
+  install('getComputedStyle', () => ({ getPropertyValue: () => '' }));
+  install('requestAnimationFrame', (f) => { frames.set(id, f); return id++; });
+  install('cancelAnimationFrame', (n) => frames.delete(n));
+  const tick = (now) => { const batch = [...frames]; frames.clear(); for (const [, f] of batch) f(now); };
+  const log = [];
+  let clock = 0;
+  map = createMap(canvas, build(DATA, 'r'), { skipReveal: true, scene: standIn(log), ...hooks });
+  const settle = () => { let n = 0; while (frames.size && n < 400) { clock += 16; const before = paints; tick(clock); assert.ok(paints - before <= 1, 'one paint per display frame'); n += 1; } assert.equal(frames.size, 0, 'nothing keeps running once the map is still'); return n; };
+  return { map, canvas, document, window, fonts, inFonts, observers, log, settle, tick: () => tick(clock += 16),
+    pending: () => frames.size, paints: () => paints, reads: () => reads, size(w, h) { width = w; height = h; },
+    press(x, y = 50) { const e = { pointerId: 1, button: 0, clientX: x + 10, clientY: y + 20, timeStamp: clock += 1000 }; canvas.emit('pointerdown', e); canvas.emit('pointerup', e); },
+    point(x, y = 50) { canvas.emit('pointermove', { pointerId: 9, pointerType: 'mouse', clientX: x + 10, clientY: y + 20 }); },
+    key(key) { let used = false; canvas.emit('keydown', { key, preventDefault() { used = true; } }); return used; } };
+}
+
+test('an opening, a flight, a fade and a layer together paint once per display frame, then stop', async (t) => {
+  const f = fixture(t, { hooks: { skipReveal: false } });
+  assert.ok(f.pending() > 0);
+  f.map.setLayer('connections', true);
+  f.map.light(['comp:b']);
+  const there = f.map.flyTo('comp:a');
+  assert.ok(f.settle() > 20);
+  assert.equal(await there, true);
+  assert.equal(f.map.place().comp, 'a');
+  assert.equal(f.map.layer('connections'), true);
+});
+
+test('drawing never reads the page; a new size, theme or font does, and the reader stays where they are', async (t) => {
+  const f = fixture(t);
+  f.map.flyTo('comp:a');
+  const before = f.reads();
+  f.settle();
+  assert.equal(f.reads(), before, 'a flight reads no layout');
+  f.size(1200, 600); f.observers[0].f(); f.settle();
+  assert.deepEqual([f.canvas.width, f.canvas.height], [1200, 600]);
+  assert.equal(f.map.place().comp, 'a', 'a resize keeps the program in view');
+  f.document.emit('plectis:theme'); f.settle();
+  assert.ok(f.log.includes('palette'));
+  const resizes = f.log.filter((x) => x === 'resize').length;
+  f.fonts.emit('loadingdone'); f.settle();
+  assert.equal(f.log.filter((x) => x === 'resize').length, resizes + 1);
+});
+
+test('a size change during a flight lands at the place it was going to', (t) => {
+  const f = fixture(t);
+  f.map.flyTo('comp:b'); f.tick(); f.tick();
+  f.size(500, 800); f.observers[0].f(); f.settle();
+  assert.equal(f.map.place().comp, 'b');
+});
+
+test('reduced motion jumps: one paint, no loop, the same end', async (t) => {
+  const f = fixture(t, { still: true, hooks: { skipReveal: false } });
+  const there = f.map.flyTo('contract:a_two');
+  f.tick();
+  assert.equal(f.paints(), 1);
+  assert.equal(f.pending(), 0);
+  assert.equal(await there, true);
+  assert.equal(f.map.place().contract, 'a_two');
+});
+
+test('a destroyed map cannot be woken', async (t) => {
+  const f = fixture(t);
+  f.map.flyTo('comp:a'); f.tick();
+  f.map.destroy();
+  for (let i = 0; i < 3; i += 1) f.tick();
+  const before = f.paints();
+  assert.equal(f.pending(), 0);
+  assert.ok(f.observers.every((o) => o.off));
+  assert.equal(f.canvas.count() + f.window.count() + f.document.count() + f.fonts.count(), 0, 'every listener is taken off');
+  f.inFonts(); await Promise.resolve();
+  f.map.resize(); f.map.refreshPalette(); f.map.fit(); f.map.light(['comp:a']); f.tick();
+  assert.equal(f.paints(), before);
+  assert.ok(f.log.includes('destroy'));
+});
+
+test('a new flight takes over from the one before, which says so', async (t) => {
+  const f = fixture(t);
+  const first = f.map.flyTo('comp:a'); f.tick(); f.tick();
+  const second = f.map.flyTo('comp:b'); f.settle();
+  assert.equal(await first, false);
+  assert.equal(await second, true);
+});
+
+test('presses go closer one level at a time, and up() comes back the same way', (t) => {
+  const chosen = [], places = [];
+  const f = fixture(t, { hooks: { onSelect: (o, how) => chosen.push([o?.key || null, how.source]), onPlace: (p, { step }) => places.push([p.level, step]) } });
+  f.press(150); f.settle();
+  assert.deepEqual(chosen.at(-1), ['contract:a_two', 'pointer']);
+  assert.equal(f.map.place().level, 'program', 'from afar a contract opens its program first');
+  f.press(150); f.settle();
+  assert.equal(f.map.place().level, 'contract');
+  assert.deepEqual(f.map.place().trail.map((s) => s.key), ['', 'family:formal_math_and_proof', 'comp:a', 'contract:a_two']);
+  assert.equal(f.map.up(), true); f.settle();
+  assert.equal(f.map.place().level, 'program');
+  f.press(50); f.settle();
+  assert.deepEqual([f.map.place().level, f.map.place().line], ['lines', 7], 'a press on the source opens it at that line');
+  const levels = [];
+  while (f.map.up()) { f.settle(); levels.push(f.map.place().level); assert.ok(levels.length < 6); }
+  assert.deepEqual(levels, ['program', 'family', 'whole']);
+  assert.equal(f.map.selectedKey(), null);
+  assert.ok(f.map.isFitted());
+  assert.ok(places.every(([, step]) => step), 'each was a step the page can put in the history');
+});
+
+test('empty ground lets go of the choice and leaves the view', (t) => {
+  const f = fixture(t);
+  f.map.select('comp:a'); f.settle();
+  const before = JSON.stringify(f.map.view());
+  f.press(500); f.settle();
+  assert.equal(f.map.selectedKey(), null);
+  assert.equal(JSON.stringify(f.map.view()), before);
+});
+
+test('hover says what is there, once for each change, and never moves the view', (t) => {
+  const told = [];
+  const f = fixture(t, { hooks: { onHover: (o, info) => told.push([o?.key || null, info]) } });
+  f.settle();
+  const before = JSON.stringify(f.map.view());
+  f.point(150); f.point(151); f.point(160);
+  assert.equal(told.length, 1);
+  assert.deepEqual(told[0][1].cell, { index: 1, name: 'a_two', kind: 'values', componentId: 'a' });
+  assert.deepEqual([told[0][1].x, told[0][1].y], [160, 70], 'in window pixels');
+  f.canvas.emit('pointerleave', {});
+  assert.equal(told.at(-1)[0], null);
+  f.map.hoverKey('comp:b');
+  assert.equal(told.at(-1)[1].source, 'panel');
+  assert.deepEqual(told.at(-1)[1].box, { left: 210, top: 30, width: 100, height: 90 });
+  f.settle();
+  assert.equal(JSON.stringify(f.map.view()), before);
+});
+
+test('light, search, kind and choice set how bright each thing is', (t) => {
+  const f = fixture(t);
+  const lit = () => { f.settle(); return f.log.lit; };
+  assert.ok(Object.values(lit()).every((v) => v === 1), 'at rest everything is at full strength');
+  f.map.light(['kind:decisions'], { rest: 0.2 });
+  assert.deepEqual(lit(), { 'comp:a': 0.2, 'contract:a_one': 1, 'contract:a_two': 0.2, 'comp:b': 0.2, 'comp:c': 0.2 });
+  f.map.clear();
+  f.map.setMatches(new Set(['a']));
+  assert.deepEqual([lit()['comp:a'], f.log.lit['contract:a_two'], f.log.lit['comp:b']], [1, 1, 0.14]);
+  f.map.setMatches(null);
+  f.map.select('family:formal_math_and_proof', { camera: false });
+  assert.deepEqual([lit()['comp:b'], f.log.lit['comp:c']], [1, 0.16]);
+  f.map.select(null);
+  assert.ok(Object.values(lit()).every((v) => v === 1));
+});
+
+test('by keyboard: arrows to the neighbour, Enter closer and then to its page, Escape left to the page', (t) => {
+  const opened = [];
+  const f = fixture(t, { hooks: { onOpen: (o) => opened.push(o.key) } });
+  assert.ok(f.key('ArrowRight')); f.settle();
+  const first = f.map.selectedKey();
+  assert.ok(first.startsWith('comp:'));
+  assert.equal(f.map.step(1), true); f.settle();
+  assert.notEqual(f.map.selectedKey(), first);
+  f.map.select('comp:c'); f.settle();
+  while (f.map.step(1)) f.settle();
+  assert.equal(f.map.step(1), false, 'there is an end');
+  f.key('Enter');
+  assert.equal(opened.length, 1);
+  assert.equal(f.key('Escape'), false);
+  assert.ok(f.key('+')); f.settle();
+  assert.ok(f.key('0')); f.settle();
+  assert.ok(f.map.isFitted());
+});
+
+test('the wheel zooms, scrolls once the source can be read, and a drag is not a press', (t) => {
+  const f = fixture(t);
+  const wheel = (deltaY, over = {}) => f.canvas.emit('wheel', { deltaY, deltaX: 0, clientX: 50, clientY: 50, preventDefault() {}, ...over });
+  wheel(-100); f.settle();
+  assert.equal(f.map.isFitted(), false);
+  f.map.flyTo('comp:a', { level: 'lines', line: 40 }); f.settle();
+  wheel(5); f.settle();
+  assert.deepEqual([f.map.place().level, f.map.place().line], ['lines', 45]);
+  f.map.fit(); f.settle();
+  f.canvas.emit('pointerdown', { pointerId: 1, button: 0, clientX: 60, clientY: 60 });
+  f.canvas.emit('pointermove', { pointerId: 1, clientX: 90, clientY: 60 });
+  f.canvas.emit('pointerup', { pointerId: 1, clientX: 90, clientY: 60 });
+  f.settle();
+  assert.equal(f.map.selectedKey(), null);
+});
+
+test('held for the walk: pointer, wheel and keys do nothing, calls still move it, the address stays', (t) => {
+  const places = [];
+  const f = fixture(t, { hooks: { onPlace: (p) => places.push(p.level) } });
+  f.settle(); f.map.hold(true);
+  const before = JSON.stringify(f.map.view());
+  f.press(50); f.point(50); f.key('ArrowRight'); f.key('0');
+  assert.equal(JSON.stringify(f.map.view()), before);
+  assert.equal(f.map.hoveredKey(), null);
+  f.map.flyTo('comp:a'); f.settle();
+  assert.equal(f.map.place().comp, 'a');
+  assert.equal(places.length, 0, 'the walk leaves no trace in the address');
+  f.map.hold(false); f.press(250); f.settle();
+  assert.equal(f.map.selectedKey(), 'comp:b');
+});
+
+test('names the walk uses, group boxes, a saved view, and inputs handed to the drawing', async (t) => {
+  const f = fixture(t);
+  assert.deepEqual(f.map.boxOf('components'), { left: 10, top: 20, width: 300, height: 100 }, 'a group is the box round its members');
+  const saved = f.map.view();
+  f.map.flyTo('component:a'); f.settle();
+  assert.equal(f.map.place().comp, 'a');
+  f.map.setView(saved); f.settle();
+  assert.deepEqual(f.map.view(), saved);
+  f.map.flyTo('contract:a_two', { level: 'contract', inputs: { a: 20 } }); f.settle();
+  assert.deepEqual(f.log.asked, { key: 'contract:a_two', level: 'contract', line: undefined, inputs: { a: 20 } });
+  assert.equal(f.map.objectFor('nothing:here'), null);
+});
+
+test('the address names the place and leads back to it', (t) => {
+  const f = fixture(t);
+  assert.equal(f.map.address(), '');
+  f.map.flyTo('comp:a', { level: 'lines', line: 12 }); f.settle();
+  assert.equal(f.map.address(), '#o=comp%3Aa&at=lines&line=12');
+  f.map.select('contract:a_two'); f.settle();
+  const there = f.map.address();
+  assert.equal(there, '#o=contract%3Aa_two');
+  f.map.goTo(''); f.settle();
+  assert.equal(f.map.place().level, 'whole');
+  f.map.goTo(there); f.settle();
+  assert.deepEqual([f.map.place().contract, f.map.selectedKey()], ['a_two', 'contract:a_two']);
+  f.map.goTo('#o=comp%3Agone'); f.settle();
+  assert.equal(f.map.place().level, 'whole', 'an address for something no longer there shows the whole map');
+});
+
+test('addresses read back as they were written, and nonsense is nothing', () => {
+  const at = { level: 'program', family: 'f', comp: 'a', contract: null, line: null };
+  assert.deepEqual(placeOf(hashOf(at)), { key: 'comp:a', level: null, line: null });
+  assert.deepEqual(placeOf(hashOf(at, 'contract:x')), { key: 'contract:x', level: 'program', line: null });
+  assert.deepEqual(placeOf(hashOf({ ...at, level: 'lines', line: 1573 })), { key: 'comp:a', level: 'lines', line: 1573 });
+  for (const h of ['', '#', '#main', '#o=', '#o=%E0%A4%A', null]) assert.equal(placeOf(h), null);
+  assert.deepEqual(trailOf(null), [{ key: '', level: 'whole' }]);
+});
