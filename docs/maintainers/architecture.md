@@ -184,8 +184,9 @@ and do not claim that a call occurred. The builder publishes complete JSON with
 an atomic same-directory replacement; see the [rebuild command](../../scripts/README.md#component-explorer-snapshot).
 
 The [API reference](../reference/component-http-api.md) describes implemented
-behavior. The [frontend brief](../guides/frontend-implementation.md) specifies
-the client to build. OpenAPI is generated in memory by the protocol owner and
+behavior. The [client guide](../guides/frontend-implementation.md) says how a page
+loads and words the records, and the [explorer](../../frontend/README.md) is the client
+in this repository. OpenAPI is generated in memory by the protocol owner and
 served as a standard document. Do not hand-maintain a JSON copy. Transport tests
 validate the document and actual responses, including HEAD, errors and paging.
 Nested evidence schemas name the supported client fields and allow additive

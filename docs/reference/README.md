@@ -9,7 +9,10 @@ particular release. For a guided introduction, start with the
 | Reference | What it tells you |
 |---|---|
 | [Component map](../../ORGANS.md) | Component descriptions, commands, inputs, source files and recorded results. |
-| [Component HTTP API](component-http-api.md) | Read-only component, claim, proof, coverage and graph JSON from one validated public index. |
+| [Rattle contracts](../../formal/rattle/README.md) | The files behind the 877 proved contracts, by kind, and the checks run on them. |
+| [Dafny computations](../../formal/README.md) | The sixteen larger proved computations, their commands and what they trust. |
+| [Component explorer](https://wcook04.github.io/practical-formal-verification/explorer/) | The same records as pages: components, contracts, proofs and coverage. |
+| [Component HTTP API](component-http-api.md) | The same records as JSON: components, claims, contracts, proofs, coverage and links. |
 | [Architecture map](../../ARCHITECTURE.md) | Shared runtime and recorded connections between components. |
 | [Agent task routes](../../AGENT_ROUTES.md) | Commands and implementation files associated with a coding task. |
 | [First-action examples](../../FIRST_ACTION.md) | How words in a task description select a suggested command. |

@@ -26,6 +26,9 @@ _LINKED_SIBLINGS = (
     "docs/guides/publish.md",
     "docs/guides/compatibility.md",
     "docs/guides/public-views.md",
+    "docs/guides/read-a-contract.md",
+    "docs/guides/what-is-proved.md",
+    "docs/guides/add-a-contract.md",
     "formal/README.md",
     "formal/components/README.md",
     "formal/replay/README.md",
@@ -35,9 +38,6 @@ _LINKED_SIBLINGS = (
     "formal/rattle/README.md",
     "formal/rattle/values.json",
     "formal/rattle/values.rt",
-    "formal/rattle/arithmetic.rt",
-    "formal/rattle/bodies.json",
-    "formal/rattle/effects.json",
     "src/plectis/repair/_generated/Repair.py",
     "src/plectis/compatibility/_generated/Compatibility.py",
     "src/plectis/views/_generated/Release.py",
@@ -610,7 +610,7 @@ def test_literal_python_identity_is_supported(tmp_path: Path, identity: str) -> 
 def test_missing_software_identity_is_not_supplied_by_later_mention(tmp_path: Path) -> None:
     root = _front_door_tree(tmp_path)
     _replace_hero_promise(root, '**Research notes, pictures and future plans.**')
-    _mutate(root, 'Plectis contains small programs', 'Plectis contains research notes')
+    _replace_paragraph(root, "The programs check such things", "Plectis contains research notes.")
     readme = root / 'README.md'
     readme.write_text(readme.read_text() + '\nPython programs are discussed in a later guide.\n')
     receipt = validate_readme_front_door(root)

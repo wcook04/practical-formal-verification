@@ -8,8 +8,9 @@ component to a task they can validate. For example, the
 claims against Git and pytest in a disposable project; it does not turn an
 arbitrary agent report into a verified result.
 
-This page explains how those tools fit together and where the public software
-stops. For setup, start with the [quickstart](../QUICKSTART.md).
+Inside the tools, 877 small functions are [proved](#what-is-proved) to follow a
+written rule on every input. This page explains how the tools fit together and where
+the public software stops. For setup, start with the [quickstart](../QUICKSTART.md).
 
 ## Why this exists
 
@@ -48,7 +49,7 @@ This describes the design the tools explore. The public collection is a
 research prototype: its examples exercise individual parts of that process,
 and many use prepared data. It does not run an entire research programme for you.
 
-## The public workflow
+## What one run does
 
 A run has a concrete path: **source or prepared input → selected CLI command
 and component → saved result or output**. The component decides which checks
@@ -75,8 +76,29 @@ and supplies the maps and documentation. The
 [seven-family map](../README.md#what-is-in-the-toolkit) keeps the collection
 browsable; it is not a pipeline that runs all 88 components together.
 
+## What is proved
+
+Most software is tested: someone picks inputs and checks the answers. Some of the
+code here is also **proved**. A program prover reads a function and a written rule for
+its answer, and accepts them only if the function follows the rule on every input.
+
+- **877 small functions are proved in a language called Rattle.** Each answers one
+  question, such as whether a section fits a budget or a saved result may be reused.
+  Python in all 88 components calls them.
+- **Sixteen larger computations are proved in Dafny**, a second language with its own
+  prover. Four of them are for the system's own work, such as deciding which results to
+  rerun after a change.
+
+The Python around them reads files, prepares the inputs and uses the answers. It has
+tests and no proof. A proof also cannot say whether a rule is the right rule. Start with
+[one contract, line by line](guides/read-a-contract.md), then
+[what is proved and what is trusted](guides/what-is-proved.md).
+
+## What you can rely on today
+
 | Status | Public scope |
 |---|---|
+| **Proved** | The functions above, for every input their rules allow. |
 | **Usable today** | Documented local commands and selected examples with their stated dependencies. |
 | **Tested** | Named inputs, checks and failure cases; a saved record alone is not independent verification. |
 | **Experimental or unverified** | New project adaptations, end-to-end automation and external use need separate evidence. |

@@ -4,6 +4,27 @@ Use this reference while following a [worked guide](../guides/README.md)
 or reading the source. The [documentation index](../README.md) lists the
 other explanations and maintenance guides.
 
+## The terms used for the proofs
+
+| Term | Meaning here |
+|---|---|
+| Contract | A small function written in Rattle, with the rules its answer must follow. There are 877. |
+| Rule / `ensures` / postcondition | One statement about the result that must be true whatever the inputs are. |
+| Precondition | A statement about what the inputs must be before a function is called. No Rattle contract has one. Some Dafny computations do. |
+| `u32` | A whole number from 0 to 4,294,967,295. |
+| Decision | A contract for one yes-or-no or which-one choice, written by hand. |
+| Compiled predicate | A contract for a true-or-false condition in a component's Python, which scripts translated into Rattle. |
+| Outcome rule | A contract for how one stage ends, such as whether a source is accepted. |
+| Computed value | A contract for a number, such as a total. |
+| Shared code | Code that belongs to no single component. It calls 53 of the contracts. |
+| Host | The Python that calls a contract, prepares its inputs and uses its answer. |
+| Core / kernel | One of the sixteen computations proved in Dafny. Twelve, called kernels, are inside components. Four cores serve the whole system. |
+| Mutant / broken copy | Code with one deliberate mistake, kept to show that the prover refuses it. |
+| MIR | The form that Rattle's compiler gives a function before machine code. The proofs are about this form. |
+| Native library / portable module | The two versions Python can call: a library compiled by Rattle on a Mac with an Apple chip, and Python generated from the same source. |
+
+[Read a Rattle contract](../guides/read-a-contract.md) shows these in one example.
+
 ## The terms used in the repository
 
 The source keeps some names from the system in which this work developed.
@@ -37,6 +58,8 @@ public project are Plectis. The README explains the
 | [`receipts/`](../../receipts/) | Committed example results. | To compare a saved output with the input files and Python function named in it. Write your own outputs to the example's stated local output path. |
 | [`standards/`](../../standards/) and [`paper_modules/`](../../paper_modules/) | Detailed contracts and component explanations. | After a component links you to the contract it uses. |
 | [`atlas/`](../../atlas/) | Generated navigation data. | To trace a route or a displayed relationship back to its registry. |
+| [`formal/`](../../formal/) | Rattle contracts, Dafny proofs and their saved results. | To read a rule, or to run a proof again. |
+| [`frontend/`](../../frontend/) | The component explorer: a website over the same records. | To browse components and contracts, or to change the site. |
 | [`paper/`](../../paper/) and [`docs/papers/`](../papers/) | Manuscript source, reading guides and searchable paper text. | To read the argument or rebuild a paper. |
 
 For the shared runtime, the next source files are

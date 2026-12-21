@@ -8,15 +8,29 @@ project, walks through examples and records how to maintain the software.
 
 ## Start here
 
-Start with the [workflow-change experiment](guides/verification-study.md) for
-the portable operations and their formal verification boundaries.
-
-1. Read the [project overview](overview.md) to understand why these tools exist
+1. Read [one proof, line by line](guides/read-a-contract.md). It takes a few minutes
+   and needs no experience of program proofs. The
+   [explorer](https://wcook04.github.io/practical-formal-verification/explorer/guide)
+   follows the same contract as a figure you can change.
+2. Read the [project overview](overview.md) to understand why these tools exist
    and how they relate to the mathematics and website.
-2. Run the [quickstart](../QUICKSTART.md) from a clone. No package installation
+3. Run the [quickstart](../QUICKSTART.md) from a clone. No package installation
    or model API key is needed for the basic commands.
-3. Choose one [worked guide](guides/README.md) and follow its input, code and
+4. Choose one [worked guide](guides/README.md) and follow its input, code and
    result. You do not need to read the complete catalogue first.
+
+## The proofs
+
+Python in all 88 components calls small functions proved in Rattle, a program prover.
+There are 877 of them. Sixteen larger computations are proved in Dafny.
+
+| You want to… | Read… |
+|---|---|
+| Understand what a contract says and what its proof covers | [Read a Rattle contract](guides/read-a-contract.md) |
+| Check the claims, or look for a weak point | [What is proved and what is trusted](guides/what-is-proved.md) |
+| Change a contract, or run the proofs yourself | [Add a contract and rerun the proofs](guides/add-a-contract.md) |
+| Find a file | [Rattle file map](../formal/rattle/README.md) and [Dafny file map](../formal/README.md) |
+| Browse them all | [The contracts page](https://wcook04.github.io/practical-formal-verification/explorer/contracts) |
 
 ## Human guides
 
@@ -24,6 +38,7 @@ the portable operations and their formal verification boundaries.
 |---|---|
 | An explanation of the project and related approaches | [Project overview](overview.md) |
 | A complete example to run and change | [Worked guides](guides/README.md) |
+| Four operations to import into your own program | [Change a workflow](guides/verification-study.md) |
 | Help with older names used in source files | [Terminology and file map](reference/terminology.md) |
 | A tool for a particular subject | [Component map](../ORGANS.md#find-your-specialty) |
 | The research argument and supporting papers | [Paper guide](papers/README.md) |

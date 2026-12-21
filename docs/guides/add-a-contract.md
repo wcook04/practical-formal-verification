@@ -1,0 +1,219 @@
+# Add a contract and rerun the proofs
+
+This guide adds one contract to a component, proves it with the other 877 and updates
+the explorer. Read [Read a Rattle contract](read-a-contract.md) first if the notation
+is new.
+
+| Step | Needs |
+|---|---|
+| [Write the contract](#1-write-the-contract) and call it from Python | Python 3.11 or newer |
+| [Prove it](#2-prove-it) | A Mac with an Apple chip, and the [Rattle setup](#rerun-the-proofs) |
+| [Test it and update the explorer](#3-test-the-callers) | `make install`, and Node 20 or newer |
+| [Publish the explorer](#publish-the-explorer) | Permission to push to this repository |
+
+If you have no such Mac, open a pull request with the files of step 1 and say that the
+proof has not been run.
+
+## Rerun the proofs
+
+Do this once. It puts a copy of Rattle beside your clone, in `../rattle`. The build
+comes from the [community port of Rattle to Apple chips](https://github.com/xymoxy/rattle/tree/23e1d86d50aeb44bf79bbd6028bfda08609e6bea),
+made by a third party. The commands check its commit and its SHA-256.
+
+```sh
+git clone --depth 1 --branch v0.1.4-arm64-macos https://github.com/xymoxy/rattle.git ../rattle
+(
+  set -eu
+  cd ../rattle
+  test "$(git rev-parse HEAD)" = 23e1d86d50aeb44bf79bbd6028bfda08609e6bea
+  curl -fL -o port.tar.gz https://github.com/xymoxy/rattle/releases/download/v0.1.4-arm64-macos/rattle-v0.1.4-arm64-macos.tar.gz
+  echo '9a5509aff0d32562e3c45ddf3293a9a030670eb198faaffacbdf5c41589b61a4  port.tar.gz' | shasum -a 256 -c -
+  mkdir -p build
+  tar -xzf port.tar.gz -C build
+  python3 -B rattle/bootstrap/macos/generate_mounts.py
+)
+```
+
+Then, from the root of your clone:
+
+```sh
+make verify-rattle
+```
+
+Use `make verify-rattle RATTLE_ROOT=/path/to/rattle` if Rattle is somewhere else. The
+run names each part as it starts: `Rattle: linux`, `Rattle: macos`, `Rattle: library`,
+and then the wrong functions that Rattle must refuse, in groups. A successful run ends
+with:
+
+```text
+Rattle: 824 component decisions, 824 runtime bindings across 88 components, 53 additional rules, 4816 examples (fresh theorem and verdict checks).
+```
+
+"Fresh theorem and verdict checks" means that the proofs were run now. Without a
+prover the same line ends "retained bindings only, prover not run".
+
+The run uses six threads, and the script stops any single part that takes more than
+ten minutes. Close other heavy programs first: on a busy machine the first part alone
+can pass that limit, which ends in `TimeoutExpired` and says nothing about the proof.
+
+## 1. Write the contract
+
+The example is real code. When a component picks an earlier run of a data feed, it can
+be asked for a run that worked. Every other run then loses 32 points. The condition is
+an ordinary Python line in
+`src/microcosm_core/organs/batch11_saturation_engines_capsule.py`, in the function
+`_score_run_candidate`:
+
+```python
+    if require_working and status != "green":
+```
+
+**Say the rule in a sentence** before writing any code: *a run loses the points exactly
+when a working run is required and this run's status is not green.* Check that sentence
+against what the component is meant to do. The proof cannot.
+
+**Write the function and its rule.** This is a rule about how one stage ends, so it
+goes in `formal/rattle/outcomes/`, in the file for the component's family,
+`import_projection_and_drift.rt`. Contracts are separated by blank lines, and the
+comment above each names its component:
+
+```text
+// batch11_saturation_engines_capsule
+fn saturation_working_run_missing(require_working: bool, is_green: bool) -> bool
+    ensures { result ≡ (require_working && (not is_green)) }
+{
+    if !require_working { return false; }
+    !is_green
+}
+```
+
+**Call it from Python.** Name the function in quotes, once, inside the function that
+uses it. `bool(...)` is there because `decide` accepts only `True` or `False` for a
+`bool`:
+
+```python
+    if decide("saturation_working_run_missing", bool(require_working), status == "green"):
+```
+
+**Add its record** to `formal/rattle/outcomes.json`, in the component's `rules`:
+
+```json
+"saturation_working_run_missing": {
+  "claim": "A run loses 32 points exactly when a working run is required and the status of this run is not green.",
+  "outside": "Python reads the run's status and whether a working run is required, and subtracts the points.",
+  "source": "src/microcosm_core/organs/batch11_saturation_engines_capsule.py",
+  "symbol": "_score_run_candidate",
+  "anchor": "\"saturation_working_run_missing\"",
+  "cases": [
+    [true, false, true],
+    [true, true, false],
+    [false, false, false]
+  ]
+}
+```
+
+Each case lists the inputs in order, then the answer. For every input there must be two
+cases in which only that input changes and the answer changes too. Without the last
+case above, the script stops with `no witness for require_working`.
+
+### Other kinds of contract
+
+| To prove | Write the contract in | Write the record in | Also |
+|---|---|---|---|
+| How a stage ends (the example) | `outcomes/<family>.rt` | `outcomes.json` | |
+| A number | `values.rt` | `values.json` | Name one rule `exact`: it gives the whole answer. Add a row to `evidence/Rattle-calculations.csv`, which the explorer's builder reads. |
+| A condition that already stands alone in a Python function with one `return` | None: put `@verified` on the function | `bodies.json` | Give one example that is true and one that is false. The scripts write the contract in `predicates.rt`. |
+
+Test the caller as well, with values at the edges and with the values that Python keeps
+to itself: negative numbers, fractions, missing fields. The proof covers none of those.
+
+## 2. Prove it
+
+Until the proof has run, `python3 -B scripts/check/check_rattle.py` stops with
+`ValueError: stale Rattle scope`, because the saved result does not cover your change.
+Read the change once more, then prove everything and save the new result:
+
+```sh
+python3 -B scripts/check/check_rattle.py --verify ../rattle --record --build
+```
+
+Nothing is written unless every part passes. Then these files change, and you commit
+them with your own:
+
+- `formal/rattle/verification.json`, the saved result;
+- `src/plectis/rattle/_generated.py`, the Python generated from the contracts;
+- `src/plectis/rattle/_scope.json`, the list of which functions call them;
+- `formal/rattle/predicates.rt`, if you changed a compiled predicate.
+
+`--build` also puts the compiled library in `.microcosm/rattle/`, which Git ignores.
+
+If Rattle refuses the contract, it prints a counterexample: inputs for which the
+function breaks the rule. Either of the two may be the one that is wrong.
+
+## 3. Test the callers
+
+Run the tests with the generated Python and again with the compiled library:
+
+```sh
+VENV=/tmp/plectis-dev-venv make install
+PLECTIS_RATTLE_BACKEND=python PYTHONPATH=src /tmp/plectis-dev-venv/bin/python -m pytest tests/test_rattle*.py
+PLECTIS_RATTLE_BACKEND=native PYTHONPATH=src /tmp/plectis-dev-venv/bin/python -m pytest tests/test_rattle*.py
+```
+
+## 4. Update the explorer
+
+The explorer and the API read one file, the component index. Rebuild its Rattle part:
+
+```sh
+PYTHONPATH=src python3 scripts/build/build_code_lens_join_index.py --refresh-rattle
+```
+
+With the new contract it prints:
+
+```text
+refreshed Rattle section: 878 contracts across 88 components
+```
+
+If you also changed a component's description, inputs or Dafny proof, rebuild the whole
+index with the [command in the script guide](../../scripts/README.md#component-explorer-snapshot).
+
+The totals are pinned on purpose, so a new contract makes some tests fail until you
+update them. These hold totals:
+
+```sh
+PYTHONPATH=src /tmp/plectis-dev-venv/bin/python -m pytest tests/test_component_rattle.py tests/test_docs_proof_numbers.py
+node --test frontend/tests/*.test.mjs
+```
+
+Update the number in the test and in the page or guide it names. The one-symbol totals
+are in `frontend/src/facts.js`, and the browser checks in
+`frontend/tests/acceptance.py` hold a few more.
+
+Look at the result with `make explorer`, at
+`http://127.0.0.1:8767/contracts/<your contract's name>`. Then run `make check` and
+`make test`, and open a [pull request](../../CONTRIBUTING.md#pull-requests). Say that you
+ran the proofs, because CI does not.
+
+## Publish the explorer
+
+This part is for maintainers. The public copy is plain files in the `explorer/` folder
+of the `gh-pages` branch, and no CI job updates it. Commit your change first, so that
+the export can record its commit:
+
+```sh
+python3 frontend/export_static.py --out /tmp/explorer
+git fetch origin gh-pages
+git worktree add --detach ../pfv-pages FETCH_HEAD
+rsync -a --delete /tmp/explorer/ ../pfv-pages/explorer/
+git -C ../pfv-pages add explorer
+git -C ../pfv-pages commit -m "Update the component explorer"
+git -C ../pfv-pages push origin HEAD:gh-pages
+git worktree remove ../pfv-pages
+```
+
+The export needs Node 20 or newer. It compares every saved answer with the server's and
+stops if one differs. Its last line begins `explorer export:` and gives the number of
+pages and files.
+
+Next: [what is proved and what is trusted](what-is-proved.md), or the
+[file map of the Rattle folder](../../formal/rattle/README.md).

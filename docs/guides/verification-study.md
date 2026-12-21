@@ -20,8 +20,9 @@ or prevent an obsolete worker from replacing a current result. These are
 different promises. This study starts with small operations that a Python
 caller can use independently, then asks which promises survive a change.
 
-This is an experimental study begun on 23 October 2026. It does not establish
-verification of the older 88-component catalogue or an integrated agent platform.
+This is an experimental study begun on 23 October 2026. It covers four operations
+proved or tested on their own. For the proofs inside the 88 components, read
+[What is proved and what is trusted](what-is-proved.md).
 
 ## What this study contributes
 
@@ -249,89 +250,34 @@ External use, developer time saved, maintenance savings, research novelty and
 performance gains have not been measured. Counted lemmas, models and green
 examples cannot decide those questions.
 
-## Research provenance and selection
+## Where the ideas came from
 
-<details>
-<summary>Original research returns and implementation decisions</summary>
+Two rounds of fifteen written research studies, in October 2026, proposed and tested
+ideas for this experiment. They shared source material and a brief, so agreement
+between them was not counted as independent support. An idea was kept if its
+mechanism could be reproduced, or if it came with a useful counterexample.
 
-
-The first implementation draws on fifteen research returns reviewed on 23 October 2026.
-They share source material and a common brief, so agreement is not fifteen
-independent votes. Selection follows reproduced mechanisms, useful counterexamples
-and explicit limits. The less frequent replacement, migration and recovery ideas
-are part of the central question, not incidental additions to Repair and Publish.
-
-| Returns | Contribution retained and current disposition |
+| Idea | What became of it |
 |---|---|
-| p01, p08 | Task/policy generations checked at the actual Git destination. Preserve the lesson and adverse schedules; keep Git integration in One Checkout. |
-| p02 | Bind checks to the exact candidate and preserve caller-visible outcomes, including interruption and uncertainty. |
-| p03, p11, p13 | Atomic result/history recording and exact-request historical replay. Adapted into the small SQLite Publish operation; no formal SQLite refinement theorem. |
-| p04 | Proved least graph closures and the generated code used in dispatch. Repair's formal source and generated Python are retained unchanged. |
-| p05, p10 | Selected edits and saved snapshots express different intentions. Keep any staged-change transport opt-in; do not silently redefine index preservation. |
-| p06, p07 | Separate permission, actual effects and knowledge of outcomes. Ordinary absence or timeout does not establish that an earlier request cannot still commit. |
-| p09 | Exact executable correspondence and a competent immutable-candidate/CAS baseline. Digests alone do not establish complete dependencies or semantics. |
-| p12, p15 | Independently chosen consumer requirements and distinguishing future interactions. The compatibility core formalises the finite-machine decision boundary; its concrete application bridge remains separate. |
-| p14 | Replacement and migration must preserve outstanding identities, phases and obligations. Live migration is a candidate experiment rather than an implemented guarantee. |
+| Find the smallest set of affected tasks, and prove it | Used in [Repair](repair.md), with the proof and its generated Python kept unchanged. |
+| Record a result and its history in one step, and answer an exact repeat from the history | Used in [Publish](publish.md), which is tested and has no proof. |
+| Let the caller's own requirements decide whether a replacement is acceptable | Used in [Compatibility](compatibility.md). Connecting its model to a real application is still the reader's work. |
+| Check a proposed difference before reporting it | Used in Compatibility: an old example is checked again for each new pair of models. |
+| Turn a mixed report into a public-only program | Used in [Public views](public-views.md). An ordinary public-only renderer gives the same output when it is kept up to date, and no saving in maintenance has been measured. |
+| Restore a confirmed result from the journal when the saved checkpoint has lost it | Used in Repair. The effect is not run a second time. |
+| Load exactly the Python that was checked | Used by the loaders of the Dafny-generated Python. Tests cover replaced packages, altered bytecode, changed manifests and malformed answers. The loader is trusted. |
+| Check permission again at the moment a Git commit is made, and keep staged edits separate from snapshots | Kept in [One Checkout](https://github.com/wcook04/one-checkout), a separate project. |
+| Move saved state to a new format while a request is unanswered | Not built. It needs a real migration to test it on. |
 
-The [Repair provenance](../../formal/repair/metadata.json),
-[Compatibility provenance](../../formal/compatibility/metadata.json) and
-[Publish source header](../../src/plectis/publish.py) bind the implemented
-artifacts to their origins and evidence. The retained Dafny runtime has its MIT
-licence beside the generated code. The fifteen returns are research inputs;
-their models, finite tests and informal arguments do not combine into an
-end-to-end proof.
+One study found that a stated requirement could be weakened while the original proof
+still passed. Writing the requirement down independently caught both weakened
+versions. That is why the [review step](../maintainers/validation.md#review-the-specification)
+asks for someone who did not write the proof.
 
-### Second-round assimilation
-
-A further fifteen returns were compared against the actual first-round code.
-Five reviewers covered all fifteen; the synthesis selects distinct mechanisms
-and checks ordinary alternatives. It does not interpret repeated recommendations
-as independent votes. Three contributions improve existing operations:
-
-- **p01:** explicit restoration of a confirmed effect result from the retained
-  journal when the separately written checkpoint lost it. Recovery does not
-  execute the effect again or make an obsolete result current.
-- **p09:** bind the Python code actually imported to captured, checked source
-  bytes. Tests reproduce source-package and sourceless-package shadowing,
-  poisoned bytecode, modified manifests and malformed worker responses. The
-  loader is trusted/tested host code, not a verified Python environment.
-- **p14:** independently check a proposed distinguishing word with a generated
-  negative-witness checker before reporting incompatibility. An old example is
-  a proposal to recheck, not authority for a new pair of models.
-
-**p15** supplies the one new optional experiment, the public-view compiler.
-Its finite report language is the actual executed program, so its transformation
-proof has a short path to a useful caller. The
-[changed-recipe example](../../examples/operations/public_views_recipe_change.py)
-compares two revisions with fixed expected outputs and generated full-reference
-execution. A normal public-only renderer matches both when updated. The
-experiment therefore establishes preservation in this language, not superiority
-over normal rendering, measured maintenance savings or demand for a new DSL.
-
-Other returns remain valuable without another installed API. P05's actual
-SQLite rollback/savepoint continuations sharpen Compatibility's consumer
-contract. P02 and p12 exhibit insufficient specifications; p03's fresh audit
-found that a positive currentness requirement could be weakened while the
-original proof suite still passed. An independently stated requirement rejected
-both new mutants. These are specification-adequacy results, not refutations of
-proof soundness or demonstrations that the original implementation is wrong.
-
-P04's recover-or-cancel settlement is the strongest next stateful candidate if
-a receiving caller needs it. P07 offers settle-or-replace, p10 current-policy
-meaning, p03 an executed publication transition, and p13 a useful disjoint-work
-frame property. Their semantics are different. Adding them all would multiply
-state lifecycles and obscure the current API. P06/p11 migration preserves exact
-outstanding obligations but needs a real migration consumer; p08's dependency
-evaluator needs a workload where reuse beats reevaluation. P09's independent
-Lean certificate route remains optional research, not a default runtime cost.
-
-The [round-two implementation record](../../formal/round2-integration.json)
-identifies imported source archives and changed owners. The older 88-component
-catalogue remains a reference collection, not a count of verified components.
-The next decision is whether a real caller benefits enough from one operation
-to justify continuing it; neither proof counts nor this authored demo answer that.
-
-</details>
+[Repair's record](../../formal/repair/metadata.json),
+[Compatibility's record](../../formal/compatibility/metadata.json) and the
+[second-round record](../../formal/round2-integration.json) name the sources and the
+files that changed.
 
 ## Checking the claim as well as the implementation
 
@@ -346,12 +292,12 @@ still satisfies the older one-way obligation but fails this stronger theorem.
 That is a concrete specification check, not a proof that the specification is
 complete for every application.
 
-The catalogue's evidence is a separate layer. A source hash establishes which
-bytes were replayed; an execution receipt reports what happened for particular
-inputs; a deliberate bad case checks that a gate can reject a particular defect.
-These do not turn all 88 components into formally verified programs. The current
-component audit distinguishes those evidence classes from the four formal
-cores. Restored source snapshots retain their original identities, while their
+The checks recorded for the 88 components are of several kinds. A source hash
+says which bytes were run again. A saved result says what happened for particular
+inputs. A deliberate bad case shows that a check can refuse one particular mistake.
+Python in every component also calls contracts proved in Rattle, and twelve
+components call a computation proved in Dafny. None of these proves a whole
+component. [What is proved and what is trusted](what-is-proved.md) separates them. Restored source snapshots retain their original identities, while their
 new replays describe the current public execution. Synthetic numeric examples
 are fixture data, not measurements or claims about physical experiments.
 
