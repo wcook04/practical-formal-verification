@@ -202,7 +202,7 @@ def map_checks(browser, base, check, out):
     page.keyboard.press("Enter")
     level("program")
     first = title()
-    page.locator(".mstep").last.click()
+    page.locator(".mhead .mstep").last.click()
     page.wait_for_function("t => document.querySelector('h1').textContent.trim() !== t", arg=first)
     second = title()
     check("arrow and Enter go to a program, and the next one is a button away", first != second and "#o=comp%3A" in page.url, f"{first}, then {second}")
@@ -386,7 +386,7 @@ def map_checks(browser, base, check, out):
     small = phone.evaluate("[...document.querySelectorAll('.explorer button, .mhead a.btn')].filter(e => e.offsetParent && e.offsetHeight < 40 && !e.matches('.term, .linkish')).map(e => e.className)")
     check("a phone's map controls are big enough to press", not small, str(small))
     phone.screenshot(path=str(out / "phone-map.png"))
-    phone.locator(".mfindbtn").tap()
+    phone.locator(".mhead .mfindbtn").tap()
     phone.keyboard.type("P-1")
     phone.locator("#map-found [role=option]").first.tap()
     phone.wait_for_selector(".explorer[data-sheet] .mside #mc-title")
@@ -441,6 +441,53 @@ def map_checks(browser, base, check, out):
     check("one contract on a phone stays within the width and links to its page", not phone.evaluate("document.documentElement.scrollWidth > window.innerWidth") and view.locator("a[href*='/contracts/']").count() == 1)
     phone.screenshot(path=str(out / "phone-contract.png"))
     ctx.close()
+
+
+def walk_checks(browser, base, check, out):
+    """The walk of the map: seven stops, one hole of light, and the page back as it was."""
+    for name, width, height, scheme in (("walk", 1440, 790, "dark"), ("walk-phone", 390, 844, "light")):
+        ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme=scheme, reduced_motion="reduce")
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e, errors=errors: errors.append(str(e)))
+        page.goto(f"{base}/", wait_until="load")
+        page.wait_for_selector(".explorer canvas", timeout=60000)
+        door = page.get_by_role("button", name="Take the walk")
+        door.click()
+        page.wait_for_selector(".tour:not([data-waiting])", timeout=60000)
+        before = (page.url, page.evaluate("history.length"))
+        page.wait_for_timeout(1500)
+        titles, faults, places = [], [], set()
+        for stop in range(1, 8):
+            page.wait_for_function("n => document.querySelectorAll('.tour__dots [data-done]').length === n - 1", arg=stop, timeout=20000)
+            page.wait_for_function("() => { const r = document.querySelector('.tour-ring'); return r && !r.hidden && r.childElementCount; }", timeout=20000)
+            page.wait_for_timeout(200)
+            page.screenshot(path=str(out / f"{name}-{stop}.png"))
+            at = page.evaluate("""() => {
+              const box = (s) => document.querySelector(s).getBoundingClientRect(), c = box('.tour'), r = box('.tour-ring'), n = box('.tour__next');
+              return { title: document.querySelector('.tour__title').textContent, next: `${Math.round(n.x)},${Math.round(n.bottom)}`,
+                over: c.left < r.right && r.left < c.right && c.top < r.bottom && r.top < c.bottom,
+                inside: c.left >= 0 && c.top >= 0 && c.right <= innerWidth + 1 && c.bottom <= innerHeight + 1, wide: document.documentElement.scrollWidth > innerWidth };
+            }""")
+            titles.append(at["title"])
+            places.add(at["next"].rsplit(",", 1)[0])
+            if at["over"] or not at["inside"] or at["wide"]:
+                faults.append((stop, at))
+            if stop < 7:
+                page.keyboard.press("ArrowRight")
+        check(f"{name}: seven stops, from the 88 programs to what isn't proved",
+              titles[0] == "88 Python programs" and titles[4] == "A mistake examples miss" and titles[-1] == "What isn’t proved", "; ".join(titles))
+        check(f"{name}: the card stays in the window, off what is lit, and Next keeps its place", not faults and len(places) == 1, f"{faults} {places}")
+        check(f"{name}: the last stop opens How it works and one contract",
+              [a.get_attribute("href").split("?")[0] for a in page.locator(".tour__door").all()] == ["/guide", "/contracts/affinity_clock_distance"])
+        page.keyboard.press("Escape")
+        page.wait_for_selector(".tour", state="detached")
+        page.wait_for_timeout(600)
+        check(f"{name}: Escape gives the page back, with the keyboard on the same button",
+              door.evaluate("el => el === document.activeElement") and page.locator("[inert]").count() == 0
+              and (page.url, page.evaluate("history.length")) == before, f"{page.url} {before}")
+        check(f"{name}: no script errors", not errors, "; ".join(errors[:3]))
+        ctx.close()
 
 
 def list_checks(browser, base, check, out):
@@ -536,6 +583,21 @@ def list_checks(browser, base, check, out):
     counts = [int(t) for t in page.locator(".cat-n").all_inner_texts()]
     check("the components sort by their contracts from the keyboard", "sort=contracts" in page.url and counts == sorted(counts, reverse=True), str(counts[:5]))
 
+    # A program's strip: the picture under the pointer names its rule and links to it.
+    page.goto(f"{base}/catalogue", wait_until="load")
+    page.wait_for_function("document.querySelector('canvas.cat-strip')?.folds?.[0].marks.length")
+    spot = page.evaluate("""() => { const c = document.querySelector('canvas.cat-strip'), b = c.getBoundingClientRect(), m = c.folds[0].marks.find((x) => !x.dafny);
+      return [b.x + m.at, b.y + c.sizes.strip + c.sizes.tie + 8, m.name, m.fileLine]; }""")
+    page.mouse.move(spot[0], spot[1])
+    page.wait_for_selector(".cat-card:not([hidden])")
+    said = page.locator(".cat-card").inner_text()
+    check("a picture under a program links to its contract and gives the line that calls it",
+          f"/contracts/{spot[2]}" in (page.locator(".fld__go").get_attribute("href") or "") and f"Line {spot[3]:,} of" in said, said[:160])
+    page.mouse.click(spot[0], spot[1])
+    page.wait_for_selector(".back-pill")
+    check("a press on it opens the contract, with the way back to the row", page.url.split("?")[0].endswith(f"/contracts/{spot[2]}")
+          and "/catalogue#cat-" in page.locator(".back-pill").get_attribute("href"), page.url)
+
     # The coverage chart: read, sort and open a column.
     page.goto(f"{base}/coverage", wait_until="load")
     page.wait_for_selector(".cov-col")
@@ -554,7 +616,8 @@ def list_checks(browser, base, check, out):
     page.keyboard.press("ArrowRight")
     title = page.locator(".cov-read__title strong").inner_text()
     page.keyboard.press("Enter")
-    page.wait_for_selector(".back-pill")
+    page.wait_for_url("**/components/*")
+    page.wait_for_selector("#s-contract")
     check("Enter opens the component the column stands for", page.locator("h1").inner_text().strip() == title, title)
     check("the lists have no script errors", not errors, "; ".join(errors[:3]))
     ctx.close()
@@ -655,6 +718,15 @@ def contract_instrument(page, base, check) -> None:
         check("without the source text the page still names the file and line of the call", f"line {served['line']}" in text("#s-guards"))
     said = "Two separate scripts read this line"
     check("a contract that was written by hand is not said to come from a Python line", said not in page.locator("main").inner_text())
+    page.goto(f"{base}/contracts/spatial_placeable_actor_growth", wait_until="load")
+    page.wait_for_selector(".pic__cellbox", state="attached")
+    opened = text(".pic__says")
+    page.locator("#s-inputs input").first.fill("90")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(200)
+    check("the picture opens on a part that holds the input in the table, and moves to a number typed outside it",
+          "every pair from 0 to" in opened and " 0 of the worked examples" not in opened and page.locator(".pic__cellbox").count() == 2
+          and page.locator(".pic__bad").count() == 0 and text(".pic__says") != opened, f"{opened} / {text('.pic__says')}")
     page.goto(f"{base}/contracts/body_public_reveal_walkthrough_walkthrough_budget_minutes_valid", wait_until="load")
     page.wait_for_selector("#s-python")
     about = text("#s-python")
@@ -869,6 +941,7 @@ def main(argv=None):
         page.keyboard.press("Tab")
         check("the skip link is the first tab stop", page.evaluate("document.activeElement.className") == "skip-link")
         map_checks(browser, base, check, args.out)
+        walk_checks(browser, base, check, args.out)
         page.goto(f"{base}/coverage", wait_until="load")
         page.wait_for_selector(".cov-col")
         cells = page.evaluate("() => [...document.querySelectorAll('.cov-col')].map(c => c.querySelectorAll('.cov-cell').length)")
