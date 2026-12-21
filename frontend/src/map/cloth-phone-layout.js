@@ -18,7 +18,7 @@ import { MAXN, clamp, lerp } from './programs-layout.js';
 
 export const EDGE = 16;                  // the margin of the page round it
 const LEFT = 58, SKY = 172, PITCH = 9.5, RING = 15;
-export const LINE = 19, GUTTER = 46, CHAR = 7.55, FOOT = 78;
+export const LINE = 19, GUTTER = 46, CHAR = 7.55, FOOT = 96;
 const TOWER = 62, CARDS = EDGE + TOWER + 40, PICTURE = 54;
 
 export function createPhoneLayout({ programs, families, groups = [] }) {
@@ -106,16 +106,20 @@ export function createPhoneLayout({ programs, families, groups = [] }) {
   }
 
   /* ---- One program: the whole of its text beside a card for each contract ---------- */
-  function programOf(p, claims = null) {
-    const id = `${p.i}|${claims ? claims.size : 0}`;
+  // `told` has each contract's question and claim. The question is the title and
+  // the name comes after it; a contract without one has its name, then its claim.
+  function programOf(p, told = null) {
+    const id = `${p.i}|${told ? 1 : 0}`;
     let v = program.get(id);
     if (v) return v;
     const wide = W - CARDS - EDGE, cards = [], cells = new Map(), room = H - top - bottom;
     let y = 14;
     for (const r of p.items) {
-      const label = wrap(r.label, wide - PICTURE - 12, 'title'), said = wrap(claims?.get(r.name) ?? '', wide, 'said');
-      const text = claims?.get(r.name) ? said : [], high = Math.max(PICTURE, label.length * 20 + 40) + (text.length ? 8 + text.length * 19.5 : r.kind === 'dafny' || claims ? 0 : 66);
-      cards.push({ r, y, h: high, label, text });
+      const { question, claim } = told?.get(r.name) ?? {}, room = wide - PICTURE - 12;
+      const label = wrap(question || r.label, room, 'title'), named = question ? wrap(r.label, room, 'named') : [];
+      const text = claim && !question ? wrap(claim, wide, 'said') : [], beside = label.length * 20 + named.length * 18 + 22;
+      const high = Math.max(PICTURE, beside) + (text.length ? 8 + text.length * 19.5 : r.kind === 'dafny' || told ? 0 : 66);
+      cards.push({ r, y, h: high, beside, label, named, text });
       y += high + 24;
     }
     // Few contracts: they spread out along the program.

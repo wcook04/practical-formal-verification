@@ -51,6 +51,18 @@ for (const [w, h] of sizes) {
     }
   });
 
+  test(`a contract is titled with its question, then its name, at ${w} pixels`, () => {
+    const p = programs.find((o) => o.items.length > 1), [a, b] = p.items;
+    const told = new Map([[a.name, { question: 'How many are left?', claim: 'c' }], [b.name, { claim: 'It is so.' }]]);
+    const [one, two] = L.programOf(p, told).cards;
+    assert.equal(one.label.join(' '), 'How many are left?');
+    assert.equal(one.named.join(' '), a.label);
+    assert.deepEqual(one.text, []);
+    assert.equal(two.label.join(' '), b.label);
+    assert.equal(two.text.join(' '), 'It is so.');
+    assert.ok(two.y >= one.y + one.h);
+  });
+
   test(`a camera stays inside its view at ${w} pixels`, () => {
     for (const v of [{ v: 'whole' }, { v: 'family', f: 'f0' }, { v: 'program', f: 'f0', p: 0 }, { v: 'lines', f: 'f0', p: 0 }]) {
       assert.equal(L.kept({ ...v, y: -500, x: -500 }).y, 0);

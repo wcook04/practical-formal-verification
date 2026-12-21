@@ -9,7 +9,7 @@ import { createCloth } from './cloth.js';
 import { createContractView } from './cloth-contract.js';
 import { isDark, mixOklab } from './color.js';
 import { CHAR, EDGE, FOOT, GUTTER, LINE, between as mixed, column, createPhoneLayout, pointOf, turned } from './cloth-phone-layout.js';
-import { loadClaims, loadPrograms, loadSource, rowsOf } from './programs-data.js';
+import { loadPrograms, loadSource, loadWords, rowsOf } from './programs-data.js';
 import { COLUMNS, MAXN, clamp, lerp, smooth } from './programs-layout.js';
 
 const nf = new Intl.NumberFormat('en-GB');
@@ -21,8 +21,8 @@ const START = { v: 'whole', y: 0, x: 0 };
 
 export function createPhoneScene(host) {
   const { ctx, model } = host, cloth = createCloth(host), focus = createContractView(host, cloth);
-  let D = null, L = null, ink = {}, W = 1, H = 1, destroyed = false, pressed = null;
-  const strips = new Map(), sources = new Map(), claims = new Map(), widths = new Map(), left = new Map();
+  let D = null, L = null, ink = {}, W = 1, H = 1, destroyed = false, pressed = null, wording = null, asked = false;
+  const strips = new Map(), sources = new Map(), widths = new Map(), left = new Map();
 
   /* ---- Ink and type ------------------------------------------------------------ */
   function palette() {
@@ -38,7 +38,7 @@ export function createPhoneScene(host) {
     strips.clear(); cloth.palette(); focus.palette?.();
   }
   const font = (size, weight = 400, face = 'sans') => `${weight} ${size}px ${host.fonts[face]}`;
-  const FONTS = { title: () => font(15.5, 600), said: () => font(14) };
+  const FONTS = { title: () => font(15.5, 600), foot: () => font(14.5, 600), named: () => font(14), said: () => font(14) };
   function wrap(s, wide, style) {
     ctx.font = FONTS[style]();
     const out = ['']; let known = widths.get(style); if (!known) widths.set(style, known = new Map());
@@ -62,8 +62,16 @@ export function createPhoneScene(host) {
     if (!c) strips.set(p.i, c = paintStrip(sources.get(p.i)?.runs || p.rows || (p.rows = rowsOf(p)), { cols: COLUMNS, ink: ink.ink, dark: ink.dark }));
     return c;
   }
+  // After a request that failed the next one waits, however often it is drawn.
+  let notBefore = 0;
+  function failed() {
+    if (destroyed || host.signal?.aborted) return;
+    notBefore = performance.now() + 4000;
+    setTimeout(() => { if (!destroyed) host.request(); }, 4050);
+  }
   function fetchText(p) {
-    if (!claims.has(p.i)) { claims.set(p.i, null); loadClaims(p, { signal: host.signal }).then((m) => { claims.set(p.i, m); host.request(); }).catch(() => { if (!host.signal?.aborted) claims.delete(p.i); }); }
+    if (performance.now() < notBefore) return;
+    if (!asked) { asked = true; loadWords(host.rattle, { signal: host.signal }).then((v) => { wording = v; host.request(); }).catch(() => { asked = false; failed(); }); }
     if (sources.has(p.i)) return;
     sources.set(p.i, null);
     Promise.all(p.files.map((f) => loadSource(f, { signal: host.signal }))).then((parts) => {
@@ -75,13 +83,19 @@ export function createPhoneScene(host) {
         if (facts) src.functions.push(...part.functions.map(([a, z, name]) => ({ a: a + f.from, z: z + f.from, name })));
       });
       sources.set(p.i, src); if (!src.missing) strips.delete(p.i); host.request();
-    }).catch(() => { if (!host.signal?.aborted) sources.delete(p.i); });
+    }).catch(() => { if (!host.signal?.aborted) sources.delete(p.i); failed(); });
   }
 
   /* ---- Cameras --------------------------------------------------------------------- */
   const end = (cam) => (cam.t === undefined ? cam : end(cam.b));
   const idOf = (cam) => `${cam.v}|${cam.f ?? ''}|${cam.p ?? ''}|${cam.c ?? ''}`;
-  const claimsOf = (cam) => (cam.p === undefined ? null : claims.get(cam.p) || null);
+  /** What each contract of a program answers and claims, once it is here. */
+  const told = new Map();
+  function claimsOf(cam) {
+    if (cam.p === undefined || !wording) return null;
+    if (!told.has(cam.p)) told.set(cam.p, new Map(D.programs[cam.p].items.map((r) => [r.name, { question: wording.questions.get(r.name), claim: wording.claims.get(r.name) }])));
+    return told.get(cam.p);
+  }
   const boxFor = (cam) => ({ x: EDGE, y: L.top + 8 - (cam.y || 0), w: W - 2 * EDGE, h: H - L.top - L.bottom - 16 });
   function kept(cam) {
     const v = cam.v === 'contract' ? { tall: focus.height(cam.c, boxFor(cam)) + 24 } : { claims: claimsOf(cam) };
@@ -254,16 +268,19 @@ export function createPhoneScene(host) {
     }
   }
 
+  function kindAndLine(r, x, y) {
+    text(KIND[r.kind], x, y, { size: 13, weight: 600, color: ink.word[r.kind] });
+    const w = ctx.measureText(KIND[r.kind]).width; text(`line ${nf.format(r.fileLine)}`, x + w + 10, y, { size: 13, color: ink.muted });
+  }
   function cards(cam, alpha) {
     const p = D.programs[cam.p], dy = L.top - cam.y, x = L.CARDS + L.PICTURE + 12;
     for (const c of L.programOf(p, claimsOf(cam)).cards) {
       const y = c.y + dy; if (y > H || y + c.h < 0) continue;
       ctx.globalAlpha = alpha * host.lit(c.r.key);
       c.label.forEach((s, k) => text(s, x, y + 14 + k * 20, { size: 15.5, weight: 600 }));
-      const y1 = y + 14 + c.label.length * 20;
-      text(KIND[c.r.kind], x, y1 - 1, { size: 13, weight: 600, color: ink.word[c.r.kind] });
-      text(`line ${nf.format(c.r.fileLine)}`, x, y1 + 17, { size: 13, color: ink.muted });
-      const y2 = y + Math.max(L.PICTURE, c.label.length * 20 + 40) + 8;
+      c.named.forEach((s, k) => text(s, x, y + 14 + c.label.length * 20 + k * 18, { size: 14, color: ink.soft }));
+      kindAndLine(c.r, x, y + c.beside - 5);
+      const y2 = y + Math.max(L.PICTURE, c.beside) + 8;
       c.text.forEach((s, k) => text(s, L.CARDS, y2 + 13 + k * 19.5, { size: 14, color: ink.soft }));
     }
   }
@@ -275,7 +292,7 @@ export function createPhoneScene(host) {
     const upright = Math.abs(q.turn) < 0.001, reads = s.read > 0 && src && !src.missing ? s.read : 0;
     if (upright && (q.y > H || q.y + q.len < 0) || !upright && (q.y > H + 60 || q.y < -60 - (Math.abs(q.turn) < 1 ? q.len : 0))) return;
     ctx.save(); ctx.translate(q.x, q.y); ctx.rotate((q.turn * Math.PI) / 2);
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = 'high'; ctx.imageSmoothingEnabled = sy < 3;    // close up, before the text is there, its shape stays sharp
     for (let j = 0; j < p.m; j += 1) {
       const c = column(q, p.n, j), l0 = j * MAXN, n = Math.min(c.rows, upTo - l0); if (n <= 0) continue;
       const from = upright ? Math.max(0, Math.floor((-q.y - c.y) / sy)) : 0, to = upright ? Math.min(n, Math.ceil((H - q.y - c.y) / sy)) : n;
@@ -348,10 +365,10 @@ export function createPhoneScene(host) {
     const r = nearest(cam), y = H - L.bottom - FOOT; if (!r) return;
     ctx.globalAlpha = alpha; ctx.fillStyle = ink.page; ctx.fillRect(0, y, W, FOOT + L.bottom); ctx.fillStyle = ink.line; ctx.fillRect(0, y, W, 1);
     if (r.kind === 'dafny') cloth.knot(r.key, EDGE + 27, y + 39, 22, { alpha }); else cloth.cell(r.name, EDGE, y + 12, 54, 54, { alpha });
-    const label = wrap(r.label, W - 2 * EDGE - 66, 'title').slice(0, 2); ctx.globalAlpha = alpha;
-    label.forEach((s, k) => text(s, EDGE + 66, y + (label.length > 1 ? 25 : 34) + k * 19, { size: 15.5, weight: 600 }));
-    text(KIND[r.kind], EDGE + 66, y + (label.length > 1 ? 63 : 55), { size: 13, weight: 600, color: ink.word[r.kind] });
-    const w = ctx.measureText(KIND[r.kind]).width; text(`line ${nf.format(r.fileLine)}`, EDGE + 66 + w + 10, y + (label.length > 1 ? 63 : 55), { size: 13, color: ink.muted });
+    const question = claimsOf(cam)?.get(r.name)?.question, x = EDGE + 66, label = wrap(question || r.label, W - EDGE - x, 'foot'), y0 = y + 22 + Math.max(0, 3 - label.length) * 9;
+    ctx.globalAlpha = alpha;
+    label.forEach((s, k) => text(s, x, y0 + k * 18, { size: 14.5, weight: 600 }));
+    if (question) text(`${r.label}, line ${nf.format(r.fileLine)}`, x, y0 + label.length * 18 + 1, { size: 13, color: ink.muted }); else kindAndLine(r, x, y0 + label.length * 18 + 1);
   }
 
   /* ---- One contract ------------------------------------------------------------------------- */
