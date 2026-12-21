@@ -46,13 +46,23 @@ function atLightness(colour, L) {
 }
 
 /**
- * Where the kinds' own lightness, on the dark page, is moved to: dark enough
- * that a light thread stands 3:1 from them, light enough to stand 3:1 from
- * the page. Their order is kept, gold lightest and rust deepest, because for
- * some readers lightness is what tells those two apart.
+ * The coloured threads of the dark page: each kind's own colour, only as much
+ * deeper as a light thread needs to stand 3:1 from it. Gold turns to amber as
+ * it deepens, since the same hue made darker is olive. Rust is a step deeper
+ * and redder than it need be, so that readers who see little difference
+ * between red and green still tell it from gold.
  */
-const OWN = [0.62, 0.78], CLOTH = [0.54, 0.61];
-const clothLightness = (L) => CLOTH[0] + (Math.max(0, Math.min(1, (L - OWN[0]) / (OWN[1] - OWN[0])))) * (CLOTH[1] - CLOTH[0]);
+export const CLOTH = {
+  '221,176,74': [186, 120, 5], '88,165,200': [64, 142, 176], '127,124,220': [126, 123, 219],
+  '207,99,54': [191, 81, 48], '173,161,147': [144, 132, 119],
+};
+const spunDark = (base, ground, ink) => [base, mix(base, ground, 0.05).map(Math.round), mix(base, ink, 0.03).map(Math.round)];
+/** Any other colour is deepened at its own hue until light threads show on it. */
+function deepened(kind, light, ground, ink) {
+  let base = kind;
+  for (let L = toLab(kind)[0]; L > 0.4 && Math.min(...spunDark(base, ground, ink).map((n) => contrast(light, n))) < 3; L -= 0.005) base = atLightness(kind, L);
+  return base;
+}
 const mixed = new Map();
 /**
  * Every colour of one kind's cloth, from three [r, g, b] colours. On a dark
@@ -63,13 +73,14 @@ export function weaveInks({ ground, ink, kind, dark = brightness(ground) < 0.5 }
   const key = [ground, ink, kind, dark].join();
   if (mixed.has(key)) return mixed.get(key);
   // Three close steps of each thread, so the cloth looks spun and not printed.
-  const spun = (base, step) => [0, 1, 2].map((i) => mix(base, i === 1 ? ground : ink, i ? step : 0).map(Math.round));
-  const base = dark ? atLightness(kind, clothLightness(toLab(kind)[0])) : kind;
-  const light = mix(kind, dark ? [251, 240, 220] : [255, 246, 226], dark ? 0.96 : 0.9);
-  const step = dark ? 0.04 : 0.075, no = spun(base, step), yes = spun(light, dark ? 0.025 : step);
+  // On the dark page the light threads vary only upwards, away from the ground.
+  const spun = (colour) => (dark ? spunDark(colour, ground, ink) : [0, 1, 2].map((i) => mix(colour, i === 1 ? ground : ink, i ? 0.075 : 0).map(Math.round)));
+  const light = mix(kind, dark ? [251, 240, 220] : [255, 246, 226], dark ? 0.96 : 0.9).map(dark ? Math.round : (v) => v);
+  const base = dark ? CLOTH[kind.join()] ?? deepened(kind, light, ground, ink) : kind;
+  const no = spun(base), yes = dark ? [0, 0.3, 0.6].map((t) => mix(light, [255, 249, 234], t).map(Math.round)) : spun(light);
   const inks = {
     under: mix(base, dark ? ground : ink, dark ? 0.6 : 0.28).map(Math.round), no, yes,
-    ramp: [no, ...[0.2, 0.4, 0.6, 0.8].map((t) => spun(mix(base, light, t), step)), yes], dot: ground, ring: ink,
+    ramp: [no, ...[0.2, 0.4, 0.6, 0.8].map((t) => spun(mix(base, light, t).map(dark ? Math.round : (v) => v))), yes], dot: ground, ring: ink,
   };
   if (mixed.size > 60) mixed.clear();
   mixed.set(key, inks);
