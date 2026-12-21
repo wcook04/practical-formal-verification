@@ -136,7 +136,7 @@ const replayDraw = (host, api) => sketch(host, 'Components, and the rerun of eac
   put1('answer', { x: W / 2, y: H - foot / 2, w: Math.min(W - 24, 380 * k), h: 40 * k, words: out.accepted ? 'the check passes' : 'the check fails', cls: `px-answer ${out.accepted !== right.accepted ? 'is-bad' : out.accepted ? 'is-yes' : 'is-block'}` });
 });
 export const replayLab = {
-  title: 'One good rerun for every component', hint: 'Click a rerun to make it of another component, or a value to change it. Four components and four of the conditions are shown.',
+  title: 'One good rerun for every component', hint: 'Click a rerun or a value to change it. Four components and four of the conditions are shown.',
   initial: REPLAY, ...replayAdmission, mount: replayDraw,
   expose: { MissingCoverageMutant: { ...REPLAY, rows: swap(REPLAY.rows, 1, RERUN(PARTS[0])) }, StaleInputMutant: { ...REPLAY, rows: swap(REPLAY.rows, 2, { ...REPLAY.rows[2], inputAfter: 'i2' }) } },
   say({ input, out, right, copy }) {

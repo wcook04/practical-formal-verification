@@ -210,7 +210,7 @@ function flowMount(host, api) {
       if (tall) {
         const y1 = a.y + tw / 2, y2 = b.y - tw / 2, m = (y1 + y2) / 2, out = art.w - 6;
         d = far ? `M${a.x + 30} ${y1}C${out} ${y1 + 90},${out} ${y2 - 90},${b.x + 30} ${y2}` : `M${a.x} ${y1}C${a.x} ${m},${b.x} ${m},${b.x} ${y2}`;
-        p = far ? { x: art.w - 34, y: (a.y + b.y) / 2 } : { x: (a.x + b.x) / 2, y: m - (e.to === 6 && e.from === 3 ? 0 : 0) };
+        p = far ? { x: art.w - 34, y: a.y + (b.y - a.y) * 0.65 } : { x: (a.x + b.x) / 2, y: m - (e.to === 6 && e.from === 3 ? 0 : 0) };
         if (e.from === 0) p.x -= 26; if (e.from === 1) p.x += 12; if (e.to === 5) p.x -= 14; if (e.from === 3 && e.to === 6) p.x += 4; if (e.from === 4) p.x += 22; if (e.from === 2 && e.to === 4) p.x -= 6;
       } else {
         const x1 = a.x + w / 2, x2 = b.x - w / 2, m = (x1 + x2) / 2;

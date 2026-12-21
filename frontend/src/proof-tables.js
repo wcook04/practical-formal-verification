@@ -107,11 +107,11 @@ function rankMount(host, api) {
   art.draw = (animate = false) => {
     if (!state || !art.w) return;
     const { k, tall } = art, { out, input } = state, top = (tall ? 74 : 72) * k, rh = (art.h - top - 8) / n, name0 = tall ? 6 : 14 * k, x0 = (tall ? 104 : 128) * k, dx = (tall ? 27 : 38) * k;
-    const cs = tall ? 0.9 : k, xs = [0, 1, 2, 3, 4, 5].map((c) => x0 + dx * (c + 0.5) + (c > 3 ? 8 * k : 0) + (c > 4 ? 6 * k : 0)), sx = xs[5] + (tall ? 25 : 40) * k;
+    const cs = tall ? 0.94 : k, xs = [0, 1, 2, 3, 4, 5].map((c) => x0 + dx * (c + 0.5) + (c > 3 ? 8 * k : 0) + (c > 4 ? 6 * k : 0)), sx = xs[5] + (tall ? 25 : 40) * k;
     geo = { k, x2: tall ? art.w - 30 : art.w - 178 * k, w2: tall ? 26 : 166 * k, wireX: sx + 15 * k, rowY: (i) => top + rh * (i + 0.5) };
     words.forEach((g, c) => { g.setAttribute('transform', `translate(${xs[c] - 2} ${top - 8 * k})`); g.setAttribute('class', `pr-head pfx-btn${input.query[c] ? '' : ' is-off'}`); name(g, `The query ${input.query[c] ? 'asks for' : 'does not ask for'} ${WORDS[c]}`, Boolean(input.query[c])); });
     more.forEach((g, c) => g.setAttribute('transform', `translate(${xs[4 + c] - 2} ${top - 8 * k})`));
-    put(head, text(sx, top - 9 * k, 'score', 'rg-col', { 'text-anchor': 'middle' }), tall ? null : text(geo.x2, top - 9 * k, 'order returned', 'rg-col'), tall ? null : text(name0, top - 9 * k, 'candidate', 'rg-col'));
+    put(head, text(sx + (tall ? 8 : 0), top - (tall ? 4 : 9) * k, 'score', 'rg-col', { 'text-anchor': 'middle' }), tall ? null : text(geo.x2, top - 9 * k, 'order returned', 'rg-col'), tall ? null : text(name0, top - 9 * k, 'candidate', 'rg-col'));
     const place = new Map(out.order.map((e, r) => [e.index, r]));
     rows.forEach((r, i) => {
       const c = input.candidates[i], y = geo.rowY(i), at = place.get(i), stray = at !== undefined && !c.eligible;

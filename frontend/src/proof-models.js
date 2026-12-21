@@ -25,7 +25,7 @@ const fixDraw = (host, api) => sketch(host, 'Steps of an evaluation and what eac
     put1(`s${i}`, { x, y, w, h: bh, words: j.words, cls: `${wrong ? 'is-bad' : ['', 'is-yes', 'is-hold'][a]}${root ? ' is-root' : ''}`, label: `${j.words}: ${ANSWER[a]}${root ? ', changed' : ''}. Press to ${root ? 'undo the change' : 'change it'}.`, pressed: root }, () => api.set({ roots: swap(input.roots, i, !root) }));
     if (tall) words(`a${i}`, x + w / 2, y + bh / 2 + 13, ANSWER[a], a || wrong ? 'px-strong' : 'px-soft', { 'text-anchor': 'end' });
     else words(`a${i}`, x - w / 2 + 2, y + bh / 2 + 17 * k, `${root ? 'changed: ' : ''}${ANSWER[a]}`, a || wrong ? 'px-strong' : 'px-soft');
-    put1(`e${i}`, { x: x + w / 2 - (tall ? 10 : 11 * k), y: y - bh / 2 - (tall ? 9 : 13 * k), w: 26 * k, h: (tall ? 20 : 24) * k, words: '↗', cls: input.effects[i] ? 'is-set' : 'is-ghost', label: `${j.words} acts outside the program`, pressed: input.effects[i] }, () => api.set({ effects: swap(input.effects, i, !input.effects[i]) }));
+    put1(`e${i}`, { x: x + w / 2 - (tall ? 10 : 11 * k), y: y - bh / 2 - (tall ? 11 : 13 * k), w: 26 * k, h: 24 * k, words: '↗', cls: input.effects[i] ? 'is-set' : 'is-ghost', label: `${j.words} acts outside the program`, pressed: input.effects[i] }, () => api.set({ effects: swap(input.effects, i, !input.effects[i]) }));
   });
   const n = (v) => JOBS.filter((_, i) => answerOf(out, i) === v).length;
   words('n', 12 * k, H - 16 * k, `${n(0)} reused, ${n(1)} rerun, ${n(2)} held`, 'px-strong');

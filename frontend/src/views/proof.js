@@ -199,7 +199,26 @@ export async function mountProof(root, { id, url, signal }) {
   // ---- Below ---------------------------------------------------------------
   const section = (sid, title, ...content) => h('section', { id: `s-${sid}`, class: 'pg-section', 'aria-labelledby': `hh-${sid}` }, h('h2', { id: `hh-${sid}`, class: 'pg-h' }, title), ...content);
   const src = sourceView(book, source, words);
-  const showLine = (c) => src.show(c.ref, c.start, c.lines.length);
+  // On a large screen the whole file stands beside the picture, opened at the proved code.
+  const wide = h('section', { class: 'pf-wide', 'aria-labelledby': 'h-wide' }), large = matchMedia('(min-width: 2100px)');
+  const made = book.find(words.compute) || rules[0]?.clause.decl || book.decls[0], whole = book.files.find((f) => f.ref === made?.file && f.whole);
+  const toLine = (n, count = 0) => {
+    const box = wide.querySelector('.pf-code'), row = box?.querySelector(`[data-n="${n}"]`);
+    if (!row) return;
+    for (const el of box.querySelectorAll('.is-shown')) el.classList.remove('is-shown');
+    for (let i = n; i < n + count; i += 1) box.querySelector(`[data-n="${i}"]`)?.classList.add('is-shown');
+    box.scrollTo({ top: row.offsetTop - box.offsetTop - (count ? box.clientHeight * 0.3 : 6), behavior: count && !reduced() ? 'smooth' : 'auto' });
+  };
+  function fill() {
+    if (!large.matches || !whole || wide.firstChild) return;
+    const { lines } = whole.blocks[0];
+    put(wide, h('div', { class: 'pf-head' }, h('h2', { id: 'h-wide' }, 'The code that was proved'), h('p', { class: 'pf-tally' }, `${whole.ref.split('/').pop()}, ${count(lines.length, 'line')}, opened at ${made.name}`)),
+      codeLines(lines, { name: made.name, book, own: made.name, level: false, label: `${whole.ref.split('/').pop()}, the whole file` }));
+    requestAnimationFrame(() => toLine(made.start));
+  }
+  large.addEventListener('change', fill); stops.push(() => large.removeEventListener('change', fill));
+  queueMicrotask(fill);
+  const showLine = (c) => (large.matches && c.ref === whole?.ref && wide.firstChild ? toLine(c.start, c.lines.length) : src.show(c.ref, c.start, c.lines.length));
   function goTo(sid) {
     const el = document.getElementById(sid);
     el?.setAttribute('tabindex', '-1');
@@ -232,7 +251,7 @@ export async function mountProof(root, { id, url, signal }) {
 
   page.className = 'page pf';
   put(page, top, h('header', { class: 'pf-intro' }, claim, recorded, facts),
-    h('div', { class: 'pf-first' }, bench, h('div', { class: 'pf-right' }, proved, broken)),
+    h('div', { class: 'pf-first' }, bench, h('div', { class: 'pf-right' }, proved, broken, wide)),
     bar.el,
     h('div', { class: 'pf-below' }, section('source', 'The Dafny source', src.el), section('route', 'From Dafny to the Python that runs', route), trust, admitted, section('writeup', 'Write-up', writeup), runs));
   return () => { for (const stop of stops) stop(); };

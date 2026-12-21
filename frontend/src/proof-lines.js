@@ -12,6 +12,7 @@ export function sketch(host, label, api, draw) {
   let state = null;
   art.draw = () => {
     if (!state || !art.w) return;
+    const kids = [...over.children], place = kids.indexOf(document.activeElement);
     lines.begin(); boxes.begin();
     draw({
       ...state, art, k: art.k, tall: art.tall, W: art.w, H: art.h, api,
@@ -21,6 +22,8 @@ export function sketch(host, label, api, draw) {
       own: (id, make) => boxes.get(id, make),
     });
     lines.end(); boxes.end();
+    // A control that takes itself away hands the focus to one beside it.
+    if (place >= 0 && !over.contains(document.activeElement)) { const left = [...over.children].filter((e) => e.getAttribute('tabindex') === '0'); (left.findLast((e) => kids.indexOf(e) >= 0 && kids.indexOf(e) < place) || left[0])?.focus({ preventScroll: true }); }
   };
   return { update(next) { state = next; art.measure(); art.draw(); }, destroy: () => art.stop() };
 }
@@ -37,7 +40,7 @@ const PLAIN = {
 const HEADS = ['risk', 'action', 'what it asks for', 'who asked'];
 const VALUES = [0, 1, 2, 3].map((c) => [...new Set(SANDBOX.map((s) => s.row[c]))]);
 const sandLab = (host, api) => sketch(host, 'Four labels and the rule they match', api, ({ input, out, right, k, tall, W, H, line, box: put1, words }) => {
-  const cols = 5, pad = (tall ? 4 : 12) * k, gap = (tall ? 8 : 26) * k, cw = (W - pad * 2 - gap * (cols - 1)) / cols, top = (tall ? 46 : 38) * k, foot = 64 * k, rh = (H - top - foot) / 7, bh = Math.min(rh - 8, 36 * k), X = (c) => pad + cw / 2 + (cw + gap) * c, Y = (r) => top + rh * (r + 0.5);
+  const cols = 5, pad = (tall ? 4 : 12) * k, gap = (tall ? 8 : 26) * k, cw = (W - pad * 2 - gap * (cols - 1)) / cols, top = (tall ? 46 : 38) * k, foot = 64 * k, rh = (H - top - foot) / 7, bh = Math.min(rh - 8, (tall ? 44 : 36) * k), X = (c) => pad + cw / 2 + (cw + gap) * c, Y = (r) => top + rh * (r + 0.5);
   const yOf = (c, v) => { const rs = SANDBOX.flatMap((s, i) => (s.row[c] === v ? [i] : [])); return Y(rs[0]); };
   [...HEADS, 'answer'].forEach((t, c) => words(`h${c}`, X(c), (tall ? 30 : 24) * k, t, 'pfx-axis', MID));
   SANDBOX.forEach((s, i) => {
@@ -138,14 +141,14 @@ const navDraw = (host, api) => sketch(host, 'Expected patterns, selected IDs, th
     put1(`e${i}`, { x: ex, y: ey(i), w: ew, h: bh, words: p, cls: !on ? 'is-stale' : out.flags[input.expected.indexOf(p)] ? 'is-yes' : '', label: `Expected ${p}`, pressed: on }, () => api.set({ expected: EXPECT.filter((x) => (x === p ? !on : input.expected.includes(x))) })); });
   PICKED.forEach((s, j) => { const on = input.selected.includes(s); put1(`s${j}`, { x: sx, y: sy(j), w: sw, h: bh, words: s, cls: !on ? 'is-stale' : out.relevantFlags[input.selected.indexOf(s)] ? 'is-yes' : '', label: `Selected ${s}`, pressed: on }, () => api.set({ selected: PICKED.filter((x) => (x === s ? !on : input.selected.includes(x))) })); });
   // The conditions in their fixed order; the first that holds decides.
-  const lx = tall ? W / 2 : w + side / 2 - 6, y0 = tall ? top + area + 8 : top, lr = tall ? 27 : (H - top - foot) / 6, keys = ['timeout', 'error', null, 'scent', 'forbidden'], holds = [input.timeout, input.error, out.found < input.expected.length, input.scent, input.forbidden];
+  const lx = tall ? W / 2 : w + side / 2 - 6, y0 = tall ? top + area + 8 : top, lr = tall ? 31 : (H - top - foot) / 6, keys = ['timeout', 'error', null, 'scent', 'forbidden'], holds = [input.timeout, input.error, out.found < input.expected.length, input.scent, input.forbidden];
   if (!tall) words('h2', lx, 24 * k, 'the first that applies', 'pfx-axis', MID);
   DECISIONS.slice(1).concat('pass').forEach((d, i) => { const at = i === 5 ? 0 : i + 1, here = out.decision === at, act = keys[i] ? () => api.set({ [keys[i]]: !input[keys[i]] }) : null;
     put1(`d${i}`, { x: lx, y: y0 + lr * (i + 0.5), w: tall ? W - 24 : side - 34 * k, h: Math.min(34 * k, lr - 6), words: i < 5 ? `${d}: ${holds[i] ? 'yes' : 'no'}` : 'pass', cls: here ? (i < 5 ? 'is-block' : 'is-yes') : i < 5 && holds[i] ? 'is-half' : 'is-faint', label: `${d}: ${holds[i] ? 'yes' : 'no'}`, pressed: act ? holds[i] : null }, act); });
   // Time against the budget.
-  const x0 = 58 * k, x1 = W - (tall ? 14 : 30 * k), X = (v) => x0 + (Math.min(v, 2000) / 2000) * (x1 - x0), ty = H - 47 * k;
+  const x0 = 58 * k, x1 = W - (tall ? 14 : 30 * k), X = (v) => x0 + (Math.min(v, 2000) / 2000) * (x1 - x0), ty = H - 49 * k;
   words('l0', 12, ty + 4 * k, 'time', 'pfx-axis'); line('axis', `M${x0} ${ty + 13 * k}H${x1}`, 'is-axis');
-  [0, 500, 1000, 1500, 2000].forEach((v) => words(`x${v}`, X(v), ty + 28 * k, num(v), 'pfx-tick', v === 2000 ? { 'text-anchor': 'end' } : MID)); words('l1', (x0 + x1) / 2, H - 7 * k, 'milliseconds taken; the line is the budget', 'pfx-axis', MID);
+  [0, 500, 1000, 1500, 2000].forEach((v) => words(`x${v}`, X(v), ty + 26 * k, num(v), 'pfx-tick', v === 2000 ? { 'text-anchor': 'end' } : MID)); words('l1', (x0 + x1) / 2, H - 6 * k, 'milliseconds taken; the line is the budget', 'pfx-axis', MID);
   line('bar', `M${x0} ${ty}H${X(input.wall)}`, `px-bar ${input.timeout || input.wall > input.budget ? 'is-over' : ''}`);
   for (const [id, get, tl] of [['wall', () => api.input.wall, 'Time taken'], ['budget', () => api.input.budget, 'Budget']]) {
     const g = own(id, () => { const el = svg('g', { class: `px-knob is-${id}` }, svg('rect', { class: 'pfx-hit', x: -13, y: -18, width: 26, height: 36 }), svg('rect', { x: id === 'wall' ? -3 : -1.5, y: id === 'wall' ? -9 : -15, width: id === 'wall' ? 6 : 3, height: id === 'wall' ? 18 : 28, rx: 2 })); el.show = slider(el, { label: () => tl, value: get, set: (v) => api.set({ [id]: v }), min: 0, max: 2000, step: 10, big: 100, say: (v) => `${num(v)} milliseconds`, from: (e) => ((pointAt(art.el, e).x - el.geo[0]) / (el.geo[1] - el.geo[0])) * 2000 }); return el; });

@@ -111,7 +111,11 @@ export const box = (act = null) => { const g = svg('g', {}, svg('rect', { rx: 6 
 export function setBox(g, { x, y, w, h: ht, words, cls = '', label = null, pressed = null, left = false, k = 1 }) {
   const [r, t] = g.children, button = g.getAttribute('role') === 'button';
   r.setAttribute('x', x - w / 2); r.setAttribute('y', y - ht / 2); r.setAttribute('width', w); r.setAttribute('height', ht);
-  t.textContent = words; t.setAttribute('x', left ? x - w / 2 + 9 * k : x); t.setAttribute('y', y + 4.6 * k); t.setAttribute('text-anchor', left ? 'start' : 'middle');
+  // Words too long for the box go on two lines, broken at the space nearest their middle.
+  const gaps = [...words].flatMap((c, i) => (c === ' ' ? [i] : [])), two = gaps.length && ht >= 32 * k && words.length * 6.6 * k > w - 6, cut = two ? gaps.reduce((a, b) => (Math.abs(b - words.length / 2) < Math.abs(a - words.length / 2) ? b : a)) : 0;
+  const px = left ? x - w / 2 + 9 * k : x;
+  if (two) t.replaceChildren(svg('tspan', { x: px, y: y - 2.6 * k }, words.slice(0, cut)), svg('tspan', { x: px, y: y + 11.8 * k }, words.slice(cut + 1))); else t.textContent = words;
+  t.setAttribute('x', px); t.setAttribute('y', y + 4.6 * k); t.setAttribute('text-anchor', left ? 'start' : 'middle');
   g.setAttribute('class', `px-box${button ? ' pfx-btn' : ''} ${cls}`);
   if (button) name(g, label || words, pressed);
   return g;
