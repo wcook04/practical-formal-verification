@@ -389,7 +389,7 @@ def main(argv=None):
         check("a component card leads with identity, purpose, its limit and ten evidence rows",
               page.evaluate("""() => {
                 const card = document.querySelector('.component-card');
-                const order = ['.card-title', '.component-summary', '.component-rattle', '[data-limit]', '.evidence'].map((s) => card.querySelector(s));
+                const order = ['.card-title', '.component-summary', '[data-limit]', '.component-rattle', '.evidence'].map((s) => card.querySelector(s));
                 const rows = [...card.querySelectorAll('.evidence__row:not(.evidence__row--extra) .evidence__no')].map((e) => e.textContent);
                 return order.every(Boolean) && order.every((el, i) => !i || order[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
                   && rows.join() === '01,02,03,04,05,06,07,08,09,10' && !/\\d+ of \\d+/.test(card.querySelector('.evidence').textContent);
@@ -576,7 +576,7 @@ def main(argv=None):
               "Rattle is a program prover" in page.locator("#s-rattle").inner_text()
               and page.locator("#s-open .ct-limit--body li").count() >= 5)
         check("the component page names both provers",
-              page.locator("#h-rattle").inner_text() == "Proved in Rattle" and page.locator(".ct-figures").count() == 1)
+              page.locator("#h-rattle").inner_text() == "Proved in Rattle" and page.locator("dl.pc-facts").count() == 1)
         row = "#c-benchmark_held_out_guard_total"
         page.locator(f"{row} > summary").focus()
         page.keyboard.press("Enter")
