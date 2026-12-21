@@ -63,6 +63,12 @@ function inline(text, base, ctx) {
   // which must not move this loop's position.
   const re = new RegExp(INLINE.source, 'g');
   while ((m = re.exec(text))) {
+    // Underscores inside a word belong to it, as in a file or function name:
+    // batch7_secondary_runtime_capsule.py has no emphasis.
+    if (m[10] && (/\w/.test(text[m.index - 1] || '') || /\w/.test(text[m.index + m[0].length] || ''))) {
+      re.lastIndex = m.index + 1;
+      continue;
+    }
     if (m.index > at) out.push(text.slice(at, m.index));
     if (m[1]) {
       const target = linkTarget(m[3], base, ctx);
