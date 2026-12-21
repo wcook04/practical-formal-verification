@@ -55,12 +55,22 @@ export function missedMistake(rule) {
   } catch { return null; }
 }
 
+/** The family whose programs have the most Dafny computations. */
+function familyOfMost(model) {
+  const counts = new Map();
+  for (const k of model?.kernels || []) { const f = model.byId?.get(k.componentId)?.family; if (f) counts.set(f, (counts.get(f) || 0) + 1); }
+  return [...counts].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
+}
+
 /**
  * The stops, in order. `model` is data.js build(); `rule` is the shown
  * contract's own record (/api/v1/rattle/rules/<name>), or null. The stop about
  * a mistake needs that record: while it is still being read (`pending`) the
  * stop keeps its place, so the number of stops does not change on the way,
  * and tour.js waits for it before showing it.
+ *
+ * `ring` is what the light goes round: a key, or 'all' for the whole free part
+ * of the map. `small` holds what is different when the card is a sheet.
  */
 export function walkSteps(model, rule, { pending = false } = {}) {
   const totals = model?.rattle?.totals || {};
@@ -73,6 +83,7 @@ export function walkSteps(model, rule, { pending = false } = {}) {
   const program = `component:${SHOWN.component}`, at = `contract:${SHOWN.contract}`;
   const pairs = combinations(rule?.inputs);
   const wrong = missedMistake(rule);
+  const most = familyOfMost(model);
   const whole = totals.components_proved_end_to_end;
   const uses = totals.functions_calling_a_contract ?? totals.bodies_with_contract, functions = totals.functions_inventoried ?? totals.function_bodies;
 
@@ -88,8 +99,10 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       id: 'contracts',
       title: `${nf(totals.contracts)} proved functions`,
       caption: 'lit where they’re used',
-      say: ['Each bright mark is a line of Python that uses a small function, and ', ['rattle', 'Rattle'], ', a program prover, has proved that the function follows its written rule for every input.'],
+      say: ['Each coloured mark in a program is a line of Python that uses a small function, and ', ['rattle', 'Rattle'], ', a program prover, has proved that the function follows its written rule for every input.'],
       light: ['contracts', 'shared'], fly: 'all', ring: 'all',
+      // A phone draws a line's mark with its program, so the programs stay lit there.
+      small: { light: ['components', 'contracts', 'shared'] },
     },
     some(own) && {
       id: 'component',
@@ -104,15 +117,15 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       caption: 'minutes between two times',
       say: ['Each spot is a pair of inputs, lighter where the answer is larger; the dots are ', ['example', 'worked examples'],
         ...(pairs === null ? ['.'] : [', and the proof covers all ', { number: nf(pairs) }, ' pairs.'])],
-      light: [at], fly: at, ring: at, share: 0.9, level: 'contract',
+      light: [at], fly: at, ring: 'all', share: 0.9, level: 'contract',
     },
     has && (wrong || (pending && !rule)) && {
       id: 'mistake',
       title: 'A mistake examples miss',
       caption: 'one minus made a plus',
-      say: wrong ? [`All ${nf(wrong.examples)} worked examples still pass, but no proof can: ${clock(wrong.inputs.a)} and ${clock(wrong.inputs.b)} would come out ${nf(wrong.changed)} minutes apart instead of ${nf(wrong.proved)}.`] : [],
+      say: wrong ? [`All ${nf(wrong.examples)} worked examples still pass, but the proof would fail: ${clock(wrong.inputs.a)} and ${clock(wrong.inputs.b)} would come out ${nf(wrong.changed)} minutes apart instead of ${nf(wrong.proved)}.`] : [],
       code: wrong?.code, inputs: wrong?.inputs,
-      light: [at], fly: at, ring: at, share: 0.9, level: 'contract',
+      light: [at], fly: at, ring: 'all', share: 0.9, level: 'contract',
     },
     some(inside) && some(outside) && some(totals.shared_contracts) && {
       id: 'dafny',
@@ -120,6 +133,8 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       caption: 'proved in Dafny',
       say: [['dafny', 'Dafny'], ` is a second language with its own prover: ${nf(inside)} of its computations are in programs, and ${nf(outside)} are in the shared code beside ${nf(totals.shared_contracts)} contracts.`],
       light: ['dafny'], fly: 'all', ring: 'all',
+      // A phone shows a family or two at a time, so it goes to the one with the most of them.
+      small: { light: ['components', 'dafny'], ...(most ? { fly: `family:${most}` } : {}) },
     },
     some(uses) && some(functions) && known(whole) && {
       id: 'limit',
