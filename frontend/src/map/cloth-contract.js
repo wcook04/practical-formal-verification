@@ -54,7 +54,7 @@ export function createContractView(host, cloth) {
 
   function start(name) {
     const model = thumbModel(name);
-    if (!model) { open = { name }; return false; }
+    if (!model || !cloth.settled()) { open = { name }; return false; }   // its worked examples come with the texts
     // Begin on a worked example that is accepted, or on one with a number.
     const given = { ...beginAt(name, model), ...told(name, model) };
     open = { name, model, given };
@@ -112,9 +112,26 @@ export function createContractView(host, cloth) {
         })),
         h('div', { class: 'cloth-view__answer' }, h('span', {}, 'Answer'), open.result, h('a', { href: contractHref(name), 'data-route': '' }, 'Open the contract')),
         h('p', { class: 'cloth-view__note' }, host.narrow ? 'Worked out on this page for the inputs at the box. Touch the picture to move the box.' : 'Worked out on this page for the inputs at the box. Move over the picture, or use the arrow keys.')),
-      h('div', { class: 'cloth-view__code' }, code, h('p', { class: 'cloth-view__note' }, 'The marked lines ran for these inputs.')));
+      h('div', { class: 'cloth-view__code' }, code, h('p', { class: 'cloth-view__note' }, 'The marked lines ran for these inputs.')),
+      examples(name, model));
     open.fit = null;
     readout();
+  }
+  /** The rings on the picture as a list, for a window with room under the function. A press stands the box at one. */
+  function examples(name, model) {
+    open.rows = [];
+    const sets = cloth.examplesOf(name).filter((x) => model.place(x).inside);
+    if (host.narrow || !sets.length || model.inputs.length > 5) return null;
+    const cells = (list, last) => [...list.map((t) => h('span', {}, t)), h('b', {}, last)];
+    return h('div', { class: 'cloth-view__examples', style: `--n: ${model.inputs.length + 1}`, hidden: true },
+      h('p', { class: 'cloth-view__note' }, 'The worked examples, each a ring on the picture. Press one to move the box there.'),
+      h('div', { class: 'cloth-view__names', 'aria-hidden': 'true' }, cells(model.inputs.map((x) => x.name), 'answer')),
+      sets.map((x) => {
+        const answer = say(model.run(x).result);
+        const row = h('button', { type: 'button', 'aria-label': `${model.inputs.map((i) => `${i.name} ${say(x[i.name])}`).join(', ')}: answer ${answer}`, onclick: () => move({ ...x }) }, cells(model.inputs.map((i) => say(x[i.name])), answer));
+        open.rows.push([x, row]);
+        return row;
+      }));
   }
   /** A long signature may go on in a new line after its bracket, so that no name is broken. */
   function breaks(el) {
@@ -131,6 +148,7 @@ export function createContractView(host, cloth) {
     for (const [name, el] of open.values) el.textContent = say(given[name]);
     open.result.textContent = say(ran.result);
     open.result.classList.toggle('is-yes', ran.result === true);
+    for (const [x, el] of open.rows) el.toggleAttribute('data-here', open.model.inputs.every((i) => x[i.name] === given[i.name]));
     open.lines.forEach((el, i) => el.classList.toggle('is-ran', lines.has(open.first + i)));
   }
 
@@ -177,14 +195,16 @@ export function createContractView(host, cloth) {
     const id = `${box.w},${box.h}`;
     if (open.fit === id) return;
     open.fit = id;
-    const set = (k, v) => root.style.setProperty(k, v), rows = root.querySelectorAll('.cloth-view__inputs > div').length;
+    const list = root.querySelector('.cloth-view__examples'), set = (k, v) => root.style.setProperty(k, v), rows = () => root.querySelectorAll('.cloth-view__inputs > div').length + (list && !list.hidden ? list.children.length - 1 : 0);
     set('--cv-row', '0px'); set('--cv-line', '0px');
     const most = Math.min(box.h, L.bottom + 34), tall = () => root.scrollHeight;
     root.style.height = 'auto';
-    for (const k of [1.4, 1.3, 1.2, 1.1, 1]) { set('--cv', k); if (tall() <= most) break; }
+    const fits = (sizes) => sizes.some((k) => { set('--cv', k); return tall() <= most; });
+    if (list) list.hidden = false;
+    if (!list || !fits([1.6, 1.5, 1.4, 1.3])) { if (list) list.hidden = true; fits([1.6, 1.5, 1.4, 1.3, 1.2, 1.1, 1]); }
     const spare = most - tall();
     if (spare <= 0) return;
-    set('--cv-row', `${Math.min(9, (spare * 0.4) / rows / 2).toFixed(2)}px`);
+    set('--cv-row', `${Math.min(9, (spare * 0.4) / rows() / 2).toFixed(2)}px`);
     // Long lines wrap, so the room for each is found by trying.
     for (let k = 9; k > 0; k -= 1) { set('--cv-line', `${k}px`); if (tall() <= most) return; }
     set('--cv-line', '0px');

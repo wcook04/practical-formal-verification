@@ -56,6 +56,23 @@ test('neighbouring marks never cover each other, and a mark alone stands on its 
   const { G, b, marks } = boxesAt(L, L.homeCam(), programs[2]);
   near(marks.at.get(programs[2].items[0]), L.lineY(G, programs[2], b, 3700) + b.sy / 2);
 });
+test('near a family a thread joins each lit line to its own cell, beside the program and never over a neighbour', () => {
+  const { L, programs } = small();
+  for (const id of ['a', 'b']) for (const p of programs.filter((q) => q.family === id)) {
+    const cam = L.familyCam(id), { G, b, cells, marks } = boxesAt(L, cam, p), ways = L.threads(G, p, b, marks, cells);
+    assert.equal(ways.length, p.items.length);
+    for (const { r, at } of ways) {
+      const c = cells.find((v) => v.r === r), [x, y] = at.at(-1);
+      near(at[0][1], marks.at.get(r)); assert.ok(x >= c.x - 0.01 && x <= c.x + c.w + 0.01 && y > c.y && y < c.y + c.h, 'it ends at the cell of its own contract');
+      for (const [px] of at) assert.ok(px >= b.x - 0.01 && px <= b.x + b.w + 0.01, 'it stays in the slot of its program');
+    }
+    const lanes = ways.map(({ at }) => at.at(-2)[0]); assert.equal(new Set(lanes.map((v) => v.toFixed(3))).size, lanes.length, 'each has a lane of its own');
+  }
+});
+test('the marks of a short program that uses many contracts stay on it', () => {
+  const { L, programs } = small(), p = programs[1];
+  for (const cam of [L.homeCam(), L.familyCam('a')]) { const { G, b, marks } = boxesAt(L, cam, p); for (const r of p.stack) assert.ok(marks.at.get(r) >= L.lineY(G, p, b, 1) && marks.at.get(r) <= b.gy); }
+});
 test('on the way to one program no cell crosses its source', () => {
   const { L, programs } = small(), p = programs[1], way = L.between(L.homeCam(), L.programCam(p.i));
   for (let k = 0; k <= 60; k += 1) {

@@ -31,6 +31,8 @@ export function stack(want, tall, weight) {
 
 /** Lines in one column. A longer program goes on in the next column. */
 export const MAXN = 3700;
+/** Names above the strips are measured for slots this many pixels apart. */
+export const HEAD = 4;
 /** Characters across a program's strip. */
 export const COLUMNS = 92;
 
@@ -50,12 +52,12 @@ const rowsOf = (p) => p.stack.length + p.dafny * 0.7;
  * are the files of shared code, whose contracts are woven into the ground.
  */
 export function createLayout({ programs: P, families: F }) {
-  let fit = (p) => ({ tall: p.items.map(() => 40) });
+  let headOf = null, fit = (p) => ({ tall: p.items.map(() => 40) });
   let W = 1, H = 1, home = {}, room = 1, mid = 0; // room: the width nothing covers; mid: its middle
   const longest = Math.max(1, ...P.map(rowsOf));
   const front = F.filter((f) => !f.aside), back = F.filter((f) => f.aside);
 
-  function resize({ w, h, insets = {}, names = null, cards: measure = null }) {
+  function resize({ w, h, insets = {}, names = null, heads = null, cards: measure = null }) {
     W = w; H = h; room = w - (insets.left || 0) - (insets.right || 0); mid = (insets.left || 0) + room / 2;
     const big = clamp((W - 1100) / 1400, 0, 1), roomy = clamp((H - 560) / 520, 0, 1);
     home = {
@@ -69,6 +71,7 @@ export function createLayout({ programs: P, families: F }) {
     home.plait = lerp(38, 92, Math.min(big, roomy));
     home.band = home.plait + 10 + home.name * 2.35 + lerp(6, 12, roomy);
     home.foot = home.bottom + lerp(8, 16, roomy);
+    home.sF = clamp(room / 24, 34, 90);
     let a = 1, b = 60;
     for (let k = 0; k < 40; k += 1) { const m = (a + b) / 2; if (slots(m).total > W - home.left - home.right) b = m; else a = m; }
     home.s0 = a;
@@ -86,22 +89,32 @@ export function createLayout({ programs: P, families: F }) {
     }
     if (measure) fit = measure;
     home.cards = new Map();
-    home.cols = new Map();
+    home.heads = new Map(); headOf = heads;
     home.gy0 = H - home.foot - home.clothH - home.band;
-    home.sF = clamp(room / 24, 34, 90);
     home.sP = room - 48;
     home.topP = home.top + 6; home.gyP = H - home.bottom - 12;
     return home;
   }
 
+  /** How near a family the view is: 0 with everything in sight, 1 once one family fills the window. */
+  const nearness = (s) => (home.s0 ? smooth(Math.log(s / home.s0) / Math.log(home.sF / home.s0), 0, 1) : 0);
+  /** How much of its slot a strip takes. Near a family it leaves room at both sides for its threads. */
+  const share = (s) => lerp(0.8, 0.7, nearness(s));
+  /** What a program's name needs above it, for one width of slot; between two measured widths, between them. */
+  function head(p, s) {
+    if (!headOf || p.aside) return 0;
+    const v = clamp(s, 32, 200) / HEAD, at = (k) => { const key = `${p.i}|${k}`; let h = home.heads.get(key); if (h === undefined) home.heads.set(key, h = headOf(p, k * HEAD)); return h; };
+    return lerp(at(Math.floor(v)), at(Math.ceil(v)), v - Math.floor(v));
+  }
+
   /** Where every program starts, for one width of slot. */
   function slots(s, cover = 0) {
     const t = smooth(s, 200, Math.max(300, (room - cover) * 0.86)), gap = Math.min(s * 1.15, 84);
-    const x = new Float64Array(P.length), w = new Float64Array(P.length), fx = new Map();
+    const k = share(s), x = new Float64Array(P.length), w = new Float64Array(P.length), fx = new Map();
     let at = 0, total = 0;
     for (const f of [...front, ...back]) {
       const from = at;
-      for (const p of f.list) { x[p.i] = at; w[p.i] = lerp((p.m * 0.8 + 0.2) * s + p.m - 1, s, t); at += w[p.i]; }
+      for (const p of f.list) { x[p.i] = at; w[p.i] = lerp((p.m * k + 1 - k) * s + p.m - 1, s, t); at += w[p.i]; }
       const need = (f.min || 0) * (1 - smooth(s, 16, 40));
       fx.set(f.id, { x: from, w: at - from, box: Math.max(at - from, need) });
       at = Math.max(at, from + need) + gap;
@@ -110,42 +123,33 @@ export function createLayout({ programs: P, families: F }) {
     return { s, t, gap, x, w, fx, total };
   }
 
-  /** Cells to a row near a family: as many as leave them nearest to square. */
-  function colsOf(id) {
-    if (home.cols.has(id)) return home.cols.get(id);
-    const f = F.find((q) => q.id === id), rows = Math.max(...f.list.map(rowsOf)), wide = familyCam(id).s * 0.8;
-    let best = 1, least = Infinity;
-    for (let k = 1; k <= 4; k += 1) { const w = (wide - (k - 1) * 4) / k, tall = (H * 0.4) / Math.ceil(rows / k) - 5, odd = Math.abs(Math.log(w / clamp(tall, 5, 74))); if (w > 9 && odd < least) { least = odd; best = k; } }
-    home.cols.set(id, best);
-    return best;
-  }
+  /** Near a family the cells stand two to a row, so each can be reached from its own side. */
+  const PAIR = 2, gapOf = (s) => clamp(s * 0.035, 1, 6);
   const tallest = (p) => Math.min(MAXN, p.n);
   function geometry(c) {
     const G = { ...slots(c.s, c.l + c.r), cam: c };
     G.off = c.X - (G.x[c.p] + G.w[c.p] * c.fx);
-    const f = smooth(Math.log(c.s / home.s0) / Math.log(home.sF / home.s0), 0, 1), t = G.t;
-    G.f = f;
-    let tall = MAXN, rows = longest;
-    if (f > 0) { // near a family, its own tallest program and longest strip set the scales
-      rows = 6; tall = 700;
-      for (const p of P) {
-        const x0 = G.off + G.x[p.i], v = smooth((Math.min(W, x0 + G.w[p.i]) - Math.max(0, x0)) / G.w[p.i], 0, 0.9);
-        if (v > 0) { rows = Math.max(rows, rowsOf(p) * v); tall = Math.max(tall, tallest(p) * v); }
-      }
-      tall = lerp(MAXN, tall, f);
+    const f = nearness(c.s), t = G.t;
+    G.f = f; G.share = share(c.s);
+    const free0 = (home.gy0 - home.sky) / MAXN, bandF = 18, countF = 20;
+    let gyF = home.gy0, high = home.r0, freeF = free0;
+    if (f > 0) { // near a family, its own programs and longest strip set the scales
+      const seen = P.map((p) => { const x0 = G.off + G.x[p.i]; return smooth((Math.min(W, x0 + G.w[p.i]) - Math.max(0, x0)) / G.w[p.i], 0, 0.9); });
+      let rows = 6;
+      for (const p of P) if (seen[p.i] > 0) rows = Math.max(rows, p.items.length * seen[p.i]);
+      const gap = gapOf(c.s), count = Math.ceil(rows - 0.001) % PAIR ? (rows + 1) / PAIR : rows / PAIR;
+      high = clamp(Math.min((H * 0.42) / count - gap, ((c.s * G.share - gap) / PAIR) * 1.3), 5, 74);
+      gyF = H - home.foot - countF - count * (high + gap) - bandF;
+      // As tall as they can be while each still has its name above it.
+      const top = home.top + 10; let need = 700 / Math.max(60, gyF - top);
+      for (const p of P) if (seen[p.i] > 0) need = Math.max(need, (seen[p.i] * tallest(p)) / Math.max(60, gyF - top - head(p, c.s) - (p.m > 1 ? 24 : 0)));
+      freeF = 1 / need;
     }
-    const bandF = 58; let deep = rows * home.r0, high = home.r0;
-    G.cols = 1;
-    if (f > 0) {
-      const n = colsOf(P[c.p].family), count = rows / n + (n > 1 ? 0.6 : 0);
-      G.cols = n; high = clamp((H * 0.4) / count - 5, 5, 74); deep = count * (high + 5);
-    }
-    const gyF = H - home.foot - 6 - deep - bandF;
     G.r = lerp(home.r0, high, f);
     G.band = lerp(home.band, bandF, f);
-    G.sky = lerp(home.sky, home.top + 30, f);
+    G.sky = lerp(home.sky, home.top + 10, f);
     G.ground = lerp(lerp(home.gy0, gyF, f), home.gyP, t);
-    const free = (lerp(home.gy0, gyF, f) - G.sky) / tall;
+    const free = lerp(free0, freeF, f);
     /** Pixels for one line, before the reader's own stretch. */
     G.fits = (p) => lerp(free, (home.gyP - home.topP) / p.n, t);
     G.sy = (p) => G.fits(p) * c.vz;
@@ -172,8 +176,8 @@ export function createLayout({ programs: P, families: F }) {
     const nameW = clamp(w * lerp(0.19, 0.16, many), 150, 330), char = home.read * 0.72 * 0.602;
     const sx1 = x + nameW + 26, sw1 = w * lerp(0.29, 0.18, many);
     const sx2 = x + 58, sw2 = Math.min(121 * char, w * 0.6);
-    const sx = lerp(x + s * 0.1, lerp(sx1, sx2, u), t), sw = lerp(s * 0.8, lerp(sw1, sw2, u), t);
-    const colw = lerp(s * 0.8 + 1, 0, t), rw = x + w - (sx + sw) - lerp(78, 62, u);
+    const sx = lerp(x + s * (1 - G.share) / 2, lerp(sx1, sx2, u), t), sw = lerp(s * G.share, lerp(sw1, sw2, u), t);
+    const colw = lerp(s * G.share + 1, 0, t), rw = x + w - (sx + sw) - lerp(78, 62, u);
     if (asked !== null) return rw;
     return { x, w, sx, sw, cols: lerp(COLUMNS, sw2 / char, u), colw, sy: G.sy(p), gy: G.gy(p), u, nameW, span: sw + colw * (p.m - 1), rx: sx + sw + lerp(66, 52, u), rw };
   }
@@ -187,8 +191,8 @@ export function createLayout({ programs: P, families: F }) {
    * each stands level with its line.
    */
   function cells(G, p, b) {
-    const t = G.t, n = p.items.length, uy = G.ground + G.band, f = G.f, wide = G.s * 0.8, x0 = b.x + (b.w - wide) / 2;
-    const cols = G.cols, gap = clamp(G.s * 0.03, 1, 6), cw = (wide - gap * (cols - 1)) / cols;
+    const t = G.t, n = p.items.length, uy = G.ground + G.band, f = G.f, wide = G.s * G.share, x0 = b.x + (b.w - wide) / 2;
+    const cols = f > 0 ? PAIR : 1, gap = gapOf(G.s), cw = (wide - gap * (cols - 1)) / cols;
     const under = (r) => {
       const ring = r.kind === 'dafny', tall = home.r0 * (ring ? 1.35 : 1) - (home.r0 > 14 ? 2 : 1), y = uy + (r.slot + (ring ? 0.35 : 0)) * home.r0;
       if (f <= 0) return { x: x0, y, w: wide, h: tall };
@@ -226,7 +230,7 @@ export function createLayout({ programs: P, families: F }) {
     const key = p.i + Math.round(cover) * 1000;
     let c = home.cards.get(key);
     if (!c) {
-      const w = home.sP - cover, wide = (u, lean) => boxes({ s: w, t: 1, off: 0, x: [], w: [], cam: { p: -1 } }, p, u, w, lean);
+      const w = home.sP - cover, wide = (u, lean) => boxes({ s: w, t: 1, share: 0.7, off: 0, x: [], w: [], cam: { p: -1 } }, p, u, w, lean);
       const space = home.gyP - home.topP;
       home.cards.set(key, c = { row: fit(p, (lean) => wide(0, lean) - home.row - 14, space, false), read: fit(p, () => wide(1, 0) - home.near - 18, Infinity, true) });
       c.many = c.row.lean || 0;
@@ -236,14 +240,38 @@ export function createLayout({ programs: P, families: F }) {
   }
   /** Marks on the strip, moved apart just enough that none hides another. */
   function marks(G, p, b) {
-    const high = clamp(b.sy, lerp(lerp(home.mark, 4, G.f), 4, G.t), 60), at = new Map();
-    for (let j = 0; j < p.m; j += 1) {
-      const list = p.items.filter((r) => r.kind !== 'dafny' && columnOf(p, r.line) === j);
-      const ys = spread(list.map((r) => lineY(G, p, b, r.line) + b.sy / 2), Math.min(high + 1, b.sy > 2 ? b.sy : 99), -1e7, 1e7);
+    const at = new Map(), lists = Array.from({ length: p.m }, (_, j) => p.items.filter((r) => r.kind !== 'dafny' && columnOf(p, r.line) === j));
+    const ends = lists.map((_, j) => [lineY(G, p, b, j * MAXN + 1), lineY(G, p, b, Math.min(p.n, (j + 1) * MAXN)) + b.sy]);
+    // In a short program that uses many contracts the marks are thinner, so all of them stay on it.
+    const most = Math.min(...lists.map((v, j) => (ends[j][1] - ends[j][0]) / Math.max(1, v.length) - 0.8));
+    const high = clamp(b.sy, Math.max(1.4, Math.min(lerp(lerp(home.mark, 4, G.f), 4, G.t), most)), 60);
+    for (const [j, list] of lists.entries()) {
+      const step = Math.min(high + Math.min(1, high / 3), b.sy > 2 ? b.sy : 99), over = (step - b.sy) / 2;
+      const ys = spread(list.map((r) => lineY(G, p, b, r.line) + b.sy / 2), step, ends[j][0] - over, ends[j][1] + over);
       list.forEach((r, k) => at.set(r, ys[k]));
     }
     for (const r of p.items) if (r.kind === 'dafny') at.set(r, lineY(G, p, b, r.line) + b.sy / 2);
     return { high, at };
+  }
+
+  /**
+   * Near a family, the thread from each lit line to the cell of its contract:
+   * out of the strip at the side its cell is on, down beside the strip in a
+   * lane of its own, and in. The lowest cell has the outermost lane, so no
+   * thread meets another once they have turned down. From an inner column of
+   * a long program a thread runs down that column's edge first.
+   */
+  function threads(G, p, b, m, cs) {
+    const wide = G.s * G.share, x0 = b.x + (b.w - wide) / 2, rows = Math.ceil(p.items.length / PAIR);
+    const pitch = Math.min(3.4, (G.s * (1 - G.share) / 2 - 2) / Math.max(1, rows)), bus = Math.min(pitch, (G.band - 4) / Math.max(1, rows));
+    return cs.map((c) => {
+      const { r } = c, ring = r.kind === 'dafny', way = r.slot % PAIR ? 1 : -1, lane = (Math.floor(r.slot / PAIR) + 0.5) * pitch + 1, y = m.at.get(r);
+      const edge = b.sx + columnOf(p, r.line) * b.colw + (way > 0 ? b.sw : 0), x = (way > 0 ? x0 + wide : x0) + way * lane, ye = c.y + c.h / 2;
+      const xe = ring ? c.x + c.w / 2 + way * Math.min(c.w, c.h) / 2 : way > 0 ? c.x + c.w : c.x, from = ring ? edge - way * b.sw / 2 : edge;
+      if (p.m === 1) return { r, at: [[from, y], [x, y], [x, ye], [xe, ye]] };
+      const down = edge - way * lane, over = G.ground + 2 + (rows - 0.5 - Math.floor(r.slot / PAIR)) * bus;
+      return { r, at: [[ring ? from : down, y], [down, y], [down, over], [x, over], [x, ye], [xe, ye]] };
+    });
   }
 
   /* ---- Cameras ---------------------------------------------------------------- */
@@ -375,5 +403,5 @@ export function createLayout({ programs: P, families: F }) {
     return cam.vz > cardsAt(cam).vz * 1.05 ? { level: 'lines', p: P[cam.p], line: Math.round(cam.L) } : { level: 'program', p: P[cam.p], line: null };
   }
 
-  return { resize, slots, geometry, boxes, lineY, columnOf, cells, marks, homeCam, familyCam, programCam, lineCam, contractCam, held, zoomed, panned, reading, cardsOf: cards, refit, long, rested, forget: () => home.cards?.clear(), between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
+  return { resize, slots, geometry, boxes, lineY, columnOf, cells, marks, threads, head, homeCam, familyCam, programCam, lineCam, contractCam, held, zoomed, panned, reading, cardsOf: cards, refit, long, rested, forget: () => home.cards?.clear(), between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
 }

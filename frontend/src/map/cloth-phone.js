@@ -5,7 +5,8 @@
 // (host.js) owns the canvas, the input and what is chosen.
 
 import { lineFacts, paintStrip } from '../programpaint.js';
-import { createCloth, createContractView } from './cloth.js';
+import { createCloth } from './cloth.js';
+import { createContractView } from './cloth-contract.js';
 import { isDark, mixOklab } from './color.js';
 import { CHAR, EDGE, FOOT, GUTTER, LINE, between as mixed, column, createPhoneLayout, pointOf, turned } from './cloth-phone-layout.js';
 import { loadClaims, loadPrograms, loadSource, rowsOf } from './programs-data.js';
@@ -20,7 +21,7 @@ const START = { v: 'whole', y: 0, x: 0 };
 
 export function createPhoneScene(host) {
   const { ctx, model } = host, cloth = createCloth(host), focus = createContractView(host, cloth);
-  let D = null, L = null, ink = {}, W = 1, H = 1, destroyed = false, now = START, pressed = null;
+  let D = null, L = null, ink = {}, W = 1, H = 1, destroyed = false, pressed = null;
   const strips = new Map(), sources = new Map(), claims = new Map(), widths = new Map(), left = new Map();
 
   /* ---- Ink and type ------------------------------------------------------------ */
@@ -95,11 +96,13 @@ export function createPhoneScene(host) {
     if (i === null) return again(cam);
     return kept({ ...cam, y: L.stand({ ...cam, y: 0, x: 0 }, i).box.y - L.top, x: 0 });
   }
-  /** Everything: from closer in, at the group the reader was in; from there again, at the top. */
-  function home() {
+  /** The whole map, from its top. */
+  const home = () => (L ? kept(START) : START);
+  /** The whole map where the group this view belongs to stands, for a reader on the way back out. */
+  function above(cam) {
     if (!L) return START;
-    const s = now.v !== 'whole' && L.whole.sections.find((o) => o.f.id === now.f);
-    return s ? kept({ v: 'whole', y: s.y - 8 }) : kept({ v: 'whole', y: now.v === 'whole' ? 0 : L.whole.plait.y - 8 });
+    const c = end(cam), s = L.whole.sections.find((o) => o.f.id === c.f);
+    return c.v === 'whole' ? c : kept({ ...START, y: (s ?? L.whole.plait).y - 8 });
   }
   function cameraFor(key, { level, line } = {}) {
     if (!L) return null;
@@ -120,7 +123,7 @@ export function createPhoneScene(host) {
     if (!L) return { ms: 1, at: () => b };
     const same = a.t === undefined && idOf(a) === idOf(b), num = (k, t, d = 0) => lerp(a[k] ?? d, b[k] ?? d, t);
     if (same) return { ms: 380, at: (t) => (t >= 1 ? b : { ...b, y: num('y', move(t)), x: num('x', move(t)), k: num('k', move(t), 1) }) };
-    return { ms: 620, at: (t) => (t >= 1 ? b : { a, b, t: move(t) }) };
+    return { ms: 620, at: (t) => (t >= 1 ? b : { a, b, t: move(t), k: a.k && lerp(a.k, 1, move(t)), kx: a.kx, ky: a.ky }) };
   }
   function placeOf(cam) {
     const c = end(cam), p = D && c.p !== undefined ? D.programs[c.p] : null;
@@ -137,21 +140,21 @@ export function createPhoneScene(host) {
     return false;
   }
   function panned(cam, dx, dy) {
-    if (grip && cam.v === 'contract') {
+    if (grip && cam.v === 'contract' && cam.k === undefined) {
       grip.way ||= Math.abs(dx) > Math.abs(dy) ? 'box' : 'page';
       grip.x += dx; grip.y += dy;
       if (grip.way === 'box') { focus.point([grip.x, grip.y], boxFor(cam)); return cam; }
     }
     return scrolled(cam, dx, dy);
   }
-  const scrolled = (cam, dx, dy) => (!L || cam.t !== undefined ? cam : kept({ ...cam, y: (cam.y || 0) - dy, x: (cam.x || 0) - dx, k: undefined }));
+  const scrolled = (cam, dx, dy) => (!L || cam.t !== undefined ? cam : kept({ ...cam, y: (cam.y || 0) - dy, x: (cam.x || 0) - dx }));    // a pinch pans too, and keeps how far it has gone
   const zoomed = (cam, k, x, y) => ({ ...end(cam), k: clamp((cam.k ?? 1) * k, 0.6, 1.7), kx: x, ky: y });
   /** A pinch let go of: one level closer to what is under it, or one level back. */
   function rested(cam) {
     if (!L || cam.k === undefined) return null;
-    const still = { ...cam, k: 1 };
-    if (cam.k > 1.2) { const hit = pick(still, cam.kx, cam.ky, 12); return (hit && cameraFor(hit.key, { line: cam.v === 'program' ? hit.line : undefined, level: cam.v === 'program' && hit.line ? 'lines' : undefined })) || still; }
-    if (cam.k < 0.83) return cam.v === 'contract' || cam.v === 'lines' ? programCam(cam.p) : cam.v === 'program' && !D.programs[cam.p].aside ? familyCam(cam.f, cam.p) : cam.v === 'whole' ? still : home();
+    const still = { ...cam, k: undefined };
+    if (cam.k > 1.2) { const hit = pick(still, cam.kx, cam.ky, 12); return (hit && cameraFor(hit.key, cam.v === 'program' && hit.line && hit.part !== 'cell' ? { line: hit.line, level: 'lines' } : {})) || still; }
+    if (cam.k < 0.83) return cam.v === 'contract' || cam.v === 'lines' ? programCam(cam.p) : cam.v === 'program' && !D.programs[cam.p].aside ? familyCam(cam.f, cam.p) : cam.v === 'whole' ? still : above(cam);
     return still;
   }
 
@@ -174,7 +177,7 @@ export function createPhoneScene(host) {
 
   function draw(cam) {
     if (!L) { text('Reading 88 programs', W / 2, H / 2, { size: 15, color: host.inks.muted, align: 'center' }); return; }
-    const to = end(cam); now = to;
+    const to = end(cam);
     if (to.v === 'program' || to.v === 'lines') fetchText(D.programs[to.p]);
     ctx.save();
     // A pinch is felt at once; the level changes when it is let go.
@@ -412,7 +415,7 @@ export function createPhoneScene(host) {
   const ready = loadPrograms(model, { signal: host.signal, early: host.programs }).then((data) => { if (destroyed) return; D = data; model.programs = D.facts; resize(); host.request(); });
   palette(); resize();
   return {
-    ready, resize, palette, draw, pick, boxOf, home, cameraFor, between, panned, zoomed, rested, placeOf, next,
+    ready, resize, palette, draw, pick, boxOf, home, above, cameraFor, between, panned, zoomed, rested, placeOf, next,
     isHome: (cam) => cam.t === undefined && cam.v === 'whole' && cam.y < 4,
     scaleOf: (cam) => ({ whole: 1, family: 2, program: 3, lines: 4, contract: 5 })[end(cam).v],
     scrolled: (cam, dx, dy) => scrolled(cam, -dx, -dy),

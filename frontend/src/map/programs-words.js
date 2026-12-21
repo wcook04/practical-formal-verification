@@ -4,9 +4,6 @@
 
 import { clear, h } from '../dom.js';
 import { contractHref } from '../rattle.js';
-import { ruleText, whenReady } from '../thumbs.js';
-import { predicateTest } from '../program.js';
-import { headline } from '../proofclauses.js';
 
 const nf = new Intl.NumberFormat('en-GB');
 const KIND = { decisions: 'Decision', predicates: 'Compiled predicate', outcomes: 'Outcome rule', values: 'Computed value', shared: 'Shared contract', dafny: 'Proved in Dafny', unknown: 'Contract' };
@@ -16,8 +13,13 @@ export function createWords(host, changed, stage) {
   const root = h('div', { class: 'programs-words', hidden: true }), bench = h('div', { class: 'programs-words programs-words--bench', 'aria-hidden': 'true' });
   host.overlay?.append(root, bench);
   let shown = null, cards = new Map(), claims = null, pointed = null;
-  const stop = whenReady(() => { if (host.model.programs && !texts) { texts = Boolean(ruleText(host.model.components[0]?.rattle?.rules[0]?.name)); if (texts) { again(); } } });
-  let texts = false;
+  // What the cards say is read by code that comes when the first card is made.
+  let texts = false, read = null, asked = null, stop = () => {};
+  const begin = () => (asked ||= new Promise((done) => requestAnimationFrame(done)).then(() => Promise.all([import('../thumbs.js'), import('../program.js'), import('../proofclauses.js')])).then(([thumbs, program, proof]) => {
+    read = { ruleText: thumbs.ruleText, predicateTest: program.predicateTest, headline: proof.headline };
+    const look = () => { if (host.model.programs && !texts) { texts = Boolean(read.ruleText(host.model.components[0]?.rattle?.rules[0]?.name)); if (texts) again(); } };
+    stop = thumbs.whenReady(look); look(); if (!texts) again();
+  }).catch(() => { asked = null; }));
   const again = () => { if (shown) for (const c of cards.values()) fill(c); changed(); };
   const more = ['up', 'down'].map((way) => {
     const b = h('button', { type: 'button', class: `pw-more pw-more--${way}`, hidden: true });
@@ -57,18 +59,18 @@ export function createWords(host, changed, stage) {
   const tests = new Map();
   /** Read the Python test of each yes-or-no helper of a program; true when any is new. */
   function readTests(p, files) {
-    let any = false;
-    for (const r of p.items) if (r.kind === 'predicates' && !tests.has(r)) { const f = files.get(r.file), t = f && predicateTest(f.lines, r.fileLine, f.facts); if (t) { tests.set(r, t); any = true; } }
+    let any = false; if (!read) { begin()?.then(() => { if (read && readTests(p, files)) again(); }); return false; }
+    for (const r of p.items) if (r.kind === 'predicates' && !tests.has(r)) { const f = files.get(r.file), t = f && read.predicateTest(f.lines, r.fileLine, f.facts); if (t) { tests.set(r, t); any = true; } }
     return any;
   }
   /** The cards on show say what they have been given room for. */
   function refresh(p) { if (shown === p) for (const c of cards.values()) fill(c); }
   function fill(c) {
-    const dafny = c.r.kind === 'dafny', t = dafny ? null : ruleText(c.r.name);
+    const dafny = c.r.kind === 'dafny', t = dafny ? null : read?.ruleText(c.r.name); if (!read) begin();
     const said = dafny ? (host.model.kernelById.get(c.r.name) || host.model.cores.find((k) => k.proofId === c.r.name))?.statement : claims?.get(c.r.name);
     if (said && c.claim.textContent !== said) c.claim.textContent = said;
     if (tests.has(c.r)) { c.test.textContent = tests.get(c.r); c.test.hidden = false; }
-    if (dafny && !c.rule.firstChild) c.rule.append(...headline(c.r.name).map((v) => h('span', { class: 'pw-ensures' }, `ensures ${v.clause.replace(/\s+/g, ' ')}\n`)));
+    if (dafny && read && !c.rule.firstChild) c.rule.append(...read.headline(c.r.name).map((v) => h('span', { class: 'pw-ensures' }, `ensures ${v.clause.replace(/\s+/g, ' ')}\n`)));
     if (t && !c.rule.firstChild) c.rule.append(...t.ensures.map((v) => h('span', { class: 'pw-ensures' }, `ensures ${v}\n`)), h('span', { class: 'pw-body' }, t.body));
   }
 

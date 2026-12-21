@@ -10,9 +10,6 @@
 //   palette()                              the theme changed
 
 import { CORE_NAMES } from '../evidence.js';
-import { normalText } from '../thumb-studio.js';
-import { contractTexts, drawThumb, prepare, whenReady } from '../thumbs.js';
-import { weaveInks } from '../thumb-weave.js';
 import { parseColor } from './color.js';
 import { bandLayout, drawBand, drawRing } from './cloth-plait.js';
 
@@ -22,8 +19,26 @@ export function createCloth(host) {
   const { ctx, model } = host;
   let inks = kindInks(host), rings = new Map();
   const bands = new Map(), placed = new Map();   // one entry for each row of the plait
-  const stop = whenReady(() => host.request());
-  host.signal?.addEventListener('abort', stop, { once: true });
+  // The woven pictures and the texts they are made from come after the first
+  // frame, which shows each cell in the plain colour of its kind.
+  let art = null, asked = false, settled = false, stop = () => {};
+  function begin() {
+    if (asked) return;
+    asked = true;
+    requestAnimationFrame(() => Promise.all([import('../thumbs.js'), import('../thumb-weave.js'), import('../thumb-studio.js')]).then(([thumbs, weave, studio]) => {
+      if (host.signal?.aborted) return;
+      art = { ...thumbs, weaveInks: weave.weaveInks }; flats.clear();
+      stop = thumbs.whenReady(() => host.request());
+      host.signal?.addEventListener('abort', stop, { once: true });
+      host.request();
+      return thumbs.contractTexts().then((served) => {
+        for (const [name, record] of Object.entries(served?.contracts ?? {})) {
+          texts.set(name, studio.normalText(name, record, served.helpers));
+          if (!kinds.has(name)) kinds.set(name, record.kind);
+        }
+      });
+    }).catch(() => { /* the page shows its own loading errors */ }).then(() => { settled = true; host.request(); }));
+  }
 
   // The files of shared code, the largest first, then the four computations
   // that belong to no single program.
@@ -38,20 +53,14 @@ export function createCloth(host) {
   // The texts themselves, for the one-contract view and for the kinds of the
   // shared contracts, which the overview does not name one by one.
   const texts = new Map();
-  contractTexts().then((served) => {
-    for (const [name, record] of Object.entries(served?.contracts ?? {})) {
-      texts.set(name, normalText(name, record, served.helpers));
-      if (!kinds.has(name)) kinds.set(name, record.kind);
-    }
-    host.request();
-  }).catch(() => { /* the page shows its own loading errors */ });
   const coloursOf = (name) => ({ ground: inks.ground, ink: inks.ink, kind: inks[kinds.get(name)] ?? inks.shared });
 
   /** `exact` asks for the very size, for a picture that stands still. */
   function cell(name, x, y, w, h, { alpha = 1, exact = false } = {}) {
+    if (!art) { begin(); return false; }
     const before = ctx.globalAlpha;
     ctx.globalAlpha = before * alpha;
-    const done = drawThumb(ctx, name, x, y, w, { height: h, px: exact, ...coloursOf(name) });
+    const done = art.drawThumb(ctx, name, x, y, w, { height: h, px: exact, ...coloursOf(name) });
     ctx.globalAlpha = before;
     return done;
   }
@@ -149,16 +158,16 @@ export function createCloth(host) {
   function palette() { placed.clear(); bands.clear(); inks = kindInks(host); rings.clear(); flats.clear(); }
 
   /** The six colours of a contract's threads, lowest answer or "no" first. */
-  const swatches = (name) => weaveInks(Object.fromEntries(Object.entries(coloursOf(name)).map(([k, c]) => [k, rgb(c)]))).ramp.map(([c]) => `rgb(${c.join(',')})`);
+  const swatches = (name) => (!art ? Array(6).fill(coloursOf(name).kind) : art.weaveInks(Object.fromEntries(Object.entries(coloursOf(name)).map(([k, c]) => [k, rgb(c)]))).ramp.map(([c]) => `rgb(${c.join(',')})`));
   /** The plain colour of a contract's cloth, for the moment before its picture is there. */
   const flats = new Map();
-  const flat = (name) => { const k = kinds.get(name) ?? 'shared'; if (!flats.has(k)) flats.set(k, swatches(name)[0]); return flats.get(k); };
+  const flat = (name) => { const k = kinds.get(name) ?? 'shared'; if (!art) return inks[k] ?? inks.shared; if (!flats.has(k)) flats.set(k, swatches(name)[0]); return flats.get(k); };
   const examplesOf = (name) => { const t = texts.get(name); return t ? t.cases.map((row) => Object.fromEntries(t.order.map((x, i) => [x, row[i]]))) : []; };
 
   return {
-    cell, knot, plait, plaitParts, named, palette, swatches, flat, examplesOf,
+    cell, knot, plait, plaitParts, settled: () => settled, named, palette, swatches, flat, examplesOf,
     kindOf: (name) => kinds.get(name) ?? null, textOf: (name) => texts.get(name)?.text ?? '', helpersOf: (name) => texts.get(name)?.helpers ?? '',
-    prepare: (list, size) => prepare(list, { size }), destroy: stop,
+    prepare: (list, size) => art?.prepare(list, { size }), destroy: () => stop(),
   };
 }
 
@@ -169,5 +178,3 @@ function kindInks({ inks }) {
   const shared = inks.kind.shared ?? (getComputedStyle(document.documentElement).getPropertyValue('--kind-shared').trim() || inks.muted);
   return { dark: inks.dark, ground: inks.page, ink: inks.ink, red: inks.red, shared, ...inks.kind };
 }
-
-export { createContractView } from './cloth-contract.js';

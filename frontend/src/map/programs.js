@@ -7,25 +7,26 @@
 
 import { tween } from '../motion.js';
 import { lineFacts, paintStrip, tiePath } from '../programpaint.js';
-import { createCloth, createContractView } from './cloth.js';
-import { createPhoneScene } from './cloth-phone.js';
+import { createCloth } from './cloth.js';
 import { isDark, mixOklab } from './color.js';
 import { loadClaims, loadPrograms, loadSource, rowsOf } from './programs-data.js';
-import { COLUMNS, MAXN, clamp, createLayout, lerp, smooth } from './programs-layout.js';
+import { COLUMNS, HEAD, MAXN, clamp, createLayout, lerp, smooth } from './programs-layout.js';
 import { createWords } from './programs-words.js';
 
 const nf = new Intl.NumberFormat('en-GB');
 const CLASS = [null, 'code', 'comment', 'string', 'keyword', 'name', 'number'];
 
+/** For any window wider than a phone, which has a drawing of its own (cloth-phone.js). */
 export function createScene(host) {
-  // A phone is held upright: it has a drawing of its own.
-  if (host.narrow) return createPhoneScene(host);
   const { ctx, model } = host;
   const cloth = createCloth(host);
   let D = null, L = null, ink = {}, W = 1, H = 1, G = null, seen = [], destroyed = false;
   const strips = new Map(), sources = new Map(), widths = new Map();
   const shared = { contracts: (model.rattle?.shared || []).reduce((n, v) => n + v.ruleNames.length, 0), cores: model.cores.length };
-  const words = createWords(host, () => { L?.forget(); measureAhead(); host.request(); }, () => L.home), focus = createContractView(host, cloth);
+  const words = createWords(host, () => { L?.forget(); measureAhead(); host.request(); }, () => L.home);
+  // The view of one contract comes once the first picture is up, or when it is asked for.
+  let focus = null, coming = null, gift = null;
+  const bringFocus = () => (coming ||= import('./cloth-contract.js').then((m) => { if (destroyed) return; focus = m.createContractView(host, cloth); if (gift) focus.give?.(...gift); gift = null; host.request(); }).catch(() => { coming = null; }));
 
   /* ---- Ink and type ----------------------------------------------------------- */
   function palette() {
@@ -38,7 +39,7 @@ export function createScene(host) {
     };
     ink.py = { code: get('--vs-fg', i.ink), comment: get('--vs-comment', i.muted), string: get('--vs-str', i.ink), keyword: get('--vs-keyword', i.ink), name: get('--vs-fn', i.ink), number: get('--vs-num', i.ink) };
     ink.word = Object.fromEntries(Object.entries(ink.kind).map(([k, v]) => [k, blend(i.ink, v, dark ? 0.75 : 0.85)]));
-    strips.clear(); cloth.palette?.(); focus.palette?.();
+    strips.clear(); cloth.palette?.(); focus?.palette?.();
   }
   const font = (size, weight = 400, face = 'sans') => `${weight} ${size}px ${host.fonts[face]}`;
   function widthOf(s) { const k = `${ctx.font}|${s}`; let w = widths.get(k); if (w === undefined) { w = ctx.measureText(s).width; if (widths.size > 12000) widths.clear(); widths.set(k, w); } return w; }
@@ -64,6 +65,38 @@ export function createScene(host) {
     return best;
   }
 
+  /** Where a word that is wider than its program may be broken. */
+  const BREAK = { aggregation: 5, assimilation: 6, attribution: 5, availability: 5, continuation: 6, counterfactuals: 7, mathematical: 7, multiplicative: 6, reconciliation: 5, replication: 5, 'prediction-': 5 };
+  let heads = new Map();
+  /** A name as it stands above its program near a family: one size for the whole family, as many lines as it takes. */
+  function headOf(p, s) {
+    const key = `${p.family}|${s}`; let v = heads.get(key);
+    if (!v) {
+      const list = D.families.find((f) => f.id === p.family).list, top = lerp(13, 16, L.home.big);
+      const cut = (q, size) => {
+        ctx.font = font(size, 600);
+        const room = q.m > 1 ? (q.m * 0.7 + 0.2) * s : s - 6, out = ['']; let whole = true;
+        for (const word of q.title.replace(/([\w])-(?=\w{3})/g, '$1- ').split(' ')) {
+          const last = out.at(-1), next = last ? (last.endsWith('-') ? last + word : `${last} ${word}`) : word, k = BREAK[word.toLowerCase()];
+          if (widthOf(next) <= room) out[out.length - 1] = next;
+          else if (widthOf(word) > room && k) { const a = `${word.slice(0, k)}-`; if (last && widthOf(`${last} ${a}`) <= room) out[out.length - 1] = `${last} ${a}`; else if (last) out.push(a); else out[0] = a; out.push(word.slice(k)); }
+          else { if (widthOf(word) > room) whole = false; if (last) out.push(word); else out[0] = word; }
+        }
+        return { rows: out, whole };
+      };
+      for (let size = top; ; size -= 0.5) {
+        const all = list.map((q) => cut(q, size)), last = size <= 11;
+        if (!last && !all.every((q) => q.whole && q.rows.length <= 5)) continue;
+        v = { size, rows: new Map(list.map((q, k) => [q.i, all[k].rows])) }; break;
+      }
+      heads.set(key, v);
+    }
+    return { size: v.size, rows: v.rows.get(p.i) };
+  }
+  /** The height of a name and of the number of lines under it. A long program has that number on its bracket. */
+  const headHigh = (p, s) => { const v = headOf(p, s); return (v.rows.length + (p.m > 1 ? 0 : 1)) * v.size * 1.14 + 7; };
+  const headAt = () => clamp(Math.floor((G.s + 0.01) / HEAD) * HEAD, 32, 200);
+
   /* ---- Size -------------------------------------------------------------------- */
   function resize() {
     ({ w: W, h: H } = host.size);
@@ -73,7 +106,8 @@ export function createScene(host) {
     for (const f of D.families) {
       f.lines = halves(f.name); f.min = Math.max(...f.lines.map(widthOf)) + 14 * big;
     }
-    L.resize({ w: W, h: H, insets: host.insets, names: (p, s) => { ctx.font = font(s, 500); p.halves = halves(p.title); return Math.max(...p.halves.map(widthOf)); }, cards: words.fit });
+    heads = new Map();
+    L.resize({ heads: headHigh, w: W, h: H, insets: host.insets, names: (p, s) => { ctx.font = font(s, 500); p.halves = halves(p.title); return Math.max(...p.halves.map(widthOf)); }, cards: words.fit });
     measureAhead();
   }
 
@@ -132,7 +166,7 @@ export function createScene(host) {
   /** From each lit line of one program out and round to its cell. */
   function belongs() {
     for (const [i, on] of held) {
-      const q = seen.find((v) => v.p.i === i), a = on * (1 - smooth(G.t, 0, 0.25)); if (!q || a <= 0) continue;
+      const q = seen.find((v) => v.p.i === i), a = on * (1 - smooth(G.f, 0.05, 0.4)); if (!q || a <= 0) continue;
       const { p, b, c, m } = q, left = b.x + b.w / 2 > W * 0.86, side = left ? -1 : 1, one = D.items.get(host.hover) || null, snap = host.size.dpr || 1;
       for (const cell of c) {
         const r = cell.r, y = m.at.get(r), pic = pictureBox(cell), y1 = pic.y + pic.h / 2;
@@ -153,6 +187,7 @@ export function createScene(host) {
     axes();
     for (const q of seen) tower(q);
     ground();
+    if (G.f > 0.3 && G.t < 0.5) for (const q of seen) threads(q);
     for (const q of seen) marks(q);
     for (const q of seen) { strands(q); tie(q); }
     if (G.t < 0.5) { belongs(); wires(); notes(); }
@@ -160,6 +195,7 @@ export function createScene(host) {
     const near = G.t > 0.3 ? seen.find((q) => q.p.i === cam.p) : null;
     if (aim !== null) fetchSource(D.programs[aim]);
     if (near) { fetchSource(near.p); names(near); reading(near); }
+    if (!coming) idle(() => { if (!destroyed) bringFocus(); });
     late?.();
     words.place(near && cam.o < 1 ? { ...near, G, H, cards: L.cardsOf(near.p, cam.l + cam.r), alpha: smooth(G.t, 0.94, 1) * (1 - cam.o), box: L.home } : null);
     contract(cam, near);
@@ -169,11 +205,11 @@ export function createScene(host) {
   let opened = null;
   function contract(cam, near) {
     const name = cam.o > 0 ? cam.c : null;
-    if (!name) { if (opened) { focus.close(); opened = null; } return; }
+    if (!name) { if (opened) { focus?.close(); opened = null; } return; }
     const c = near?.c.find((v) => v.r.name === name), pic = c ? pictureBox(c) : { x: W / 2, y: H / 2, w: 40, h: 40 };
     ctx.globalAlpha = smooth(cam.o, 0, 0.5); ctx.fillStyle = ink.page; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
     opened = name;
-    focus.draw(name, roomFor(cam), cam.o, pic);
+    if (focus) focus.draw(name, roomFor(cam), cam.o, pic); else bringFocus();
   }
   /** A cell's picture: all of the cell from afar, a square at the left of its card close to. */
   function pictureBox(q) {
@@ -225,6 +261,24 @@ export function createScene(host) {
     for (const f of p.files) if (f.from) { const y = L.lineY(G, p, b, f.from + 1), x = b.sx + L.columnOf(p, f.from + 1) * b.colw; ctx.fillStyle = ink.page; ctx.fillRect(x, y - 1, b.sw, 2); }
     if (p.m > 1 && G.t < 0.5) goesOn(p, b, base * (1 - smooth(G.t, 0.1, 0.5)));
     ctx.globalAlpha = 1;
+  }
+  /** A contract of the shared code is as bright as the program it is called in. */
+  const litOf = (p, r) => (r.kind === 'shared' ? Math.max(host.lit(r.key), host.lit(p.key)) : host.lit(r.key));
+  /** Near a family, a thread runs from each lit line down to the cell of its contract, as the view arrives. */
+  function threads({ p, b, c, m }) {
+    const run = smooth(G.f, 0.4, 0.985), a = 1 - smooth(G.t, 0, 0.3); if (a <= 0) return;
+    const one = D.items.get(host.hover), own = one && one.p === p.i ? one : null, n = p.items.length;
+    ctx.save(); ctx.lineCap = 'butt';
+    for (const { r, at } of L.threads(G, p, b, m, c)) {
+      const k = clamp((run * 1.5 - 0.5 * (p.items.indexOf(r) / n)) / 1, 0, 1); if (k <= 0) continue;
+      let long = 0; for (let i = 1; i < at.length; i += 1) long += Math.abs(at[i][0] - at[i - 1][0]) + Math.abs(at[i][1] - at[i - 1][1]);
+      ctx.globalAlpha = a * litOf(p, r) * (own && own !== r ? 0.35 : 1); ctx.strokeStyle = ink.kind[r.kind]; ctx.lineWidth = own === r ? 2.4 : lerp(1.15, 1.6, L.home.big);
+      ctx.setLineDash(k < 1 ? [long * k, long + 9] : []);
+      ctx.beginPath(); ctx.moveTo(...at[0]);
+      for (let i = 1; i < at.length - 1; i += 1) { const [x, y] = at[i], q = at[i - 1], z = at[i + 1], e = Math.min(5, (Math.abs(x - q[0]) + Math.abs(y - q[1])) / 2, (Math.abs(x - z[0]) + Math.abs(y - z[1])) / 2); ctx.arcTo(x, y, z[0], z[1], e); }
+      ctx.lineTo(...at.at(-1)); ctx.stroke();
+    }
+    ctx.restore();
   }
   let late = null;
   /** The Python itself, in the colours of an editor, with its line numbers. */
@@ -313,12 +367,15 @@ export function createScene(host) {
       const x = G.off + G.fx.get(f.id).x;
       f.lines.forEach((s, k) => text(s, x, top + q.name * (1 + k * 1.14), { size: q.name, weight: 600, face: 'serif', color: host.hover === f.key ? ink.accent : ink.ink }));
     }
-    if (near > 0 && flat > 0) for (const { p, b, lit } of seen) {
-      const room = b.w - G.s * 0.1 - 4; let size = clamp(G.s * 0.15, 10.5, 15), rows, fits = false;
-      for (; !fits && size >= 10.5; size -= 0.75) { ctx.font = font(size, 600); rows = wrap(p.title, room); fits = rows.length <= Math.floor((G.band - 4) / (size * 1.13)) && rows.every((s) => widthOf(s) <= room + 2); }
-      size += 0.75;
+    if (near > 0 && flat > 0) for (const { p, b, lit, c } of seen) {
+      // Above each program its name and its length; under its cells, how many there are.
+      const v = headOf(p, headAt()), step = v.size * 1.14, long = p.m > 1, count = p.stack.length;
+      let y = L.lineY(G, p, b, 1) - 7 - (long ? 24 : 0);
       ctx.globalAlpha = near * flat * lit;
-      if (fits) rows.forEach((s, k) => text(s, b.x + G.s * 0.1, top + size * (1.1 + k * 1.13), { size, weight: 600, color: host.hover === p.key ? ink.accent : ink.ink }));
+      if (!long) { text(`${nf.format(p.n)} lines`, b.sx, y, { size: v.size, color: ink.muted }); y -= step; }
+      v.rows.forEach((s, k) => text(s, b.sx, y - (v.rows.length - 1 - k) * step, { size: v.size, weight: 600, color: host.hover === p.key ? ink.accent : ink.ink }));
+      const end = Math.max(G.ground + G.band, ...c.map((q) => q.y + q.h));
+      if (count) text(`${count} contract${count === 1 ? '' : 's'}`, b.x + b.w / 2 - G.s * G.share / 2, end + v.size * 1.25, { size: v.size, color: ink.muted });
     }
     ctx.globalAlpha = 1;
   }
@@ -331,8 +388,8 @@ export function createScene(host) {
     for (const r of [...p.items].sort((a, z) => (a.kind === 'dafny') - (z.kind === 'dafny'))) {
       const y = m.at.get(r), x = b.sx + L.columnOf(p, r.line) * b.colw;
       if (y < -20 || y > H + 20 || r.line > upTo) continue;
-      const a = away * host.lit(r.key);
-      if (r.kind === 'dafny') { ctx.globalAlpha = 1; cloth.knot(r.key, lerp(x + b.sw / 2, x + b.sw + 2, wide), y, lerp(clamp(b.sw * 0.42, 3.4, 9) * proud(a), 10, wide), { alpha: a }); continue; }
+      const a = away * litOf(p, r);
+      if (r.kind === 'dafny') { ctx.globalAlpha = 1; cloth.knot(r.key, lerp(x + b.sw / 2, x + b.sw + 2, wide), y, lerp(clamp(b.sw * lerp(0.42, 0.16, G.f), 3.4, 9) * proud(a), 10, wide), { alpha: a }); continue; }
       ctx.fillStyle = ink.kind[r.kind];
       if (wide > 0 && b.sy > 5) { ctx.globalAlpha = a * wide * 0.2; ctx.fillRect(x, y - m.high / 2, b.sw, m.high); }
       ctx.globalAlpha = a * (1 - wide * smooth(b.sy, 3, 8)); ctx.fillRect(x, y - m.high / 2, b.sw, m.high);
@@ -352,7 +409,7 @@ export function createScene(host) {
       if (drop <= 0) continue;
       if (drop < 1) { y = lerp(m.at.get(r) - m.high / 2, y, drop); tall = lerp(m.high, tall, drop); x = lerp(b.sx + L.columnOf(p, r.line) * b.colw, x, drop); }
       if (x > W || x + w < 0 || y > H || y + tall < 0) continue;
-      const a = away * host.lit(r.key);
+      const a = away * litOf(p, r);
       ctx.globalAlpha = 1;
       if (r.kind === 'dafny') { cloth.knot(r.key, x + w / 2, y + tall / 2, clamp(Math.min(w, tall) * 0.5, 3.5, 34) * lerp(proud(a), 1, G.f), { alpha: a }); continue; }
       if (still) { const x1 = put(x + w), y1 = put(y + tall); x = put(x); y = put(y); w = x1 - x; tall = y1 - y; }
@@ -466,7 +523,8 @@ export function createScene(host) {
       const b = L.boxes(g, p), y = L.lineY(g, p, b, 1); if (g.t > 0.5) return { x: b.x, y, w: b.w, h: g.ground - y };
       let end = Math.max(g.ground, ...L.cells(g, p, b).map((c) => c.y + c.h));
       if (L.home.hang && g.f < 0.2) { ctx.font = font(L.home.hang, 500); const long = widthOf(p.title), room = H - L.home.foot - end - 7; end += 7 + (long < room ? long : Math.max(...p.halves.map(widthOf))); }
-      return { x: b.x, y, w: b.w, h: end - y };
+      const up = g.f > 0.5 && !p.aside ? L.head(p, g.s) + (p.m > 1 ? 24 : 0) : 0; if (up) end += 20;
+      return { x: b.x, y: y - up, w: b.w, h: end - y + up };
     }
     const f = D.families.find((v) => v.key === key);
     if (f && !f.aside) { const o = g.fx.get(f.id); return { x: g.off + o.x, y: g.sky, w: o.w, h: H - L.home.foot - g.sky }; }
@@ -514,9 +572,9 @@ export function createScene(host) {
     zoomed: (cam, k, x, y) => (L ? L.zoomed(cam, k, x, y) : cam),
     panned: (cam, dx, dy) => (L ? L.panned(cam, dx, dy) : cam),
     scrolled: (cam, dx, dy) => (!L ? null : L.reading(cam) || L.long(cam) ? L.panned(cam, 0, -dy) : Math.abs(dx) > Math.abs(dy) * 1.2 ? L.panned(cam, -dx, 0) : null),
-    input: (event, cam, phase, spot) => (L && cam.o > 0.5 ? focus.input(event, roomFor(cam), phase, spot) : false),
-    give: (name, inputs) => focus.give?.(name, inputs),
+    input: (event, cam, phase, spot) => (L && focus && cam.o > 0.5 ? focus.input(event, roomFor(cam), phase, spot) : false),
+    give: (name, inputs) => { if (focus) focus.give?.(name, inputs); else { gift = [name, inputs]; bringFocus(); } },
     rested: (cam) => (L ? L.rested(cam) : null),
-    destroy() { destroyed = true; words.destroy(); focus.destroy?.(); cloth.destroy?.(); },
+    destroy() { destroyed = true; words.destroy(); focus?.destroy?.(); cloth.destroy?.(); },
   };
 }
