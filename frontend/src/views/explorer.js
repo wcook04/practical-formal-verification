@@ -472,7 +472,7 @@ export async function mountExplorer(root, { url, navigate, signal }) {
         h('ul', { class: 'overview__lines' },
           h('li', {}, 'Each contract states what one function in a component must return. Rattle proves it.'),
           h('li', {}, PROVED_WORDS.domain),
-          h('li', {}, `${nf(tt.values)} computed values: ${nf(tt.values - sharedValues)} in components, ${nfsharedValues} in shared code, with ${nf(tt.value_postconditions)} proved properties.`),
+          h('li', {}, `${nf(tt.values)} computed values: ${nf(tt.values - sharedValues)} in components, ${nf(sharedValues)} in shared code, with ${nf(tt.value_postconditions)} proved properties.`),
           h('li', { class: 'overview__limit' }, PROVED_WORDS.limit)));
     } else {
       wrap.append(h('p', { class: 'overview__lead' }, `Plectis is a toolkit of ${t.components} software mechanisms for AI research and engineering. The dials are computations proved in Dafny; the rings are recorded evidence.`),
