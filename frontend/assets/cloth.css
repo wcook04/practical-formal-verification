@@ -29,4 +29,14 @@
 .cloth-view .dafny .dafny__line { grid-template-columns: 6ch minmax(0, 1fr); }
 .cloth-view .dafny .dafny__text { display: block; min-width: 0; padding: 0 12px 0 calc(var(--in, 0ch) + 2ch); text-indent: calc(-1 * var(--in, 0ch) - 2ch); white-space: pre-wrap; overflow-wrap: break-word; }
 .cloth-view .dafny__line.is-ran { background: color-mix(in oklab, var(--select-bg) 65%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.cloth-view__examples { display: grid; }
+.cloth-view__examples[hidden] { display: none; }
+.cloth-view__names, .cloth-view__examples button { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; padding: calc(4px + var(--cv-row)) 8px; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); font: calc(0.8125rem * var(--cv)) / 1.5 var(--font-mono); font-variant-numeric: tabular-nums; text-align: left; overflow-wrap: anywhere; }
+.cloth-view__names { margin-top: 6px; color: var(--muted); font-size: 0.8125rem; }
+.cloth-view__names b { font-weight: 400; }
+.cloth-view__names b, .cloth-view__examples button b { text-align: right; }
+.cloth-view__examples button { min-height: 32px; cursor: pointer; }
+.cloth-view__examples button:hover { background: color-mix(in oklab, var(--select-bg) 50%, transparent); }
+.cloth-view__examples button[data-here] { background: var(--select-bg); }
+.cloth-view__examples button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (max-width: 699.9px) { .cloth-view .dafny { font-size: 0.78rem; } .cloth-view .dafny .dafny__line { grid-template-columns: 5ch minmax(0, 1fr); } .cloth-view__inputs.is-many { grid-template-columns: 1fr; } .cloth-view a { pointer-events: auto; } .cloth-view__answer a { min-height: 44px; } }
