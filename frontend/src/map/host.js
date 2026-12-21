@@ -495,12 +495,22 @@ export function createMap(canvas, model, hooks = {}) {
     if (key && !later) later = { key, how: { level: p.level, line: p.line || undefined }, ok() {} };
     begin();
   }
+  /**
+   * The view that keeps the reader at a place after the drawing was laid out
+   * anew. Part of the way down or into the whole map there is no thing to go
+   * back to, so the view itself is kept, brought inside the new limits.
+   */
+  function stay(p, whole) {
+    if (whole) return null;
+    const key = keyOf(p);
+    return key ? scene.cameraFor(key, { level: p.level, line: p.line || undefined, insets }) : scene.panned(cam, 0, 0);
+  }
   function relay(p, whole) {
     stopFlight();
     scene.resize();
-    const key = keyOf(p);
-    cam = (!whole && key && scene.cameraFor(key, { level: p.level, line: p.line || undefined, insets })) || scene.home();
-    fitted = whole || !key;
+    const to = stay(p, whole);
+    cam = to || scene.home();
+    fitted = !to;
     tellView();
     request();
   }
@@ -567,8 +577,8 @@ export function createMap(canvas, model, hooks = {}) {
       insets = to;
       stopFlight();
       scene.resize();
-      const key = keyOf(p);
-      move((!whole && key && scene.cameraFor(key, { level: p.level, line: p.line || undefined, insets })) || scene.home(), { whole: whole || !key, step: false, ms: 260 });
+      const kept = stay(p, whole);
+      move(kept || scene.home(), { whole: !kept, step: false, ms: 260 });
     },
     level: () => LEVEL_NUMBER[placeAt().level], isFitted: () => fitted,
     setView(v, { animate = true } = {}) { if (!v?.cam) return Promise.resolve(false); return animate ? move({ ...v.cam }, { whole: Boolean(v.fitted), step: false }) : jump({ ...v.cam }, Boolean(v.fitted)); },

@@ -310,6 +310,19 @@ test('a finger that lets go while moving leaves the drawing running on; a touch 
   assert.equal(at, rest, 'a finger that waits before it lifts does not throw');
 });
 
+test('part of the way along the whole map, a new size or a late typeface leaves the view where it was', (t) => {
+  const f = fixture(t, { hooks: { scene: (host) => { const s = standIn([])(host); return { ...s, isHome: (cam) => !cam.y, panned: (cam, dx, dy) => ({ ...cam, y: Math.min(300, (cam.y || 0) - dy) }) }; } } });
+  f.settle();
+  const mouse = (type, y) => f.canvas.emit(type, { pointerId: 1, button: 0, clientX: 600, clientY: y, timeStamp: 1 });
+  mouse('pointerdown', 500); mouse('pointermove', 480); mouse('pointermove', 280); mouse('pointerup', 280); f.settle();
+  assert.equal(f.map.view().cam.y, 200);
+  f.size(880, 700); f.window.emit('resize'); f.settle();
+  assert.equal(f.map.view().cam.y, 200);
+  f.fonts.emit('loadingdone'); f.map.setInsets({ left: 40 }); f.settle();
+  assert.equal(f.map.view().cam.y, 200);
+  assert.equal(f.map.isFitted(), false);
+});
+
 test('crossing to a phone\'s width makes the other drawing, at the same place', async (t) => {
   let made = 0, gone = 0;
   const f = fixture(t, { hooks: { scene: (host) => { made += 1; const s = standIn([])(host); return { ...s, ready: Promise.resolve(), destroy() { gone += 1; } }; } } });
