@@ -38,6 +38,12 @@
 .is-tight .pw-rule, .is-tight .pw-test { font-size: 12px; line-height: 15px; }
 /* The card in hand says its rule too, over its neighbours if it has to. */
 .pw-card.is-raised { z-index: 2; background: var(--page); box-shadow: 0 0 0 6px var(--page), 0 0 0 7px var(--rule-strong); }
+.pw-card.is-up { display: flex; flex-direction: column; justify-content: flex-end; }
+.pw-card.is-up .pw-test { order: -2; margin: 0 0 4px; }
+.pw-card.is-up .pw-rule { order: -1; margin: 0 0 4px; }
+.pw-card.is-up[hidden] { display: none; }
+/* The pointer goes through to the card underneath, so no row is skipped. */
+.pw-card.is-raised .pw-rule, .pw-card.is-raised .pw-test { pointer-events: none; }
 .is-large .pw-name { font-size: 19px; }
 .is-large .pw-card[data-size="full"] .pw-name { font-size: 21px; line-height: 28px; }
 .is-large .pw-head { font-size: 16px; line-height: 25px; }

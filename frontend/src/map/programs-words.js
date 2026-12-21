@@ -102,6 +102,24 @@ export function createWords(host, changed, stage) {
     return null;
   }
 
+  /**
+   * Where the card in hand stands. Its name stays beside its picture; the rule
+   * goes below, or above where the window ends, over the whole of each
+   * neighbour it touches.
+   */
+  function raise(el, q, c, k, foot) {
+    el.style.minHeight = ''; el.classList.remove('is-up');
+    const high = el.offsetHeight, claim = cards.get(q.r).claim, own = claim.offsetTop + claim.offsetHeight, up = q.y + high > foot;
+    el.classList.toggle('is-up', up);
+    if (up) {
+      const from = q.y + own - high - 4, top = c.reduce((y, v, i) => (i < k && v.y < from && v.y + v.h > from ? v.y : y), from);
+      el.style.minHeight = `${Math.round(q.y + own - top)}px`;
+      return top;
+    }
+    const to = q.y + high, end = c.reduce((y, v, i) => (i > k && v.y < to && v.y + v.h > to ? v.y + v.h : y), to);
+    el.style.minHeight = `${Math.round(Math.min(end, foot) - q.y)}px`;
+    return q.y;
+  }
   /** Put every card beside its picture; `at` is null when no program is near. */
   function place(at) {
     if (!at || at.alpha <= 0.01) { root.hidden = true; return; }
@@ -122,7 +140,8 @@ export function createWords(host, changed, stage) {
       if (el.dataset.size !== says) el.dataset.size = says;
       el.classList.toggle('is-raised', lift);
       el.classList.toggle('is-chosen', host.chosen === q.r.key);
-      const y = lift ? Math.min(q.y, H - box.bottom - el.offsetHeight - 6) : q.y;
+      const y = lift ? raise(el, q, c, k, H - box.bottom - 6) : q.y;
+      if (!lift && el.style.minHeight) { el.style.minHeight = ''; el.classList.remove('is-up'); }
       el.style.transform = `translate(${(q.x + side).toFixed(1)}px,${y.toFixed(1)}px)`;
       el.style.opacity = (alpha * host.lit(q.r.key)).toFixed(3);
     });
