@@ -49,6 +49,19 @@ STATIC_CACHE_ENTRIES = 64
 COMPRESSIBLE = {".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt"}
 
 
+def _files_below(base, folders, suffixes):
+    """Every servable file below these folders, by its path relative to base.
+
+    A request is only ever looked up in this list, so no path is built from
+    what the browser sent. Listing on each request keeps new files visible
+    without a restart; both folders are small.
+    """
+    root = base.resolve()
+    return {path.relative_to(base).as_posix(): path
+            for folder in folders for path in (base / folder).rglob("*")
+            if path.suffix in suffixes and path.is_file() and root in path.resolve().parents}
+
+
 def _static_encoding(value, compressible):
     """Negotiate cached text compression without importing the backend runtime."""
     if not value:
@@ -154,11 +167,11 @@ class ExplorerHandler(BaseHTTPRequestHandler):
             ref = data.get("guide_ref")
             rows = data.get("artifact_bindings") or []
         digest = next((row.get("sha256") for row in rows if row.get("ref") == ref), None)
-        if not ref or not digest or not ref.endswith(".md") or not ref.startswith(GUIDE_ROOTS) or ".." in ref:
+        if not ref or not digest or not ref.endswith(".md") or not ref.startswith(GUIDE_ROOTS):
             self._problem(404, "no_guide", "the snapshot records no write-up for this", send_body)
             return
-        target = (ROOT / ref).resolve()
-        if ROOT not in target.parents or not target.is_file() or target.stat().st_size > GUIDE_LIMIT:
+        target = _files_below(ROOT, GUIDE_ROOTS, {".md"}).get(ref)
+        if target is None or target.stat().st_size > GUIDE_LIMIT:
             self._problem(404, "no_guide", "the write-up is not in this checkout", send_body)
             return
         body = target.read_bytes()
@@ -172,15 +185,13 @@ class ExplorerHandler(BaseHTTPRequestHandler):
     def _static(self, path, send_body):
         """Serve a file below frontend/, or the app shell for any page route."""
         relative = urllib.parse.unquote(path).lstrip("/")
-        target = (HERE / relative).resolve() if relative else HERE / "index.html"
-        top = relative.split("/", 1)[0]
-        if top in STATIC_DIRS or relative in ("index.html", "favicon.ico"):
-            if HERE not in target.parents or not target.is_file() or target.suffix not in TYPES:
+        # Client-side routes (/components/<id>, /coverage, ...) all load the shell.
+        target = HERE / "index.html"
+        if relative.split("/", 1)[0] in STATIC_DIRS or relative == "favicon.ico":
+            target = _files_below(HERE, STATIC_DIRS, TYPES).get(relative)
+            if target is None:
                 self._send(404, b"not found", {"Content-Type": "text/plain; charset=utf-8"}, send_body)
                 return
-        else:
-            # Client-side routes (/components/<id>, /coverage, ...) all load the shell.
-            target = HERE / "index.html"
         encoding = _static_encoding(self.headers.get("Accept-Encoding", ""), target.suffix in COMPRESSIBLE)
         if encoding is None:
             self._send(406, b"no acceptable asset encoding", {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}, send_body)
@@ -203,7 +214,7 @@ class ExplorerHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         for name, value in headers.items():
             if name != "Content-Length":
-                self.send_header(name, value)
+                self.send_header(name, str(value).replace("\r", "").replace("\n", ""))
         if status != 304:
             self.send_header("Content-Length", headers.get("Content-Length", str(len(body))))
         self.send_header("X-Content-Type-Options", "nosniff")
