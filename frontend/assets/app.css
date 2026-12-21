@@ -1373,7 +1373,6 @@ main .dafny .tok-o { color: var(--vs-op); font-weight: 400; }
 .pc .ct-flow { max-width: var(--pg-measure); }
 .pc .pc-contracts { margin-top: var(--sp-3); }
 .pc .pc-contracts .ct-groups { margin-top: 0; gap: var(--sp-3) var(--pg-gap); align-items: start; }
-@container (min-width: 1400px) { .pc .pc-contracts .ct-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pc .pc-reading { align-items: start; }
 .pc .pc-reading > .pg-main > * { max-width: var(--pg-measure); }
 .pc .writeup { font-size: var(--pg-body); }
@@ -1433,13 +1432,61 @@ main .dafny .tok-o { color: var(--vs-op); font-weight: 400; }
 @container (min-width: 1500px) { .pg-cols--3 .pg-cols { grid-template-columns: minmax(0, 1fr); } }
 .pg-cols > .pg-cols { max-width: none; gap: var(--sp-2) var(--pg-gap); }
 .pg-stack { display: grid; gap: var(--sp-5); align-content: start; min-width: 0; }
-@container (min-width: 880px) {
-  .pc .pc-reading { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'a b' 'c b'; }
-  .pc .pc-reading__a { grid-area: a; } .pc .pc-reading__b { grid-area: b; } .pc .pc-reading__c { grid-area: c; }
-}
+/* The reading band: what it does beside the write-up; the write-up runs in
+   two columns of its own on the widest windows. */
+@container (min-width: 880px) { .pc .pc-reading { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @container (min-width: 1500px) {
-  .pc .pc-reading { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: 'a b c'; }
+  .pc .pc-reading { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .pc .pc-reading__b { max-width: none; }
+  .pc .pc-reading__b .writeup { columns: 2; column-gap: var(--pg-gap); }
+  .pc .pc-reading__b .writeup > * { break-inside: avoid; }
 }
+/* The last band: checks, rules and connections. Between 880 and 1500px the
+   rules take the right column and the other two stack on the left. */
+.pc .pc-more > * { max-width: none; }
+@container (min-width: 880px) and (max-width: 1499px) {
+  .pc .pc-more { grid-template-areas: 'checks rules' 'links rules'; }
+  .pc .pc-more > #s-checks { grid-area: checks; }
+  .pc .pc-more > #s-rules { grid-area: rules; }
+  .pc .pc-more > #s-links { grid-area: links; grid-column: auto; }
+}
+.pc .pc-more .cp-checks .pg-h { font-size: var(--pg-head); }
+
+/* Contract rows on the component page use the column. Narrow: the sentence
+   runs to the reading measure with the function, contract name and tag in a
+   column of their own on its right. From 1100px of column: rows two abreast
+   inside each kind group, three from 1700px; an opened row takes the full width. */
+.pc .pc-contracts .ct-groups { grid-template-columns: minmax(0, 1fr); }
+.pc .ct-rows { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--sp-4); }
+@container (min-width: 700px) and (max-width: 1099px) {
+  .pc .ct-row > summary { grid-template-columns: 14px minmax(0, 1fr) minmax(200px, 34%); column-gap: var(--sp-2); }
+  .pc .ct-row__head { display: contents; }
+  .pc .ct-row__claim { grid-column: 2; max-width: 75ch; }
+  .pc .ct-row__meta { grid-column: 3; grid-row: 1; flex-direction: column; align-items: flex-start; gap: 2px; padding-top: 2px; }
+}
+@container (min-width: 1100px) {
+  .pc .ct-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pc .ct-row[open] { grid-column: 1 / -1; }
+  .pc .ct-row__claim { max-width: none; }
+}
+@container (min-width: 1700px) { .pc .ct-rows { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* "On this page": sections of a long page with their counts. In the side
+   column it stays in view as the main column scrolls; below 1200px it is
+   left out, since the sections follow straight on. */
+.pg-toc { padding: var(--sp-2) 0 0; border-top: 1px solid var(--rule-strong); }
+.pg-toc__label { margin: 0 0 var(--sp-1); font-size: var(--pg-small); font-weight: 650; color: var(--ink); }
+.pg-toc__list { margin: 0; padding: 0; list-style: none; display: grid; }
+.pg-toc__list a { display: flex; justify-content: space-between; gap: var(--sp-2); padding: 6px 10px; border-radius: var(--r-sm); font-size: 0.875rem; color: var(--ink-soft); text-decoration: none; box-shadow: inset 2px 0 0 var(--rule); }
+.pg-toc__list a:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.pg-toc__list a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.pg-toc__list a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pg-toc__n { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400; }
+@media (min-width: 1200px) {
+  .pg-grid--head > .pg-side { align-self: stretch; }
+  .pg-side .pc-toc, .pg-side .pg-stick { position: sticky; top: calc(var(--topbar-h) + var(--sp-2)); align-self: start; display: grid; gap: var(--sp-3); }
+}
+@media (max-width: 1199px) { .pc-toc { display: none; } }
 
 /* ---- Catalogue (agent PAGES) -------------------------------------------- */
 .cat .pg-head { margin: 0; }

@@ -242,3 +242,45 @@ export function contractGlyph(kind, extraClass = '') {
   root.append(...(known ? KIND_MARKS[kind]() : [svg('circle', { cx: 6, cy: 6, r: 2.4 })]));
   return root;
 }
+
+/**
+ * "On this page": links to the page's sections, each with an optional
+ * count, kept in view beside a long main column. Items whose target is
+ * missing are left out. The link for the section in view is marked.
+ */
+export function pageToc(items, { label = 'On this page' } = {}) {
+  const list = h('ol', { class: 'pg-toc__list' });
+  const nav = h('nav', { class: 'pg-toc', 'aria-label': label }, h('p', { class: 'pg-toc__label' }, label), list);
+  const links = [];
+  for (const it of items) {
+    if (!it) continue;
+    const a = h('a', { href: `#${it.id}`, 'data-sid': it.id }, h('span', {}, it.title), it.n != null ? h('span', { class: 'pg-toc__n' }, String(it.n)) : null);
+    a.addEventListener('click', (e) => {
+      const el = document.getElementById(it.id);
+      if (!el) return;
+      e.preventDefault();
+      el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      history.replaceState(history.state, '', `#${it.id}`);
+    });
+    links.push(a);
+    list.append(h('li', {}, a));
+  }
+  // Mark the last section whose top has passed the upper third of the window.
+  let frame = 0;
+  const mark = () => {
+    frame = 0;
+    if (!nav.isConnected) { removeEventListener('scroll', onScroll); return; }
+    let current = null;
+    for (const a of links) {
+      const el = document.getElementById(a.dataset.sid);
+      if (el && el.getBoundingClientRect().top < innerHeight / 3) current = a;
+    }
+    for (const a of links) {
+      if (a === current) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+    }
+  };
+  const onScroll = () => { if (!frame) frame = requestAnimationFrame(mark); };
+  addEventListener('scroll', onScroll, { passive: true });
+  requestAnimationFrame(mark);
+  return nav;
+}

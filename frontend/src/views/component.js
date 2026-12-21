@@ -6,7 +6,7 @@
 
 import { ApiError, apiPath, getEnvelope, withQuery } from '../api.js';
 import { getModel } from '../data.js';
-import { backingGlyph, copyButton, h, keyGlyph, put, ringSwatch, ruleGlyph } from '../dom.js';
+import { backingGlyph, copyButton, h, keyGlyph, pageToc, put, ringSwatch, ruleGlyph } from '../dom.js';
 import {
   TRACKS, classDescription, classWords, count, dayWords, familyName, proofShortName, ruleKindWords, setLabels, stateWords,
 } from '../evidence.js';
@@ -115,12 +115,24 @@ export async function mountComponent(root, { id, url, signal }) {
       c.plain ? section('plain', 'What it does', h('p', { class: 'pg-text pg-text--serif cp-plain' }, c.plain)) : null,
       ceiling && !repeated ? section('claim', 'What it covers', h('p', { class: 'pg-text' }, ceiling)) : null,
       section('unchecked', 'What nobody has checked', h('ul', { class: 'pg-list' }, notChecked.map((t) => h('li', {}, t))))),
-    h('div', { class: 'pg-stack pc-reading__b' }, section('writeup', 'In detail', writeup)),
-    h('div', { class: 'pg-stack pc-reading__c' },
-      doctrineSection(model, c),
-      connectionsSection(model, c)));
+    h('div', { class: 'pg-stack pc-reading__b' }, section('writeup', 'In detail', writeup)));
+  const rulesSection = doctrineSection(model, c);
+  const linksSection = connectionsSection(model, c);
 
-  // The side column: the facts, the limit once, the ways out, the checks.
+  const ruleCount = (c.ruleIds || []).filter((rid) => model.ruleById.get(rid)).length;
+  const wireCount = model.wires.filter(([a, b]) => a === c.id || b === c.id).length + c.importsOut.length + c.importsIn.length;
+  const toc = h('div', { class: 'pc-toc' }, pageToc([
+    r ? { id: 's-rattle', title: 'Proved in Rattle', n: r.contracts ?? 0 } : null,
+    kernel ? { id: 's-contract', title: 'Proved in Dafny', n: 1 } : null,
+    { id: 's-records', title: 'Past runs', n: c.receipts.length },
+    c.plain ? { id: 's-plain', title: 'What it does' } : null,
+    { id: 's-unchecked', title: 'What nobody has checked', n: notChecked.length },
+    { id: 's-writeup', title: 'In detail' },
+    { id: 's-checks', title: 'Checks recorded for it', n: [...TRACKS].filter((t) => t.ink !== 'unknown' && c.checks[t.id]).length },
+    ruleCount ? { id: 's-rules', title: 'Rules its record lists', n: ruleCount } : null,
+    wireCount ? { id: 's-links', title: 'Connections', n: wireCount } : null,
+  ]));
+  // The side column: the facts, the limit once, the ways out, and the list of sections.
   const by = r?.by_kind || {};
   const item = (label, value, sub, cls = '') => h('div', { class: `facts__item${cls ? ` ${cls}` : ''}` }, h('dt', {}, label), h('dd', {}, value, sub ? h('span', { class: 'facts__sub' }, sub) : null));
   const bodiesLeft = r?.function_bodies != null ? r.function_bodies - (r.bodies_with_contract || 0) : null;
@@ -138,7 +150,7 @@ export async function mountComponent(root, { id, url, signal }) {
       h('li', {}, 'The component as a whole is not proved end to end.'),
       bodiesLeft != null ? h('li', {}, `${Number(r.bodies_with_contract || 0).toLocaleString('en-GB')} of its ${count(r.function_bodies, 'Python function')} have a contract; the other ${bodiesLeft.toLocaleString('en-GB')} run unproved.`) : null,
       r ? h('li', {}, 'The Python language itself, and the Python code around each contract, are trusted without proof.') : null));
-  const checks = h('section', { class: 'pg-section cp-checks pg-late', 'aria-labelledby': 'h-checks' },
+  const checks = h('section', { id: 's-checks', class: 'pg-section cp-checks', 'aria-labelledby': 'h-checks' },
     h('h2', { id: 'h-checks', class: 'pg-h' }, 'Checks recorded for it'),
     h('ul', { class: 'column' }, [...TRACKS].map((t) => {
       const has = t.ink === 'unknown' ? 'unknown' : c.checks[t.id] ? 'has' : 'empty';
@@ -152,7 +164,9 @@ export async function mountComponent(root, { id, url, signal }) {
     h('div', { class: 'pg-actions pc-ways' },
       h('a', { class: 'btn btn--ink', href: `/#o=${encodeURIComponent(`comp:${id}`)}`, 'data-route': '' }, 'Show it on the map'),
       h('a', { class: 'btn', href: withQuery('/graph', { type: 'organ', id }), 'data-route': '' }, 'Related records')),
-    checks);
+    toc);
+  // The last band: the checks, the rules and the connections side by side.
+  const more = h('div', { class: 'pg-cols pg-cols--3 pc-more' }, checks, rulesSection, linksSection);
 
   const idLine = h('p', { class: 'pg-id' }, h('span', {}, 'Component ID'), codeName(id), copyButton(id, 'Copy ID'));
   const head = h('header', { class: 'pg-head' },
@@ -171,7 +185,7 @@ export async function mountComponent(root, { id, url, signal }) {
         h('a', { href: '/catalogue', 'data-route': '' }, 'Components'), h('span', { 'aria-hidden': 'true' }, '/'),
         h('a', { href: withQuery('/catalogue', { family: c.family }), 'data-route': '' }, familyName(c.family)))),
     h('div', { class: 'pg-grid pg-grid--head' }, head, side,
-      h('div', { class: 'pg-main' }, rattle, dafny, runs, reading)));
+      h('div', { class: 'pg-main' }, rattle, dafny, runs, reading, more)));
   return () => {};
 }
 
