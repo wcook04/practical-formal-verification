@@ -256,6 +256,7 @@ export function createMap(canvas, model, hooks = {}) {
   function flyTo(key, { ms = 0, ...how } = {}) {
     if (!isReady) return new Promise((ok) => { later?.ok(false); later = { key, how, ok }; });
     const to = targetFor(key, how);
+    if (to && how.inputs) scene.give?.(String(all.proper(key)).replace('contract:', ''), how.inputs);
     return to ? move(to, { ms, whole: key === 'all' || scene.isHome?.(to) || false }) : Promise.resolve(false);
   }
   const fit = ({ ms = 0, ...how } = {}) => (!isReady ? flyTo('all', how) : move(targetFor('all', how), { ms, whole: true }));

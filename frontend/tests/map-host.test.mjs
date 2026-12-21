@@ -35,6 +35,7 @@ function standIn(log) {
     return {
       resize: () => log.push('resize'), palette: () => log.push('palette'), destroy: () => log.push('destroy'),
       home: () => at(1), isHome: (c) => c.z === 1 && !c.x,
+      give(name, inputs) { log.given = [name, inputs]; },
       cameraFor(key, { level, line, inputs }) {
         log.asked = { key, level, line, inputs };
         if (Array.isArray(key)) return at(1.5);
@@ -347,6 +348,7 @@ test('names the walk uses, group boxes, a saved view, and inputs handed to the d
   assert.deepEqual(f.map.view(), saved);
   f.map.flyTo('contract:a_two', { level: 'contract', inputs: { a: 20 } }); f.settle();
   assert.deepEqual(f.log.asked, { key: 'contract:a_two', level: 'contract', line: undefined, inputs: { a: 20 } });
+  assert.deepEqual(f.log.given, ['a_two', { a: 20 }]);
   assert.equal(f.map.objectFor('nothing:here'), null);
 });
 
