@@ -301,3 +301,54 @@ def test_shared_arithmetic_must_be_the_declared_calculation():
     block = "// schema\nfn sample(count: u32) -> u32\n    ensures exact { result ≡ count }\n{\n    other(count)\n}"
     with pytest.raises(ValueError, match="different arithmetic implementation"):
         rattle.value_rule(ROOT, block, {"sample": claim}, {}, {})
+
+
+WITHHELD_SOURCE = ("examples/batch8_compliance_pipeline_capsule/exported_batch8_compliance_pipeline_capsule_bundle/"
+                   "source_modules/system/lib/pipeline/stage_extract.py")
+EXPORT_STUB = '''"""Public Plectis compatibility stub for a withheld private source module."""
+
+PUBLIC_MICROCOSM_STUB = True
+WITHHELD_PRIVATE_SOURCE_REF = 'system/lib/pipeline/stage_extract.py'
+
+
+def unavailable(*_args, **_kwargs):
+    raise RuntimeError("withheld")
+'''
+
+
+def _derivation_claim():
+    import json
+    claim = json.loads((rattle.STUDY / "claims.json").read_text())["batch8_compliance_pipeline_capsule"]
+    assert claim["source"] == WITHHELD_SOURCE
+    return claim
+
+
+def test_withheld_export_stub_uses_the_retained_derivation_digest(monkeypatch):
+    import ast
+    from pathlib import Path
+    claim = _derivation_claim()
+    path = Path(claim["source"])
+    monkeypatch.setattr(rattle, "WITHHELD", {})
+    recomputed = rattle.hook(rattle.ROOT, claim, derivation=True)
+    assert rattle.WITHHELD == {}
+    stub = {path: (EXPORT_STUB.splitlines(), ast.parse(EXPORT_STUB))}
+    assert rattle.hook(rattle.ROOT, claim, parsed=stub, derivation=True) == recomputed
+    assert rattle.WITHHELD == {WITHHELD_SOURCE: claim["symbol"]}
+    assert rattle.retained_source(WITHHELD_SOURCE) == rattle.digest((rattle.ROOT / path).read_bytes())
+
+
+def test_withheld_stub_is_refused_outside_a_derivation_and_without_a_retained_digest(monkeypatch):
+    import ast
+    from pathlib import Path
+    import pytest
+    claim = _derivation_claim()
+    path = Path(claim["source"])
+    stub = {path: (EXPORT_STUB.splitlines(), ast.parse(EXPORT_STUB))}
+    monkeypatch.setattr(rattle, "WITHHELD", {})
+    with pytest.raises(ValueError, match="cannot resolve"):
+        rattle.hook(rattle.ROOT, claim, parsed=dict(stub))
+    with pytest.raises(ValueError, match="no single retained digest"):
+        rattle.hook(rattle.ROOT, {**claim, "anchor": '"no_such_rule"'}, parsed=dict(stub), derivation=True)
+    ordinary = "def _pick_diverse_shards():\n    return 1\n"
+    assert not rattle.withheld_stub(ast.parse(ordinary))
+    assert rattle.WITHHELD == {}

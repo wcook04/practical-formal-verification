@@ -2034,7 +2034,7 @@
     "formal/rattle/shared.rt": "73879e2bc4b5bc9a3bb00310572ebd11776a8c1bc4a42651f17a528320e06fea",
     "formal/rattle/values.json": "5447195ee4ba4464a7c8dbfff21ef724fb2419fe266a5db51f92c62763a10630",
     "formal/rattle/values.rt": "abc290ca15f4637bc61808effdad28d8a83b0df516577605dd1ccf8b8b4ad5f9",
-    "scripts/check/check_rattle.py": "2e31f70daac0d5b11e5dc8235ac6369e9aa9eac8186b056792c52540c1f82f00",
+    "scripts/check/check_rattle.py": "306c0c092e7f1be830ca635c98e8895894753c9878cdf566888e6c1d6ac9b41f",
     "scripts/check/check_rattle_flow.py": "23fa4a4ecf2adaca478495b81397777ad9123fe8c1e5a955f77d0d6eeb48ac44",
     "scripts/check/rattle_bindings.py": "0a049b8480233a79da876bb9c68061ea5a6ec91161e96d594e34f24f546514cd",
     "scripts/check/rattle_bodies.py": "8b102b51db143f29369fa2ee9589615ae51b076da54654d3230bcf91b6e3b028",

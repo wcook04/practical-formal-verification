@@ -100,7 +100,44 @@ def check_cases(organ, args, cases, *, result="bool"):
         require(any(len(v) >= 2 for v in outcomes.values()), f"{organ}: no witness for {name}")
 
 
-def hook(root, claim, decision=None, arity=0, parsed=None):
+WITHHELD = {}
+
+
+def withheld_stub(module):
+    """True for the stub a standalone export writes in place of a withheld source module."""
+    marks = {n.targets[0].id: n.value.value for n in module.body
+             if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
+             and isinstance(n.value, ast.Constant)}
+    return marks.get("PUBLIC_MICROCOSM_STUB") is True and type(marks.get("WITHHELD_PRIVATE_SOURCE_REF")) is str
+
+
+def retained_derivation(root, path, claim):
+    """Read a withheld derivation's digest from the retained generated backend.
+
+    A standalone export cannot rehash a source body it does not carry. The
+    retained module records the digest beside the same source, symbol and
+    anchor. The saved record still binds that module and the rule's fingerprint,
+    so a changed digest fails the later comparisons.
+    """
+    wanted = {k: claim[k] for k in ("source", "symbol", "anchor")}
+    found = set()
+    generated = root / GENERATED.relative_to(ROOT)
+    for node in ast.walk(ast.parse(generated.read_text(encoding="utf-8"))):
+        if not isinstance(node, ast.Dict):
+            continue
+        try:
+            row = ast.literal_eval(node)
+        except ValueError:
+            continue
+        if row.get("derivation") == wanted:
+            found.add(row.get("derivation_sha256"))
+    require(len(found) == 1 and re.fullmatch("[0-9a-f]{64}", str(next(iter(found)))),
+            f"{path}: source withheld and no single retained digest for {claim['symbol']}")
+    WITHHELD[path.as_posix()] = claim["symbol"]
+    return found.pop()
+
+
+def hook(root, claim, decision=None, arity=0, parsed=None, derivation=False):
     path = Path(claim["source"])
     require(path.parts[0] in {"src", "examples"} and ".." not in path.parts
             and path.suffix == ".py" and (root / path).resolve() == root / path,
@@ -112,6 +149,8 @@ def hook(root, claim, decision=None, arity=0, parsed=None):
         parsed[path] = (text.splitlines(), ast.parse(text))
     source, module = parsed[path]
     symbol = claim["symbol"]
+    if derivation and withheld_stub(module):
+        return retained_derivation(root, path, claim)
     nodes = [n for n in module.body if isinstance(n, ast.FunctionDef) and n.name == symbol]
     require(len(nodes) == 1, f"{path}: cannot resolve {symbol}")
     node = nodes[0]
@@ -181,7 +220,7 @@ def component_rules(root, group, parsed=None):
                         f"{name}: incomplete or redundant binding")
                 details.update(derivation={k: claim[k] for k in ("source", "symbol", "anchor")},
                                connection=target["connection"],
-                               derivation_sha256=hook(root, claim, parsed=parsed))
+                               derivation_sha256=hook(root, claim, parsed=parsed, derivation=True))
             require(target["anchor"] == f'"{name}"', f"{organ}: no backend call")
             source_hash = hook(root, target, name, len(args), parsed)
             row = registry.get(organ, {})
@@ -609,7 +648,8 @@ def evidence(decisions):
         "predicate_count": sum(d.plan is not None for d in decisions),
         "predicate_sha256": digest(predicate_file(decisions)),
         "scope_sha256": digest(scope_bytes(decisions)),
-        "sources_sha256": {p: digest((ROOT / p).read_bytes()) for p in paths},
+        "sources_sha256": {p: retained_source(p) if p in WITHHELD else digest((ROOT / p).read_bytes())
+                           for p in paths},
         "decision_bindings_sha256": {d.name: d.binding for d in decisions},
         "runtime_rules": {o: [d.name for d in decisions if d.organ == o and d.runtime] for o in organs},
         "reference_only": {d.organ: d.name for d in decisions if not d.runtime},
@@ -618,6 +658,13 @@ def evidence(decisions):
         "decision_count": sum(bool(d.organ) for d in decisions),
         "example_count": sum(len(d.cases) for d in decisions),
     }
+
+
+def retained_source(path):
+    """The saved record's digest of a source file this export withholds."""
+    value = read(RECORD).get("sources_sha256", {}).get(path)
+    require(type(value) is str and re.fullmatch("[0-9a-f]{64}", value), f"{path}: no retained source digest")
+    return value
 
 
 def scan_record(data):
@@ -687,6 +734,7 @@ def main():
     if (args.record or args.build) and not args.verify:
         parser.error("--record and --build require --verify RATTLE_ROOT")
     decisions = inventory()
+    require(not (WITHHELD and args.verify), "cannot rerun the prover where a derivation source is withheld")
     baseline = evidence(decisions)
     # Neither verification nor regeneration may consult a previously built library.
     os.environ["PLECTIS_RATTLE_BACKEND"] = "python"
@@ -734,6 +782,8 @@ def main():
     print(f"Rattle: {baseline['decision_count']} component decisions, "
           f"{sum(map(len, runtime.values()))} runtime bindings across {len(runtime)} components, "
           f"{len(baseline['shared_rules'])} additional rules, {baseline['example_count']} examples ({label}).")
+    for path, symbol in sorted(WITHHELD.items()):
+        print(f"Rattle: {path} is withheld from this export; the retained digest of {symbol} was used, not recomputed.")
 
 
 if __name__ == "__main__":
