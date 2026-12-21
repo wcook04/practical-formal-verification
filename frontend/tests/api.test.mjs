@@ -171,7 +171,7 @@ test('an aborted route cannot consume a transport that returns late', async () =
 
 // ---- The Rattle words and data helpers -----------------------------------
 import {
-  allContracts, casesCaption, claimGlosses, contractHref, ensuresClause, exampleOf, indexRows, kindCount, leadLine, predicateSources, replayWords, safeBack, valueWords,
+  allContracts, backWords, casesCaption, claimGlosses, contractHref, ensuresClause, exampleOf, indexRows, kindCount, leadLine, predicateSources, replayWords, safeBack, valueWords,
 } from '../src/rattle.js';
 
 test('a component lead states the real counts of each kind', () => {
@@ -187,7 +187,11 @@ test('the way back accepts only this explorer\'s own pages', () => {
   assert.equal(safeBack('/components/abc_1#c-x'), '/components/abc_1#c-x');
   assert.equal(safeBack('/contracts?q=held&kind=values#c-held'), '/contracts?q=held&kind=values#c-held');
   assert.equal(safeBack('/#o=comp%3Aabc_1'), '/#o=comp%3Aabc_1', 'the map, with the reader\'s choice');
-  for (const bad of ['//evil.example', '/#o=<x>', '/#javascript:x']) assert.equal(safeBack(bad), null, bad);
+  for (const [from, words] of [['/coverage?kind=values', 'the coverage page'], ['/guide#mistake', 'How it works'], ['/break?of=abc_1&change=3', 'Break it'], ['/contracts?q=held', 'all contracts'], ['/catalogue', 'all components'], ['/#o=comp%3Aabc_1', 'the map']]) {
+    assert.equal(safeBack(from), from);
+    assert.equal(backWords(from), words);
+  }
+  for (const bad of ['//evil.example', '/coverage/x', '/#o=<x>', '/#javascript:x']) assert.equal(safeBack(bad), null, bad);
   for (const bad of ['//evil.example/x', 'https://evil.example/', 'javascript:alert(1)', '/proofs/x', '/components/../x', '/contracts\n', null, 7]) {
     assert.equal(safeBack(bad), null, String(bad));
   }

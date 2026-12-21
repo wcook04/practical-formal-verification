@@ -318,7 +318,7 @@ export function safeBack(value) {
   if (typeof value !== 'string' || value.length > 600) return null;
   // The map, with the reader's choice: /#o=comp%3A<id> (or host:, kernel:).
   if (/^\/(\?[^#\s]*)?(#o=[A-Za-z0-9_~.%:-]+)?$/.test(value)) return value;
-  if (!/^\/(components\/[a-z][a-z0-9_]*|contracts|catalogue)(\?[^#\s]*)?(#[A-Za-z0-9_~.-]*)?$/.test(value)) return null;
+  if (!/^\/(components\/[a-z][a-z0-9_]*|contracts|catalogue|coverage|guide|break)(\?[^#\s]*)?(#[A-Za-z0-9_~.-]*)?$/.test(value)) return null;
   return value;
 }
 /** The words a back pill uses for where the reader came from. */
@@ -326,6 +326,9 @@ export function backWords(from, fallback = 'where you were') {
   if (/^\/(\?|#|$)/.test(from)) return 'the map';
   if (from.startsWith('/catalogue')) return 'all components';
   if (from.startsWith('/contracts')) return 'all contracts';
+  if (from.startsWith('/coverage')) return 'the coverage page';
+  if (from.startsWith('/guide')) return 'How it works';
+  if (from.startsWith('/break')) return 'Break it';
   return fallback;
 }
 
