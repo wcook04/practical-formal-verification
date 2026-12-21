@@ -45,6 +45,8 @@ material; they do not permit reading those files through this service. Local
 | `/api/v1/doctrine/<rule_id>` | One rule (`AX-n`, `P-n` or `AP-n`): its source statement, axiom routing and support where present, and each component citation |
 | `/api/v1/rattle` | The 877 proved Rattle contracts: totals, kinds, the ten shared hosts with their full rules, limits and hashes; no query parameters |
 | `/api/v1/rattle/texts` | Every Rattle rule's text, inputs and first 12 examples in one response; no query parameters |
+| `/api/v1/programs` | The 108 Python source files that call the contracts or hold a proved computation: hashes, line shapes and exact call lines; no query parameters |
+| `/api/v1/programs/source/<module>` | The exact text and function definitions of one of those files, by dotted module name |
 | `/api/v1/rattle/rules/<name>` | One Rattle rule: its claim, what stays outside the proof, its owner, the rule's own text from its `.rt` file and its recorded examples |
 
 Component and claim IDs come from the existing component registry and join
@@ -179,8 +181,17 @@ from component kernels. The overview includes `cores` and the detached
 `explorer` extension, including declared doctrine and source provenance.
 Older curated indexes can legitimately have no cores or explorer metadata.
 Bounded specification excerpts and negative-control changed lines are admitted
-only by the index owner's strict hash-binding and size validator; there is no
-request-time source-file read or general source-body route.
+only by the index owner's strict hash-binding and size validator. No request
+reads a source file, and no route serves a file outside the recorded list.
+
+From 1.10.0 each core has `excerpts`, in the form used for the component
+kernels: the exact text of its entry theorems, of each function or predicate
+that contains a line changed in an altered copy, and of every function or
+predicate those use, directly or through another. Each of its `negative_controls`
+has `changed_lines`, `changed_lines_sha256`, `changed_from_ref` (the source file
+the copy was compared with), `description` and `description_basis`
+(`source_difference`: computed from the two files). An excerpt contains no
+datatype definitions.
 
 
 Explicit local saved-run evidence is opt-in:
@@ -318,7 +329,8 @@ full claim or its requirements.
 Contract version 1.7.0 adds the Rattle proof records; 1.8.0 adds the
 `fixture` form of a Python example; 1.9.0 adds `helpers`, `functions`,
 `functions_scope`, `checks`, `value_names`, `functions_calling_a_contract` and
-`functions_inventoried`; 1.10.0 adds `/api/v1/rattle/texts`. All are described
+`functions_inventoried`; 1.10.0 adds `/api/v1/rattle/texts`, `/api/v1/programs`
+with its source route, `source_files` and `generated_python`. All are described
 below, and no existing field changes. Rattle proves contracts at
 its intermediate representation (MIR) for every value of the declared Boolean
 and unsigned 32-bit inputs; Python supplies the observations. The backend calls
@@ -490,6 +502,40 @@ maps the name of each called Rattle function to its text. Each contract has
 `text`, `helpers` (names), `input_order`, `inputs`, `result`, `kind`, `owner` and
 `cases` (the first 12 examples of the rule detail, in the same form). The
 encoded object is at most 900,000 bytes.
+
+`/api/v1/programs` has `files`, `programs` and `shared`:
+
+- `files`: each source file once, with `module` (its dotted name, the ID of the
+  source route), `path`, `sha256`, `lines`, `reason` (null when the file was read)
+  and `shape`.
+  `shape` is base64 of two bytes per line: the column of the first non-blank
+  character and the column after the last one, each at most 119. The second byte
+  has 128 added when the line is wholly comment or docstring. A blank line is
+  0, 0. No source text is in it.
+- `programs`: one row per component, with `component_id`, `files` (positions in
+  the list above, the runner first), `uses` and `computations`. A use is
+  `[file, line, contract name]`; the line holds the call, or the `def` of the
+  helper that a compiled predicate was made from. A computation is
+  `[file, line of the def, proof ID]`, for the twelve component proofs.
+- `shared`: the same three lists for the code that many components use, with the
+  four workflow computations.
+
+`/api/v1/programs/source/<module>` has `module`, `path`, `sha256`, `lines`,
+`availability`, `reason`, the exact `text` and
+`functions`: `[def line, last line, name, listed]` for every definition, nested
+ones and methods included; `listed` says whether the component's function
+inventory has it. Only the listed files can be requested.
+
+`serve-components` reads these files once, at startup, from the installed code
+and compares each with the SHA-256 in the index. It does not serve a file that
+is missing, differs, or holds a credential or a path to a person's home
+directory: `text` and `shape` are then null, `availability` is `unavailable` and
+`reason` is `missing`, `sha256_differs` or `text_not_public`. The index records
+hashes and line counts, never the text, so its `source_bodies_exported` stays
+`false`. Component detail has `source_files`, the same rows without the shape.
+A rule detail has `generated_python`: the function from
+`src/plectis/rattle/_generated.py` that the portable implementation runs for the
+contract, with its lines and SHA-256, read and refused in the same way.
 
 `/api/v1/rattle` also has `checks`, which records what was run to test the
 contracts. Each row has `id`, `statement` (plain sentences), `facts` (the

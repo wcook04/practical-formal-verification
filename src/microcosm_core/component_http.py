@@ -25,7 +25,7 @@ from types import MappingProxyType
 from urllib.parse import parse_qsl
 from wsgiref.simple_server import ServerHandler, WSGIRequestHandler, WSGIServer, make_server
 
-from microcosm_core import component_api_contract, component_index, component_rattle, resource_root
+from microcosm_core import component_api_contract, component_index, component_programs, component_rattle, resource_root
 from microcosm_core.schemas import loads_json_strict
 
 API_SCHEMA = component_api_contract.API_SCHEMA
@@ -260,7 +260,7 @@ class ComponentSnapshot:
             raise AttributeError("component snapshots are immutable")
         object.__setattr__(self, name, value)
 
-    def __init__(self, index, *, fresh_runs=None, evidence_root=None, local_run_evidence=None):
+    def __init__(self, index, *, fresh_runs=None, evidence_root=None, local_run_evidence=None, source_root=None):
         # Detach before validation: later caller mutation cannot change requests.
         index = copy.deepcopy(index)
         canonical = _json(index)
@@ -291,11 +291,21 @@ class ComponentSnapshot:
         summaries = views["list"]
         organs = {row["organ_id"]: row for row in index["nodes"]["organ"]}
         rattle = index.get("rattle")
+        self.programs = None
         if rattle is not None:
             for identity, view in views["by_component"].items():
                 view["rattle"] = component_rattle.component_detail(rattle, identity)
             self.rattle = _json(component_rattle.listing(rattle))
-            self.rattle_rules = {name: _json(row) for name, row in component_rattle.rule_index(rattle).items()}
+            rules = component_rattle.rule_index(rattle)
+            if "program_files" in rattle:
+                # The only read of source text: once, here, checked against the recorded SHA-256.
+                self.programs = component_programs.Programs(
+                    index, component_programs.load_sources(index, source_root) if source_root is not None else None)
+                for name, row in rules.items():
+                    row["generated_python"] = self.programs.generated(name)
+                for identity, view in views["by_component"].items():
+                    view["source_files"] = self.programs.component_files(identity)
+            self.rattle_rules = {name: _json(row) for name, row in rules.items()}
             self.rattle_texts = _json(component_rattle.texts(rattle))
             if len(self.rattle_texts) > component_rattle.MAX_TEXTS_BYTES:
                 raise ValueError("Rattle texts exceed their response limit")
@@ -463,8 +473,11 @@ class ComponentSnapshot:
         return {"schema_version": API_SCHEMA, "snapshot_revision": self.revision, "data": data}
 
 
-def load_snapshot(index_file=None, *, fresh_runs=None, evidence_root=None):
-    """Read one explicitly selected or packaged index; invalid input fails closed."""
+def load_snapshot(index_file=None, *, fresh_runs=None, evidence_root=None, source_root=None):
+    """Read one explicitly selected or packaged index; invalid input fails closed.
+
+    ``source_root`` holds the installed packages; without it no source text is read.
+    """
     path = (Path(index_file) if index_file is not None
             else resource_root.microcosm_root() / component_index.INDEX_REF)
     if path.is_symlink() or not path.is_file():
@@ -474,7 +487,7 @@ def load_snapshot(index_file=None, *, fresh_runs=None, evidence_root=None):
     if len(raw) > MAX_INDEX_BYTES:
         raise ValueError("component index exceeds snapshot size limit")
     return ComponentSnapshot(loads_json_strict(raw.decode("utf-8"), "component index"),
-                             fresh_runs=fresh_runs, evidence_root=evidence_root)
+                             fresh_runs=fresh_runs, evidence_root=evidence_root, source_root=source_root)
 
 
 def _parameters(raw):
@@ -600,6 +613,18 @@ def _dispatch(snapshot, path, query):
         if snapshot.rattle_texts is None:
             raise APIError(404, "not_found", "no Rattle records in this snapshot")
         return json.loads(snapshot.rattle_texts)
+    if path == API_PREFIX + "/programs" or path.startswith(API_PREFIX + "/programs/source/"):
+        _allowed(query, {})
+        if snapshot.programs is None:
+            raise APIError(404, "not_found", "no source file records in this snapshot")
+        if path == API_PREFIX + "/programs":
+            return snapshot.programs.outline()
+        module = path.removeprefix(API_PREFIX + "/programs/source/")
+        if len(module) > 160 or not component_programs.MODULE.fullmatch(module):
+            _bad("malformed resource ID")
+        if not snapshot.programs.has(module):
+            raise APIError(404, "unknown_id", "unknown resource ID")
+        return snapshot.programs.source(module)
     if path.startswith(API_PREFIX + "/rattle/rules/"):
         _allowed(query, {})
         identity = path.removeprefix(API_PREFIX + "/rattle/rules/")
@@ -675,9 +700,9 @@ class ComponentApplication:
         with self._lock:
             return self._snapshot.revision
 
-    def replace_index(self, index, *, fresh_runs=None, evidence_root=None):
+    def replace_index(self, index, *, fresh_runs=None, evidence_root=None, source_root=None):
         """Validate and build off-lock, then atomically replace all derived state."""
-        replacement = ComponentSnapshot(index, fresh_runs=fresh_runs, evidence_root=evidence_root)
+        replacement = ComponentSnapshot(index, fresh_runs=fresh_runs, evidence_root=evidence_root, source_root=source_root)
         with self._lock:
             self._snapshot = replacement
             self._cache.clear()
@@ -877,7 +902,8 @@ def serve(args):
         if getattr(args, "evidence_root", None) is not None and getattr(args, "fresh_runs", None) is None:
             raise ValueError("evidence root requires explicit saved-run directory")
         application = ComponentApplication(load_snapshot(args.index,
-            fresh_runs=getattr(args, "fresh_runs", None), evidence_root=getattr(args, "evidence_root", None)))
+            fresh_runs=getattr(args, "fresh_runs", None), evidence_root=getattr(args, "evidence_root", None),
+            source_root=component_programs.CODE_ROOT))
     except Exception:
         print("serve-components: invalid loopback configuration or component index", file=sys.stderr)
         return 2

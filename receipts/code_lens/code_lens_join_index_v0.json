@@ -25654,6 +25654,118 @@
           "formal/repair/Repair.dfy#AcceptedPlanIsLeast",
           "formal/repair/Repair.dfy#AcceptedPlansAreUnique"
         ],
+        "excerpts": [
+          {
+            "kind": "predicate",
+            "line_end": 9,
+            "line_start": 6,
+            "name": "ValidDeps",
+            "ref": "formal/repair/Repair.dfy#ValidDeps",
+            "source_sha256": "4dadd7f96a92c38151371a0314ea38960f8f53aceb2f7ab2946d4b159834679a",
+            "text": "  predicate ValidDeps(deps: seq<seq<int>>) {\n    forall i, j :: 0 <= i < |deps| && 0 <= j < |deps[i]| ==>\n      0 <= deps[i][j] < i\n  }\n",
+            "text_sha256": "a5b8235bf5e90cfe8d0bfb34a83ac62581ae70964ac97fa12d6a83df25c158d7"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 13,
+            "line_start": 11,
+            "name": "ValidInputs",
+            "ref": "formal/repair/Repair.dfy#ValidInputs",
+            "source_sha256": "4dadd7f96a92c38151371a0314ea38960f8f53aceb2f7ab2946d4b159834679a",
+            "text": "  predicate ValidInputs(deps: seq<seq<int>>, roots: seq<bool>, effects: seq<bool>) {\n    |deps| == |roots| && |deps| == |effects| && ValidDeps(deps)\n  }\n",
+            "text_sha256": "f62b800ae00fb3c7b547bce4bc99ec854ca47b12d9f2ba33582b46ae47527777"
+          },
+          {
+            "kind": "function",
+            "line_end": 19,
+            "line_start": 15,
+            "name": "AnyDep",
+            "ref": "formal/repair/Repair.dfy#AnyDep",
+            "source_sha256": "4dadd7f96a92c38151371a0314ea38960f8f53aceb2f7ab2946d4b159834679a",
+            "text": "  function AnyDep(flags: seq<bool>, parents: seq<int>): bool\n    requires forall j :: 0 <= j < |parents| ==> 0 <= parents[j] < |flags|\n  {\n    exists j :: 0 <= j < |parents| && flags[parents[j]]\n  }\n",
+            "text_sha256": "ff64f700f2248cab333214a83e10dac899aa0a7f02493b92701d38cf196668fd"
+          },
+          {
+            "kind": "function",
+            "line_end": 25,
+            "line_start": 21,
+            "name": "EffectRoots",
+            "ref": "formal/repair/Repair.dfy#EffectRoots",
+            "source_sha256": "4dadd7f96a92c38151371a0314ea38960f8f53aceb2f7ab2946d4b159834679a",
+            "text": "  function EffectRoots(dirty: seq<bool>, effects: seq<bool>): seq<bool>\n    requires |dirty| == |effects|\n  {\n    seq(|dirty|, i requires 0 <= i < |dirty| => dirty[i] && effects[i])\n  }\n",
+            "text_sha256": "530c3a92d783f18911554b73d6ce970ec7d7d30480967f480b7978d31bb8eca1"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 31,
+            "line_start": 27,
+            "name": "Recurrence",
+            "ref": "formal/repair/Repair.dfy#Recurrence",
+            "source_sha256": "4dadd7f96a92c38151371a0314ea38960f8f53aceb2f7ab2946d4b159834679a",
+            "text": "  predicate Recurrence(deps: seq<seq<int>>, seeds: seq<bool>, flags: seq<bool>) {\n    ValidDeps(deps) && |seeds| == |deps| && |flags| == |deps| &&\n    forall i :: 0 <= i < |deps| ==>\n      flags[i] == (seeds[i] || AnyDep(flags, deps[i]))\n  }\n",
+            "text_sha256": "a076107d1372f421f8a2d9204ab5467bdad48ac495cbcae8dfb5c7fedc7b76cc"
+          },
+          {
+            "kind": "function",
+            "line_end": 40,
+            "line_start": 34,
+            "name": "CheckPlan",
+            "ref": "formal/repair/Repair.dfy#CheckPlan",
+            "source_sha256": "4dadd7f96a92c38151371a0314ea38960f8f53aceb2f7ab2946d4b159834679a",
+            "text": "  function CheckPlan(deps: seq<seq<int>>, roots: seq<bool>, effects: seq<bool>,\n                     dirty: seq<bool>, blocked: seq<bool>): bool {\n    ValidInputs(deps, roots, effects) &&\n    |dirty| == |deps| && |blocked| == |deps| &&\n    Recurrence(deps, roots, dirty) &&\n    Recurrence(deps, EffectRoots(dirty, effects), blocked)\n  }\n",
+            "text_sha256": "b6170d2cc93eb7373207903262a71abb4cdefe0ae7f6eac183766a98bcb4f0ac"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 104,
+            "line_start": 99,
+            "name": "Closed",
+            "ref": "formal/repair/Repair.dfy#Closed",
+            "source_sha256": "4dadd7f96a92c38151371a0314ea38960f8f53aceb2f7ab2946d4b159834679a",
+            "text": "  ghost predicate Closed(deps: seq<seq<int>>, seeds: seq<bool>, flags: seq<bool>) {\n    ValidDeps(deps) && |seeds| == |deps| && |flags| == |deps| &&\n    (forall i :: 0 <= i < |deps| && seeds[i] ==> flags[i]) &&\n    (forall i, j :: (0 <= i < |deps| && 0 <= j < |deps[i]| &&\n       flags[deps[i][j]]) ==> flags[i])\n  }\n",
+            "text_sha256": "f180571664c5385f486d994db1e0d9d60451f9cd3b6c777ea85712a1af8b290c"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 108,
+            "line_start": 106,
+            "name": "Subset",
+            "ref": "formal/repair/Repair.dfy#Subset",
+            "source_sha256": "4dadd7f96a92c38151371a0314ea38960f8f53aceb2f7ab2946d4b159834679a",
+            "text": "  ghost predicate Subset(left: seq<bool>, right: seq<bool>) {\n    |left| == |right| && forall i :: 0 <= i < |left| && left[i] ==> right[i]\n  }\n",
+            "text_sha256": "b90220319f0533f6685c269b4f19f21f664b0f496cb23bb391c41204dafbcc94"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 113,
+            "line_start": 110,
+            "name": "LeastClosure",
+            "ref": "formal/repair/Repair.dfy#LeastClosure",
+            "source_sha256": "4dadd7f96a92c38151371a0314ea38960f8f53aceb2f7ab2946d4b159834679a",
+            "text": "  ghost predicate LeastClosure(deps: seq<seq<int>>, seeds: seq<bool>, flags: seq<bool>) {\n    Closed(deps, seeds, flags) &&\n    forall other: seq<bool> :: Closed(deps, seeds, other) ==> Subset(flags, other)\n  }\n",
+            "text_sha256": "4f989f28ddb6e8ba8aaa0c6939770bc6120ab182c2cb6e8edb94dfbd7cedecb8"
+          },
+          {
+            "kind": "lemma",
+            "line_end": 191,
+            "line_start": 173,
+            "name": "AcceptedPlanIsLeast",
+            "ref": "formal/repair/Repair.dfy#AcceptedPlanIsLeast",
+            "source_sha256": "4dadd7f96a92c38151371a0314ea38960f8f53aceb2f7ab2946d4b159834679a",
+            "text": "  lemma AcceptedPlanIsLeast(deps: seq<seq<int>>, roots: seq<bool>, effects: seq<bool>,\n                           dirty: seq<bool>, blocked: seq<bool>)\n    requires CheckPlan(deps, roots, effects, dirty, blocked)\n    ensures LeastClosure(deps, roots, dirty)\n    ensures LeastClosure(deps, EffectRoots(dirty, effects), blocked)\n    ensures Subset(blocked, dirty)\n    ensures forall i :: 0 <= i < |deps| && dirty[i] && !blocked[i] ==> !effects[i]\n    // Exactly one classification: reuse, automatic rerun, or blocked.\n    ensures forall i :: 0 <= i < |deps| ==>\n      (if !dirty[i] then 1 else 0) +\n      (if dirty[i] && !blocked[i] then 1 else 0) +\n      (if blocked[i] then 1 else 0) == 1\n  {\n    var blockedSeeds := EffectRoots(dirty, effects);\n    RecurrenceIsLeast(deps, roots, dirty);\n    RecurrenceIsLeast(deps, blockedSeeds, blocked);\n    assert Closed(deps, blockedSeeds, dirty);\n    RecurrenceIsBelowClosed(deps, blockedSeeds, blocked, dirty);\n  }\n",
+            "text_sha256": "50fd865f5825e11217e2f655a0e0c74a553937919ce9568ade9237160cc8d8e6"
+          },
+          {
+            "kind": "lemma",
+            "line_end": 201,
+            "line_start": 193,
+            "name": "AcceptedPlansAreUnique",
+            "ref": "formal/repair/Repair.dfy#AcceptedPlansAreUnique",
+            "source_sha256": "4dadd7f96a92c38151371a0314ea38960f8f53aceb2f7ab2946d4b159834679a",
+            "text": "  lemma AcceptedPlansAreUnique(deps: seq<seq<int>>, roots: seq<bool>, effects: seq<bool>,\n                               d1: seq<bool>, b1: seq<bool>, d2: seq<bool>, b2: seq<bool>)\n    requires CheckPlan(deps, roots, effects, d1, b1)\n    requires CheckPlan(deps, roots, effects, d2, b2)\n    ensures d1 == d2 && b1 == b2\n  {\n    RecurrenceUnique(deps, roots, d1, d2);\n    RecurrenceUnique(deps, EffectRoots(d1, effects), b1, b2);\n  }\n",
+            "text_sha256": "a98f7b674b52e7a8ab1b5dd64a173be81914b50833ed04fbd1a93a7ed67ff55f"
+          }
+        ],
         "fresh_prover_result": {
           "status": "not_run_by_index"
         },
@@ -25688,6 +25800,17 @@
         "module": "Repair",
         "negative_controls": [
           {
+            "changed_from_ref": "formal/repair/Repair.dfy",
+            "changed_lines": [
+              {
+                "line": 38,
+                "mutated": "    (forall i :: 0 <= i < |deps| && roots[i] ==> dirty[i]) && // MUTANT: roots only",
+                "original": "    Recurrence(deps, roots, dirty) &&"
+              }
+            ],
+            "changed_lines_sha256": "3848a6457c693b482a3bf05c801e46d192cd8061734babfabad5dabc7cd21bda",
+            "description": "Replaces 'Recurrence(deps, roots, dirty) &&' with '(forall i :: 0 <= i < |deps| && roots[i] ==> dirty[i]) && // MUTANT: roots only'.",
+            "description_basis": "source_difference",
             "fresh_result": {
               "status": "not_run_by_index"
             },
@@ -25812,6 +25935,108 @@
         "entry_theorem_refs": [
           "formal/compatibility/Replay.dfy#CounterexampleCheckIsExact"
         ],
+        "excerpts": [
+          {
+            "kind": "predicate",
+            "line_end": 16,
+            "line_start": 12,
+            "name": "ValidPair",
+            "ref": "formal/compatibility/Replay.dfy#ValidPair",
+            "source_sha256": "f9f4384a5d7668c67f93bf34285a52dce6ec295ce2223d3883cde5c85b7839f9",
+            "text": "  predicate ValidPair(approved: Model, candidate: Model) {\n    approved.inputs == candidate.inputs &&\n    C.ValidMachine(approved.next, approved.output, approved.initial, approved.inputs) &&\n    C.ValidMachine(candidate.next, candidate.output, candidate.initial, approved.inputs)\n  }\n",
+            "text_sha256": "3fb8308343b9f645cda88bd66d678e70eb711433f84e10786d849d42249ab42e"
+          },
+          {
+            "kind": "function",
+            "line_end": 41,
+            "line_start": 27,
+            "name": "MismatchFrom",
+            "ref": "formal/compatibility/Replay.dfy#MismatchFrom",
+            "source_sha256": "f9f4384a5d7668c67f93bf34285a52dce6ec295ce2223d3883cde5c85b7839f9",
+            "text": "  function MismatchFrom(approved: Model, candidate: Model, s: int, t: int,\n                        word: seq<int>): bool\n    requires ValidPair(approved, candidate)\n    requires 0 <= s < |approved.next| && 0 <= t < |candidate.next|\n    decreases |word|\n  {\n    if |word| == 0 then false\n    else if word[0] < 0 || approved.inputs <= word[0] || approved.next[s][word[0]] < 0\n      then false\n    else if candidate.next[t][word[0]] < 0 ||\n            approved.output[s][word[0]] != candidate.output[t][word[0]]\n      then true\n    else MismatchFrom(approved, candidate, approved.next[s][word[0]],\n                       candidate.next[t][word[0]], word[1..])\n  }\n",
+            "text_sha256": "380b658b2e9471987eaf3c33ad4179711e9e317a07126a547a0aa88aec2b9b98"
+          },
+          {
+            "kind": "function",
+            "line_end": 47,
+            "line_start": 43,
+            "name": "Mismatch",
+            "ref": "formal/compatibility/Replay.dfy#Mismatch",
+            "source_sha256": "f9f4384a5d7668c67f93bf34285a52dce6ec295ce2223d3883cde5c85b7839f9",
+            "text": "  function Mismatch(approved: Model, candidate: Model, word: seq<int>): bool\n    requires ValidPair(approved, candidate)\n  {\n    MismatchFrom(approved, candidate, approved.initial, candidate.initial, word)\n  }\n",
+            "text_sha256": "421533df6ffc47cfbe13414a90bfa2f6260b4698390aa1b046eef84b5d490d29"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 10,
+            "line_start": 5,
+            "name": "ValidTable",
+            "ref": "formal/compatibility/Compatibility.dfy#ValidTable",
+            "source_sha256": "5080b4f26ea23740dbf64f885abd789c18b9099dab40bf5cab0518401bd1d138",
+            "text": "  predicate ValidTable(next: seq<seq<int>>, output: seq<seq<int>>, inputs: int) {\n    0 <= inputs && |next| > 0 && |output| == |next| &&\n    forall s :: 0 <= s < |next| ==>\n      |next[s]| == inputs && |output[s]| == inputs &&\n      forall a :: 0 <= a < inputs ==> -1 <= next[s][a] < |next|\n  }\n",
+            "text_sha256": "743f418072fedeb21cd45f15f50dd68fc3b28329bfc25dd8d97d2f96fddfe272"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 15,
+            "line_start": 12,
+            "name": "ValidMachine",
+            "ref": "formal/compatibility/Compatibility.dfy#ValidMachine",
+            "source_sha256": "5080b4f26ea23740dbf64f885abd789c18b9099dab40bf5cab0518401bd1d138",
+            "text": "  predicate ValidMachine(next: seq<seq<int>>, output: seq<seq<int>>,\n                         initial: int, inputs: int) {\n    ValidTable(next, output, inputs) && 0 <= initial < |next|\n  }\n",
+            "text_sha256": "0209d7c74268e923375920b3c250de838dfd300f431f6fc23a2eaaf4a89b9e04"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 20,
+            "line_start": 17,
+            "name": "ValidRelation",
+            "ref": "formal/compatibility/Compatibility.dfy#ValidRelation",
+            "source_sha256": "5080b4f26ea23740dbf64f885abd789c18b9099dab40bf5cab0518401bd1d138",
+            "text": "  predicate ValidRelation(relation: seq<seq<bool>>, oldStates: int, newStates: int) {\n    |relation| == oldStates &&\n    forall s :: 0 <= s < |relation| ==> |relation[s]| == newStates\n  }\n",
+            "text_sha256": "dd8325aca3df161323727aec6da4515660970e2a38971b5352248386bb29765c"
+          },
+          {
+            "kind": "function",
+            "line_end": 37,
+            "line_start": 24,
+            "name": "Check",
+            "ref": "formal/compatibility/Compatibility.dfy#Check",
+            "source_sha256": "5080b4f26ea23740dbf64f885abd789c18b9099dab40bf5cab0518401bd1d138",
+            "text": "  function Check(oldNext: seq<seq<int>>, oldOutput: seq<seq<int>>, oldInitial: int,\n                 newNext: seq<seq<int>>, newOutput: seq<seq<int>>, newInitial: int,\n                 inputs: int, relation: seq<seq<bool>>): bool {\n    ValidMachine(oldNext, oldOutput, oldInitial, inputs) &&\n    ValidMachine(newNext, newOutput, newInitial, inputs) &&\n    ValidRelation(relation, |oldNext|, |newNext|) &&\n    relation[oldInitial][newInitial] &&\n    forall s, t, a ::\n      0 <= s < |oldNext| && 0 <= t < |newNext| && 0 <= a < inputs &&\n      relation[s][t] && 0 <= oldNext[s][a] ==>\n        0 <= newNext[t][a] &&\n        newOutput[t][a] == oldOutput[s][a] &&\n        relation[oldNext[s][a]][newNext[t][a]]\n  }\n",
+            "text_sha256": "b6d6986c8adeb13e0640c33fb2193ee71b18841d60247e18c8b912b0836b6c66"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 47,
+            "line_start": 39,
+            "name": "Admissible",
+            "ref": "formal/compatibility/Compatibility.dfy#Admissible",
+            "source_sha256": "5080b4f26ea23740dbf64f885abd789c18b9099dab40bf5cab0518401bd1d138",
+            "text": "  ghost predicate Admissible(next: seq<seq<int>>, output: seq<seq<int>>,\n                             inputs: int, state: int, word: seq<int>)\n    requires ValidMachine(next, output, state, inputs)\n    decreases |word|\n  {\n    |word| == 0 ||\n      (0 <= word[0] < inputs && 0 <= next[state][word[0]] &&\n       Admissible(next, output, inputs, next[state][word[0]], word[1..]))\n  }\n",
+            "text_sha256": "739161eab6fa12a358946796244e37bba32d719ed41c5ef89b3e3fc649219461"
+          },
+          {
+            "kind": "function",
+            "line_end": 58,
+            "line_start": 49,
+            "name": "Outputs",
+            "ref": "formal/compatibility/Compatibility.dfy#Outputs",
+            "source_sha256": "5080b4f26ea23740dbf64f885abd789c18b9099dab40bf5cab0518401bd1d138",
+            "text": "  ghost function Outputs(next: seq<seq<int>>, output: seq<seq<int>>,\n                          inputs: int, state: int, word: seq<int>): seq<int>\n    requires ValidMachine(next, output, state, inputs)\n    requires Admissible(next, output, inputs, state, word)\n    decreases |word|\n  {\n    if |word| == 0 then [] else\n      [output[state][word[0]]] +\n        Outputs(next, output, inputs, next[state][word[0]], word[1..])\n  }\n",
+            "text_sha256": "f207a994a7c6c5ed2ced417f7bf6c048c18b517bdc0c0f6ea07b9dc1fb512b3d"
+          },
+          {
+            "kind": "lemma",
+            "line_end": 343,
+            "line_start": 302,
+            "name": "CounterexampleCheckIsExact",
+            "ref": "formal/compatibility/Replay.dfy#CounterexampleCheckIsExact",
+            "source_sha256": "f9f4384a5d7668c67f93bf34285a52dce6ec295ce2223d3883cde5c85b7839f9",
+            "text": "  lemma CounterexampleCheckIsExact(approved: Model, candidate: Model, word: seq<int>)\n    requires ValidPair(approved, candidate)\n    ensures Mismatch(approved, candidate, word) ==\n      (exists length ::\n        1 <= length <= |word| &&\n        C.Admissible(approved.next, approved.output, approved.inputs,\n                     approved.initial, word[..length]) &&\n        (!C.Admissible(candidate.next, candidate.output, candidate.inputs,\n                       candidate.initial, word[..length]) ||\n         C.Outputs(approved.next, approved.output, approved.inputs,\n                    approved.initial, word[..length]) !=\n         C.Outputs(candidate.next, candidate.output, candidate.inputs,\n                    candidate.initial, word[..length])))\n  {\n    if Mismatch(approved, candidate, word) {\n      CheckedCounterexampleHasBadPrefix(approved, candidate, word);\n    } else if exists length ::\n      1 <= length <= |word| &&\n      C.Admissible(approved.next, approved.output, approved.inputs,\n                   approved.initial, word[..length]) &&\n      (!C.Admissible(candidate.next, candidate.output, candidate.inputs,\n                     candidate.initial, word[..length]) ||\n       C.Outputs(approved.next, approved.output, approved.inputs,\n                  approved.initial, word[..length]) !=\n       C.Outputs(candidate.next, candidate.output, candidate.inputs,\n                  candidate.initial, word[..length])) {\n      var length :|\n        1 <= length <= |word| &&\n        C.Admissible(approved.next, approved.output, approved.inputs,\n                     approved.initial, word[..length]) &&\n        (!C.Admissible(candidate.next, candidate.output, candidate.inputs,\n                       candidate.initial, word[..length]) ||\n         C.Outputs(approved.next, approved.output, approved.inputs,\n                    approved.initial, word[..length]) !=\n         C.Outputs(candidate.next, candidate.output, candidate.inputs,\n                    candidate.initial, word[..length]));\n      AdmittedCounterexampleCheckIsExact(approved, candidate, word[..length]);\n      MismatchFromSurvivesSuffix(approved, candidate,\n        approved.initial, candidate.initial, word[..length], word[length..]);\n      assert word[..length] + word[length..] == word;\n    }\n  }\n",
+            "text_sha256": "040d29d4bdbfbd704b0cefb2f9ae160dbd0490f5b59227caa8d4926efcb8d4da"
+          }
+        ],
         "fresh_prover_result": {
           "status": "not_run_by_index"
         },
@@ -25848,6 +26073,17 @@
         "module": "Replay",
         "negative_controls": [
           {
+            "changed_from_ref": "formal/compatibility/Compatibility.dfy",
+            "changed_lines": [
+              {
+                "line": 35,
+                "mutated": "        true && // MUTANT: matching output obligation removed",
+                "original": "        newOutput[t][a] == oldOutput[s][a] &&"
+              }
+            ],
+            "changed_lines_sha256": "2ee0334907b1209bf5a8cb187b5d1d3ac1df2d2cc66638b6db61b37e859dd866",
+            "description": "Replaces 'newOutput[t][a] == oldOutput[s][a] &&' with 'true && // MUTANT: matching output obligation removed'.",
+            "description_basis": "source_difference",
             "fresh_result": {
               "status": "not_run_by_index"
             },
@@ -25860,6 +26096,22 @@
             "source_sha256": "178be130b1a8410030ed7eef660701f8cecb0918620a2b3a1151381eaf28a5dd"
           },
           {
+            "changed_from_ref": "formal/compatibility/Replay.dfy",
+            "changed_lines": [
+              {
+                "line": 4,
+                "mutated": "include \"../Compatibility.dfy\"",
+                "original": "include \"Compatibility.dfy\""
+              },
+              {
+                "line": 35,
+                "mutated": "      then true",
+                "original": "      then false"
+              }
+            ],
+            "changed_lines_sha256": "b18b011e5707437e2ec6e3daf896d2decba6c22de5246c925afbb29eb4bb9589",
+            "description": "Replaces 'then false' with 'then true'. Line 4 includes the same file by its path from the negative directory.",
+            "description_basis": "source_difference",
             "fresh_result": {
               "status": "not_run_by_index"
             },
@@ -25872,6 +26124,22 @@
             "source_sha256": "fccaa6f39a60c1e03b18ee192445d5b68856c1e48abd322f39341a3feaaa08f0"
           },
           {
+            "changed_from_ref": "formal/compatibility/Replay.dfy",
+            "changed_lines": [
+              {
+                "line": 4,
+                "mutated": "include \"../Compatibility.dfy\"",
+                "original": "include \"Compatibility.dfy\""
+              },
+              {
+                "line": 38,
+                "mutated": "      then t == candidate.initial",
+                "original": "      then true"
+              }
+            ],
+            "changed_lines_sha256": "d81d80b8329c08a41433e5a48068ed0ff8512a3d840d38361e5d8312487667a4",
+            "description": "Replaces 'then true' with 'then t == candidate.initial'. Line 4 includes the same file by its path from the negative directory.",
+            "description_basis": "source_difference",
             "fresh_result": {
               "status": "not_run_by_index"
             },
@@ -25981,6 +26249,138 @@
           "formal/views/Release.dfy#SlicePreservesTrace",
           "formal/views/Release.dfy#SliceIsPublicOnly"
         ],
+        "excerpts": [
+          {
+            "kind": "function",
+            "line_end": 17,
+            "line_start": 15,
+            "name": "ValueType",
+            "ref": "formal/views/Release.dfy#ValueType",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  function ValueType(v: Value): Ty {\n    if v.Text? then TextTy else FlagTy\n  }\n",
+            "text_sha256": "419fa8cbae7a05bf239222c725ebccb1119732f19b40cf3ad5924ccd6111afa2"
+          },
+          {
+            "kind": "function",
+            "line_end": 26,
+            "line_start": 20,
+            "name": "ExprType",
+            "ref": "formal/views/Release.dfy#ExprType",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  function ExprType(e: Expr, types: seq<Ty>): Ty {\n    match e\n    case Literal(v) => ValueType(v)\n    case Input(i) => if 0 <= i < |types| then types[i] else TextTy\n    case Concat(a, b) => TextTy\n    case Equals(a, b) => FlagTy\n  }\n",
+            "text_sha256": "a5ed5558575604e1bfb1d89d667466a3599b34afacd454e34c12f8bd7bb055c3"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 36,
+            "line_start": 28,
+            "name": "WellTypedExpr",
+            "ref": "formal/views/Release.dfy#WellTypedExpr",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  predicate WellTypedExpr(e: Expr, types: seq<Ty>) {\n    match e\n    case Literal(v) => true\n    case Input(i) => 0 <= i < |types|\n    case Concat(a, b) => WellTypedExpr(a, types) && WellTypedExpr(b, types) &&\n                         ExprType(a, types) == TextTy && ExprType(b, types) == TextTy\n    case Equals(a, b) => WellTypedExpr(a, types) && WellTypedExpr(b, types) &&\n                         ExprType(a, types) == ExprType(b, types)\n  }\n",
+            "text_sha256": "614fdaaff64576f178fdfef7a70793bb0aa9612b8b270735b527cae68daa9757"
+          },
+          {
+            "kind": "function",
+            "line_end": 44,
+            "line_start": 38,
+            "name": "Sensitive",
+            "ref": "formal/views/Release.dfy#Sensitive",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  function Sensitive(e: Expr, high: seq<bool>): bool {\n    match e\n    case Literal(v) => false\n    case Input(i) => !(0 <= i < |high|) || high[i]\n    case Concat(a, b) => Sensitive(a, high) || Sensitive(b, high)\n    case Equals(a, b) => Sensitive(a, high) || Sensitive(b, high)\n  }\n",
+            "text_sha256": "b19c3b12e75c3e0c86cfcbc10ae61c6bc4b688dc216f9abe8d0839677a142f94"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 54,
+            "line_start": 51,
+            "name": "LowEquivalent",
+            "ref": "formal/views/Release.dfy#LowEquivalent",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  predicate LowEquivalent(high: seq<bool>, left: seq<Value>, right: seq<Value>) {\n    |left| == |high| && |right| == |high| &&\n    forall i :: 0 <= i < |high| && !high[i] ==> left[i] == right[i]\n  }\n",
+            "text_sha256": "97b847664bcff313b9ca1565e6a2f085c8ad197ef12f9d207f64b22a3299ed04"
+          },
+          {
+            "kind": "function",
+            "line_end": 66,
+            "line_start": 57,
+            "name": "Eval",
+            "ref": "formal/views/Release.dfy#Eval",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  function Eval(e: Expr, values: seq<Value>): Value {\n    match e\n    case Literal(v) => v\n    case Input(i) => if 0 <= i < |values| then values[i] else Text(\"\")\n    case Concat(a, b) =>\n      var av := Eval(a, values);\n      var bv := Eval(b, values);\n      if av.Text? && bv.Text? then Text(av.text + bv.text) else Text(\"\")\n    case Equals(a, b) => Flag(Eval(a, values) == Eval(b, values))\n  }\n",
+            "text_sha256": "4e2512cc23d79debbccbd97b51b38d58206a83ec74f1015ca047f46d49ffd88c"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 81,
+            "line_start": 69,
+            "name": "Checked",
+            "ref": "formal/views/Release.dfy#Checked",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  predicate Checked(c: Cmd, types: seq<Ty>, high: seq<bool>, pc: bool) {\n    |types| == |high| &&\n    match c\n    case Skip => true\n    case Emit(isPublic, e) =>\n      WellTypedExpr(e, types) && ExprType(e, types) == TextTy &&\n      (!isPublic || (!pc && !Sensitive(e, high)))\n    case Then(a, b) => Checked(a, types, high, pc) && Checked(b, types, high, pc)\n    case Branch(e, a, b) =>\n      WellTypedExpr(e, types) && ExprType(e, types) == FlagTy &&\n      Checked(a, types, high, pc || Sensitive(e, high)) &&\n      Checked(b, types, high, pc || Sensitive(e, high))\n  }\n",
+            "text_sha256": "d88b9a879d68a05142c26c83ddb7583fda5512751816946a1b7080f799f0874e"
+          },
+          {
+            "kind": "function",
+            "line_end": 95,
+            "line_start": 85,
+            "name": "Run",
+            "ref": "formal/views/Release.dfy#Run",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  function Run(c: Cmd, values: seq<Value>): seq<string> {\n    match c\n    case Skip => []\n    case Emit(isPublic, e) =>\n      var v := Eval(e, values);\n      if isPublic && v.Text? then [v.text] else []\n    case Then(a, b) => Run(a, values) + Run(b, values)\n    case Branch(e, a, b) =>\n      var v := Eval(e, values);\n      if v.Flag? && v.flag then Run(a, values) else Run(b, values)\n  }\n",
+            "text_sha256": "ccac56c3c637cc061ca196b4c011016ec36f7c5369aa6e151273e36c695be9e5"
+          },
+          {
+            "kind": "function",
+            "line_end": 234,
+            "line_start": 226,
+            "name": "PublicSlice",
+            "ref": "formal/views/Release.dfy#PublicSlice",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  function PublicSlice(c: Cmd, high: seq<bool>): Cmd {\n    match c\n    case Skip => Skip\n    case Emit(isPublic, e) => if isPublic then Emit(true, e) else Skip\n    case Then(a, b) => Then(PublicSlice(a, high), PublicSlice(b, high))\n    case Branch(e, a, b) =>\n      if Sensitive(e, high) then Skip\n      else Branch(e, PublicSlice(a, high), PublicSlice(b, high))\n  }\n",
+            "text_sha256": "131b75d07e84882a3725eac1c7edae826501835f44747381db66194a084d3a32"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 242,
+            "line_start": 236,
+            "name": "PublicOnly",
+            "ref": "formal/views/Release.dfy#PublicOnly",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  predicate PublicOnly(c: Cmd, high: seq<bool>) {\n    match c\n    case Skip => true\n    case Emit(isPublic, e) => isPublic && !Sensitive(e, high)\n    case Then(a, b) => PublicOnly(a, high) && PublicOnly(b, high)\n    case Branch(e, a, b) => !Sensitive(e, high) && PublicOnly(a, high) && PublicOnly(b, high)\n  }\n",
+            "text_sha256": "535403e24d645e14dabe8ebfb768894be4006773e3754a6066d7e8661dbbdaa9"
+          },
+          {
+            "kind": "lemma",
+            "line_end": 224,
+            "line_start": 201,
+            "name": "CheckedNoninterference",
+            "ref": "formal/views/Release.dfy#CheckedNoninterference",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  lemma CheckedNoninterference(c: Cmd, types: seq<Ty>, high: seq<bool>, left: seq<Value>, right: seq<Value>)\n    requires Checked(c, types, high, false)\n    requires LowEquivalent(high, left, right)\n    ensures Run(c, left) == Run(c, right)\n  {\n    match c\n    case Skip =>\n    case Emit(isPublic, e) =>\n      if isPublic { LowExprEqual(e, high, left, right); }\n    case Then(a, b) =>\n      CheckedNoninterference(a, types, high, left, right);\n      CheckedNoninterference(b, types, high, left, right);\n    case Branch(e, a, b) =>\n      if Sensitive(e, high) {\n        HighContextHasNoPublicTrace(a, types, high, left);\n        HighContextHasNoPublicTrace(b, types, high, left);\n        HighContextHasNoPublicTrace(a, types, high, right);\n        HighContextHasNoPublicTrace(b, types, high, right);\n      } else {\n        LowExprEqual(e, high, left, right);\n        CheckedNoninterference(a, types, high, left, right);\n        CheckedNoninterference(b, types, high, left, right);\n      }\n  }\n",
+            "text_sha256": "b6ffdb286b5cf8f6c8ae488933c9d818730947e5ad8151cfa1feeaab4183c056"
+          },
+          {
+            "kind": "lemma",
+            "line_end": 327,
+            "line_start": 309,
+            "name": "SlicePreservesTrace",
+            "ref": "formal/views/Release.dfy#SlicePreservesTrace",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  lemma SlicePreservesTrace(c: Cmd, types: seq<Ty>, high: seq<bool>, values: seq<Value>)\n    requires Checked(c, types, high, false)\n    ensures Run(PublicSlice(c, high), values) == Run(c, values)\n  {\n    match c\n    case Skip =>\n    case Emit(isPublic, e) =>\n    case Then(a, b) =>\n      SlicePreservesTrace(a, types, high, values);\n      SlicePreservesTrace(b, types, high, values);\n    case Branch(e, a, b) =>\n      if Sensitive(e, high) {\n        HighContextHasNoPublicTrace(a, types, high, values);\n        HighContextHasNoPublicTrace(b, types, high, values);\n      } else {\n        SlicePreservesTrace(a, types, high, values);\n        SlicePreservesTrace(b, types, high, values);\n      }\n  }\n",
+            "text_sha256": "398ab512b504079f2d3f2291ff0bbc54ee9573f9067f1188f7524e1373ba5599"
+          },
+          {
+            "kind": "lemma",
+            "line_end": 307,
+            "line_start": 292,
+            "name": "SliceIsPublicOnly",
+            "ref": "formal/views/Release.dfy#SliceIsPublicOnly",
+            "source_sha256": "7250135c7599061ecc0e61b8361860183b402b054b5cca5ac9ad0a186f65d92d",
+            "text": "  lemma SliceIsPublicOnly(c: Cmd, types: seq<Ty>, high: seq<bool>)\n    requires Checked(c, types, high, false)\n    ensures PublicOnly(PublicSlice(c, high), high)\n  {\n    match c\n    case Skip =>\n    case Emit(isPublic, e) =>\n    case Then(a, b) =>\n      SliceIsPublicOnly(a, types, high);\n      SliceIsPublicOnly(b, types, high);\n    case Branch(e, a, b) =>\n      if !Sensitive(e, high) {\n        SliceIsPublicOnly(a, types, high);\n        SliceIsPublicOnly(b, types, high);\n      }\n  }\n",
+            "text_sha256": "191ffa7ede1900509bb82d84f5f625b854621d422fa3e77d122410d83fe37609"
+          }
+        ],
         "fresh_prover_result": {
           "status": "not_run_by_index"
         },
@@ -26015,6 +26415,17 @@
         "module": "Release",
         "negative_controls": [
           {
+            "changed_from_ref": "formal/views/Release.dfy",
+            "changed_lines": [
+              {
+                "line": 75,
+                "mutated": "      (!isPublic || !Sensitive(e, high))",
+                "original": "      (!isPublic || (!pc && !Sensitive(e, high)))"
+              }
+            ],
+            "changed_lines_sha256": "6976033b27903078eb5539e191bee9e3ed2cc1df2278526872a16708324fe0b2",
+            "description": "Replaces '(!isPublic || (!pc && !Sensitive(e, high)))' with '(!isPublic || !Sensitive(e, high))'.",
+            "description_basis": "source_difference",
             "fresh_result": {
               "status": "not_run_by_index"
             },
@@ -26028,6 +26439,17 @@
             "source_sha256": "c34dd82af59285ac1d5d03826a4c16518f7a31ab2a890f4f309789238774aa32"
           },
           {
+            "changed_from_ref": "formal/views/Release.dfy",
+            "changed_lines": [
+              {
+                "line": 232,
+                "mutated": "      if Sensitive(e, high) then Branch(e, Skip, Skip)",
+                "original": "      if Sensitive(e, high) then Skip"
+              }
+            ],
+            "changed_lines_sha256": "7e28fe8487fe4a4eeeeb51e1709f14b27411b88acbe7e1c4662f878c7daa9476",
+            "description": "Replaces 'if Sensitive(e, high) then Skip' with 'if Sensitive(e, high) then Branch(e, Skip, Skip)'.",
+            "description_basis": "source_difference",
             "fresh_result": {
               "status": "not_run_by_index"
             },
@@ -26492,6 +26914,138 @@
         "entry_theorem_refs": [
           "formal/replay/ReplayAdmission.dfy#AdmissionExact"
         ],
+        "excerpts": [
+          {
+            "kind": "predicate",
+            "line_end": 32,
+            "line_start": 18,
+            "name": "RequiredRow",
+            "ref": "formal/replay/ReplayAdmission.dfy#RequiredRow",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  predicate RequiredRow(s: Spec, source: int, o: Observation) {\n    source > 0 && s.component > 0 && s.inputRef > 0 &&\n    s.evidenceClass > 0 && s.claim > 0 && 0 <= s.nativeKind <= 2 &&\n    o.component == s.component && o.runnerComponent == s.component &&\n    o.receiptComponent == s.component && o.inputRef == s.inputRef &&\n    o.evidenceClass == s.evidenceClass && o.claim == s.claim &&\n    o.sourceBefore == source && o.sourceAfter == source &&\n    o.inputBefore > 0 && o.inputBefore == o.inputAfter &&\n    o.runnerPayload > 0 && o.runnerPayload == o.receiptPayload &&\n    o.receiptDigest > 0 && o.receiptPresent &&\n    o.runnerStatus == 1 && o.receiptStatus == 1 &&\n    o.runnerVerdict == 1 && o.receiptVerdict == 1 &&\n    0 <= o.runnerNative <= 2 && o.runnerNative == o.receiptNative &&\n    o.runnerNative == s.nativeKind\n  }\n",
+            "text_sha256": "63f9ea494efe1517e97325cf7f41674f2debeea55cf4862589441acd090d1d3b"
+          },
+          {
+            "kind": "function",
+            "line_end": 48,
+            "line_start": 34,
+            "name": "RowDecision",
+            "ref": "formal/replay/ReplayAdmission.dfy#RowDecision",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  function RowDecision(s: Spec, source: int, o: Observation): bool {\n    source > 0 && s.component > 0 && s.inputRef > 0 &&\n    s.evidenceClass > 0 && s.claim > 0 && 0 <= s.nativeKind <= 2 &&\n    o.component == s.component && o.runnerComponent == s.component &&\n    o.receiptComponent == s.component && o.inputRef == s.inputRef &&\n    o.evidenceClass == s.evidenceClass && o.claim == s.claim &&\n    o.sourceBefore == source && o.sourceAfter == source &&\n    o.inputBefore > 0 && o.inputBefore == o.inputAfter &&\n    o.runnerPayload > 0 && o.runnerPayload == o.receiptPayload &&\n    o.receiptDigest > 0 && o.receiptPresent &&\n    o.runnerStatus == 1 && o.receiptStatus == 1 &&\n    o.runnerVerdict == 1 && o.receiptVerdict == 1 &&\n    0 <= o.runnerNative <= 2 && o.runnerNative == o.receiptNative &&\n    o.runnerNative == s.nativeKind\n  }\n",
+            "text_sha256": "f0744d30651e234e9bbeee2e0b4a82d5983da306399f8461626e305b6bff8368"
+          },
+          {
+            "kind": "function",
+            "line_end": 55,
+            "line_start": 50,
+            "name": "CountSpec",
+            "ref": "formal/replay/ReplayAdmission.dfy#CountSpec",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  function CountSpec(specs: seq<Spec>, id: int): nat\n    decreases |specs|\n  {\n    if |specs| == 0 then 0\n    else (if specs[0].component == id then 1 else 0) + CountSpec(specs[1..], id)\n  }\n",
+            "text_sha256": "66f078028184c8035dde7955b858144ee99884116c3e4ad90ce9410dae8b8de9"
+          },
+          {
+            "kind": "function",
+            "line_end": 62,
+            "line_start": 57,
+            "name": "CountRow",
+            "ref": "formal/replay/ReplayAdmission.dfy#CountRow",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  function CountRow(rows: seq<Observation>, id: int): nat\n    decreases |rows|\n  {\n    if |rows| == 0 then 0\n    else (if rows[0].component == id then 1 else 0) + CountRow(rows[1..], id)\n  }\n",
+            "text_sha256": "7a14414f59443d16b3261bcca1c8b70d95881dae8656d92f3dc5e1b0b8559c0f"
+          },
+          {
+            "kind": "function",
+            "line_end": 69,
+            "line_start": 64,
+            "name": "FindGood",
+            "ref": "formal/replay/ReplayAdmission.dfy#FindGood",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  function FindGood(rows: seq<Observation>, s: Spec, source: int): bool\n    decreases |rows|\n  {\n    |rows| > 0 && (RowDecision(s, source, rows[0]) ||\n                   FindGood(rows[1..], s, source))\n  }\n",
+            "text_sha256": "94b17063d6833f55610f31661fcce61be3ed0bf3d8705506f86e84b03769b44f"
+          },
+          {
+            "kind": "function",
+            "line_end": 76,
+            "line_start": 71,
+            "name": "FindSpec",
+            "ref": "formal/replay/ReplayAdmission.dfy#FindSpec",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  function FindSpec(specs: seq<Spec>, o: Observation, source: int): bool\n    decreases |specs|\n  {\n    |specs| > 0 && (RowDecision(specs[0], source, o) ||\n                    FindSpec(specs[1..], o, source))\n  }\n",
+            "text_sha256": "69d6304c5efeab921fdd501d207118c5977ba0809901c03f278080c5a07e6811"
+          },
+          {
+            "kind": "function",
+            "line_end": 87,
+            "line_start": 78,
+            "name": "CheckSpecs",
+            "ref": "formal/replay/ReplayAdmission.dfy#CheckSpecs",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  function CheckSpecs(pending: seq<Spec>, specs: seq<Spec>,\n                      rows: seq<Observation>, source: int): bool\n    decreases |pending|\n  {\n    |pending| == 0 ||\n    (CountSpec(specs, pending[0].component) == 1 &&\n     CountRow(rows, pending[0].component) == 1 &&\n     FindGood(rows, pending[0], source) &&\n     CheckSpecs(pending[1..], specs, rows, source))\n  }\n",
+            "text_sha256": "5a8448d94d3778ee3ef9b14da5a9685f24df03c849344a0f942b19a97d64e354"
+          },
+          {
+            "kind": "function",
+            "line_end": 96,
+            "line_start": 89,
+            "name": "CheckRows",
+            "ref": "formal/replay/ReplayAdmission.dfy#CheckRows",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  function CheckRows(pending: seq<Observation>, specs: seq<Spec>,\n                     source: int): bool\n    decreases |pending|\n  {\n    |pending| == 0 ||\n    (FindSpec(specs, pending[0], source) &&\n     CheckRows(pending[1..], specs, source))\n  }\n",
+            "text_sha256": "3c90d4fb0f5338a826da01bc8d33adae07514c726c1250f3c500a5d13da50305"
+          },
+          {
+            "kind": "function",
+            "line_end": 102,
+            "line_start": 98,
+            "name": "Check",
+            "ref": "formal/replay/ReplayAdmission.dfy#Check",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  function Check(specs: seq<Spec>, source: int,\n                 rows: seq<Observation>): bool {\n    |specs| > 0 && |specs| == |rows| && source > 0 &&\n    CheckSpecs(specs, specs, rows, source) && CheckRows(rows, specs, source)\n  }\n",
+            "text_sha256": "cfb6c35f4f0af2a90c14c7be7ebbb0d12c3361f47d63b16e9a5c7cbe41cfbd8d"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 110,
+            "line_start": 104,
+            "name": "SpecsSatisfied",
+            "ref": "formal/replay/ReplayAdmission.dfy#SpecsSatisfied",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  predicate SpecsSatisfied(pending: seq<Spec>, specs: seq<Spec>,\n                           rows: seq<Observation>, source: int) {\n    (forall i | 0 <= i < |pending| ::\n      CountSpec(specs, pending[i].component) == 1 &&\n      CountRow(rows, pending[i].component) == 1 &&\n      (exists j | 0 <= j < |rows| :: RequiredRow(pending[i], source, rows[j])))\n  }\n",
+            "text_sha256": "8a74a1d808994d32eb82c8010af19beee271b6f1f35296f79f071caf8fc19fb6"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 116,
+            "line_start": 112,
+            "name": "RowsSatisfied",
+            "ref": "formal/replay/ReplayAdmission.dfy#RowsSatisfied",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  predicate RowsSatisfied(pending: seq<Observation>, specs: seq<Spec>,\n                          source: int) {\n    (forall j | 0 <= j < |pending| ::\n      (exists i | 0 <= i < |specs| :: RequiredRow(specs[i], source, pending[j])))\n  }\n",
+            "text_sha256": "9223c3279f5b60c420f21cfa81021ed46a5ce740d08cd47f87b37c611ab96883"
+          },
+          {
+            "kind": "predicate",
+            "line_end": 123,
+            "line_start": 118,
+            "name": "Admission",
+            "ref": "formal/replay/ReplayAdmission.dfy#Admission",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  predicate Admission(specs: seq<Spec>, source: int,\n                      rows: seq<Observation>) {\n    |specs| > 0 && |specs| == |rows| && source > 0 &&\n    SpecsSatisfied(specs, specs, rows, source) &&\n    RowsSatisfied(rows, specs, source)\n  }\n",
+            "text_sha256": "08f976caf557b810afaa4ad8781934cafda3c5797c316ae0fa0e431c59427c9b"
+          },
+          {
+            "kind": "lemma",
+            "line_end": 176,
+            "line_start": 170,
+            "name": "AdmissionExact",
+            "ref": "formal/replay/ReplayAdmission.dfy#AdmissionExact",
+            "source_sha256": "c57d8ccc791bf5e80857c732b15901103a9f9c7caf79993dd6c6642419933aae",
+            "text": "  lemma AdmissionExact(specs: seq<Spec>, source: int,\n                         rows: seq<Observation>)\n    ensures Check(specs, source, rows) == Admission(specs, source, rows)\n  {\n    CheckSpecsExact(specs, specs, rows, source);\n    CheckRowsExact(rows, specs, source);\n  }\n",
+            "text_sha256": "a399bf17fccd47736f98d64da2b690e784ea04aebf408a7ff929679fdd874787"
+          }
+        ],
         "fresh_prover_result": {
           "status": "not_run_by_index"
         },
@@ -26526,6 +27080,32 @@
         "module": "ReplayAdmission",
         "negative_controls": [
           {
+            "changed_from_ref": "formal/replay/ReplayAdmission.dfy",
+            "changed_lines": [
+              {
+                "line": 83,
+                "mutated": "    CheckSpecs(pending[1..], specs, rows, source) // MUTANT: components disappear from the coverage check",
+                "original": "    (CountSpec(specs, pending[0].component) == 1 &&"
+              },
+              {
+                "line": 84,
+                "mutated": null,
+                "original": "     CountRow(rows, pending[0].component) == 1 &&"
+              },
+              {
+                "line": 85,
+                "mutated": null,
+                "original": "     FindGood(rows, pending[0], source) &&"
+              },
+              {
+                "line": 86,
+                "mutated": null,
+                "original": "     CheckSpecs(pending[1..], specs, rows, source))"
+              }
+            ],
+            "changed_lines_sha256": "3e22e63788590e321992697523b34c76a1132484c87041785bbe27faa0dc28e7",
+            "description": "Replaces '(CountSpec(specs, pending[0].component) == 1 && CountRow(rows, pending[0].component) == 1 && FindGood(rows, pending[0], source) && CheckSpecs(pending[1..], specs, rows, source))' with 'CheckSpecs(pending[1..], specs, rows, source) // MUTANT: components disappear from the coverage check'.",
+            "description_basis": "source_difference",
             "fresh_result": {
               "status": "not_run_by_index"
             },
@@ -26538,6 +27118,17 @@
             "source_sha256": "d3b3e3b5436304bdee313d0968c575cf007e25abe986c592812b3cfe84ea23ac"
           },
           {
+            "changed_from_ref": "formal/replay/ReplayAdmission.dfy",
+            "changed_lines": [
+              {
+                "line": 41,
+                "mutated": "    o.inputBefore > 0 && true /* MUTANT: stale input */ &&",
+                "original": "    o.inputBefore > 0 && o.inputBefore == o.inputAfter &&"
+              }
+            ],
+            "changed_lines_sha256": "bfc475ae45e8a6893a554a65a9ae8d762a854f1238e63857cfbb549a0eedde4b",
+            "description": "Replaces 'o.inputBefore > 0 && o.inputBefore == o.inputAfter &&' with 'o.inputBefore > 0 && true /* MUTANT: stale input */ &&'.",
+            "description_basis": "source_difference",
             "fresh_result": {
               "status": "not_run_by_index"
             },
@@ -121386,6 +121977,440 @@
       "The proofs assume that the Rattle compiler, the checker and the imported logic are sound; the generated Python and the native machine code are checked by tests.",
       "Four public replays were limited to metadata or existing build-witness tests."
     ],
+    "program_files": {
+      "src/microcosm_core/component_replay.py": {
+        "lines": 675,
+        "sha256": "7c8bffc683db27872a8bc8840e342e2e428442dba87f743f8514914f9020c035"
+      },
+      "src/microcosm_core/component_replay_worker.py": {
+        "lines": 474,
+        "sha256": "d42494439b3131ef9543903cba7f291c80b8bc6ccf0af5976c5a37a33f10e5c2"
+      },
+      "src/microcosm_core/engine_room/annex_knowledge_router.py": {
+        "lines": 578,
+        "sha256": "87af413a5ae294548ef605ff73a5913b2506bc39a35a3d4f1b8b2650d9373670"
+      },
+      "src/microcosm_core/engine_room/bridge_campaign_dag.py": {
+        "lines": 580,
+        "sha256": "44e8926cbd2ad18f2532ce3d998715cccd5370dffceaa9bf8ff2506d0f6b69d2"
+      },
+      "src/microcosm_core/engine_room/command_run_singleflight.py": {
+        "lines": 913,
+        "sha256": "935b3665b77e9b23fb4983f9e07f03d0627070b0c316346716900f86ba654d2c"
+      },
+      "src/microcosm_core/engine_room/demo.py": {
+        "lines": 458,
+        "sha256": "911ec05656171a213853eda114a112116cd2feb89023a51c4d9db933908c80d0"
+      },
+      "src/microcosm_core/engine_room/derived_fact_provider_engine.py": {
+        "lines": 565,
+        "sha256": "c2f7b157db3690489e4a9fce9678f03fce42d16e8336f944cdccb2a592e43f7d"
+      },
+      "src/microcosm_core/engine_room/egress_self_compliance_gate.py": {
+        "lines": 303,
+        "sha256": "3a36d3efefa186c3e1997ae30a0818f0682dc0cde898a88ad86e90f8698d0149"
+      },
+      "src/microcosm_core/engine_room/generated_projection_drift_gate.py": {
+        "lines": 1035,
+        "sha256": "2e1780744cc17fa5504d63bd006d65897bfe18a117b1e37864d110255631eafe"
+      },
+      "src/microcosm_core/engine_room/metabolism_runtime.py": {
+        "lines": 1299,
+        "sha256": "a1f855ba36b10429575ec69c57fb7478e85b3be3cfd2c15c755a6d0681759ea2"
+      },
+      "src/microcosm_core/engine_room/navigation_fitness_benchmark.py": {
+        "lines": 461,
+        "sha256": "0431c7686b0b520ab10a66803898531dca5c9fbbe7985fd35ecbe01d39e091f5"
+      },
+      "src/microcosm_core/organs/_crown_jewel_common.py": {
+        "lines": 1343,
+        "sha256": "166f5dced3a3485324a78d4d1b3e3a55510043dedbefa9f33d686b06787691e4"
+      },
+      "src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py": {
+        "lines": 3074,
+        "sha256": "e80f4da06ed6957e121947b22532712b681df080850bbb6743a624d9034430ac"
+      },
+      "src/microcosm_core/organs/agent_closeout_faithfulness_audit.py": {
+        "lines": 630,
+        "sha256": "d9b36f20b572be9e7c2510aba04ef9b4e28b61e006fac3269948fa48cee6b7be"
+      },
+      "src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py": {
+        "lines": 2813,
+        "sha256": "1afb18829e97d1015840f864055c10a7611edba468c36ad62d1f7fb4f2f6cfd0"
+      },
+      "src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py": {
+        "lines": 2431,
+        "sha256": "1eeb3e5d8b2b0cacfd882c40813d3b08e7bed95cd237cee8fce3273f05b88266"
+      },
+      "src/microcosm_core/organs/agent_route_observability_runtime.py": {
+        "lines": 11760,
+        "sha256": "9797643abae244a874cc734a31c8e5b5b82b7212346a0c7c07668a349c545b40"
+      },
+      "src/microcosm_core/organs/agent_sabotage_scheming_monitor_replay.py": {
+        "lines": 2948,
+        "sha256": "8121941836fde29bbdc322cf85d50d94c4356ad5a193e1aafa20f5c4818f9077"
+      },
+      "src/microcosm_core/organs/agent_sandbox_policy_escape_replay.py": {
+        "lines": 2370,
+        "sha256": "3b4d606c76eb2a2103e3f89bd575dacc36a07a7937b74ac3fd41f874768af5fc"
+      },
+      "src/microcosm_core/organs/agentic_vulnerability_discovery_patch_proof_replay.py": {
+        "lines": 3019,
+        "sha256": "be3b8892f1a374b43176cb498417a95281e7ed3a8fea9154bfb39c05694e2fca"
+      },
+      "src/microcosm_core/organs/annex_knowledge_routing.py": {
+        "lines": 413,
+        "sha256": "b6601a3ea685ddd13fafe906edc4fa085cf7cf9c38a057ea40081bf21ce44ba1"
+      },
+      "src/microcosm_core/organs/batch10_cold_eval_honesty_capsule.py": {
+        "lines": 771,
+        "sha256": "d91f312d02a08a15449489bd204df1be41a1930693eeea522d38b230ff3c7dac"
+      },
+      "src/microcosm_core/organs/batch10_governance_compilers_capsule.py": {
+        "lines": 2083,
+        "sha256": "0af42485cc413710cbf54b53dcfbd1e11356a06050524baf3a83dd3a2f33b94a"
+      },
+      "src/microcosm_core/organs/batch10_live_source_drift_capsule.py": {
+        "lines": 1022,
+        "sha256": "c20a5ea055970a7fb02f6daa0f7ed82fc178bb67c42983930984a6bc735fa01c"
+      },
+      "src/microcosm_core/organs/batch11_saturation_engines_capsule.py": {
+        "lines": 3007,
+        "sha256": "48d2e175e6fc1c16a6e700f0b5964c5ff1e739fa1940ff59186c2f3a7e8f7f4c"
+      },
+      "src/microcosm_core/organs/batch12_market_dashboard_read_model_capsule.py": {
+        "lines": 863,
+        "sha256": "9213e1756a0bb68319e3a40eff6d05093737418c7c038fd0e20c06a6676bc979"
+      },
+      "src/microcosm_core/organs/batch12_prediction_market_board_capsule.py": {
+        "lines": 857,
+        "sha256": "b51b4eaf87b3a09b11dbd545e05cad6956b897be45fa7cbb4cd3b13944ed4a8e"
+      },
+      "src/microcosm_core/organs/batch12_release_claim_language_gate.py": {
+        "lines": 1125,
+        "sha256": "8550b74e44efc472262be71602f88c4e374720b264d6eeabf6f4fa9f46dddec9"
+      },
+      "src/microcosm_core/organs/batch4_proof_authority_runtime.py": {
+        "lines": 1892,
+        "sha256": "be16ffd2639a21a711c53e1dbe1ebe4c53f1e84f9b8fa115607dbcb1e82518b6"
+      },
+      "src/microcosm_core/organs/batch5_authority_systems_capsule.py": {
+        "lines": 1159,
+        "sha256": "19bfb918a647aec7c1817c8a747db352836d550b9e969d5f8472a6ad03a1ce42"
+      },
+      "src/microcosm_core/organs/batch6_unsurfaced_primitives_capsule.py": {
+        "lines": 1454,
+        "sha256": "8b7224dde9af19eaca92ec0bf0355cdd8ddef9331156d51a1c7614fc6357132b"
+      },
+      "src/microcosm_core/organs/batch7_demo_take_console_capsule.py": {
+        "lines": 1086,
+        "sha256": "63fabd912019c483584923c90a87b475d3496a396d193dcc7bfbe0c3411f6bf0"
+      },
+      "src/microcosm_core/organs/batch7_macro_engines_capsule.py": {
+        "lines": 915,
+        "sha256": "58da2c471b73dcf925185e62276ce11b5d862821bed05a69758ee665b466fb5f"
+      },
+      "src/microcosm_core/organs/batch7_oracle_sibling_capsule.py": {
+        "lines": 1334,
+        "sha256": "dc55d03d455622743ede364e51eece6cf3a02e160564b00e017551d53811c3b4"
+      },
+      "src/microcosm_core/organs/batch7_secondary_runtime_capsule.py": {
+        "lines": 724,
+        "sha256": "b1f22bf2afe74943f89fed547112a974953240c3d75e0d34c419032cb708e594"
+      },
+      "src/microcosm_core/organs/batch8_audio_level_rms_port.py": {
+        "lines": 790,
+        "sha256": "089871355c1376ca4303c6dfdf109e614bd09fce14c406a32abd03ddfe9993df"
+      },
+      "src/microcosm_core/organs/batch8_compliance_pipeline_capsule.py": {
+        "lines": 1256,
+        "sha256": "b4ed648fac827aeb51f854f4d8466a4b229ea59d2fbbe8325fc52a7ae18caf24"
+      },
+      "src/microcosm_core/organs/batch8_policy_engines_capsule.py": {
+        "lines": 826,
+        "sha256": "323ee5745c8ce7821dfa9936d6ab0dd3e59989d1d6a742fa99fa8cdf7bf6057b"
+      },
+      "src/microcosm_core/organs/batch8_structural_theses_capsule.py": {
+        "lines": 842,
+        "sha256": "1fe8eae704f763979439fd91046d70b8c454b384499403c2fcbeb219578b9928"
+      },
+      "src/microcosm_core/organs/batch8_tools_tail_primitives_capsule.py": {
+        "lines": 903,
+        "sha256": "164c5a79de852c0b5bdfdd8a304ebaad4d2e0d7ccdaffe595ae5520ad0776834"
+      },
+      "src/microcosm_core/organs/batch8_validator_checker_capsule.py": {
+        "lines": 962,
+        "sha256": "c43bd14519506b50bda1b131c16a253e0f3570fc807f1f55945bc5aecc133d62"
+      },
+      "src/microcosm_core/organs/batch9_macro_engines_capsule.py": {
+        "lines": 3016,
+        "sha256": "8f9ff3cffc831a5210c625aa992dea94f1dda2ce95777e1fb85b3de73b992e92"
+      },
+      "src/microcosm_core/organs/belief_state_process_reward_replay.py": {
+        "lines": 2571,
+        "sha256": "594d5721cd5c6dae400089829839aa27478d62401006d3cd96ec7e7350050067"
+      },
+      "src/microcosm_core/organs/bounded_autonomy_campaign_packet.py": {
+        "lines": 657,
+        "sha256": "0cc790b9ad4f049ee750882e30446df08fa7b5c7e5fdb53475f36915f0ff2f0b"
+      },
+      "src/microcosm_core/organs/bridge_campaign_dag_validation.py": {
+        "lines": 404,
+        "sha256": "98775c65ffaef8a798b08f4c8775f241cadbcf99fcc84f2a3586d5815e6ac08e"
+      },
+      "src/microcosm_core/organs/bridge_phase_continuity_runtime.py": {
+        "lines": 1954,
+        "sha256": "da7f73706e6d95ae5f6d75b5db7bab5097c0909e5767a4455c47e1b93d6ad663"
+      },
+      "src/microcosm_core/organs/certificate_kernel_execution_lab.py": {
+        "lines": 3134,
+        "sha256": "3fc1746661d1fff61de1c1f097d20522c128311f6b16e1f0a6d1d009084c5bb5"
+      },
+      "src/microcosm_core/organs/cognitive_operator_registry.py": {
+        "lines": 2050,
+        "sha256": "97e93f72807e0ec764a1f9ca48816c012c99b669c1fb41530fa81373a823084a"
+      },
+      "src/microcosm_core/organs/cold_reader_route_map.py": {
+        "lines": 2110,
+        "sha256": "fbc1b7910c362f2037f79da6d07e4e7f41ab0627d0874fb1cdedeb9e9d535960"
+      },
+      "src/microcosm_core/organs/concurrency_mission_control.py": {
+        "lines": 1657,
+        "sha256": "c1f35b35b0850b51b6b0151b08e5c31fa1320f26ac806a18c24d3be1ec0872f9"
+      },
+      "src/microcosm_core/organs/corpus_readiness_mathlib_absence_gate.py": {
+        "lines": 2384,
+        "sha256": "edfa17277cc3930bd75c131ca9b32a09b6d151303855ce2a40b3c9d99d21cd60"
+      },
+      "src/microcosm_core/organs/derived_fact_provider_runtime.py": {
+        "lines": 395,
+        "sha256": "34ac22624ade404ad7529972463333bc7129990b85356e06552a02d47a539aa7"
+      },
+      "src/microcosm_core/organs/doctrine_fact_claim_audit.py": {
+        "lines": 833,
+        "sha256": "d37c2f4edd4e6a5d7b1a0eb9e5b09d97d943aadd944a981641b71c04cd588353"
+      },
+      "src/microcosm_core/organs/durable_agent_work_landing_replay.py": {
+        "lines": 1599,
+        "sha256": "f599248662b752eb4bbf2e2637398ad3df399645d14c0c8978b8540db1bf43b7"
+      },
+      "src/microcosm_core/organs/egress_self_compliance_audit.py": {
+        "lines": 409,
+        "sha256": "5c60dcd3dc6e86df42b10c757bddf0c84d9059e2b270d8ca5172862b32e40396"
+      },
+      "src/microcosm_core/organs/engine_room_demo.py": {
+        "lines": 408,
+        "sha256": "949012bf331b579951d97fbb4e0bbbf9174c5cbaaedbb95905c6ef0fe1800d3f"
+      },
+      "src/microcosm_core/organs/executable_doctrine_grammar.py": {
+        "lines": 1967,
+        "sha256": "5a72533895913f724e2191dc8d8e7041375fd724962930992877d64d97fead18"
+      },
+      "src/microcosm_core/organs/finance_forecast_evaluation_spine.py": {
+        "lines": 773,
+        "sha256": "2e3d34ae9f5de9cc1fce964c1ebdf75b045701eb30fac82121c4bb95401a324c"
+      },
+      "src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py": {
+        "lines": 432,
+        "sha256": "8a587142225af8df9a032577b0b4b7471e86d00ab1b8d3f4af13d5767bf03b80"
+      },
+      "src/microcosm_core/organs/formal_evidence_cell_anchor_resolver.py": {
+        "lines": 2065,
+        "sha256": "6e2b9607c3dc6d00fbca80456307a1083b21caa25ff285a4402c743e125632ec"
+      },
+      "src/microcosm_core/organs/formal_math_lean_proof_witness.py": {
+        "lines": 2056,
+        "sha256": "9fa50881437992963f7ae60a065e86a9874ca2d5ed0f94d1a129e388624c2b37"
+      },
+      "src/microcosm_core/organs/formal_math_premise_retrieval.py": {
+        "lines": 2080,
+        "sha256": "90691bcf285f3335ec99245dcd8e448e71d8d44ebf8cfb805e99d8e5721f90a7"
+      },
+      "src/microcosm_core/organs/formal_math_readiness_gate.py": {
+        "lines": 2348,
+        "sha256": "768186e7633807c99e0ee4f87dbfd9bc0c253179d4f82f1e8783f86b1b778f4f"
+      },
+      "src/microcosm_core/organs/formal_math_verifier_trace_repair_loop.py": {
+        "lines": 2481,
+        "sha256": "77a108fd3e020a9ee2ba25f4afc1bf03b0c984194f35ad11cd17424b7f884bd3"
+      },
+      "src/microcosm_core/organs/generated_projection_drift_runtime.py": {
+        "lines": 408,
+        "sha256": "2cbef99419eedb807a211bb33dbc7c8eaddd6cbc70a8e927b4ed2e532d2c4281"
+      },
+      "src/microcosm_core/organs/indirect_prompt_injection_information_flow_policy_replay.py": {
+        "lines": 2835,
+        "sha256": "52c4537fc7120b44a636868e6080c47492aadc9de1887e143ceaba693e3d6e4f"
+      },
+      "src/microcosm_core/organs/lean_proof_search_lab_runtime.py": {
+        "lines": 485,
+        "sha256": "6068292649c2105d3d91f44487922137f85fab672290360bbcc651a9eb393bc6"
+      },
+      "src/microcosm_core/organs/lean_std_premise_index.py": {
+        "lines": 2011,
+        "sha256": "8c7fb02668b67ed4e348fec2f679f431c4915f658a568736f002f81089284ecb"
+      },
+      "src/microcosm_core/organs/macro_projection_import_protocol.py": {
+        "lines": 7660,
+        "sha256": "b0c92e5e17b0421a71ad581f51f32d9693bdfbb267dff4d5f5c4b44570cdde9b"
+      },
+      "src/microcosm_core/organs/materials_chemistry_closed_loop_lab_safety_replay.py": {
+        "lines": 3178,
+        "sha256": "34019a3b4e7cb844c2b8b3fe2dce03e7d37e336b3fa27091cbd93e180e13b52d"
+      },
+      "src/microcosm_core/organs/mathematical_strategy_atlas_hypothesis_scorer.py": {
+        "lines": 2837,
+        "sha256": "04d6169485d22a97d767be5caba79cdcbce91d0060242c00804e06efabc66722"
+      },
+      "src/microcosm_core/organs/mcp_tool_authority_replay.py": {
+        "lines": 2792,
+        "sha256": "5b3f839e4595c6048ceb807aa78ea173495085c24d19113b639a9e80ef0b9614"
+      },
+      "src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py": {
+        "lines": 2419,
+        "sha256": "2de9c80ac3884612bfcfdf2045cbe839ede3bece5480d41e6fab554aa88903fb"
+      },
+      "src/microcosm_core/organs/metabolism_queue_reconciliation.py": {
+        "lines": 412,
+        "sha256": "b9ef1d46bce03d796400bc80565205e85b14b07fa85f6ca63acf4787258486e0"
+      },
+      "src/microcosm_core/organs/mission_transaction_work_spine.py": {
+        "lines": 4858,
+        "sha256": "05849af7a0aaec666fcce19da946b5ffb6eda1aa29544abcd68c537490953fd8"
+      },
+      "src/microcosm_core/organs/navigation_fitness_benchmark.py": {
+        "lines": 408,
+        "sha256": "00b0cff32abf318dfdf180a541e019130e828c506a1ff3ea3455d8c808814a74"
+      },
+      "src/microcosm_core/organs/navigation_hologram_route_plane.py": {
+        "lines": 2369,
+        "sha256": "fdb9a1467e5d7ed85f2a50d3158838e8334b6efbc413cde40bae0b2342c78b5a"
+      },
+      "src/microcosm_core/organs/pattern_binding_contract.py": {
+        "lines": 2283,
+        "sha256": "7a38a90d80c290f1c103dc0d607c657a459cfba979569cfe1dd7dd0ad1d02dec"
+      },
+      "src/microcosm_core/organs/prediction_oracle_reconciliation.py": {
+        "lines": 2539,
+        "sha256": "69aaf70e7c094dfcdaebeb3ccc70b32da22c0a2075e135a0dde201a9c43b0941"
+      },
+      "src/microcosm_core/organs/proof_derived_governed_mutation_authorization.py": {
+        "lines": 3687,
+        "sha256": "79b31b6cd655ab8e607771fba647aab122454f1366f346ce4023c50e0644ee4a"
+      },
+      "src/microcosm_core/organs/proof_diagnostic_evidence_spine.py": {
+        "lines": 3313,
+        "sha256": "9f331468b13b4098c9f9f755c9b2c21c7570d0cc786e81215d68b163306ac02f"
+      },
+      "src/microcosm_core/organs/provider_context_recipe_budget_policy.py": {
+        "lines": 1926,
+        "sha256": "32863850154a42c2eec3616f386471893bb65435d390edfdf8db87f86f76ae3a"
+      },
+      "src/microcosm_core/organs/public_reveal_walkthrough.py": {
+        "lines": 1831,
+        "sha256": "06113a68bcb73fafbb484a29faf2e223b936c2ac90564881f73cd2c4fdc646b6"
+      },
+      "src/microcosm_core/organs/research_replication_rubric_artifact_replay.py": {
+        "lines": 2717,
+        "sha256": "abd7e000c7b9253140f31b2ff4d5062da93baca90e58a05884e74a38a16cedf6"
+      },
+      "src/microcosm_core/organs/ring2_premise_retrieval_precision_recall_harness.py": {
+        "lines": 1730,
+        "sha256": "4e2480ee218cfddef39e16b9339aa417e9e84e4c191c16a8ac055be119326911"
+      },
+      "src/microcosm_core/organs/routing_anti_patterns_registry.py": {
+        "lines": 1756,
+        "sha256": "fe8170f25d409084128e220f2aa3279d32880d73b6d3db22a4420e2fd17a230a"
+      },
+      "src/microcosm_core/organs/self_ignorance_coverage_ledger.py": {
+        "lines": 1114,
+        "sha256": "570c482a39d096e0322676b89045b5c2404a6ce538892b80e4c09229baeb8b76"
+      },
+      "src/microcosm_core/organs/semantic_singleflight_dedup_runtime.py": {
+        "lines": 496,
+        "sha256": "f1465c7ba431f432e20fba754122968921bce5b4a9fb5ecff51bfed43cca47be"
+      },
+      "src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py": {
+        "lines": 2350,
+        "sha256": "4a9b97c2d617b790fa82cd890af35473c90845e7e26e9d75d484e1f75317a6f7"
+      },
+      "src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py": {
+        "lines": 2234,
+        "sha256": "61c3577ae2979ee70f42f6ae3a6b5bdef3e16f5b8520957285630120e62a1764"
+      },
+      "src/microcosm_core/organs/standards_meta_diagnostics.py": {
+        "lines": 2012,
+        "sha256": "401423b54b8856621bc272f5c1e08f621a70d80631aef42b555de50f703f6b66"
+      },
+      "src/microcosm_core/organs/tactic_portfolio_availability_probe.py": {
+        "lines": 2293,
+        "sha256": "4ccff3d3a8227d17d80102513bcaaf7e91eae9ac47726c995c17743875b51077"
+      },
+      "src/microcosm_core/organs/target_shape_tactic_routing_gate.py": {
+        "lines": 1753,
+        "sha256": "9f772a6a5f38b2b1cecfaa97cb5c19265e11b3f434e2631c98499802f685c880"
+      },
+      "src/microcosm_core/organs/tool_server_pressure_inventory.py": {
+        "lines": 1968,
+        "sha256": "f0554116d8ae02678a506f5c524fdf84c7f4bb59d08193811a3df5a09fa365c7"
+      },
+      "src/microcosm_core/organs/undeclared_library_prior_symbol_classifier.py": {
+        "lines": 2107,
+        "sha256": "e9879416d5cefeabb2401555146224f6ebdfd7abc134db80f61a0f697b8f7fb1"
+      },
+      "src/microcosm_core/organs/verifier_lab_execution_spine.py": {
+        "lines": 2688,
+        "sha256": "d83a3b9c195247b929002fdcba561b9c47032adf5cf74020a52a39dd39d4eb37"
+      },
+      "src/microcosm_core/organs/verifier_lab_kernel.py": {
+        "lines": 2895,
+        "sha256": "c7f1a03b3320f7c8b7208e8244c03a3d8b539a4c2fb9818beb762c4626b77c2b"
+      },
+      "src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py": {
+        "lines": 1887,
+        "sha256": "cb1939215a6914bcd598b08d701c6b9d16762bbd986001f0e47b4d43abb6dbce"
+      },
+      "src/microcosm_core/organs/world_model_projection_drift_control_room.py": {
+        "lines": 2886,
+        "sha256": "2f2eccaaca76b1261bddcb160635d760f44b0db4598028a0a96d92e44e75e933"
+      },
+      "src/microcosm_core/receipts.py": {
+        "lines": 681,
+        "sha256": "6177cb3bf18a6ab6dbe4af35602d7ab4c64effbfa2454a9593da10f01b2c0d8d"
+      },
+      "src/microcosm_core/schemas.py": {
+        "lines": 172,
+        "sha256": "670606ac3ee2ef22d9f2680e481a960d24e58857167bd1f0ada566aad7e3eb1e"
+      },
+      "src/microcosm_core/validators/acceptance.py": {
+        "lines": 2202,
+        "sha256": "2fda4c837237ba9fb95f56539679b281d762ff4695be724c64236cb34e57d6de"
+      },
+      "src/plectis/compatibility/_api.py": {
+        "lines": 344,
+        "sha256": "20b2aed4c8570086374c3b4dbe2ccd7f29ffc23eabade7bd0c146c73ef66d21a"
+      },
+      "src/plectis/rattle/_projection.py": {
+        "lines": 132,
+        "sha256": "56327a465f522f3b6926ca357e164ac73f514cc4798c5ed25add82e0657b1fcc"
+      },
+      "src/plectis/rattle/trace.py": {
+        "lines": 365,
+        "sha256": "1810d5b2c3824c961428a5961747ca658c7c4b97373230801709cb37cceb7176"
+      },
+      "src/plectis/repair/_host.py": {
+        "lines": 643,
+        "sha256": "4cd918cd402c9049af9095f148c69f8d1a81d12fdfa215862ba348af7026aae1"
+      },
+      "src/plectis/replay/_api.py": {
+        "lines": 136,
+        "sha256": "94f3ddd30f07ca337ce2115d74678a190cb84490fa327b1918bb5ec5b1c5ab15"
+      },
+      "src/plectis/views/_api.py": {
+        "lines": 211,
+        "sha256": "ba4214fffe06be18d346bd6cf35173eec05b1ae57828fa85150a62c795990287"
+      }
+    },
     "proof_domain": "Every value of the declared Boolean and unsigned 32-bit inputs, at Rattle's intermediate representation (MIR). The observations come from Python.",
     "replay_limited": [
       "agent_sandbox_policy_escape_replay",

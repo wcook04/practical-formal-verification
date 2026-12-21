@@ -303,7 +303,8 @@ def _checks(section, rows):
 
 def validate_rattle_section(section, component_ids):
     """Check the retained section against itself and the registered component IDs."""
-    _require(type(section) is dict and set(section) == _TOP, "root fields")
+    # component_programs checks program_files, which an index saved before contract 1.10.0 lacks.
+    _require(type(section) is dict and set(section) - {"program_files"} == _TOP, "root fields")
     _require(section["section_schema"] == SCHEMA and section["schema"] == "plectis.rattle.decisions.v5"
              and section["status"] == "pass", "schema or status")
     components, details = section["components"], section["rule_details"]
@@ -420,7 +421,9 @@ def validate_index_rattle(index):
     """Validate the optional section of a component index; no I/O."""
     if "rattle" not in index:
         return
+    from microcosm_core.component_programs import validate_program_files
     validate_rattle_section(index["rattle"], [row["organ_id"] for row in index["nodes"]["organ"]])
+    validate_program_files(index)
 
 
 def _named_counts(counts):

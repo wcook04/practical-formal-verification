@@ -121,6 +121,7 @@ def test_discoverable_contract_matches_real_http_responses(transport):
         "/cores/{core_id}": "/cores/repair",
         "/doctrine/{rule_id}": "/doctrine/AX-4",
         "/rattle/rules/{name}": "/rattle/rules/crown_drift_count_step",
+        "/programs/source/{module}": "/programs/source/microcosm_core.receipts",
         "/graph": "/graph?type=organ&id=mcp_tool_authority_replay&max_edges=1",
     }
     for route, operations in contract["paths"].items():

@@ -9,6 +9,7 @@ import difflib
 import hashlib
 import json
 from pathlib import Path
+import posixpath
 import re
 
 MAX_SOURCE_BYTES = 128 * 1024
@@ -23,9 +24,11 @@ _DECL = re.compile(r"(?m)^[ \t]*(?:(?:ghost|static|opaque)\s+)*(function|predica
 
 def _bound_read(root: Path, ref: str, digest: str) -> str:
     parts = ref.split('/')
-    if (len(parts) not in (4, 5) or parts[:2] != ['formal', 'components']
-            or not _ID.fullmatch(parts[2]) or any(p in ('', '.', '..') for p in parts)
-            or (len(parts) == 5 and parts[3] != 'negative')
+    # formal/components/<slug>/[negative/]X.dfy or formal/<workflow>/[negative/]X.dfy
+    depth = 3 if parts[:2] == ['formal', 'components'] else 2
+    if (parts[0] != 'formal' or len(parts) not in (depth + 1, depth + 2)
+            or not _ID.fullmatch(parts[depth - 1]) or any(p in ('', '.', '..') for p in parts)
+            or (len(parts) == depth + 2 and parts[depth] != 'negative')
             or not re.fullmatch(r'[A-Za-z][A-Za-z_0-9]*\.dfy', parts[-1])):
         raise ValueError('invalid public Dafny source reference')
     path = root.joinpath(*parts)
@@ -137,6 +140,130 @@ def _changed_lines(original: str, mutated: str) -> list[dict]:
                            'mutated': after[c + offset] if c + offset < d else None})
     if not result or len(result) > MAX_CHANGED_LINES:
         raise ValueError('empty or oversized negative-control diff')
+    return result
+
+
+def _span(masked: str, declarations: list, match) -> str:
+    following = next((m.start() for m in declarations if m.start() > match.start()), len(masked))
+    return masked[match.start():following]
+
+
+def _statement(text: str) -> str:
+    """The signature, requires and ensures of a lemma: the text before its proof body."""
+    level, start = 0, None
+    for offset, char in enumerate(text):
+        if char == '{':
+            if level == 0:
+                start = offset  # the last top-level brace pair is the body
+            level += 1
+        elif char == '}':
+            level -= 1
+            if level < 0:
+                break
+    return text if start is None else text[:start]
+
+
+def _definition_refs(sources: dict[str, str], theorem_refs: list[str], changed: dict[str, set[int]]) -> list[str]:
+    """Name the functions and predicates that the theorems' statements and the changed lines use.
+
+    The search starts at the entry theorems' statements and the declarations
+    that contain a changed line, and follows every named function or predicate.
+    """
+    masked = {ref: _mask(text) for ref, text in sources.items()}
+    declarations = {ref: list(_DECL.finditer(text)) for ref, text in masked.items()}
+    modules = {ref: re.search(r'(?m)^module\s+([A-Za-z_][A-Za-z_0-9]*)', text).group(1) for ref, text in masked.items()}
+    by_module = {module: ref for ref, module in modules.items()}
+    imports = {ref: {alias or module: by_module[module]
+                     for alias, module in re.findall(r'(?m)^\s*import\s+(?:([A-Za-z_]\w*)\s*=\s*)?([A-Za-z_]\w*)', text)
+                     if module in by_module}
+               for ref, text in masked.items()}
+    named = {}
+    for ref, rows in declarations.items():
+        for match in rows:
+            if (ref, match.group(2)) in named:
+                raise ValueError('ambiguous Dafny declaration')
+            named[ref, match.group(2)] = match
+    queue, seen = [], set()
+    for theorem in theorem_refs:
+        ref, _, name = theorem.partition('#')
+        if (ref, name) not in named:
+            raise ValueError('missing Dafny declaration')
+        queue.append((ref, _statement(_span(masked[ref], declarations[ref], named[ref, name]))))
+    for ref, numbers in changed.items():
+        for number in sorted(numbers):
+            offset = sum(len(line) for line in sources[ref].splitlines(keepends=True)[:number])
+            containing = [m for m in declarations[ref] if m.start() < offset]
+            if containing and containing[-1].group(1) in ('function', 'predicate') and (ref, containing[-1].group(2)) not in seen:
+                seen.add((ref, containing[-1].group(2)))
+                queue.append((ref, _span(masked[ref], declarations[ref], containing[-1])))
+    while queue:
+        ref, text = queue.pop()
+        for alias, name in re.findall(r'(?<![\w.])(?:([A-Za-z_]\w*)\.)?([A-Za-z_]\w*)', text):
+            target = imports[ref].get(alias) if alias else ref
+            match = named.get((target, name))
+            if match and match.group(1) in ('function', 'predicate') and (target, name) not in seen:
+                seen.add((target, name))
+                queue.append((target, _span(masked[target], declarations[target], match)))
+    return [f'{ref}#{match.group(2)}' for ref, rows in declarations.items() for match in rows
+            if (ref, match.group(2)) in seen]
+
+
+def _difference(original_ref: str, original: str, copy_ref: str, mutated: str) -> str:
+    """Describe every changed group of lines between a source and its altered copy."""
+    before, after = original.splitlines(), mutated.splitlines()
+    include = re.compile(r'include "([^"]+)"')
+    sentences = []
+    for tag, a, b, c, d in difflib.SequenceMatcher(None, before, after, autojunk=False).get_opcodes():
+        if tag == 'equal':
+            continue
+        old, new = (' '.join(line.strip() for line in rows) for rows in (before[a:b], after[c:d]))
+        paths = include.fullmatch(old), include.fullmatch(new)
+        if all(paths) and (posixpath.normpath(posixpath.join(posixpath.dirname(original_ref), paths[0][1]))
+                           == posixpath.normpath(posixpath.join(posixpath.dirname(copy_ref), paths[1][1]))):
+            sentences.append(f'Line {a + 1} includes the same file by its path from the negative directory.')
+        else:
+            sentences.append(f'Replaces {old!r} with {new!r}.')
+    return ' '.join(sorted(sentences, key=lambda sentence: not sentence.startswith('Replaces ')))
+
+
+def build_core_enrichments(root: Path, sources: dict[str, str], theorem_refs: list[str],
+                           controls: dict[str, str]) -> dict:
+    """Return a workflow core's excerpts and its negative controls' changed lines.
+
+    ``sources`` and ``controls`` map source references to recorded SHA-256
+    digests. Each altered copy is compared with the source it differs least
+    from; ``changed_from_ref`` names that source. The metadata records no
+    mutation recipe, so the description is computed from the two files.
+    """
+    root = Path(root)
+    texts = {ref: _bound_read(root, ref, digest) for ref, digest in sources.items()}
+    negatives, changed = {}, {ref: set() for ref in texts}
+    for ref, digest in controls.items():
+        mutated = _bound_read(root, ref, digest)
+
+        def distance(source_ref):
+            return sum(max(b - a, d - c) for tag, a, b, c, d in difflib.SequenceMatcher(
+                None, texts[source_ref].splitlines(), mutated.splitlines(), autojunk=False).get_opcodes() if tag != 'equal')
+
+        original_ref = min(texts, key=distance)
+        changes = _changed_lines(texts[original_ref], mutated)
+        changed[original_ref].update(row['line'] for row in changes if row['original'] is not None)
+        negatives[ref] = {'changed_from_ref': original_ref, 'changed_lines': changes,
+                          'changed_lines_sha256': hashlib.sha256(json.dumps(changes, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest(),
+                          'description': _difference(original_ref, texts[original_ref], ref, mutated),
+                          'description_basis': 'source_difference'}
+    refs = [*_definition_refs(texts, theorem_refs, changed), *theorem_refs]
+    if len(refs) > MAX_EXCERPTS:
+        raise ValueError('invalid declaration reference count')
+    excerpts = []
+    for ref, text in texts.items():
+        selected = [item for item in refs if item.partition('#')[0] == ref]
+        if selected:
+            excerpts += _excerpts(text, ref, sources[ref], selected)
+    excerpts.sort(key=lambda row: refs.index(row['ref']))
+    result = {'excerpts': excerpts, 'negative_control_details': negatives}
+    if len(json.dumps(result, ensure_ascii=False).encode()) > MAX_ENRICHMENT_BYTES:
+        raise ValueError('oversized proof enrichment')
     return result
 
 

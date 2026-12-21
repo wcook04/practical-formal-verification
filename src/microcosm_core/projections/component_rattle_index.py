@@ -16,6 +16,7 @@ from pathlib import Path
 import re
 import runpy
 
+from microcosm_core.component_programs import public_source
 from microcosm_core.component_rattle import (
     COMPONENT_KINDS, KIND_ORDER, MAX_CASES, MAX_CONTRACT_TEXT_BYTES, MAX_PYTHON_CASES, SCHEMA,
     SHARED_KINDS, validate_rattle_section,
@@ -539,10 +540,32 @@ def build_rattle_section(root, inventory=None):
         "helpers": helpers,
         "functions_scope": FUNCTIONS_SCOPE,
         "checks": checks,
+        "program_files": _program_files(root, all_rules),
         "source_sha256": {ref: _sha(_read(root, ref)) for ref in sorted({*SOURCE_REFS, *proof_refs, TOOLCHAIN})},
     }
     validate_rattle_section(section, registry)
     return section
+
+
+def _program_files(root, rules):
+    """Record the SHA-256 and the number of lines of every source file the explorer draws.
+
+    These are the files named by the contracts, by the twelve proved component
+    computations and by the first caller of each workflow computation.
+    """
+    from microcosm_core.projections.component_workflow_cores import _CORES
+    paths = {row["source"] for row in rules} | {core[-1][0].partition("#")[0] for core in _CORES.values()}
+    for path in sorted((root / "formal/components").glob("*/metadata.json")):
+        contract = json.loads(path.read_text(encoding="utf-8"))["contract"]
+        paths |= {binding["runtime_refs"][0].partition("#")[0] for binding in contract["component_bindings"]}
+    result = {}
+    for ref in sorted(paths):
+        data = _read(root, ref)
+        text = data.decode("utf-8")
+        if not public_source(text):
+            raise ValueError("source text holds a credential or a home directory path: " + ref)
+        result[ref] = {"sha256": _sha(data), "lines": len(text.splitlines())}
+    return result
 
 
 def _calc_rows(root, manifest):

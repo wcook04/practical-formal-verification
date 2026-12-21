@@ -86,6 +86,38 @@ def _digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode()).hexdigest()
 
 
+def _excerpt(row, source_sha256):
+    _keys(row, {'ref', 'kind', 'name', 'line_start', 'line_end', 'text', 'source_sha256', 'text_sha256'})
+    _ref(row['ref'])
+    _require(row['ref'].endswith('#' + row['name']) and re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', row['name']), 'invalid excerpt name')
+    _require(row['kind'] in {'function', 'predicate', 'lemma', 'method'}, 'invalid excerpt kind')
+    _int(row['line_start'], 1)
+    _int(row['line_end'], row['line_start'], row['line_start'] + 299)
+    _text(row['text'], 24 * 1024)
+    _require(len(row['text'].splitlines()) == row['line_end'] - row['line_start'] + 1, 'excerpt line mismatch')
+    _hash(row['source_sha256'])
+    _hash(row['text_sha256'])
+    _require(row['source_sha256'] == source_sha256, 'excerpt source hash mismatch')
+    _require(hashlib.sha256(row['text'].encode()).hexdigest() == row['text_sha256'], 'excerpt text hash mismatch')
+
+
+def _changes(row):
+    _list(row['changed_lines'], 64)
+    _require(bool(row['changed_lines']), 'empty mutation diff')
+    previous = 0
+    for change in row['changed_lines']:
+        _keys(change, {'line', 'original', 'mutated'})
+        _int(change['line'], previous + 1)
+        previous = change['line']
+        _require(change['original'] != change['mutated'], 'unchanged mutation line')
+        for field in ('original', 'mutated'):
+            if change[field] is not None:
+                _text(change[field], 4000)
+                _require('\n' not in change[field] and '\r' not in change[field], 'multiline mutation line')
+    _hash(row['changed_lines_sha256'])
+    _require(_digest(row['changed_lines']) == row['changed_lines_sha256'], 'mutation diff hash mismatch')
+
+
 def _proof_detail(detail, proof, specification_refs):
     _keys(detail, {'excerpts', 'retained_verification_details', 'negative_control_details'})
     rows = detail['excerpts']
@@ -101,16 +133,7 @@ def _proof_detail(detail, proof, specification_refs):
         _require(row['ref'] in expected and row['ref'] not in seen and row['ref'].startswith(prefix), 'unbound excerpt reference')
         seen.add(row['ref'])
         source_paths.add(row['ref'].split('#')[0])
-        _require(row['ref'].endswith('#' + row['name']) and re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', row['name']), 'invalid excerpt name')
-        _require(row['kind'] in {'function', 'predicate', 'lemma', 'method'}, 'invalid excerpt kind')
-        _int(row['line_start'], 1)
-        _int(row['line_end'], row['line_start'], row['line_start'] + 299)
-        _text(row['text'], 24 * 1024)
-        _require(len(row['text'].splitlines()) == row['line_end'] - row['line_start'] + 1, 'excerpt line mismatch')
-        _hash(row['source_sha256'])
-        _hash(row['text_sha256'])
-        _require(row['source_sha256'] == proof['current_binding']['source_sha256'], 'excerpt source hash mismatch')
-        _require(hashlib.sha256(row['text'].encode()).hexdigest() == row['text_sha256'], 'excerpt text hash mismatch')
+        _excerpt(row, proof['current_binding']['source_sha256'])
     _require(len(source_paths) == 1, 'mixed excerpt sources')
     retained = detail['retained_verification_details']
     _keys(retained, {'tasks', 'tasks_availability', 'tasks_reason'})
@@ -128,20 +151,7 @@ def _proof_detail(detail, proof, specification_refs):
         _text(row['description'], 8000)
         _require(row['description'].startswith('Replaces ') and row['description'].endswith('.'), 'invalid mutation description')
         _require(row['description_basis'] == 'retained_mutation_recipe', 'invalid mutation description basis')
-        _list(row['changed_lines'], 64)
-        _require(bool(row['changed_lines']), 'empty mutation diff')
-        previous = 0
-        for change in row['changed_lines']:
-            _keys(change, {'line', 'original', 'mutated'})
-            _int(change['line'], previous + 1)
-            previous = change['line']
-            _require(change['original'] != change['mutated'], 'unchanged mutation line')
-            for field in ('original', 'mutated'):
-                if change[field] is not None:
-                    _text(change[field], 4000)
-                    _require('\n' not in change[field] and '\r' not in change[field], 'multiline mutation line')
-        _hash(row['changed_lines_sha256'])
-        _require(_digest(row['changed_lines']) == row['changed_lines_sha256'], 'mutation diff hash mismatch')
+        _changes(row)
     _require(len(json.dumps(detail, ensure_ascii=False).encode()) <= 160 * 1024, 'proof enrichment limit')
 
 
@@ -157,13 +167,26 @@ def _manifest(rows):
     return result
 
 
+def _core_excerpts(row, manifest):
+    _list(row['excerpts'], 32)
+    for excerpt in row['excerpts']:
+        _require(type(excerpt) is dict and str(excerpt.get('ref')).split('#')[0] in row['specification_refs'], 'unbound excerpt reference')
+        _excerpt(excerpt, manifest[excerpt['ref'].split('#')[0]])
+    refs = [excerpt['ref'] for excerpt in row['excerpts']]
+    _require(len(refs) == len(set(refs)) and set(row['entry_theorem_refs']) <= set(refs), 'missing core excerpts')
+    _require(len(json.dumps([row['excerpts'], row['negative_controls']], ensure_ascii=False).encode()) <= 160 * 1024,
+             'core enrichment limit')
+
+
 def _cores(rows, component_ids):
     _list(rows, 4)
     _require(len(rows) == 4, 'missing workflow cores')
     seen = set()
     for row in rows:
         extra = {'admitted_replay_routes', 'replay_route_basis'} if row.get('core_id') == 'replay_admission' else set()
-        _keys(row, {'core_id', 'proof_id', 'language', 'module', 'metadata_ref', 'guide_ref', 'statement', 'assumptions', 'limits', 'requirements_review', 'specification_refs', 'entry_theorem_refs', 'retained_verification', 'current_binding', 'fresh_prover_result', 'generated_refs', 'public_caller_refs', 'negative_controls', 'artifact_bindings', 'interpretation_provenance'} | extra)
+        # An index saved before contract 1.10.0 has cores without excerpts.
+        enriched = {'excerpts'} & set(row)
+        _keys(row, {'core_id', 'proof_id', 'language', 'module', 'metadata_ref', 'guide_ref', 'statement', 'assumptions', 'limits', 'requirements_review', 'specification_refs', 'entry_theorem_refs', 'retained_verification', 'current_binding', 'fresh_prover_result', 'generated_refs', 'public_caller_refs', 'negative_controls', 'artifact_bindings', 'interpretation_provenance'} | extra | enriched)
         core = row['core_id']
         _require(core in {'repair', 'compatibility', 'views', 'replay_admission'} and core not in seen, 'invalid core identity')
         seen.add(core)
@@ -211,7 +234,15 @@ def _cores(rows, component_ids):
             _require(manifest.get(ref) == digest, 'core generated manifest mismatch')
         _list(row['negative_controls'], 16)
         for control in row['negative_controls']:
-            _keys(control, {'source_ref', 'source_sha256', 'retained_result', 'fresh_result'})
+            _keys(control, {'source_ref', 'source_sha256', 'retained_result', 'fresh_result'} | (
+                {'changed_from_ref', 'changed_lines', 'changed_lines_sha256', 'description', 'description_basis'}
+                if enriched else set()))
+            if enriched:
+                _require(control['changed_from_ref'] in row['specification_refs'], 'unbound original source')
+                _text(control['description'], 8000)
+                _require(control['description'].startswith('Replaces ') and control['description'].endswith('.')
+                         and control['description_basis'] == 'source_difference', 'invalid core mutation description')
+                _changes(control)
             _ref(control['source_ref'])
             _require(control['source_ref'].startswith(base + 'negative/'), 'invalid core negative source')
             _hash(control['source_sha256'])
@@ -226,6 +257,8 @@ def _cores(rows, component_ids):
         _require(set(manifest) == required, 'core artifact coverage mismatch')
         for ref in row['entry_theorem_refs']:
             _require(ref.split('#')[0] in row['specification_refs'] and '#' in ref, 'unbound core theorem')
+        if enriched:
+            _core_excerpts(row, manifest)
         if extra:
             _list(row['admitted_replay_routes'], 200)
             for route in row['admitted_replay_routes']:
@@ -558,10 +591,14 @@ def public_text_view(index: dict) -> dict:
             detail['contract_text']['text'] = 'VALIDATED_PUBLIC_RATTLE_RULE'
         for helper in result['rattle']['helpers'].values():
             helper['text'] = 'VALIDATED_PUBLIC_RATTLE_RULE'
-    for detail in result.get('explorer', {}).get('proof_details', {}).values():
-        for row in detail['excerpts']:
+    explorer = result.get('explorer', {})
+    details = [(detail['excerpts'], list(detail['negative_control_details'].values()))
+               for detail in explorer.get('proof_details', {}).values()]
+    details += [(core['excerpts'], core['negative_controls']) for core in explorer.get('cores', []) if 'excerpts' in core]
+    for excerpts, controls in details:
+        for row in excerpts:
             row['text'] = 'VALIDATED_PUBLIC_DAFNY_EXCERPT'
-        for row in detail['negative_control_details'].values():
+        for row in controls:
             row['description'] = 'VALIDATED_RETAINED_MUTATION_DESCRIPTION'
             for change in row['changed_lines']:
                 for field in ('original', 'mutated'):

@@ -127,10 +127,11 @@ def openapi_document():
     schemas["SourceExcerpt"]["required"].extend(["source_sha256", "text_sha256"])
     schemas["NegativeControl"]["properties"].update(description=text,
         changed_lines=_array(_ref("ChangedLine")), source_sha256=text,
-        description_basis=text, changed_lines_sha256=text)
+        description_basis=text, changed_lines_sha256=text, changed_from_ref={
+            **text, "description": "Workflow computations only: the source the altered copy was compared with."})
     schemas["FilterValue"]["properties"].update(label=text, description=text, label_basis=text)
     schemas["Core"]["properties"].update(artifact_bindings=_array(_ref("ArtifactBinding")),
-        negative_controls=_array(_ref("NegativeControl")))
+        negative_controls=_array(_ref("NegativeControl")), excerpts=_array(_ref("SourceExcerpt")))
     proof_record = {"type": "object", "properties": {
         "component_ids": _array(text), "claim_ids": _array(text),
         "guide": _ref("Guide"),
@@ -350,7 +351,36 @@ def openapi_document():
     for name in ("OverviewComponent", "MapOverviewComponent"):
         schemas[name]["properties"]["rattle"] = _ref("RattleComponentSummary")
     schemas["Component"]["properties"]["rattle"] = _ref("RattleComponentDetail")
-    for name in ("Rattle", "RattleTexts", "RattleRuleDetail"):
+    nullable, null_count = {"type": ["string", "null"]}, {"type": ["integer", "null"], "minimum": 1}
+    availability = {"enum": ["available", "unavailable"], "description": "Unavailable when the file was not read, is "
+                    "missing, differs from its recorded SHA-256 or holds text that must not be served."}
+    reason = {"enum": [None, "not_loaded", "missing", "sha256_differs", "text_not_public"]}
+    source_file = {"module": {**text, "description": "Dotted module name; the ID used by /programs/source/{module}."},
+                   "path": text, "sha256": sha, "lines": {**count, "description": "Number of lines in the recorded file."}}
+    schemas["SourceFile"] = _object(**source_file)
+    schemas["Component"]["properties"]["source_files"] = {**_array(_ref("SourceFile")), "description":
+        "The runner first, then each other file its contracts or its proved computation name."}
+    position = {**count, "description": "Position in files."}
+    use = {"type": "array", "prefixItems": [position, {**null_count, "description": "Line of the contract's call, or of "
+           "the def for a compiled predicate or a proved computation."}, text], "minItems": 3, "maxItems": 3}
+    group = {"files": _array(position), "uses": {**_array(use), "description": "[file, line, contract name]."},
+             "computations": {**_array(use), "description": "[file, line of the def, proof ID]."}}
+    schemas["Programs"] = _object(
+        files=_array(_object(**source_file, reason=reason, shape={**nullable, "description":
+            "Base64 of two bytes per line: the column of the first non-blank character and the column after the last "
+            "one, each at most 119; the second has 128 added when the line is wholly comment or docstring. A blank "
+            "line is 0, 0."})),
+        programs=_array(_object(component_id=text, **group)), shared=_object(**group))
+    schemas["ProgramSource"] = _object(**source_file, availability=availability, reason=reason,
+        text={**nullable, "description": "The file's exact text, or null when it is unavailable."},
+        functions={"type": "array", "description": "[def line, last line, name, whether the component's inventory lists it].",
+                   "items": {"type": "array", "prefixItems": [count, count, text, {"type": "boolean"}],
+                             "minItems": 4, "maxItems": 4}})
+    schemas["RattleRuleDetail"]["allOf"][1]["properties"]["generated_python"] = {
+        **_object(availability=availability, reason=reason, source=text, source_sha256=sha, line_start=null_count,
+                  line_end=null_count, text=nullable, sha256={"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}),
+        "description": "The generated Python function that the portable implementation runs for this contract."}
+    for name in ("Rattle", "RattleTexts", "RattleRuleDetail", "Programs", "ProgramSource"):
         schemas[name + "Response"] = _object(schema_version={"const": API_SCHEMA},
                                               snapshot_revision=_ref("SnapshotRevision"), data=_ref(name))
     for name in ("Doctrine", "DoctrineRuleDetail"):
@@ -402,6 +432,10 @@ def openapi_document():
             parameter("rule_id", {"type": "string", "pattern": "^(AX|P|AP)-[0-9]{1,3}$"}, required=True, location="path")]),
         ("/rattle", "rattle", "RattleResponse", []),
         ("/rattle/texts", "rattleTexts", "RattleTextsResponse", []),
+        ("/programs", "programs", "ProgramsResponse", []),
+        ("/programs/source/{module}", "getProgramSource", "ProgramSourceResponse", [
+            parameter("module", {"type": "string", "maxLength": 160,
+                                 "pattern": r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*){0,7}$"}, required=True, location="path")]),
         ("/rattle/rules/{name}", "getRattleRule", "RattleRuleDetailResponse", [
             parameter("name", {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,159}$"}, required=True, location="path")]),
         ("/graph", "graph", "GraphResponse", [

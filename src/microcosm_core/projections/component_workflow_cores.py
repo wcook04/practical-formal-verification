@@ -7,6 +7,8 @@ from pathlib import Path
 import runpy
 import re
 
+from microcosm_core.projections.component_proof_excerpts import build_core_enrichments
+
 _TRUSTED_ROOT = Path(__file__).resolve().parents[3]
 _MAX_ARTIFACT_BYTES = 2 * 1024 * 1024
 
@@ -148,6 +150,12 @@ def build_workflow_cores(root: Path) -> list[dict]:
                'negative_controls': [{'source_ref': base + p, 'source_sha256': digest,
                                       'retained_result': {'basis': 'recorded_metadata', **result},
                                       'fresh_result': {'status': 'not_run_by_index'}} for p, digest, result in negatives]}
+        details = build_core_enrichments(root, {base + ref: digest for ref, digest in sources.items()},
+                                         row['entry_theorem_refs'],
+                                         {n['source_ref']: n['source_sha256'] for n in row['negative_controls']})
+        row['excerpts'] = details['excerpts']
+        for control in row['negative_controls']:
+            control.update(details['negative_control_details'][control['source_ref']])
         row['artifact_bindings'] = [
             {'ref': ref, 'sha256': hashlib.sha256(_read(root, ref)).hexdigest()}
             for ref in sorted({'formal/README.md', row['metadata_ref'], row['guide_ref'], *row['specification_refs'],

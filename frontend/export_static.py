@@ -155,6 +155,22 @@ def collect(explorer: Explorer, out: Path) -> dict:
             write_json(out, f"api/v1/rattle/rules/{file_id(name)}.json", rule)
     elif status != 404:
         raise SystemExit(f"export: /api/v1/rattle answered {status}")
+    # Every program source file, by module name; the export needs the exact text of each.
+    modules = []
+    status, body, _ = explorer.get(api("programs"))
+    if status == 200:
+        programs = json.loads(body)
+        if programs["snapshot_revision"] != revision:
+            raise SystemExit("export: the snapshot changed during the export")
+        write_json(out, "api/v1/programs.json", programs)
+        for row in programs["data"]["files"]:
+            if row["reason"] is not None:
+                raise SystemExit(f"export: {row['path']} is not served ({row['reason']}); rebuild the index from this checkout")
+            modules.append(row["module"])
+            write_json(out, f"api/v1/programs/source/{file_id(row['module'])}.json",
+                       explorer.json(api("programs", "source", row["module"])))
+    elif status != 404:
+        raise SystemExit(f"export: /api/v1/programs answered {status}")
     for name in ("overview", "overview-map", "coverage", "local-runs", "doctrine"):
         body = (overview if name == "overview" else explorer.json(api("overview", view="map")) if name == "overview-map"
                 else explorer.json(api(name)))
@@ -206,7 +222,7 @@ def collect(explorer: Explorer, out: Path) -> dict:
     return {"meta": meta, "revision": revision, "components": component_ids, "proofs": proof_ids,
             "cores": core_ids, "rules": rule_ids, "core_proofs": [c["proof_id"] for c in data.get("cores", []) if c.get("proof_id")],
             "nodes": [(kind, identity) for kind, identity, _ in graph["nodes"]], "edge_kinds": graph["edge_kinds"],
-            "guides": guides, "rattle_rules": rattle_names}
+            "guides": guides, "rattle_rules": rattle_names, "modules": modules}
 
 
 def parity_cases(explorer: Explorer, facts: dict) -> list:
@@ -278,6 +294,13 @@ def parity_cases(explorer: Explorer, facts: dict) -> list:
     case(api("rattle", "rules", "Bad-Name"))
     case(api("rattle", "rules", "a" * 161))
     case(api("rattle", "rules", facts["rattle_rules"][0] if facts["rattle_rules"] else "x", x="1"))
+    case(api("programs"))
+    case(api("programs", x="1"))
+    for module in facts["modules"]:
+        case(api("programs", "source", module))
+    case(api("programs", "source", "no.such.module"))
+    case(api("programs", "source", "Bad-Name"))
+    case(api("programs", "source", facts["modules"][0] if facts["modules"] else "x", x="1"))
     case(api())
     return cases
 
@@ -309,7 +332,7 @@ def page_html(shell: str, route: str, stamp: str) -> str:
 
 def write_pages(out: Path, facts: dict, stamp: str) -> int:
     shell = (HERE / "index.html").read_text(encoding="utf-8")
-    routes = ["", "guide", "catalogue", "coverage", "graph", "contracts"]
+    routes = ["", "guide", "break", "catalogue", "coverage", "graph", "contracts"]
     routes += [f"contracts/{name}" for name in facts["rattle_rules"]]
     routes += [f"components/{i}" for i in facts["components"]]
     # Proof pages are addressed by kernel proof IDs, core IDs and core proof IDs.
