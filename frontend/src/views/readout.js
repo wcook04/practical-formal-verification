@@ -1,277 +1,175 @@
-// What the map is showing, in words: for whatever the pointer is on or is
-// chosen, one line for each kind of thing the drawing lights, naming its
-// ink, where it comes from and how many. The panel adds wording, not facts (Lean Exposition
-// panels/EdgePanel.tsx): every line here is a count or a relation the
-// overview already carries, and each corresponds to something map/engine.js
-// draws for the same focus (near, haloFocus).
-//
-// Adapted from the system map's captions and relation sentences
-// (ai_workflow sites/microcosm/assets/system-map.js captionParts and
-// relationText): one sentence per level, absence stated as a count rather
-// than left silent, and a pointed object restated against the chosen one.
+// The map's words, as plain functions of the model: what the label by the
+// pointer says about a thing, how many combinations of inputs a proof
+// covers, and what two chosen things have to do with each other. Every line
+// is a count or a relation the overview already carries.
 
-import { KIND_ORDER, TRACKS, contractWords, count, familyName, kindLabel, membersOf, obligationWords, proofShortName, ruleKindWords, supportWords, CORE_NAMES, moduleWords } from '../evidence.js';
+import { CORE_NAMES, KIND_ORDER, contractWords, count, familyName, kindLabel, membersOf, moduleWords, proofShortName, ruleKindWords } from '../evidence.js';
+import { kindCount, kindOne, listWords } from '../rattle.js';
 
-const list = (ids) => (ids.length <= 4 ? ids.join(', ') : `${ids.slice(0, 3).join(', ')} and ${ids.length - 3} more`);
+const nf = (n) => Number(n).toLocaleString('en-GB');
+export const capital = (s) => { const t = String(s || ''); return t.slice(0, 1).toUpperCase() + t.slice(1); };
 
-/** { lines: [{ ink, text }] } for one map object (engine objectFor). */
-export function readout(model, o) {
-  if (!o) return null;
-  if (o.type === 'component') return componentReadout(model, o.comp);
-  if (o.type === 'rule') return ruleReadout(model, o.rule);
-  if (o.type === 'kernel') return kernelReadout(model, o.kernel);
-  if (o.type === 'core') return coreReadout(model, o.core);
-  if (o.type === 'host') return { lines: [{ ink: 'kind', mark: 'Column of cells', text: `one cell per shared contract, ${count(o.host.contracts, 'contract')} in all. Shared contracts have kinds of their own, so they are drawn in one ink.` }] };
+/** A contract's name in words, without its component's own name: "Cached bundle schema matches". */
+export const contractTitle = (name, componentId = '') => capital(contractWords(name, componentId));
+
+// The four computations of the shared system: name, then what it works out.
+export const CORE_WORDS = {
+  replay_admission: ['Replay checker', 'works out whether a rerun of every component may be accepted'],
+  repair: ['Repair planner', 'works out which saved results are still good after a change'],
+  compatibility: ['Compatibility check', 'works out whether a replacement gives the same results as the original'],
+  views: ['Public views', 'works out what a public report may show without private data'],
+};
+export const coreName = (id) => CORE_WORDS[id]?.[0] || CORE_NAMES[id]?.[0] || moduleWords(id);
+
+/** "2 decisions, 3 compiled predicates and 1 computed value", from counts by kind. */
+export function kindCounts(byKind) {
+  const known = Object.keys(byKind || {}).filter((k) => byKind[k]);
+  const order = [...KIND_ORDER, 'protocol', 'priority', 'projection', 'packing'];
+  return listWords(known.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)).map((k) => kindCount(k, byKind[k])));
+}
+
+/** What owns a contract: { key, name } of its component, or of the shared code that calls it. */
+export function ownerOf(o) {
+  if (o?.comp) return { key: `comp:${o.comp.id}`, name: o.comp.title };
+  if (o?.host) return { key: `host:${o.host.id}`, name: o.host.label };
   return null;
 }
 
-/** A component's proved contracts by kind, in words: "2 decisions, 3 predicates". */
-export function kindCounts(model, byKind) {
-  return KIND_ORDER.filter((k) => byKind?.[k]).map((k) => count(byKind[k], kindLabel(model, k).toLowerCase())).join(', ');
-}
-/** A shared host's contracts by their own (shared) kinds, in words. */
-export function sharedKindCounts(model, byKind) {
-  const label = (id) => (model.rattle?.sharedKinds.find((k) => k.id === id)?.label || id).toLowerCase();
-  const order = (model.rattle?.sharedKinds || []).map((k) => k.id);
-  return Object.keys(byKind || {}).filter((k) => byKind[k]).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99))
-    .map((k) => count(byKind[k], label(k))).join(', ');
-}
-
-// Each line names what is seen first (`mark`), then what it means.
-function componentReadout(model, c) {
-  const lines = [];
-  const kinds = TRACKS.filter((t) => t.ink !== 'unknown');
-  const has = kinds.filter((t) => c.checks[t.id]).length;
-  if (c.rattle) {
-    lines.push({ ink: 'kind', mark: 'Stack of cells', text: `its ${count(c.rattle.contracts, 'contract')} proved in Rattle, one cell each: ${kindCounts(model, c.rattle.byKind)}.` });
-    if (c.rattle.functionBodies) lines.push({ ink: 'column', mark: 'Thin bar', text: `${c.rattle.withContract} of its ${c.rattle.functionBodies} function bodies have a proved contract. The open part is Python with none.` });
+/**
+ * The label by the pointer: { name, what, fact }. The name of the thing, the
+ * kind of thing it is, and one fact about it.
+ */
+export function label(model, o) {
+  if (!o) return null;
+  if (o.type === 'component') {
+    const c = o.comp;
+    const r = c.rattle;
+    const k = c.kernelId ? model.kernelById.get(c.kernelId) : null;
+    const f = model.programs?.of?.(c.id);
+    if (f) return { name: c.title, what: `A Python program of ${count(f.lines, 'line')}`, fact: `${count(f.lit, 'line')} ${f.lit === 1 ? 'uses' : 'use'} a proved contract${f.computations ? `, and ${count(f.computations, 'computation')} proved in Dafny` : ''}` };
+    return { name: c.title, what: 'A Python program', fact: `${r ? `Calls ${count(r.contracts, 'proved contract')}` : 'No proved contract recorded'}${k ? ', and one computation proved in Dafny' : ''}` };
   }
-  lines.push({ ink: 'column', mark: 'Outlined column', text: `${has} of its ${kinds.length} kinds of check are recorded${has < kinds.length ? `; ${kinds.length - has} are not` : ''}.` });
-  if (c.kernelId) {
-    const k = model.kernelById.get(c.kernelId);
-    lines.push({ ink: 'red', mark: 'Red stem', text: `in to ${k ? proofShortName(k) : 'its proved computation'}, a computation proved in Dafny whose generated code it calls.` });
+  if (o.type === 'contract') {
+    const owner = ownerOf(o);
+    const at = model.programs?.line?.(o.contract.name);
+    return { name: contractTitle(o.contract.name, o.comp?.id), what: `Proved contract: ${kindOne(o.contract.kind).toLowerCase()}`,
+      fact: at ? at.call ? `Called at line ${nf(at.line)} of ${at.file}` : `The helper at line ${nf(at.line)} of ${at.file} takes its answer from this contract` : owner ? `Called in ${owner.name}` : '' };
   }
-  if (c.replayRoute) lines.push({ ink: 'stated', mark: 'Blue spoke', text: 'its rerun route to the replay checker. Nothing has been rerun here.' });
-  const wired = model.wires.filter(([a, b]) => a === c.id || b === c.id).length;
-  const imports = c.importsOut.length + c.importsIn.length;
-  if (wired || imports) {
-    lines.push({ ink: 'stated', mark: 'Blue curves', text: `${count(wired, 'declared connection')}${imports ? ` and ${count(imports, 'code import')}` : ''}, stated in source, not seen in a run.` });
+  if (o.type === 'host') return { name: o.host.label, what: 'Shared code', fact: `Calls ${count(o.host.contracts, 'proved contract')}` };
+  if (o.type === 'family') {
+    const members = familyMembers(model, o);
+    const contracts = members.reduce((n, c) => n + (c.rattle?.contracts || 0), 0);
+    return { name: familyName(o.family ?? o.id), what: 'A group of programs', fact: `${count(members.length, 'program')}, ${count(contracts, 'proved contract')}` };
   }
-  const rules = (c.ruleIds || []).map((id) => model.ruleById.get(id)).filter(Boolean);
-  if (rules.length) {
-    const axioms = rules.filter((r) => r.kind === 'axiom');
-    const principles = rules.filter((r) => r.kind === 'principle');
-    lines.push({ ink: 'doctrine', mark: 'Lines to its rules', text: `the ${count(rules.length, 'rule')} its record lists: ${count(axioms.length, 'axiom')} (basic ${axioms.length === 1 ? 'assumption' : 'assumptions'}) and ${count(principles.length, 'principle')} (working ${principles.length === 1 ? 'rule' : 'rules'}).` });
-    const cited = new Set(rules.map((r) => r.id));
-    const basis = [...new Set(principles.flatMap((r) => r.restsOn))].filter((id) => !cited.has(id));
-    if (basis.length) lines.push({ ink: 'doctrine-soft', mark: 'Fainter', text: `${list(basis)}, ${basis.length === 1 ? 'an axiom' : 'axioms'} those principles follow from; its record does not list ${basis.length === 1 ? 'it' : 'them'} itself.` });
-  } else if (model.rules.length) {
-    lines.push({ ink: 'absent', mark: 'No citation lines', text: 'its record cites no principle, axiom or failure mode.' });
+  if (o.type === 'rule') {
+    const r = o.rule;
+    const total = model.totals.components;
+    return { name: r.title, what: `${ruleKindWords(r.kind)} ${r.id}`,
+      fact: r.kind === 'anti_principle' ? `${r.exposed.size} of ${total} programs are exposed to it` : `${r.citedBy.length} of ${total} programs cite it` };
   }
-  const witnessFor = model.rules.filter((r) => r.witnesses.includes(c.id)).map((r) => r.id);
-  if (witnessFor.length) lines.push({ ink: 'doctrine', mark: 'Witness', text: `the routing registry names it, by hand, as a witness for ${list(witnessFor)}.` });
-  return { lines };
+  const p = o.kernel || o.core;
+  const comp = o.type === 'kernel' && p.componentId ? model.byId.get(p.componentId) : null;
+  return { name: o.type === 'kernel' ? proofShortName(p) : coreName(p.id), what: 'Computation proved in Dafny', fact: o.type === 'core' ? 'Used by the system that runs the programs' : comp ? `Called in ${comp.title}` : 'Called by no program' };
 }
 
-function ruleReadout(model, r) {
-  const lines = [];
-  const total = model.totals.components;
-  if (r.kind !== 'anti_principle') {
-    const n = r.citedBy.length;
-    lines.push(n
-      ? { ink: 'doctrine', mark: 'Lit columns', text: `the ${n} of ${total} components whose records cite it, each marked at its column. The other ${total - n} are dimmed. ${n > 12 ? 'Point at one to draw its line.' : 'Each has its own line to the rule.'}` }
-      : { ink: 'absent', mark: 'No lit columns', text: 'no component lists it.' });
-  }
-  if (r.kind === 'principle') {
-    lines.push(r.restsOn.length
-      ? { ink: 'doctrine', mark: 'Lines out', text: `to ${list(r.restsOn)}, the ${r.restsOn.length === 1 ? 'axiom' : 'axioms'} (basic ${r.restsOn.length === 1 ? 'assumption' : 'assumptions'}) it follows from.` }
-      : { ink: 'absent', mark: 'No lines out', text: 'it follows from no recorded axiom.' });
-  }
-  if (r.kind === 'anti_principle') {
-    lines.push({ ink: 'threat', mark: 'Dashed lines in', text: `to ${list(r.threatens)}, the ${r.threatens.length === 1 ? 'axiom' : 'axioms'} it would break.` });
-    const e = r.exposed.size;
-    lines.push(e
-      ? { ink: 'threat', mark: 'Dashed marks', text: `the ${e} of ${total} components exposed through ${r.threatens.length === 1 ? 'that axiom' : 'those axioms'}: each one’s record cites an axiom it would break. The other ${total - e} are dimmed. Point at one to draw the citation that exposes it.` }
-      : { ink: 'absent', mark: 'No exposed columns', text: `no component’s record cites ${list(r.threatens)}.` });
-    lines.push({ ink: 'absent', mark: 'Not cited', text: 'records cite axioms and principles only. No record cites a failure mode.' });
-  }
-  if (r.kind === 'axiom') {
-    if (r.witnesses.length) {
-      const cites = new Set(r.citedBy);
-      const uncited = r.witnesses.filter((id) => !cites.has(id)).length;
-      lines.push({ ink: 'doctrine', mark: r.witnesses.length === 1 ? 'Thicker line' : 'Thicker lines', text: `${r.witnesses.length === 1 ? 'the component' : `the ${r.witnesses.length} components`} its routing names by hand as computing part of it${uncited ? `; dashed where that component does not list it (${uncited})` : ''}.` });
-    }
-    lines.push({ ink: 'doctrine', mark: 'Also lit', text: `${count(r.principles.length, 'principle')} built on it and ${count(r.failures.length, 'failure mode')} that would break it, each joined by a line.` });
-    if (r.obligations.length) {
-      const by = (ink) => r.obligations.filter((ob) => obligationWords(ob.computed)[1] === ink).length;
-      const parts = [[by('stated'), 'bound to witnesses that exist'], [by('debt'), 'carrying declared layer debt'], [by('blocked'), 'blocked'], [by('unknown'), 'not computed']].filter(([n]) => n);
-      lines.push({ ink: 'obligations', mark: 'Arcs around its mark', text: `its ${count(r.obligations.length, 'checkable part')}: ${parts.map(([n, w]) => `${n} ${w}`).join(', ')}.` });
-    }
-    if (r.support) lines.push({ ink: 'doctrine', mark: 'Support checker', text: `at build time: ${supportWords(r.support.verdict)[2].toLowerCase()}.` });
-  }
-  return { lines };
-}
-
-function kernelReadout(model, k) {
-  const comp = k.componentId ? model.byId.get(k.componentId) : null;
-  const lines = [];
-  if (comp) lines.push({ ink: 'red', mark: 'Red stem', text: `out to ${comp.title}, whose code calls this computation’s generated code.` });
-  lines.push({ ink: 'red', mark: 'Ticks', text: `${count(k.verifiedTasks || 0, 'proof check')} Dafny passed, in a saved result: one tick each.` });
-  lines.push({ ink: 'ink', mark: 'Crosses', text: `${count(k.mutants.length, 'deliberately broken version')} the prover rejected.` });
-  return { lines };
-}
-
-function coreReadout(model, c) {
-  const lines = [];
-  if (c.id === 'replay_admission') {
-    lines.push({ ink: 'stated', mark: 'Blue spokes', text: `to all ${count(c.admitted.length, 'component')} with a rerun route it would judge. Nothing has been rerun here.` });
-  } else {
-    lines.push({ ink: 'ink', mark: 'At the centre', text: `part of the toolkit itself: it ${CORE_NAMES[c.id]?.[1] || moduleWords(c.id)}.` });
-  }
-  lines.push({ ink: 'red', mark: 'Ticks', text: `${count(c.verifiedTasks || 0, 'proof check')} Dafny passed, in a saved result: one tick each.` });
-  lines.push({ ink: 'ink', mark: 'Crosses', text: `${count(c.mutants.length, 'deliberately broken version')} the prover rejected.` });
-  return { lines };
+/** A family object's components, in the model's order. */
+export function familyMembers(model, o) {
+  const id = o.family ?? o.id;
+  return model.components.filter((c) => c.family === id);
 }
 
 /**
- * The previewed object said against the chosen one, as one plain sentence,
- * or null when they are the same object or nothing is chosen. `info` is the
- * engine's optional hover detail ({ relation: { kind, count } }); the count
- * it carries is preferred, the wording is always this module's.
+ * How many combinations of inputs a contract has: two for each Boolean,
+ * 4,294,967,296 for each whole number. Returns a BigInt.
  */
-export function relation(model, hovered, chosen, info) {
+export function combinations(inputs) {
+  return Object.values(inputs || {}).reduce((n, type) => n * (type === 'bool' ? 2n : 4294967296n), 1n);
+}
+/** That number in words: exact up to fifteen digits, then to one decimal place. */
+export function combinationWords(inputs) {
+  const n = combinations(inputs);
+  const digits = String(n);
+  if (digits.length <= 15) return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const sup = String(digits.length - 1).replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+  // Rounded down, so the page never states more than there are.
+  return `more than ${digits[0]}.${digits[1]} × 10${sup}`;
+}
+
+/** The first sentences of a component's own description, and the rest. */
+export function splitPlain(text, sentences = 2) {
+  const parts = String(text || '').match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [];
+  return [parts.slice(0, sentences).join('').trim(), parts.slice(sentences).join('').trim()];
+}
+
+/**
+ * One thing said against the chosen one, as a plain sentence, or null when
+ * they are the same or nothing useful joins them.
+ */
+export function relation(model, hovered, chosen) {
   if (!hovered || !chosen || hovered.key === chosen.key) return null;
   const rule = hovered.type === 'rule' ? hovered.rule : chosen.type === 'rule' ? chosen.rule : null;
   const comp = hovered.type === 'component' ? hovered.comp : chosen.type === 'component' ? chosen.comp : null;
   if (rule && comp) {
-    const subject = hovered.type === 'component' ? 'Its record' : 'The chosen component’s record';
+    const subject = hovered.type === 'component' ? 'Its record' : 'The chosen program’s record';
     if (rule.kind === 'anti_principle') {
       // A failure mode is never cited; a component is exposed to it through
       // the axioms it would break that the component's record cites.
       const via = rule.threatens.filter((id) => (comp.ruleIds || []).includes(id));
       return via.length
-        ? `${subject} cites ${via.join(' and ')}, which ${rule.id} would break: exposed through ${via.length === 1 ? 'that axiom' : 'those axioms'}.`
-        : `${subject} cites none of ${rule.threatens.join(', ') || 'the axioms it would break'}: not exposed to ${rule.id}.`;
+        ? `${subject} cites ${via.join(' and ')}, which ${rule.id} would break.`
+        : `${subject} cites none of ${rule.threatens.join(', ') || 'the axioms it would break'}.`;
     }
-    const cites = (comp.ruleIds || []).includes(rule.id);
-    const head = `${subject} ${cites ? 'cites' : 'does not cite'} ${rule.id}.`;
-    return rule.witnesses.includes(comp.id) ? `${head} The routing registry also names it as a witness.` : head;
+    return `${subject} ${(comp.ruleIds || []).includes(rule.id) ? 'cites' : 'does not cite'} ${rule.id}.`;
   }
   if (hovered.type === 'rule' && chosen.type === 'rule') {
     const a = hovered.rule, b = chosen.rule;
     for (const [p, q] of [[a, b], [b, a]]) {
       if (p.restsOn.includes(q.id)) return `${p.id} follows from ${q.id}.`;
-      if (p.threatens.includes(q.id)) return `${p.id} threatens ${q.id}.`;
+      if (p.threatens.includes(q.id)) return `${p.id} would break ${q.id}.`;
     }
     const bm = new Set(membersOf(b));
-    const computed = membersOf(a).filter((id) => bm.has(id)).length;
-    const shared = Number.isFinite(info?.relation?.count) && info.relation.kind === 'shared' ? info.relation.count : computed;
-    const fa = a.kind === 'anti_principle', fb = b.kind === 'anti_principle';
-    if (fa || fb) {
-      // At least one is a failure mode: its side of the overlap is exposure.
-      const both = fa && fb ? `exposed to both ${a.id} and ${b.id}` : `exposed to ${fa ? a.id : b.id} and citing ${fa ? b.id : a.id}`;
-      return shared ? `${count(shared, 'component')} ${shared === 1 ? 'is' : 'are'} ${both}. An overlap does not link the rules.` : `No component is ${both}.`;
-    }
-    if (!shared) return `No component cites both ${a.id} and ${b.id}.`;
-    return `${count(shared, 'component')} ${shared === 1 ? 'cites' : 'cite'} both ${a.id} and ${b.id}.`;
+    const shared = membersOf(a).filter((id) => bm.has(id)).length;
+    const verb = (r, one) => (r.kind === 'anti_principle' ? `${one ? 'is' : 'are'} exposed to ${r.id}` : `${one ? 'cites' : 'cite'} ${r.id}`);
+    return shared ? `${count(shared, 'program')} ${verb(a, shared === 1)} and ${verb(b, shared === 1)}.` : `No program ${verb(a, true)} and ${verb(b, true)}.`;
   }
   if (hovered.type === 'component' && chosen.type === 'component') {
     const a = hovered.comp, b = chosen.comp;
-    const wired = model.wires.some(([x, y]) => (x === a.id && y === b.id) || (x === b.id && y === a.id));
-    const shared = (a.ruleIds || []).filter((id) => (b.ruleIds || []).includes(id)).length;
-    const parts = [wired ? 'A connection between the two is declared in source.' : 'No connection between the two is declared.'];
-    if (model.rules.length) parts.push(shared ? `Their records both cite ${count(shared, 'rule')}.` : 'Their records cite no rule in common.');
-    return parts.join(' ');
-  }
-  const kernelOf = (o) => (o.type === 'kernel' ? o.kernel : null);
-  const k = kernelOf(hovered) || kernelOf(chosen);
-  const c = hovered.type === 'component' ? hovered.comp : chosen.type === 'component' ? chosen.comp : null;
-  if (k && c) {
-    const owns = c.kernelId === k.id;
-    if (hovered.type === 'kernel') return owns ? 'The proved computation inside the chosen component.' : 'Not part of the chosen component.';
-    return owns ? 'The component this proved computation sits inside.' : 'This component does not contain the chosen computation.';
+    return model.wires.some(([x, y]) => (x === a.id && y === b.id) || (x === b.id && y === a.id))
+      ? 'A connection between the two is declared in the source code.' : null;
   }
   return null;
 }
 
 /**
- * What the preview dock says about a previewed object, in reading order:
- * { kind, name, relation, purpose, counts: [text] }.
+ * What the key counts at a place: the whole map, one family, one program, or
+ * a piece of shared code. Shared contracts called in a program's own file
+ * count with that program, as they are drawn.
  */
-export function preview(model, o, chosen = null, info = undefined) {
-  if (!o) return null;
-  const rel = relation(model, o, chosen, info);
-  const total = model.totals.components;
-  if (o.type === 'component') {
-    const c = o.comp;
-    const cites = (c.ruleIds || []).length;
-    const k = c.kernelId ? model.kernelById.get(c.kernelId) : null;
-    const counts = [];
-    if (c.rattle) counts.push(`${count(c.rattle.contracts, 'contract')} proved in Rattle · ${c.rattle.withContract} of ${c.rattle.functionBodies} function bodies`);
-    if (model.rules.length) counts.push(cites ? `Its record cites ${count(cites, 'rule')}` : 'Its record cites no rule');
-    counts.push(k ? `Contains a proved computation: ${proofShortName(k)}` : 'No proved computation inside it');
-    return { kind: `Component · ${familyName(c.family)}`, name: c.title, relation: rel, purpose: c.summary || c.plain || '', counts };
+export function countsAt(model, place) {
+  const byKind = (list) => { const t = {}; for (const c of list) for (const r of c.rattle?.rules || []) t[r.kind] = (t[r.kind] || 0) + 1; return t; };
+  const host = place.comp ? null : place.trail.find((t) => t.key.startsWith('host:')), core = place.comp ? null : place.trail.find((t) => t.key.startsWith('core:'));
+  if (core) return { kinds: { dafny: 1 }, contracts: 0, href: '/contracts', where: 'in this file' };
+  if (host) {
+    const s = model.rattle.shared.find((x) => `host:${x.id}` === host.key);
+    return { kinds: { shared: s?.contracts || 0 }, contracts: s?.contracts || 0, href: '/contracts?family=shared', where: 'in this shared code' };
   }
-  if (o.type === 'rule') {
-    const r = o.rule;
-    const n = r.citedBy.length;
-    const counts = r.kind === 'anti_principle'
-      ? [`Threatens ${r.threatens.join(', ') || 'no recorded axiom'}`, `${r.exposed.size} of ${total} components exposed through ${r.threatens.length === 1 ? 'it' : 'them'}`]
-      : [`${n} of ${total} components cite it`];
-    if (r.kind === 'principle' && r.restsOn.length) counts.push(`Rests on ${r.restsOn.join(', ')}`);
-    if (r.kind === 'axiom') counts.push(`${count(r.principles.length, 'principle')} built on it`);
-    return { kind: `${ruleKindWords(r.kind)} · ${r.id}`, name: r.title, relation: rel, purpose: r.reader?.plain || r.plain || '', counts };
+  if (place.level === 'whole' || !(place.comp || place.family)) {
+    return { kinds: { ...byKind(model.components), shared: model.rattle?.totals.shared_contracts || 0, dafny: model.totals.kernels + model.totals.cores },
+      contracts: model.rattle?.totals.contracts || 0, href: '/contracts', where: 'each for every possible input' };
   }
-  if (o.type === 'host') {
-    const host = o.host;
-    return { kind: 'Shared contracts', name: host.label, relation: rel, purpose: 'Proved in Rattle and called from shared code that belongs to no single component.',
-      counts: [`${count(host.contracts, 'contract')}: ${sharedKindCounts(model, host.byKind)}`] };
-  }
-  const p = o.type === 'kernel' ? o.kernel : o.core;
-  const comp = o.type === 'kernel' && o.componentId ? model.byId.get(o.componentId) : null;
-  const name = o.type === 'kernel' ? proofShortName(p) : CORE_NAMES[p.id]?.[0] || moduleWords(p.id);
-  const purpose = o.type === 'kernel' ? (comp ? `It makes one decision inside “${comp.title}”.` : 'It is used by no component.') : `It ${CORE_NAMES[p.id]?.[1] || 'is part of the toolkit'}.`;
-  return { kind: o.type === 'kernel' ? 'Proved in Dafny' : 'Proved in Dafny, in the toolkit', name, relation: rel, purpose,
-    counts: [`${count(p.verifiedTasks || 0, 'proof check')} passed · ${count(p.mutants.length, 'broken copy', 'broken copies')} rejected`] };
+  const list = place.comp ? [model.byId.get(place.comp)] : model.components.filter((c) => c.family === place.family);
+  const own = list.reduce((n, c) => n + (c.rattle?.contracts || 0), 0);
+  const used = list.reduce((n, c) => n + (model.programs?.of?.(c.id)?.contracts ?? c.rattle?.contracts ?? 0), 0);
+  return { kinds: { ...byKind(list), shared: used - own, dafny: list.filter((c) => c.kernelId).length }, contracts: used,
+    shared: used - own, href: place.comp ? `/contracts?owner=${encodeURIComponent(place.comp)}` : `/contracts?family=${encodeURIComponent(place.family)}`, where: place.comp ? 'used by this program' : 'used by this family' };
 }
 
-/** A short identity line for a map object: kind and, for a rule, its number. */
-export function kindLine(model, o) {
-  if (o.type === 'rule') return `${ruleKindWords(o.rule.kind)} · ${o.rule.id}`;
-  if (o.type === 'component') return familyName(o.comp.family);
-  if (o.type === 'kernel') return 'Proved in Dafny, inside a component';
-  if (o.type === 'host') return 'Shared contracts, proved in Rattle';
-  return 'Proved in Dafny, in the toolkit';
+/** "195 decisions", "111 computed values": all the contracts of a kind, shared ones included. */
+export function kindTotals(model) {
+  const totals = {};
+  if (!model.rattle) return totals;
+  for (const c of model.components) for (const r of c.rattle?.rules || []) totals[r.kind] = (totals[r.kind] || 0) + 1;
+  for (const host of model.rattle.shared) for (const [k, n] of Object.entries(host.byKind)) totals[k] = (totals[k] || 0) + n;
+  return totals;
 }
-
-/**
- * Why an object sits where it does on the map, in one sentence (the
- * universe map's placementHtml: every placed object carries its reason).
- */
-export function placement(model, o) {
-  const and = (ids) => (ids.length === 1 ? ids[0] : `${ids.slice(0, -1).join(', ')} and ${ids[ids.length - 1]}`);
-  if (o.type === 'component') {
-    return `In the ${familyName(o.comp.family)} part of the ring, next to the components backed the same way.`;
-  }
-  if (o.type === 'kernel') {
-    const comp = o.componentId ? model.byId.get(o.componentId) : null;
-    if (!comp) return 'No component uses it, so it is drawn below the centre.';
-    return `On the line from the centre to ${comp.title}${o.depth ? `, ${o.depth === 1 ? 'one step' : `${o.depth} steps`} further in so it does not touch a neighbour’s dial` : ''}.`;
-  }
-  if (o.type === 'host') return 'Above the centre, with the other shared contracts. They belong to the shared code every component runs, and no single component owns them.';
-  if (o.type === 'core') {
-    return o.core.id === 'replay_admission'
-      ? 'At the centre, where every component’s rerun route leads.'
-      : 'Around the centre, with the toolkit’s other proved computations; none of them belongs to one component.';
-  }
-  if (o.type === 'rule') {
-    const r = o.rule;
-    if (r.kind === 'axiom') return 'On the middle circle. The axioms are ordered so that rules tied to several of them sit close together, then the circle is turned toward the components that list them.';
-    const ties = r.kind === 'principle' ? r.restsOn : r.threatens;
-    const orbit = r.kind === 'principle' ? 'On the inner circle' : 'On the outer circle';
-    if (!ties.length) return `${orbit}, near the components that list it.`;
-    const where = ties.length === 1 ? (r.kind === 'principle' ? 'just inside' : 'just outside') : 'between';
-    return `${orbit}, ${where} ${and(ties)}, the ${ties.length === 1 ? 'axiom' : 'axioms'} it ${r.kind === 'principle' ? 'follows from' : 'would break'}.`;
-  }
-  return '';
-}
+export { kindLabel, nf };

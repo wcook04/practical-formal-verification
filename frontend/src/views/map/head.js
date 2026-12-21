@@ -1,0 +1,115 @@
+// The head of the page: at rest the heading, one sentence and the two doors;
+// further in, the way back up, the name of the place and one line about it.
+// It keeps one height at every level, so the drawing under it never moves.
+
+import { contractGlyph, h, put } from '../../dom.js';
+import { count, familyName } from '../../evidence.js';
+import { term } from '../../glossary.js';
+import { long } from '../../instrument-words.js';
+import { kindOne } from '../../rattle.js';
+import { contractTitle, label, nf } from '../readout.js';
+import { familyPlain } from './lists.js';
+import { mapBack } from './state.js';
+
+const link = (href, text, cls = null) => h('a', { class: cls, href, 'data-route': '' }, text);
+
+/** "all 4,294,967,296 values of budget", "all 16 combinations of its 4 inputs": from the declared input types. */
+export function domainOf(inputs) {
+  const names = Object.keys(inputs || {});
+  const size = names.reduce((n, k) => n * (inputs[k] === 'bool' ? 2n : 4294967296n), 1n);
+  return names.length === 1 ? `${size === 2n ? 'both' : `all ${long(size)}`} values of ${names[0]}` : names.length ? `all ${long(size)} combinations of its ${names.length} inputs` : 'every input';
+}
+
+export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
+  const crumbs = h('nav', { class: 'mcrumbs', 'aria-label': 'Where you are on the map', hidden: true });
+  const title = h('h1', { class: 'mhead__title', tabindex: '-1' }, '88 Python programs, drawn line by line');
+  const line = h('p', { class: 'mhead__line' });
+  const acts = h('div', { class: 'mhead__acts' });
+  const doors = [
+    h('button', { type: 'button', class: 'btn btn--ink', onclick: onWalk, onpointerenter: onWarm }, 'Take the walk'),
+    h('a', { class: 'btn', href: '/guide', 'data-route': '' }, 'How it works')];
+  const step = (by, word, arrow) => h('button', { type: 'button', class: 'mstep', 'aria-label': word, title: word, onclick: () => onStep(by) }, arrow);
+  const facts = h('p', { class: 'mhead__facts figures' });
+  const words = h('div', { class: 'mhead__words' }, crumbs, h('div', { class: 'mhead__row' }, title, facts));
+
+  let run = 0;
+
+  // How much is proved and how much is not, in one sentence, from the counts
+  // that arrive with the programs.
+  function whole(model) {
+    const { lines, lit } = model?.programs || {};
+    put(title, `${count(model?.components.length ?? 88, 'Python program')}, drawn line by line`);
+    put(line, lines && lit ? [h('b', { class: 'figures' }, nf(lit)), ' of their ', h('b', { class: 'figures' }, nf(lines)), ' lines use a small function proved in ']
+      : 'The lit lines of Python use a small function proved in ', term('rattle', 'Rattle'), ' to follow its written rule for every input.', lines && lit ? ' Those lines are lit.' : null);
+    put(acts, doors);
+  }
+  whole(null);
+
+  return {
+    words, line, acts, title,
+    /** The walk was asked for and is still loading: its door says so and takes no second press. */
+    waiting(on) { doors[0].classList.toggle('is-waiting', on); doors[0].setAttribute('aria-busy', String(on)); },
+    /** Say where the map is. `page` is the page's handle; `place` as the engine gives it. */
+    show(page, place) {
+      const { model } = page;
+      const mine = ++run;
+      const level = place.level;
+      crumbs.hidden = level === 'whole';
+      put(facts);
+      if (level === 'whole') { whole(model); return; }
+      const comp = place.comp ? model.byId.get(place.comp) : null;
+      const steps = place.trail.slice(0, -1);
+      const name = (key) => {
+        const o = page.lookup(key);
+        return !o ? key : o.type === 'family' ? familyName(o.id) : o.type === 'component' ? o.comp.title : o.type === 'host' || o.type === 'core' ? label(model, o).name : o.type === 'contract' ? contractTitle(o.id, o.comp?.id) : key;
+      };
+      put(crumbs, h('ol', {}, h('li', {}, h('button', { type: 'button', class: 'linkish', onclick: onWhole }, `All ${model.components.length} programs`)),
+        steps.map((s) => h('li', {}, h('button', { type: 'button', class: 'linkish', onclick: () => onGo(s.key) }, name(s.key))))));
+      const steppers = [step(-1, 'The one before', '←'), step(1, 'The one after', '→')];
+      if (level === 'family') {
+        const members = model.components.filter((c) => c.family === place.family);
+        const contracts = members.reduce((n, c) => n + (c.rattle?.contracts || 0), 0);
+        put(title, familyName(place.family));
+        put(facts, link(`/catalogue?family=${encodeURIComponent(place.family)}`, count(members.length, 'program')), ', ', link(`/contracts?family=${encodeURIComponent(place.family)}`, count(contracts, 'proved contract')));
+        put(line, familyPlain(place.family));
+        put(acts, steppers, link(`/catalogue?family=${encodeURIComponent(place.family)}`, 'Open the list', 'btn'));
+        return;
+      }
+      if (level === 'contract') {
+        const o = page.lookup(`contract:${place.contract}`);
+        if (!o) return;
+        put(title, contractGlyph(o.contract.kind), ' ', contractTitle(o.id, o.comp?.id));
+        put(facts, kindOne(o.contract.kind));
+        // What is proved and for how many inputs, then where the Python uses it.
+        const at = model.programs?.line?.(o.id);
+        const where = at ? `line ${nf(at.line)} of ${at.file}` : 'its Python program';
+        const used = [' Used at ', o.comp ? link(`/components/${encodeURIComponent(o.comp.id)}?${new URLSearchParams({ from: mapBack(o.key) })}`, where) : where, '.'];
+        put(line, 'Proved in Rattle for every input. No ', term('precondition'), '.', used);
+        page.rule(o.id).then((r) => { if (mine === run) put(line, `Proved in Rattle for ${domainOf(r.inputs)}. No `, term('precondition'), '.', used); }).catch(() => {});
+        put(acts, steppers);
+        return;
+      }
+      if (!comp) {
+        // Code that no single program owns: shared code, or a computation of the system itself.
+        const o = page.lookup(place.owner || place.trail.at(-1)?.key);
+        if (!o) return;
+        const l = label(model, o);
+        put(title, l.name);
+        const host = o.type === 'host';
+        put(facts, host ? link(`/contracts?owner=${encodeURIComponent(o.id)}`, count(o.host.contracts, 'proved contract')) : null);
+        put(line, host ? 'Shared code: it belongs to no single program.' : 'A larger computation, written and proved in Dafny, used by the system that runs the programs.');
+        put(acts, steppers, host ? h('button', { type: 'button', class: 'btn', onclick: () => page.about(o.key) }, 'About this code') : null);
+        return;
+      }
+      const r = comp.rattle;
+      put(title, comp.title);
+      const used = model.programs?.of?.(comp.id)?.contracts || 0;
+      put(facts, r ? link(`/contracts?owner=${encodeURIComponent(comp.id)}`, count(r.contracts, 'proved contract')) : 'No recorded contract',
+        used > (r?.contracts || 0) ? ` and ${used - r.contracts} in shared code` : null,
+        comp.kernelId ? [', ', h('button', { type: 'button', class: 'linkish', onclick: () => onGo(`kernel:${comp.kernelId}`) }, '1 computation proved in Dafny')] : null,
+        model.programs?.of?.(comp.id) ? `, ${count(model.programs.of(comp.id).lines, 'line')} of Python` : null);
+      put(line, comp.summary);
+      put(acts, steppers, link(`/components/${encodeURIComponent(comp.id)}?${new URLSearchParams({ from: mapBack(`comp:${comp.id}`) })}`, 'Open its page', 'btn btn--ink'));
+    },
+  };
+}

@@ -6,7 +6,6 @@ import {
   availabilityWords, callerWords, classWords, fileWords, lastRunWords, moduleWords, recordWords, setLabels, sourceHref, stateWords,
 } from '../src/evidence.js';
 import { plainLead, renderWriteup } from '../src/markdown.js';
-import { arrange, bloomDepths, cellPitchFor, crossSpan, DIAL, flowerPx, hostLayout, layout, R, KEY_GAP, BLOOM_ROOM, BLOOM_RADII, STACK_CELLS, stackCell, trackBand } from '../src/map/layout.js';
 import { TRACKS as TRACK_LIST } from '../src/evidence.js';
 const TRACKS_N = TRACK_LIST.length;
 
@@ -121,36 +120,6 @@ test('source links go to the recorded commit, and never for state or unsafe path
   assert.equal(sourceHref(null, 'formal/x/K.dfy'), null);
 });
 
-test('the layout puts every family in its own sector, leaves the key wedge open and keeps proof dials apart', () => {
-  const comps = ['a', 'b', 'c', 'd'].map((id, i) => ({ id, title: id, family: i < 2 ? 'entry_and_reveal' : 'formal_math_and_proof', backing: 'tool' }));
-  const { sectors, angleOf } = arrange(comps);
-  assert.equal(sectors.length, 2);
-  for (const s of sectors) for (const id of s.members) assert.ok(angleOf.get(id) > s.lo && angleOf.get(id) < s.hi);
-  const top = -Math.PI / 2;
-  for (const s of sectors) assert.ok(s.lo >= top + KEY_GAP / 2 - 1e-9 && s.hi <= top + Math.PI * 2 - KEY_GAP / 2 + 1e-9, 'the wedge at the top holds no family');
-  // Placement uses true footprints across all depths (radial candidates 222,
-  // 186, 150): one step in (36 units) is not enough room, so a close
-  // neighbour takes two; distant ones stay outermost. When every pair can be
-  // cleared, no two dials stand nearer than BLOOM_ROOM, and the result is
-  // the same for the same input.
-  assert.deepEqual(bloomDepths([0.1, 0.11, 2]), [0, 2, 0]);
-  const spread = [0.1, 0.16, 0.6, 0.66, 1.2, 2];
-  const placed = bloomDepths(spread);
-  assert.deepEqual(bloomDepths(spread), placed, 'stable');
-  const at = spread.map((a, i) => [Math.cos(a) * (R.kernel - placed[i] * R.bloom), Math.sin(a) * (R.kernel - placed[i] * R.bloom)]);
-  for (let i = 0; i < at.length; i += 1) for (let j = i + 1; j < at.length; j += 1) {
-    assert.ok(Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) >= BLOOM_ROOM - 1e-9, 'footprints never meet');
-  }
-  // A kernel stands on its own component's radius, its stem out to the component.
-  const m = build(overview(), 'rev');
-  const L = layout(m);
-  const k = L.kernels.find((x) => x.componentId === 'a');
-  const comp = L.comps.find((c) => c.id === 'a');
-  assert.equal(k.angle, comp.angle);
-  assert.equal(k.r, R.kernel);
-  assert.ok(k.r < k.generatedR && k.generatedR < k.callerR && k.callerR < R.component, 'kernel, generated code, caller, component, outward');
-});
-
 test('states are worded separately and unknown values are named, never coloured as success', () => {
   assert.match(stateWords('whole_claim', 'unknown')[0], /Nobody has worked out/);
   assert.equal(stateWords('whole_claim', 'unknown')[1], null, 'states carry no trailing caution');
@@ -211,41 +180,6 @@ test('each evidence row reads as a state word in the key order, never a fraction
   for (const t of TRACKS) assert.doesNotMatch(ringState(t, runs).word, /\b\d+ (of|\/) \d+\b|score|pass/i);
 });
 
-test('the geometry nests inward: dials, components, contract stacks, the limit, ten rings, caps, halo', () => {
-  assert.deepEqual(BLOOM_RADII, [222, 186, 150]);
-  assert.ok(R.cores < BLOOM_RADII[2] - BLOOM_ROOM / 2, 'the toolkit cores stand clear of the innermost dial');
-  assert.ok(BLOOM_RADII[0] + BLOOM_ROOM / 2 < R.component, 'the outermost dial stays inside the ring of components');
-  assert.ok(R.component < R.stack0, 'the contract stacks start outside the components');
-  assert.equal(R.stack1, R.stack0 + STACK_CELLS * R.cellPitch, 'room for the tallest stack, twenty contracts');
-  assert.ok(R.stack1 < R.limit0 && R.limit0 < R.limit1 && R.limit1 < R.track0, 'the limit bar stands between the stacks and the rings');
-  assert.ok(R.trackH >= 4 && R.trackH < R.cellPitch, 'each evidence ring is thin, thinner than a contract cell');
-  assert.ok(R.stack1 - R.stack0 > 2 * (R.trackOuter - R.track0), 'the contracts take more than twice the room of the evidence rings');
-  assert.equal(R.scale, R.trackOuter + 4);
-  for (let i = 1; i < TRACKS_N; i += 1) assert.ok(trackBand(i)[0] > trackBand(i - 1)[1], 'the rings never touch');
-  assert.ok(Math.abs(trackBand(TRACKS_N - 1)[1] - R.trackOuter) < 1e-9, 'the last ring ends at the outer edge');
-  assert.ok(trackBand(2)[0] - trackBand(1)[1] > R.trackGap + 1, 'a wider gap where the Rattle rings give way to the Dafny rings');
-  const [c0, c1] = stackCell(0), [d0] = stackCell(1);
-  assert.equal(c0, R.stack0);
-  assert.ok(c1 < d0, 'cells in a stack never touch');
-  assert.equal(cellPitchFor(20), R.cellPitch);
-  assert.ok(cellPitchFor(40) * 40 <= STACK_CELLS * R.cellPitch + 1e-9, 'a taller stack is squeezed into the band, never past it');
-  assert.ok(R.cap1 < R.principles && R.principles < R.axioms && R.axioms < R.failures && R.failures < R.haloOuter);
-  assert.ok(KEY_GAP >= 0.3 && KEY_GAP <= 0.95, 'the key wedge holds the layer names and the largest shared hosts, and leaves the sectors most of the turn');
-});
-
-test('a proof dial has one bounded footprint, its count of crosses, and ×M past four', () => {
-  // min(18, 12·k) px; the replay checker min(24, 16·k).
-  assert.ok(Math.abs(flowerPx(0.5).r - 6) < 1e-9);
-  assert.equal(flowerPx(4).r, DIAL.cap);
-  assert.equal(flowerPx(4, { replay: true }).r, DIAL.replayCap);
-  assert.ok(Math.abs(flowerPx(1, { replay: true }).r - 16) < 1e-9);
-  const plain = flowerPx(1), crossed = flowerPx(1, { mutants: 2 });
-  assert.ok(crossed.reach > plain.reach && crossed.footprint > crossed.reach, 'crosses widen the reach; the footprint adds air');
-  assert.equal(crossSpan(1, 0), 0);
-  assert.ok(crossSpan(1, 3) > crossSpan(1, 1));
-  assert.equal(crossSpan(1, 9), crossSpan(1, 2), 'more than four broken copies are written ×M, the width of two crosses');
-});
-
 test('every ring has one name, used for every place a ring is named', async () => {
   const { TRACKS } = await import('../src/evidence.js');
   assert.deepEqual(TRACKS.map((t) => t.name), ['Runs Rattle-proved contracts', 'Rerun with both Rattle versions', 'Has a Dafny-proved computation', 'Broken Dafny copies rejected', 'Saved code matches the Dafny proof', 'Calls Dafny-proved code', 'Lean run saved', 'Rerun set up', 'Past runs saved', 'Whole claim checked']);
@@ -294,15 +228,6 @@ test('the contract words use the declared types and never a score', async () => 
   assert.equal(contractWords('body_comp_x_cached_ok', 'comp_x'), 'cached ok');
   assert.match(PROVED_WORDS.limit, /No component is proved end to end/);
   assert.doesNotMatch(PROVED_WORDS.domain + PROVED_WORDS.limit, /%|score|grade/i);
-});
-
-test('the shared hosts stand above the cores, clear of every dial', () => {
-  const placed = hostLayout([{ id: 'a', contracts: 14 }, { id: 'b', contracts: 3 }], [{ x: 0, y: -110, mutants: 2 }]);
-  assert.ok(placed[0].rows > placed[1].rows, 'height is the count');
-  assert.equal(placed[0].y1, placed[1].y1, 'one baseline');
-  assert.ok(placed[0].x0 < placed[1].x0, 'tallest first');
-  for (const p of placed) assert.ok(p.y1 < -R.cores, 'above the cores');
-  assert.deepEqual(hostLayout([]), []);
 });
 
 test('no view replaces children natively, so a null child can never print "null"', async () => {
