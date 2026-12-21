@@ -161,7 +161,7 @@ export function createScene(host) {
     if (aim !== null) fetchSource(D.programs[aim]);
     if (near) { fetchSource(near.p); names(near); reading(near); }
     late?.();
-    words.place(near && cam.o < 1 ? { ...near, G, H, cards: L.cardsOf(near.p, cam.l + cam.r), alpha: smooth(G.t, 0.75, 1) * (1 - cam.o), box: L.home } : null);
+    words.place(near && cam.o < 1 ? { ...near, G, H, cards: L.cardsOf(near.p, cam.l + cam.r), alpha: smooth(G.t, 0.94, 1) * (1 - cam.o), box: L.home } : null);
     contract(cam, near);
   }
   const roomFor = (cam) => { const q = L.home, i = host.insets, side = lerp(20, 60, q.big), x = (i.left || 0) + cam.l + side; return { x, y: q.top + 8, w: W - x - (i.right || 0) - cam.r - side, h: H - q.top - q.bottom - 16 }; };

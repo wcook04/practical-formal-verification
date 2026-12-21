@@ -73,33 +73,39 @@ export function createWords(host, changed, stage) {
   }
 
   /**
-   * How tall each card of a program is at this width, and how much it says.
-   * Beside the text: everything. Beside the whole program: name and sentence
-   * always, and the rule in as many as the height allows, shortest first.
+   * How tall each card of a program is, and how much it says. `wide(lean)` is
+   * the width there is when the source gives way by `lean`, 0 to 1. Beside the
+   * text: everything. Beside the whole program: name and sentence always; the
+   * widest source and the largest words in which every rule fits too, or else
+   * as many rules as can be had; then the Python tests that still find room.
    */
   function fit(p, wide, space, all) {
-    if (!p.items.length) return { tall: [], size: [], scale: 'plain' };
+    if (!p.items.length) return { tall: [], size: [], scale: 'plain', wide: wide(0) };
     clear(bench);
-    const list = p.items.map((r) => { const c = card(p, r); fill(c); c.el.style.width = `${Math.floor(wide)}px`; bench.append(c.el); return c.el; });
+    const list = p.items.map((r) => { const c = card(p, r); fill(c); bench.append(c.el); return c.el; });
     const measure = (size) => { for (const el of list) el.dataset.size = size; return list.map((el) => Math.ceil(el.getBoundingClientRect().height)); };
-    const total = (a) => a.reduce((n, v) => n + v, 0), wear = (v) => { bench.classList.toggle('is-large', v === 'large'); bench.classList.toggle('is-tight', v === 'tight'); };
+    const total = (a) => a.reduce((n, v) => n + v, 0), wear = (scale, w) => { bench.classList.toggle('is-large', scale === 'large'); bench.classList.toggle('is-tight', scale === 'tight'); for (const el of list) el.style.width = `${Math.floor(w)}px`; };
     const { row, near, big } = stage();
     if (all) {
-      const scale = big > 0.5 ? 'large' : 'plain'; wear(scale);
+      const scale = big > 0.5 ? 'large' : 'plain', w = wide(0); wear(scale, w);
       const tall = measure('full').map((v) => Math.max(v, near) + 22); clear(bench);
-      return { tall, size: tall.map(() => 'full'), scale };
+      return { tall, size: tall.map(() => 'full'), scale, wide: w };
     }
-    // Large words where all of it fits in them; the smallest only where the plain ones do not.
-    for (const scale of big > 0.3 ? ['large', 'plain', 'tight'] : ['plain', 'tight']) {
-      wear(scale);
-      const gap = { large: 14, plain: 9, tight: 7 }[scale], tall = measure('said').map((v) => v + gap), full = measure('rule').map((v) => v + gap), size = tall.map(() => 'said');
-      if (scale === 'large' ? total(full.map((v) => Math.max(v, row + gap))) > space : scale === 'plain' && total(tall) > space) continue;
-      let left = space - total(tall);
-      for (const k of full.map((v, i) => [v - tall[i], i]).sort((a, b) => a[0] - b[0]).map((v) => v[1])) { const add = full[k] - tall[k]; if (add > left) break; left -= add; tall[k] = full[k]; size[k] = 'rule'; }
-      clear(bench);
-      return { tall: tall.map((v) => Math.max(v, scale === 'large' ? row + gap : 27)), size, scale };
+    let best = null;
+    search: for (const lean of [0, 0.5, 1]) for (const scale of big > 0.3 ? ['large', 'plain', 'tight'] : ['plain', 'tight']) {
+      const w = wide(lean); wear(scale, w);
+      const gap = { large: 14, plain: 9, tight: 7 }[scale], least = scale === 'large' ? row + gap : 27, high = (size) => measure(size).map((v) => Math.max(v + gap, least));
+      const tall = high('said'), size = tall.map(() => 'said'); let left = space - total(tall);
+      if (left < 0 && !(lean === 1 && scale === 'tight')) continue;
+      const add = (more, name) => { for (const k of tall.map((v, i) => [more[i] - v, i]).sort((a, b) => a[0] - b[0]).map((v) => v[1])) { const d = more[k] - tall[k]; if (d > left) break; left -= d; tall[k] = more[k]; size[k] = name; } };
+      add(high('rule'), 'rule');
+      const rules = size.filter((v) => v === 'rule').length, whole = rules === size.length;
+      if (whole) add(high('both'), 'both');
+      if (whole || !best || rules > best.rules) best = { tall, size, scale, rules, lean, wide: w };
+      if (whole) break search;
     }
-    return null;
+    clear(bench);
+    return best;
   }
 
   /**
@@ -134,9 +140,9 @@ export function createWords(host, changed, stage) {
       if (out) { if (q.y > H) below ??= q.r; else above = q.r; } else any = true;
       el.hidden = out;
       if (out) return;
-      const wide = `${Math.floor(plan.wide)}px`, lift = q.r === up && !close && plan.size[k] !== 'rule' && !host.moving;
+      const wide = `${Math.floor(plan.wide)}px`, lift = q.r === up && !close && !(plan.size[k] === 'both' || (plan.size[k] === 'rule' && !tests.has(q.r))) && !host.moving;
       if (el.style.width !== wide) el.style.width = wide;
-      const says = lift ? 'rule' : plan.size[k];
+      const says = lift ? 'both' : plan.size[k];
       if (el.dataset.size !== says) el.dataset.size = says;
       el.classList.toggle('is-raised', lift);
       el.classList.toggle('is-chosen', host.chosen === q.r.key);

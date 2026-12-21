@@ -90,7 +90,7 @@ export function createLayout({ programs: P, families: F }) {
     home.gy0 = H - home.foot - home.clothH - home.band;
     home.sF = clamp(room / 24, 34, 90);
     home.sP = room - 48;
-    home.topP = home.top + 34; home.gyP = H - home.bottom - 18;
+    home.topP = home.top + 6; home.gyP = H - home.bottom - 12;
     return home;
   }
 
@@ -165,10 +165,10 @@ export function createLayout({ programs: P, families: F }) {
   const columnOf = (p, line) => Math.min(p.m - 1, Math.floor((line - 1) / MAXN));
 
   /** One program's strip and the room beside it; with `asked`, only the width of that room. */
-  function boxes(G, p, asked = null, slot = 0) {
+  function boxes(G, p, asked = null, slot = 0, lean = 0) {
     const x = asked === null ? G.off + G.x[p.i] : 0, w = asked === null ? G.w[p.i] : slot, t = G.t, s = G.s, u = asked ?? (p.i === G.cam.p ? G.read : 0);
-    // The more contracts, the more of the width goes to their sentences.
-    const many = clamp((p.items.length - 8) / 5, 0, 1);
+    // Where the sentences and rules need more of the width, the source gives way.
+    const many = asked !== null ? lean : t > 0 ? (p.i === G.cam.p ? cards(p, G.cam.l + G.cam.r) : home.cards.get(p.i))?.many ?? 0 : 0;
     const nameW = clamp(w * lerp(0.19, 0.16, many), 150, 330), char = home.read * 0.72 * 0.602;
     const sx1 = x + nameW + 26, sw1 = w * lerp(0.29, 0.18, many);
     const sx2 = x + 58, sw2 = Math.min(121 * char, w * 0.6);
@@ -226,10 +226,10 @@ export function createLayout({ programs: P, families: F }) {
     const key = p.i + Math.round(cover) * 1000;
     let c = home.cards.get(key);
     if (!c) {
-      const wide = (u) => { const w = home.sP - cover, x = boxes({ s: w, t: 1, off: 0, x: [], w: [], cam: { p: -1 } }, p, u, w); return x; };
-      const row = wide(0) - home.row - 14, read = wide(1) - home.near - 18, space = home.gyP - home.topP;
-      home.cards.set(key, c = { row: fit(p, row, space, false), read: fit(p, read, Infinity, true) });
-      c.row.wide = row; c.read.wide = read;
+      const w = home.sP - cover, wide = (u, lean) => boxes({ s: w, t: 1, off: 0, x: [], w: [], cam: { p: -1 } }, p, u, w, lean);
+      const space = home.gyP - home.topP;
+      home.cards.set(key, c = { row: fit(p, (lean) => wide(0, lean) - home.row - 14, space, false), read: fit(p, () => wide(1, 0) - home.near - 18, Infinity, true) });
+      c.many = c.row.lean || 0;
       c.vz = Math.max(1, c.row.tall.reduce((q, h) => q + h, 0) / space);
     }
     return c;
