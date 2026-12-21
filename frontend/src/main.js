@@ -105,7 +105,7 @@ async function render({ restore = false, moved = false } = {}) {
     // page can append DOM, start a request or install event listeners.
     if (mine !== renderRun || controller.signal.aborted) return;
     clear(main);
-    const dispose = (await mount(main, { id: r.id, url, navigate, signal: controller.signal, memory: visit(currentKey).memory })) || null;
+    const dispose = (await mount(main, { id: r.id, url, navigate, signal: controller.signal, memory: visit(currentKey).memory, pushPlace })) || null;
     if (mine !== renderRun) { dispose?.(); return; }
     unmount = dispose;
     try { sessionStorage.removeItem('plectis-module-refresh'); } catch { /* storage is optional */ }
@@ -163,6 +163,21 @@ function revealHash(hash) {
   focusable.focus?.({ preventScroll: true });
 }
 
+/**
+ * A new address for a place inside the page now shown (a level of the map),
+ * with its own step in the history. Back to it, or from it, arrives as a
+ * cancelable `plectis:place` event on window: a page that calls
+ * preventDefault() has moved there itself; otherwise it is drawn again.
+ */
+function pushPlace(href) {
+  const url = new URL(at(href), window.location.href);
+  if (url.href === window.location.href) return;
+  keepVisit();
+  currentKey = newKey();
+  history.pushState({ key: currentKey }, '', url.href);
+  shown = url.pathname + url.search;
+}
+
 export function navigate(href, { replace = false } = {}) {
   const url = new URL(at(href), window.location.href);
   if (url.origin !== window.location.origin) { window.location.href = url.href; return; }
@@ -198,6 +213,7 @@ window.addEventListener('popstate', () => {
     if (visits[next]) window.scrollTo(0, visits[next].y); else revealHash(url.hash);
     return;
   }
+  if (url.pathname + url.search === shown && !window.dispatchEvent(new CustomEvent('plectis:place', { cancelable: true }))) return;
   render({ restore: Boolean(visits[next]), moved: true });
 });
 document.querySelector('.skip-link')?.addEventListener('click', (event) => {
