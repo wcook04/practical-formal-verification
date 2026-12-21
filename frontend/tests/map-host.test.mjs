@@ -172,7 +172,7 @@ test('presses go closer one level at a time, and up() comes back the same way', 
   assert.equal(f.map.place().level, 'program', 'from afar a contract opens its program first');
   f.press(150); f.settle();
   assert.equal(f.map.place().level, 'contract');
-  assert.deepEqual(f.map.place().trail.map((s) => s.key), ['', 'family:formal_math_and_proof', 'comp:a', 'contract:a_two']);
+  assert.deepEqual(f.map.place().trail.map((s) => s.key), ['family:formal_math_and_proof', 'comp:a', 'contract:a_two']);
   assert.equal(f.map.up(), true); f.settle();
   assert.equal(f.map.place().level, 'program');
   f.press(50); f.settle();
@@ -226,6 +226,25 @@ test('light, search, kind and choice set how bright each thing is', (t) => {
   assert.deepEqual([lit()['comp:b'], f.log.lit['comp:c']], [1, 0.16]);
   f.map.select(null);
   assert.ok(Object.values(lit()).every((v) => v === 1));
+});
+
+test('from afar the thing under the pointer lights its whole program, and the rest steps back', async (t) => {
+  const f = fixture(t);
+  const lit = () => { f.settle(); return f.log.lit; };
+  f.point(150);
+  assert.deepEqual(lit(), { 'comp:a': 1, 'contract:a_one': 1, 'contract:a_two': 1, 'comp:b': 0.3, 'comp:c': 0.3 });
+  assert.equal(f.log.host.spot, 'comp:a');
+  f.point(250);
+  assert.deepEqual([lit()['comp:a'], f.log.lit['comp:b']], [0.3, 1], 'from one to the next at once');
+  f.point(500);
+  await new Promise((ok) => { setTimeout(ok, 130); });
+  assert.ok(Object.values(lit()).every((v) => v === 1), 'and all of it comes back');
+  f.map.light(['kind:decisions']);
+  f.point(250);
+  assert.equal(lit()['comp:b'], 0.14, 'a kind or the walk is not overridden');
+  f.map.clear(); f.map.flyTo('comp:a'); f.settle();
+  f.point(150);
+  assert.equal(lit()['comp:b'], 1, 'closer in, hover dims nothing');
 });
 
 test('by keyboard: arrows to the neighbour, Enter closer and then to its page, Escape left to the page', (t) => {
@@ -296,11 +315,11 @@ test('names the walk uses, group boxes, a saved view, and inputs handed to the d
 
 test('the address names the place and leads back to it', (t) => {
   const f = fixture(t);
-  assert.equal(f.map.address(), '');
+  assert.equal(f.map.hash(), '');
   f.map.flyTo('comp:a', { level: 'lines', line: 12 }); f.settle();
-  assert.equal(f.map.address(), '#o=comp%3Aa&at=lines&line=12');
+  assert.equal(f.map.hash(), '#o=comp%3Aa&at=lines&line=12');
   f.map.select('contract:a_two'); f.settle();
-  const there = f.map.address();
+  const there = f.map.hash();
   assert.equal(there, '#o=contract%3Aa_two');
   f.map.goTo(''); f.settle();
   assert.equal(f.map.place().level, 'whole');
@@ -316,5 +335,6 @@ test('addresses read back as they were written, and nonsense is nothing', () => 
   assert.deepEqual(placeOf(hashOf(at, 'contract:x')), { key: 'contract:x', level: 'program', line: null });
   assert.deepEqual(placeOf(hashOf({ ...at, level: 'lines', line: 1573 })), { key: 'comp:a', level: 'lines', line: 1573 });
   for (const h of ['', '#', '#main', '#o=', '#o=%E0%A4%A', null]) assert.equal(placeOf(h), null);
-  assert.deepEqual(trailOf(null), [{ key: '', level: 'whole' }]);
+  assert.deepEqual(trailOf(null), []);
+  assert.deepEqual(trailOf({ level: 'contract', contract: 'x' }, 'crown').map((s) => s.key), ['host:crown', 'contract:x']);
 });

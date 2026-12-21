@@ -43,13 +43,18 @@ export function placeOf(hash) {
 /** Two places a reader would call the same: the line may differ. */
 export const samePlace = (a, b) => Boolean(a && b) && ['level', 'family', 'comp', 'contract'].every((k) => (a[k] || null) === (b[k] || null));
 
-/** The way here from the whole map, for breadcrumbs: [{ key, level }], the last one is here. */
-export function trailOf(place) {
-  const out = [{ key: '', level: 'whole' }];
+/**
+ * The way here, for breadcrumbs: [{ key, level }], the last one is here and
+ * the whole map, which comes before them all, is left to the reader of this
+ * list. A contract of the shared code stands under its caller, `host`.
+ */
+export function trailOf(place, host = null) {
+  const out = [];
   if (!place || place.level === 'whole') return out;
   if (place.family) out.push({ key: `family:${place.family}`, level: 'family' });
   if (place.level === 'family') return out;
   if (place.comp) out.push({ key: `comp:${place.comp}`, level: 'program' });
+  else if (host) out.push({ key: `host:${host}`, level: 'program' });
   if (place.level === 'contract' && place.contract) out.push({ key: `contract:${place.contract}`, level: 'contract' });
   return out;
 }

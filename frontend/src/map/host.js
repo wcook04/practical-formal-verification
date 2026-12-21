@@ -23,6 +23,7 @@ import { hashOf, keyOf, placeOf, samePlace, trailOf } from './place.js';
 import { things } from './things.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const HOVER_REST = 0.3;
 const LEVEL_NUMBER = { whole: 0, family: 1, program: 2, lines: 3, contract: 4 };
 const nameOfLevel = (l) => (typeof l === 'number' ? Object.keys(LEVEL_NUMBER)[l] : l) || undefined;
 
@@ -76,6 +77,7 @@ export function createMap(canvas, model, hooks = {}) {
     else {
       if (matches) dim(mark([...matches].map((id) => `comp:${id}`)), 0.14);
       if (check) dim(mark([`check:${check}`]), 0.14);
+      if (spotKey && !matches && !kind && !check && !selected) dim(mark([spotKey]), HOVER_REST);
       if (kind) dim(mark([kind === 'dafny' ? 'dafny' : `kind:${kind}`]), 0.14);
       const o = selected && all.get(selected);
       if (o) {
@@ -91,6 +93,18 @@ export function createMap(canvas, model, hooks = {}) {
     if (still) { now.set(goal); request(); return; }
     const from = Float32Array.from(now);
     fade = tween((t) => { for (let i = 0; i < now.length; i += 1) now[i] = from[i] + (goal[i] - from[i]) * t; request(); }, { ms: MS.state });
+  }
+  // From afar the thing under the pointer lights its whole program, and the
+  // rest steps back. Going from one program to the next the rest stays back;
+  // it comes up again shortly after the pointer has left the drawing's things.
+  let spotKey = null, spotTimer = 0;
+  function aimHover() {
+    const o = hover && LEVEL_NUMBER[place().level] < 2 ? all.get(hover) : null;
+    const next = !o ? null : o.comp && o.type !== 'component' ? `comp:${o.comp.id}` : o.host && o.type === 'contract' ? `host:${o.host.id}` : o.key;
+    clearTimeout(spotTimer);
+    if (next === spotKey) return;
+    const put = () => { spotKey = next; if (!destroyed) aim(); };
+    if (next) put(); else spotTimer = setTimeout(put, 90);
   }
   const wired = (id) => (model.wires || []).filter(([a, b]) => a === id || b === id).map(([a, b]) => (a === id ? b : a));
 
@@ -112,7 +126,7 @@ export function createMap(canvas, model, hooks = {}) {
     layer: (name) => layers[name] || 0,
     get size() { return size; }, get insets() { return insets; }, get narrow() { return size.w < 700; },
     get inks() { return inks; }, get fonts() { return fonts; },
-    get chosen() { return selected; }, get hover() { return hover; }, get hoverLine() { return hoverLine; },
+    get chosen() { return selected; }, get hover() { return hover; }, get hoverLine() { return hoverLine; }, get spot() { return spotKey; },
     get opening() { return opening; }, get moving() { return Boolean(flight); },
   };
   measure();
@@ -136,7 +150,7 @@ export function createMap(canvas, model, hooks = {}) {
 
   /* ---- Where the reader is ------------------------------------------------------------ */
   let told = null;
-  const placeAt = (c = cam) => { const p = scene.placeOf(c); return { level: 'whole', family: null, comp: null, contract: null, line: null, ...p, trail: trailOf(p) }; };
+  const placeAt = (c = cam) => { const p = scene.placeOf(c); return { level: 'whole', family: null, comp: null, contract: null, line: null, ...p, trail: trailOf(p, p.contract ? all.get(`contract:${p.contract}`)?.host?.id : null) }; };
   /** The place, or the one a flight is going to. */
   const place = () => placeAt(flight?.to || cam);
   let lineTimer = 0;
@@ -145,6 +159,7 @@ export function createMap(canvas, model, hooks = {}) {
     const p = place();
     if (!samePlace(p, told)) {
       told = p;
+      aimHover();
       hooks.onPlace?.(p, { step });
     } else if (p.line !== told.line) {
       told = p;
@@ -251,7 +266,8 @@ export function createMap(canvas, model, hooks = {}) {
     const p = place();
     if (p.level === 'contract' || p.level === 'lines') {
       if (p.comp) { select(`comp:${p.comp}`, { source: 'up' }); return true; }
-      select(null, { camera: 'fit', source: 'up' });
+      const from = p.trail.at(-2)?.key;
+      select(from && scene.cameraFor(from, { insets }) ? from : null, { camera: from ? true : 'fit', source: 'up' });
       return true;
     }
     if (p.level === 'program' && p.family) { select(`family:${p.family}`, { source: 'up' }); return true; }
@@ -287,6 +303,7 @@ export function createMap(canvas, model, hooks = {}) {
     hoverLine = line && o ? { comp: all.owner(o), file: hit.file || null, line } : null;
     if (canvas.style && source === 'pointer') canvas.style.cursor = key ? 'pointer' : '';
     hooks.onHover?.(o, { x: at?.x ?? null, y: at?.y ?? null, box: key ? boxOf(key) : null, cell: cellOf(o), line, file: hit?.file || null, part: hit?.part || null, source, same });
+    if (!same) aimHover();
     request();
   }
 
@@ -456,7 +473,7 @@ export function createMap(canvas, model, hooks = {}) {
   return {
     select, flyTo, fit, up, goTo, place, boxOf, setLayer, zoomBy, view,
     step: (by) => step(Math.sign(by), 0),
-    address: () => hashOf(place(), selected || ''),
+    hash: () => hashOf(place(), selected || ''),
     focus: (key) => flyTo(key),
     ready: Promise.resolve(scene.ready),
     selectedKey: () => selected,
@@ -492,7 +509,7 @@ export function createMap(canvas, model, hooks = {}) {
       destroyed = true;
       stopFlight();
       for (const r of [fade, openRun, ...Object.values(layerRuns)]) r?.cancel();
-      clearTimeout(settling); clearTimeout(lineTimer);
+      clearTimeout(settling); clearTimeout(lineTimer); clearTimeout(spotTimer);
       if (frameId) cancelAnimationFrame(frameId);
       frameId = 0;
       observer?.disconnect();
