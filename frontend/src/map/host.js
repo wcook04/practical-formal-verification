@@ -270,14 +270,17 @@ export function createMap(canvas, model, hooks = {}) {
     if (emit) hooks.onSelect?.(o, { key: selected, contract: cellOf(o), same, source, level, line });
     if (o && camera) flyTo(o.key, { level, line });
     else if (!o && camera === 'fit') fit();
-    if (o && source === 'key') announce(say(o));
+    if (o ? source === 'key' : source === 'key' || source === 'up') announce(o ? say(o) : `The whole map, ${count(model.components.length, 'program')}`);
     request();
     return o;
   }
   const go = (key, how) => select(key, how);
   /** What a screen reader hears when a thing is reached by key. */
   function say(o) {
-    if (o.type === 'contract') { const row = o.comp?.rattle?.rules || o.host?.ruleNames || []; return `${o.id.replaceAll('_', ' ')}, contract ${o.contract.index + 1} of ${row.length} in ${o.comp?.title || o.host?.label}`; }
+    if (o.type === 'contract') {
+      const at = model.programs?.line?.(o.id)?.line;
+      return `${o.id.replaceAll('_', ' ')}, contract${at ? ` at line ${at.toLocaleString('en-GB')}` : ''} in ${o.comp?.title || o.host?.label}`;
+    }
     if (o.type === 'component') return `${o.comp.title}, ${count(o.comp.rattle?.rules.length || 0, 'contract')}`;
     if (o.type === 'family') return `${familyName(o.family)}, ${count(o.members.length, 'program')}`;
     return o.kernel?.label || o.core?.label || o.host?.label || o.id;
