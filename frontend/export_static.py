@@ -84,7 +84,7 @@ class Explorer:
 
     def get(self, path: str):
         try:
-            with urllib.request.urlopen(self.base + path, timeout=30) as response:
+            with urllib.request.urlopen(self.base + path, timeout=120) as response:
                 return response.status, response.read(), response.headers
         except urllib.error.HTTPError as error:
             return error.code, error.read(), error.headers

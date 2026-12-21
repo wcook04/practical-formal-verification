@@ -321,6 +321,18 @@ def test_cold_asset_reads_for_different_files_do_not_block_each_other(tmp_path, 
         server.server_close()
 
 
+def test_the_slowest_record_is_asked_for_at_the_start(backend):
+    serve = _load_serve()
+    server = serve.ExplorerServer(("127.0.0.1", 0), backend)
+    gone = serve.ExplorerServer(("127.0.0.1", 0), "http://127.0.0.1:9")
+    try:
+        server.warm()
+        gone.warm()  # no backend there: nothing to report before a reader asks
+    finally:
+        server.server_close()
+        gone.server_close()
+
+
 def test_a_shared_link_shows_the_page_s_own_title_words_and_picture(tmp_path):
     import re
     spec = importlib.util.spec_from_file_location("plectis_page_heads", ROOT / "frontend" / "page_heads.py")

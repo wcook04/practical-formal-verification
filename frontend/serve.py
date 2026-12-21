@@ -33,6 +33,9 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import page_scripts  # noqa: E402  (the scripts and first records each page needs, fetched together)
 
+# The first request for the programs works out the shape of every source line: 3 s of processor time,
+# and many times that on a busy machine.
+BACKEND_SECONDS = 90
 API_PREFIX = "/api/v1"
 # Request headers worth forwarding, and response headers the client reads.
 FORWARD_REQUEST = ("Accept", "If-None-Match", "Accept-Encoding")
@@ -121,7 +124,7 @@ class ExplorerHandler(BaseHTTPRequestHandler):
     def _proxy(self, send_body):
         """Forward one request, keeping its path, query, status and headers."""
         headers = {name: self.headers[name] for name in FORWARD_REQUEST if self.headers.get(name)}
-        connection = http.client.HTTPConnection(self.server.backend_host, self.server.backend_port, timeout=15)
+        connection = http.client.HTTPConnection(self.server.backend_host, self.server.backend_port, timeout=BACKEND_SECONDS)
         try:
             connection.request(self.command, self.path, headers=headers)
             response = connection.getresponse()
@@ -147,7 +150,7 @@ class ExplorerHandler(BaseHTTPRequestHandler):
             return
         kind, ident = parts[0], urllib.parse.unquote(parts[1])
         route = "components" if kind == "component" else "cores"
-        connection = http.client.HTTPConnection(self.server.backend_host, self.server.backend_port, timeout=15)
+        connection = http.client.HTTPConnection(self.server.backend_host, self.server.backend_port, timeout=BACKEND_SECONDS)
         try:
             connection.request("GET", f"{API_PREFIX}/{route}/{urllib.parse.quote(ident, safe='')}")
             response = connection.getresponse()
@@ -242,6 +245,17 @@ class ExplorerServer(ThreadingHTTPServer):
         self._pages = None
         super().__init__(address, ExplorerHandler)
 
+    def warm(self):
+        """Ask for the map's slowest record before a reader does."""
+        connection = http.client.HTTPConnection(self.backend_host, self.backend_port, timeout=BACKEND_SECONDS)
+        try:
+            connection.request("GET", f"{API_PREFIX}/programs")
+            connection.getresponse().read()
+        except (OSError, http.client.HTTPException):
+            pass  # a reader's own request will report it
+        finally:
+            connection.close()
+
     def page(self, route, encoding):
         """index.html with the scripts and first records of one page named in its head."""
         shell, src = HERE / "index.html", HERE / "src"
@@ -329,6 +343,7 @@ def main(argv=None):
         with ExplorerServer(("127.0.0.1", args.port), args.backend) as server:
             print(f"Component explorer: http://127.0.0.1:{server.server_port}/ (API proxied to {args.backend})",
                   flush=True)
+            threading.Thread(target=server.warm, daemon=True).start()
             server.serve_forever()
     except KeyboardInterrupt:
         return 0
