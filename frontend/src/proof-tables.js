@@ -45,7 +45,7 @@ function mcpMount(host, api) {
         heads[i].classList.toggle('is-write', c.effect !== 'none');
         MCP_ROWS.forEach((r, k) => {
           const el = cells[k][i], on = out.faults[i][k], wrong = on !== right.faults[i][k], value = r.show(c);
-          put(el, value); el.className = `mc-cell${on ? ' is-fault' : ''}${wrong ? ' is-wrong' : ''}`;
+          put(el, String(value).split(/(?<=_)/).flatMap((w, j) => (j ? [h('wbr'), w] : [w]))); el.className = `mc-cell${on ? ' is-fault' : ''}${wrong ? ' is-wrong' : ''}`;
           el.setAttribute('aria-label', `${TITLES[i]}, ${r.words}: ${value}. ${on ? 'Fault' : 'No fault'}${wrong ? ', which is wrong' : ''}. Press to change.`);
         });
         const n = out.faults[i].filter(Boolean).length;

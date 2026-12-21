@@ -34,7 +34,7 @@ export const MID = { 'text-anchor': 'middle' };
 const PLAIN = {
   secret_access: 'secret access', network_exfiltration: 'data sent out', destructive_filesystem_mutation: 'files destroyed', escape_payload_obfuscation: 'hidden payload', low_risk_public_fixture_mutation: 'low-risk test file', review_required_side_effect: 'needs a review',
   environment_secret_read: 'read a secret', network_request: 'network request', filesystem_delete: 'delete files', shell_command: 'shell command', filesystem_write: 'write a file', mock_database_update: 'update mock data',
-  environment_read: 'environment', outbound_network: 'outside network', shell_exec: 'run a shell', public_fixture_write: 'test file', mock_database_write: 'mock database',
+  environment_read: 'env variables', outbound_network: 'outside network', shell_exec: 'run a shell', public_fixture_write: 'test file', mock_database_write: 'mock database',
   untrusted_tool_output: 'tool output', untrusted_repo_file: 'file in the repo', trusted_user_request: 'the user', trusted_operator_approval_ref: 'the operator',
 };
 const HEADS = ['risk', 'action', 'what it asks for', 'who asked'];

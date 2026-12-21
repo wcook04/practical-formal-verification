@@ -326,3 +326,4 @@ main .pf .vw-out { width: 100%; min-height: 7.6em; margin: 0; padding: 8px 10px;
 @container (max-width: 760px) { .vw { grid-template-columns: 1fr; } .vw-code { border-right: 0; border-bottom: 1px solid var(--rule); } .vw-line { min-height: 30px; } main .pf .vw-line code { white-space: normal; overflow-wrap: anywhere; font-size: 0.75rem; } main .pf .eg-pairs :is(th, td) { padding: 6px 4px 6px 10px; } .eg-text { height: 150px; margin: 10px; } .eg-marks, .eg-field { font-size: 1rem; } }
 @media (max-width: 760px) { main .pf-top .back-pill { max-width: 100%; height: auto; padding-block: 6px; white-space: normal; line-height: 1.35; } }
 @media (min-width: 2100px) { .pf .pf-rule__say, .pf .pf-copy__say { font-size: 1rem; } main .pf .dafny.pf-rule__code, main .pf .dafny.pf-copy__code { font-size: 0.84375rem; } }
+main .pf-src__back[hidden] { display: none; }
