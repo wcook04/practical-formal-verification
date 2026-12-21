@@ -235,6 +235,19 @@ def test_each_contract_fixes_its_answer():
     assert (boolean, whole) == (facts()["boolean"], facts()["whole"])
 
 
+def test_each_kind_answers_as_the_guides_and_the_site_say():
+    """Decisions, predicates and outcome rules answer yes or no; values are whole numbers."""
+    answers = {}
+    for path in (ROOT / "formal/rattle").rglob("*.rt"):
+        answers.update(re.findall(r"^fn (\w+)\([^)]*\)\s*->\s*(\w+)", path.read_text(encoding="utf-8"), re.M))
+    index = json.loads((ROOT / "receipts/code_lens/code_lens_join_index_v0.json").read_text(encoding="utf-8"))
+    expected = {"decisions": "bool", "predicates": "bool", "outcomes": "bool", "values": "u32"}
+    rules = [rule for owner in index["rattle"]["components"].values() for rule in owner["rules"]]
+    assert len(rules) == 824
+    assert {rule["name"]: answers[rule["name"]] for rule in rules} == {
+        rule["name"]: expected[rule["kind"]] for rule in rules}
+
+
 def test_no_contract_has_a_precondition():
     """The guides say so; the prover would accept a narrower contract that had one."""
     for path in sorted((ROOT / "formal/rattle").rglob("*.rt")):
