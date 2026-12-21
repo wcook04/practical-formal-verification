@@ -119,7 +119,7 @@ export const PROOFS = {
     },
   },
   evidence_diff: {
-    title: 'Every ID gets exactly one mark: in neither list, in the first, in the second, or in both.',
+    title: 'Every ID gets exactly one mark: in neither list, only the first, only the second, or both.',
     reach: 'every two finite lists of IDs',
     compute: 'Compute',
     rules: [
@@ -161,8 +161,8 @@ export const PROOFS = {
     reach: 'every finite walkthrough and every time given as a fraction of minutes',
     compute: 'Evaluate',
     rules: [
-      { key: 'accepted', say: 'Accepted exactly when it takes at most ten minutes, with five steps or more, four different commands, four different pieces of evidence, and no gap in any step.', at: at('Evaluate', 'ensures accepted <==> Declared'), means: at('Declared', '0 < budgetDenominator', 4) },
-      { key: 'time', say: 'Over ten minutes is never accepted; the time is compared exactly, with no rounding.', at: at('Evaluate', 'ensures !WithinTenMinutes') },
+      { key: 'accepted', say: 'Accepted exactly when it takes some time but at most ten minutes, with five steps or more, four different commands, four different pieces of evidence, and no gap in any step.', at: at('Evaluate', 'ensures accepted <==> Declared'), means: at('Declared', '0 < budgetDenominator', 4) },
+      { key: 'time', say: 'A time over ten minutes, or not above zero, is never accepted. It is compared exactly, with no rounding.', at: at('Evaluate', 'ensures !WithinTenMinutes') },
       { key: 'commands', say: 'Each command is counted once, however many steps use it.', at: at('Evaluate', 'ensures exists c: set<int>') },
     ],
     broken: {

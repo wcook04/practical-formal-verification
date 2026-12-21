@@ -96,3 +96,25 @@ export const num = (n) => n.toLocaleString('en-GB');
 export const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 export const key = (cls, text) => h('span', { class: `pfx-key ${cls}` }, h('i', { 'aria-hidden': 'true' }), text);
 export const text = (x, y, words, cls = '', attrs = {}) => svg('text', { x, y, class: cls, ...attrs }, words);
+
+/** Elements kept by key between drawings, so a control keeps its focus. */
+export function pool(layer) {
+  const kept = new Map(); let used = new Set();
+  return {
+    begin() { used = new Set(); },
+    get(id, make) { used.add(id); if (!kept.has(id)) { const el = make(); kept.set(id, el); layer.append(el); } return kept.get(id); },
+    end() { for (const [id, el] of kept) if (!used.has(id)) { el.remove(); kept.delete(id); } },
+  };
+}
+/** A box with words, placed by its middle. With `act` it is a button. */
+export const box = (act = null) => { const g = svg('g', {}, svg('rect', { rx: 6 }), svg('text', { 'text-anchor': 'middle' })); return act ? press(g, '', act) : g; };
+export function setBox(g, { x, y, w, h: ht, words, cls = '', label = null, pressed = null, left = false, k = 1 }) {
+  const [r, t] = g.children, button = g.getAttribute('role') === 'button';
+  r.setAttribute('x', x - w / 2); r.setAttribute('y', y - ht / 2); r.setAttribute('width', w); r.setAttribute('height', ht);
+  t.textContent = words; t.setAttribute('x', left ? x - w / 2 + 9 * k : x); t.setAttribute('y', y + 4.6 * k); t.setAttribute('text-anchor', left ? 'start' : 'middle');
+  g.setAttribute('class', `px-box${button ? ' pfx-btn' : ''} ${cls}`);
+  if (button) name(g, label || words, pressed);
+  return g;
+}
+export const wire = (x1, y1, x2, y2) => { const m = (x1 + x2) / 2; return `M${x1} ${y1}C${m} ${y1},${m} ${y2},${x2} ${y2}`; };
+export const cap = (s) => s[0].toUpperCase() + s.slice(1);

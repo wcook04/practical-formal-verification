@@ -95,7 +95,7 @@ main .dafny.pf-rule__code, main .dafny.pf-copy__code { padding: 2px 0; font-size
 .pf-pic { position: relative; margin-top: 8px; border: 1px solid var(--rule-strong); border-radius: var(--r-lg); background: var(--pf-ground); overflow: hidden; }
 .pf-pic[hidden] { display: none; }
 .is-broken .pf-pic { border-color: var(--pf-bad); }
-.pf-stage { position: relative; height: clamp(380px, calc(100svh - 398px), 900px); }
+.pf-stage { position: relative; height: clamp(348px, calc(100svh - 398px - var(--above, 0px)), 900px); }
 @container (max-width: 760px) { .pf-stage { height: 420px; } .pf-stage--information-flow { height: 600px; } }
 .pf-strip { display: none; }
 .is-broken .pf-strip { position: absolute; z-index: 3; inset: 0 0 auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 12px; border-bottom: 1px solid var(--pf-bad); background: color-mix(in oklab, var(--pf-bad) 18%, var(--page)); color: var(--ink); font-size: 0.875rem; line-height: 1.4; }
@@ -103,7 +103,7 @@ main .dafny.pf-rule__code, main .dafny.pf-copy__code { padding: 2px 0; font-size
 .pf-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 50px; padding: 6px 14px; border-top: 1px solid var(--rule-strong); background: var(--page); }
 .pf-says { margin: 0; min-height: 2.7em; display: flex; align-items: center; color: var(--ink); font-size: 0.9375rem; line-height: 1.38; }
 .pf-reset { flex: none; font-size: 0.875rem; min-height: 26px; }
-.pf-method .pf-code, .pf-pic > .pf-method .pf-code { border: 0; border-radius: 0; height: clamp(431px, calc(100svh - 347px), 951px); overflow: auto; }
+.pf-method .pf-code, .pf-pic > .pf-method .pf-code { border: 0; border-radius: 0; height: clamp(399px, calc(100svh - 347px - var(--above, 0px)), 951px); overflow: auto; }
 .pf-bench > .pf-method { margin-top: 8px; border: 1px solid var(--vs-line); border-radius: var(--r-md); overflow: hidden; }
 
 /* Below ------------------------------------------------------------------------- */
@@ -272,3 +272,17 @@ main .pf .mc tfoot .is-bad, .mc-batch.is-bad b { color: var(--pf-bad); } main .p
 .pr-wire { fill: none; stroke: var(--pf-no); stroke-width: 1.8; transition: opacity var(--motion-state) var(--ease-out); } .pr-wire.is-first { stroke: var(--ink); stroke-width: 3; } .pr-wire.is-bad { stroke: var(--pf-bad); stroke-width: 3; }
 .pr-spot { transition: opacity var(--motion-state) var(--ease-out); } .pr-spot rect { fill: var(--page); stroke: var(--rule-control); } .pr-spot.is-first rect { fill: var(--ink); stroke: var(--ink); } .pfx .pr-spot.is-first text { fill: var(--page); font-weight: 700; } .pr-spot.is-bad rect { fill: var(--pf-bad); stroke: var(--pf-bad); } .pfx .pr-spot.is-bad text { fill: var(--page); }
 .pfx .pr-place, .pfx .pr-pts { font-weight: 700; }
+
+/* Boxes joined by lines */
+.px-box rect { fill: var(--page); stroke: var(--rule-control); stroke-width: 1.3; transition: fill var(--motion-state) var(--ease-out), stroke var(--motion-state) var(--ease-out); } .px-box.pfx-btn:hover rect { stroke: var(--pf-set); stroke-width: 2.4; } .px-box text { pointer-events: none; font-weight: 550; }
+.px-box.is-set rect { fill: var(--pf-set); stroke: var(--pf-set); } .pfx .px-box.is-set text { fill: var(--on-accent); font-weight: 700; }
+.px-box.is-yes rect, .px-box.is-live rect { fill: var(--ink); stroke: var(--ink); } .pfx :is(.px-box.is-yes, .px-box.is-live) text { fill: var(--page); font-weight: 700; }
+.px-box.is-half rect { stroke: var(--ink); stroke-width: 2.2; } .px-box.is-unknown rect { stroke: var(--m-ember); stroke-width: 2.2; }
+.px-box:is(.is-stale, .is-none, .is-plain) rect { stroke-dasharray: 4 4; } .pfx .px-box:is(.is-stale, .is-none, .is-plain, .is-faint) text { fill: var(--muted); } .px-box.is-faint rect { stroke: var(--rule-strong); }
+.px-box.is-block rect { stroke: var(--pf-bad); stroke-width: 2.6; } .pfx .px-box.is-block text { font-weight: 700; } .px-box.is-bad rect { fill: var(--pf-bad); stroke: var(--pf-bad); } .pfx .px-box.is-bad text { fill: var(--page); font-weight: 700; }
+.px-box.px-tick rect { stroke: var(--rule-strong); } .px-box.px-tick.is-no rect { stroke: var(--rule-control); stroke-dasharray: 4 4; } .pfx .px-tick.is-no text { fill: var(--muted); }
+.px-line { fill: none; stroke: var(--pf-no); stroke-width: 1.6; } .px-line.is-on { stroke: var(--ink); stroke-width: 3.2; } .px-line.is-mine { stroke: var(--pf-set); stroke-width: 2.6; stroke-dasharray: 6 5; } .px-line.is-bad { stroke: var(--pf-bad); stroke-width: 3.4; } .px-line.is-faint { stroke-dasharray: 3 5; } .px-line.is-axis { stroke: var(--rule-control); }
+.px-line.px-bar { stroke: var(--ink); stroke-width: calc(14px * var(--k, 1)); } .px-line.px-bar.is-over { stroke: var(--pf-bad); }
+.px-knob > rect:last-child { fill: var(--pf-set); stroke: var(--page); } .px-knob:hover > rect:last-child { stroke: var(--ink); }
+.pfx .px-code { font-family: var(--font-mono); font-size: calc(12px * var(--k, 1)); fill: var(--ink-soft); } .pfx .px-bad { fill: var(--pf-bad); font-weight: 700; } .pfx .px-strong { font-weight: 700; } .pfx .px-soft { fill: var(--muted); }
+@container (max-width: 760px) { .pf-stage--sandbox-policy text { font-size: 12px; } .pf-stage--navigation-metrics { height: 540px; } }

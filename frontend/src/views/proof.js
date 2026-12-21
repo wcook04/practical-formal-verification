@@ -178,6 +178,10 @@ export async function mountProof(root, { id, url, signal }) {
     }
     for (const c of copies) c.run.addEventListener('click', () => { running = running === c ? null : c; if (!pic.hidden) draw(); else { view.set('picture'); pic.hidden = false; code.hidden = true; draw(); } });
     queueMicrotask(draw);
+    // A claim or a fact on two lines gives its height back to the picture's panel.
+    const above = new ResizeObserver(() => { const top = bench.closest('.pf')?.querySelector('.pf-facts'); if (top) bench.style.setProperty('--above', `${Math.max(0, Math.min(44, Math.round(top.getBoundingClientRect().bottom + scrollY) - 258))}px`); });
+    queueMicrotask(() => { const top = bench.closest('.pf')?.querySelector('.pf-facts'); if (top) above.observe(top); });
+    stops.push(() => above.disconnect());
   }
 
   // ---- Below ---------------------------------------------------------------
