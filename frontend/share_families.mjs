@@ -37,8 +37,8 @@ const say = (out, at, face, colour) => at.lines.forEach((l, i) => write(out, fac
 export const wordsOf = (n) => ({
   map: `${n.programs} Python programs, drawn line by line`,
   guide: 'A test tries a few inputs. A proof covers every one.',
-  break: 'Change one symbol. Every test still passes.',
-  catalogue: `${n.programs} Python programs, each with one job`,
+  break: 'Change one symbol. Every test passes. The answer is wrong.',
+  catalogue: `${n.programs} Python programs and the proved functions they call`,
   contracts: `${n.contracts} contracts, each proved for every possible input`,
   coverage: `No Python function body is itself proved. ${number(n.calling)} of ${number(n.functions)} call a function that is.`,
   proof: `${n.computations} larger computations, proved in Dafny`,
@@ -141,10 +141,11 @@ export function createFamilies(cards, { folder }) {
   const parsed = (name) => parseContract(contracts[name].text);
 
   /** The page with its title set and the site's name at the foot; `left` stands beside the name. */
-  function page(key, sizes, { width = WIDE, left = '', top = 40 } = {}) {
-    const out = sheet(inks.ground, SIZE), title = block(titled(words[key], sizes, width), LEFT, top, 1.12);
+  function page(key, sizes, { width = WIDE, left = '', top = 40, last = '' } = {}) {
+    // `last` ends the title, on a line of its own in the ink of a wrong answer.
+    const out = sheet(inks.ground, SIZE), said = titled(words[key].slice(0, words[key].length - last.length).trim(), sizes, width), title = block({ size: said.size, lines: last ? [...said.lines, last] : said.lines }, LEFT, top, 1.12);
     out.main = 48;
-    say(out, title, 'serif', inks.ink);
+    title.lines.forEach((l, i) => write(out, 'serif', l, title.size, title.x, title.y[i], last && i === title.lines.length - 1 ? inks.dafny : inks.ink));
     if (left) say(out, line(left, 27, FOOT, { left: LEFT }), 'sans', inks.soft);
     say(out, line(SITE, 27, FOOT, { right: RIGHT }), 'sans', inks.muted);
     return { out, title };
@@ -219,9 +220,9 @@ export function createFamilies(cards, { folder }) {
 
     // The changed symbol, the tests, and the answers round the first wrong input.
     break() {
-      const { out, title } = page('break', [[58, 1], [54, 1]], { left: 'Each square: one pair of inputs, and the answer' }), entry = CHOSEN[0], contract = parsed(entry.name), change = changeOf(entry, mutants(contract)), changed = changedBy(contract, change);
+      const { out, title } = page('break', [[58, 1]], { last: 'The answer is wrong.', left: 'Each square: one pair of inputs, and the answer' }), entry = CHOSEN[0], contract = parsed(entry.name), change = changeOf(entry, mutants(contract)), changed = changedBy(contract, change);
       const cases = contracts[entry.name].cases, count = countWrong(contract, changed), answer = (c, a, b) => { return Number(runContract(c, { a, b }).result); };
-      const passing = cases.filter((c) => answer(changed, ...c.arguments) === c.result).length, tall = 8, across = 9, cell = 50, x0 = RIGHT - across * cell, y0 = title.foot + 40;
+      const passing = cases.filter((c) => answer(changed, ...c.arguments) === c.result).length, tall = 8, across = 9, cell = 45, x0 = RIGHT - across * cell, y0 = title.foot + 26;
       if (passing !== cases.length) throw new Error('share pictures: the change on the break page no longer passes every example');
       // The line, with the old symbol struck out above the new one.
       const code = contract.lines[change.line].trim(), before = code.slice(0, code.indexOf(entry.change[1])), after = code.slice(before.length + entry.change[1].length), size = 38, y = y0 + 84;
@@ -245,14 +246,14 @@ export function createFamilies(cards, { folder }) {
       for (let b = 0; b < tall; b += 1) for (let i = 0; i < across; i += 1) {
         const a = a0 + i, said = answer(changed, a, b), wrong = said !== answer(contract, a, b), x = x0 + i * cell, yy = y0 + (tall - 1 - b) * cell, n = number(said);
         out.rect(x + 1, yy + 1, x + cell - 1, yy + cell - 1, wrong ? inks.dafny : dim);
-        write(out, 'sans', n, wrong ? 30 : 25, x + (cell - widthOf('sans', n, wrong ? 30 : 25)) / 2, yy + cell / 2 + (wrong ? 10.5 : 8.8), wrong ? inks.ground : inks.muted);
+        write(out, 'sans', n, wrong ? 28 : 23, x + (cell - widthOf('sans', n, wrong ? 28 : 23)) / 2, yy + cell / 2 + (wrong ? 9.8 : 8), wrong ? inks.ground : inks.muted);
       }
       return out;
     },
 
     // One program of each of several families, all to one scale, as on the list.
     catalogue() {
-      const { out, title } = page('catalogue', [[60, 1]]), n = 3;
+      const { out, title } = page('catalogue', [[47, 1]]), n = 3;
       const rich = (p) => new Set(p.marks.filter((m) => !m.dafny).map((m) => m.name)).size;
       const chosen = inFamily.map((l) => l.map((c) => c.organ_id).filter((id) => programs.get(id).lines < 3000).sort((a, b) => rich(programs.get(b)) - rich(programs.get(a)) || (a < b ? -1 : 1))[0]).sort((a, b) => programs.get(b).lines - programs.get(a).lines).slice(0, n);
       const from = title.foot + 24, step = Math.floor((FOOT - 28 - from) / n), per = programs.get(chosen[0]).lines, size = 46, strip = 42, tie = 14;

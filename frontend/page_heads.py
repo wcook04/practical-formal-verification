@@ -27,17 +27,17 @@ PAGES = {
          "input. Those lines are lit, and every rule is drawn beneath.", "map"),
     "guide": ("A test tries a few inputs. A proof covers every one.",
               "Take one small function from a real Python program, break it, and see what was proved about it.", "guide"),
-    "break": ("Change one symbol of a proved function",
+    "break": ("Change one symbol. Every test passes. The answer is wrong.",
               "The tests still pass. Then see the inputs where the changed function is wrong, out of every input there is.",
               "break"),
-    "catalogue": ("88 Python programs, each with one job",
+    "catalogue": ("88 Python programs and the proved functions they call",
                   "Each program drawn from its first line to its last, with the lines that call proved functions and "
                   "the pictures of their rules.", "catalogue"),
     "contracts": ("877 contracts, each proved for every possible input",
                   "A contract is a small function and a rule that says what it must return. All 877 rules, one "
                   "picture each.", "contracts"),
-    "coverage": ("What is proved, and what is not",
-                 "What was proved, tested and rerun in each of the 88 programs, and what nothing checks.", "coverage"),
+    "coverage": ("No Python function body is itself proved. 615 of 2,978 call a function that is.",
+                 "What was proved, tested, rerun and taken on trust in each of the 88 programs.", "coverage"),
     "graph": ("Linked records", "Follow one program, proof or saved result to everything recorded about it.", "map"),
 }
 # The four computations of the system's own work, named as in src/evidence.js.

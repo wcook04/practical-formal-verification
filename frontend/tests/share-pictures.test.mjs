@@ -166,7 +166,7 @@ test('the pictures of the other pages are there, at their size, with the numbers
     assert.ok(file.includes(Buffer.from(`tEXtTitle\0${title}`, 'latin1')), `${key}: draw it again with share_pictures.mjs --families; its title is now "${title}"`);
   }
   // A page and its picture that say the same thing say it in the same words.
-  for (const key of ['map', 'guide', 'catalogue', 'contracts']) assert.ok(heads.includes(`"${words[key]}"`), key);
+  for (const key of Object.keys(words)) if (key !== 'proof') assert.ok(heads.includes(`"${words[key]}"`), key);
 });
 
 test('the layer the plait is drawn on: a line, a shape and a cut', () => {
