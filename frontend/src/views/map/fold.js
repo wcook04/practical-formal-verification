@@ -38,7 +38,9 @@ export function makeFold(explorer, { cover, engine, onUp, onFind, busy }) {
   function settle() {
     if (!narrow.matches || down || busy()) return;
     const full = tall();
-    if (!folded && y >= full - BAR) { folded = true; inset(BAR); } else if (folded && y <= 0) { folded = false; inset(full); }
+    if (!folded && y >= full - BAR) { folded = true; inset(BAR); }
+    else if (y <= 0) { folded = false; inset(full); }
+    else if (!folded) inset(full);
     place();
   }
   const soon = () => { clearTimeout(timer); timer = setTimeout(settle, 180); };
