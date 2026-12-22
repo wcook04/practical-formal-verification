@@ -120,8 +120,10 @@ export async function mountProof(root, { id, url, signal }) {
       h('div', { class: 'dafny pf-copy__code', role: 'group', 'aria-label': `The changed line of ${file}.dfy` }, real.length ? real.map(diffRows) : h('span', { class: 'dafny__line' }, 'The changed line is not in this snapshot.')));
     return { file, el, run, say };
   });
+  // No Dafny runs in a page: tests/proof-calc.test.mjs compares this JavaScript with the generated Python.
+  const note = labFor(short) && copies.length ? h('p', { class: 'pf-tally' }, 'Run it uses JavaScript, compared with the Python that Dafny generated') : null;
   const broken = h('section', { class: 'pf-broken', 'aria-labelledby': 'h-broken' },
-    h('div', { class: 'pf-head' }, h('h2', { id: 'h-broken' }, ['No broken copy is recorded', 'The broken copy Dafny rejected', 'The two broken copies Dafny rejected', 'The three broken copies Dafny rejected'][copies.length] || `The ${copies.length} broken copies Dafny rejected`)),
+    h('div', { class: 'pf-head' }, h('h2', { id: 'h-broken' }, ['No broken copy is recorded', 'The broken copy Dafny rejected', 'The two broken copies Dafny rejected', 'The three broken copies Dafny rejected'][copies.length] || `The ${copies.length} broken copies Dafny rejected`), note),
     h('ol', { class: 'pf-copies' }, copies.map((c) => c.el)));
 
   // The computation, to change and watch; or its code, large.
