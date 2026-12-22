@@ -44,7 +44,9 @@ Those three rules hold for all 18 million million million pairs of inputs.
 - [**Explore the whole map**](https://wcook04.github.io/practical-formal-verification/explorer/): all 88 components, drawn line by line, with the proved lines lit.
 - [Read the documentation](docs/README.md).
 
-<!-- contract-page-screenshot: the place for assets/explorer-contract.png -->
+<a href="https://wcook04.github.io/practical-formal-verification/explorer/contracts/affinity_clock_distance">
+  <img src="frontend/docs/contract-page.png" alt="The page of the function above. On the left, a square of every pair of times, lighter where they are further apart, with each case of the rule named on it. In the middle, the Rattle code, with the lines that ran for 23:59 and 00:01 marked and their values beside them. On the right, the two inputs, the result of 2 minutes and the three rules, each holding." width="100%">
+</a>
 
 | What is proved | How to check it |
 |---|---|
@@ -282,7 +284,7 @@ files, and the runner reports unavailable requirements.
 | [Work and continuity](ORGANS.md#work-landing--continuity) | Checking that a work record names its changes, validation results and commits. |
 
 <a href="https://wcook04.github.io/practical-formal-verification/explorer/">
-  <img src="assets/system-map-dark.png" alt="The component explorer's map: every component, with the proved contracts and Dafny computations its Python calls." width="100%">
+  <img src="assets/system-map-dark.png" alt="The component explorer's map: 88 Python programs in seven families, each drawn as a column as tall as its code is long, with the 828 lines that use a proved function lit. Below each program is a square for every contract it uses, drawn from that contract's own results." width="100%">
 </a>
 
 [**Explore the component map →**](https://wcook04.github.io/practical-formal-verification/explorer/)
