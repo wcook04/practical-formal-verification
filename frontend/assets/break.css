@@ -66,6 +66,8 @@ main .bk-code .tok-ctl { color: var(--vs-control); }
 /* The new symbol stands in the line at full size; the old one, struck through, small above it. */
 .bk-sym.is-changed::before { content: attr(data-was); position: absolute; left: 50%; bottom: calc(100% - 2px); z-index: 1; transform: translateX(-50%); padding: 0 3px; border-radius: 3px; background: linear-gradient(to top right, transparent calc(50% - 1px), var(--bk-wrong) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 1px)), var(--vs-bg); color: var(--vs-fg); font-size: max(0.75rem, 0.72em); line-height: 1.05; white-space: nowrap; }
 .bk-sym.is-changed .bk-sym__t { display: inline-block; min-width: 1ch; margin: 0 1px; padding: 0 0.5ch; border-radius: 4px; background: var(--bk-wrong); color: var(--vs-bg); font-size: 1.08em; font-weight: 700; line-height: 1.3; }
+/* A symbol taken out leaves the outline of its place. */
+.bk-sym.is-changed .bk-sym__t.is-gone { background: transparent; outline: 1.5px dashed var(--bk-wrong); outline-offset: -1.5px; }
 .bk-code.is-sweep .bk-sym__t { animation: bk-sweep 620ms var(--ease-out) calc(500ms + var(--i, 0) * 34ms) backwards; border-radius: 3px; }
 @keyframes bk-sweep { 30% { background: color-mix(in oklab, var(--vs-fg) 34%, transparent); box-shadow: 0 4px 0 -1px var(--vs-fg); } }
 .bk-sym.is-new .bk-sym__t { animation: bk-in 360ms var(--ease-emph); }
