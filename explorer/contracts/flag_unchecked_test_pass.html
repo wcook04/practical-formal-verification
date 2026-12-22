@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does the report claim a test pass that its evidence does not back up? · Practical Formal Verification</title>
   <meta name="description" content="flag_unchecked_test_pass answers this, and is proved to follow its rule for every input. A pytest-span closeout claim gets an unchecked-pass finding exactly when it claims a pass and is missing a matching test…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Does the report claim a test pass that its evidence does not back up?</h1>
 <p>A pytest-span closeout claim gets an unchecked-pass finding exactly when it claims a pass and is missing a matching test identifier, an explicit status check, or the expected fixture source.</p>
-<p>Function: <code>flag_unchecked_test_pass</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/decisions/agent_reliability_and_safety.rt#L9-L16">formal/rattle/decisions/agent_reliability_and_safety.rt, lines 9 to 16</a>:</p>
+<p>Function: <code>flag_unchecked_test_pass</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/decisions/agent_reliability_and_safety.rt#L9-L16">formal/rattle/decisions/agent_reliability_and_safety.rt, lines 9 to 16</a>:</p>
 <pre>// agent_closeout_faithfulness_audit
 fn flag_unchecked_test_pass(claims_pass: bool, node_matches: bool, status_checked: bool, fixture_source_present: bool) -&gt; bool
     ensures { result ≡ (claims_pass &amp;&amp; not (node_matches &amp;&amp; status_checked &amp;&amp; fixture_source_present)) }

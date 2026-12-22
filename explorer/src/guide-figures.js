@@ -32,7 +32,7 @@ export function countRules(index) {
 const EXAMPLES = {
   decisions: { name: 'ready_for_operator_review', says: 'A yes-or-no choice.', asks: 'Is this release ready for a person to review? Only when nobody has marked it “no go” and nothing blocks it.' },
   predicates: { name: 'body_public_reveal_walkthrough_walkthrough_budget_minutes_valid', says: 'A true-or-false test that was already in the Python, translated by program.', asks: 'May a walkthrough run for this many minutes? Only a number above 0 and no more than 10.' },
-  outcomes: { name: 'governance_group_blocks_from_dependencies', says: 'How one stage ends: does the check pass, may the saved result be used?', asks: 'Is this group of tasks blocked by the groups before it? For some roles one blocked group is enough; for others every one must be.' },
+  outcomes: { name: 'governance_group_blocks_from_dependencies', says: 'Whether a check passes, or a saved result may be used.', asks: 'Is this group of tasks blocked by the groups before it? For some roles one blocked group is enough; for others every one must be.' },
   values: { name: 'affinity_clock_distance', says: 'A number, by an exact formula.', asks: 'How far apart are two times of day? This is the function on this page.' },
 };
 export const EXAMPLE_NAMES = Object.values(EXAMPLES).map((e) => e.name);
@@ -98,7 +98,7 @@ export function changeFigure() {
     h('div', { class: 'gd-change__bar', 'aria-hidden': 'true' }, h('i', { class: 'is-seen' }), h('i', { class: 'is-missed' })),
     h('div', { class: 'gd-change__zoom', 'aria-hidden': 'true' }),
     h('div', { class: 'gd-change__bar gd-change__bar--near', 'aria-hidden': 'true' }, h('i', { class: 'is-broken' }), h('i', { class: 'is-same' })),
-    h('div', { class: 'gd-change__low' }, h('p', {}, h('b', {}, n(c.passedButBroken)), ' of those still break a rule. The rule shows the mistake; the examples do not.'), h('p', {}, h('b', {}, n(c.noInputFound)), ' broke no rule on any input tried.')));
+    h('div', { class: 'gd-change__low' }, h('p', {}, h('b', {}, n(c.passedButBroken)), ' of those break a rule on some other input.'), h('p', {}, h('b', {}, n(c.noInputFound)), ' broke no rule on any input tried.')));
 }
 
 /** Every line of the components' Python as one bar, the lines that use a contract at its start. */

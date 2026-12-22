@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Is the code for every listed proof and permission check present, with no proof rejected? · Practical Formal Verification</title>
   <meta name="description" content="pass_batch4_proof_authority_exercise answers this, and is proved to follow its rule for every input. The proof-authority exercise passes only with a clear manifest load, all required modules, the expected mechanism…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Is the code for every listed proof and permission check present, with no proof rejected?</h1>
 <p>The proof-authority exercise passes only with a clear manifest load, all required modules, the expected mechanism roster and anchors, passing exercised bundles, no static or live compile rejection, and a passing source manifest.</p>
-<p>Function: <code>pass_batch4_proof_authority_exercise</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/formal_math_and_proof.rt#L17-L30">formal/rattle/outcomes/formal_math_and_proof.rt, lines 17 to 30</a>:</p>
+<p>Function: <code>pass_batch4_proof_authority_exercise</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/formal_math_and_proof.rt#L17-L30">formal/rattle/outcomes/formal_math_and_proof.rt, lines 17 to 30</a>:</p>
 <pre>// batch4_proof_authority_runtime
 fn pass_batch4_proof_authority_exercise(probe_valid: bool, modules_present: bool, no_missing_mechanisms: bool, no_extra_mechanisms: bool, mechanism_anchors_clear: bool, bundles_pass: bool, static_scan_clear: bool, compile_probe_clear: bool, source_manifest_ok: bool) -&gt; bool
     ensures { result ≡ (probe_valid &amp;&amp; modules_present &amp;&amp; no_missing_mechanisms &amp;&amp; no_extra_mechanisms &amp;&amp; mechanism_anchors_clear &amp;&amp; bundles_pass &amp;&amp; static_scan_clear &amp;&amp; compile_probe_clear &amp;&amp; source_manifest_ok) }

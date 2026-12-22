@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did every good example and every required broken one turn out as expected? · Practical Formal Verification</title>
   <meta name="description" content="accept_projection_replay_suite answers this, and is proved to follow its rule for every input. The generated projection drift suite reports pass exactly when both fixture groups are nonempty, every result in each group…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Did every good example and every required broken one turn out as expected?</h1>
 <p>The generated projection drift suite reports pass exactly when both fixture groups are nonempty, every result in each group satisfies its expectation, and every required negative identifier is present.</p>
-<p>Function: <code>accept_projection_replay_suite</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/import_projection_and_drift.rt#L779-L786">formal/rattle/outcomes/import_projection_and_drift.rt, lines 779 to 786</a>:</p>
+<p>Function: <code>accept_projection_replay_suite</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/import_projection_and_drift.rt#L779-L786">formal/rattle/outcomes/import_projection_and_drift.rt, lines 779 to 786</a>:</p>
 <pre>// generated_projection_drift_runtime
 fn accept_projection_replay_suite(has_positive: bool, has_negative: bool, all_positive_passed: bool, all_negative_observed: bool, expected_present: bool) -&gt; bool
     ensures { result ≡ (has_positive &amp;&amp; has_negative &amp;&amp; all_positive_passed &amp;&amp; all_negative_observed &amp;&amp; expected_present) }

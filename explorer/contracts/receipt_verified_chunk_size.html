@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many bytes were written and read back exactly as intended? · Practical Formal Verification</title>
   <meta name="description" content="receipt_verified_chunk_size answers this, and is proved to follow its rule for every input. For a nonempty chunk, the verified size equals its intended length exactly when the reported write count matches and the host…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>How many bytes were written and read back exactly as intended?</h1>
 <p>For a nonempty chunk, the verified size equals its intended length exactly when the reported write count matches and the host observed matching bytes on readback. All other inputs yield zero.</p>
-<p>Function: <code>receipt_verified_chunk_size</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/values.rt#L870-L880">formal/rattle/values.rt, lines 870 to 880</a>:</p>
+<p>Function: <code>receipt_verified_chunk_size</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/values.rt#L870-L880">formal/rattle/values.rt, lines 870 to 880</a>:</p>
 <pre>// receipt
 fn receipt_verified_chunk_size(intended: u32, written: u32, bytes_match: bool) -&gt; u32
     ensures exact { result ≡ cond (eqb intended written &amp;&amp; bytes_match) intended 0 }

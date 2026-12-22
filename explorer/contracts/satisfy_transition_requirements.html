@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does this change of status have the approval and evidence rules it needs? · Practical Formal Verification</title>
   <meta name="description" content="satisfy_transition_requirements answers this, and is proved to follow its rule for every input. An allowed transition passes the requirement-presence checks exactly when each authority increase has a gate rule and each…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Does this change of status have the approval and evidence rules it needs?</h1>
 <p>An allowed transition passes the requirement-presence checks exactly when each authority increase has a gate rule and each public claim has an evidence rule.</p>
-<p>Function: <code>satisfy_transition_requirements</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/decisions/agent_reliability_and_safety.rt#L74-L81">formal/rattle/decisions/agent_reliability_and_safety.rt, lines 74 to 81</a>:</p>
+<p>Function: <code>satisfy_transition_requirements</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/decisions/agent_reliability_and_safety.rt#L74-L81">formal/rattle/decisions/agent_reliability_and_safety.rt, lines 74 to 81</a>:</p>
 <pre>// batch8_validator_checker_capsule
 fn satisfy_transition_requirements(increases_authority: bool, gate_declared: bool, targets_public_claim: bool, evidence_declared: bool) -&gt; bool
     ensures { result ≡ (((not increases_authority) || gate_declared) &amp;&amp; ((not targets_public_claim) || evidence_declared)) }

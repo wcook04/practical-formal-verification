@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did every sound queue pass and every planted contradiction get caught? · Practical Formal Verification</title>
   <meta name="description" content="metabolism_queue_suite_verdict answers this, and is proved to follow its rule for every input. The public queue reconciliation fixture suite passes exactly when positive and negative rows both exist, their individual…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Did every sound queue pass and every planted contradiction get caught?</h1>
 <p>The public queue reconciliation fixture suite passes exactly when positive and negative rows both exist, their individual outcomes match expectations, and all required negative case identifiers occur.</p>
-<p>Function: <code>metabolism_queue_suite_verdict</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/agent_reliability_and_safety.rt#L632-L641">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 632 to 641</a>:</p>
+<p>Function: <code>metabolism_queue_suite_verdict</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/agent_reliability_and_safety.rt#L632-L641">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 632 to 641</a>:</p>
 <pre>// metabolism_queue_reconciliation
 fn metabolism_queue_suite_verdict(has_positives: bool, has_negatives: bool, all_positives_pass: bool, all_negatives_observed: bool, required_negatives_present: bool) -&gt; bool
     ensures { result ≡ (has_positives &amp;&amp; has_negatives &amp;&amp; all_positives_pass &amp;&amp; all_negatives_observed &amp;&amp; required_negatives_present) }

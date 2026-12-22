@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Is every proposed change backed by evidence, with every planted bad one caught? · Practical Formal Verification</title>
   <meta name="description" content="governed_authorization_report_ready answers this, and is proved to follow its rule for every input. The authorization report passes exactly with covered negatives, a clear scan, passing evidence and effect stages and…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Is every proposed change backed by evidence, with every planted bad one caught?</h1>
 <p>The authorization report passes exactly with covered negatives, a clear scan, passing evidence and effect stages and any required export source imports.</p>
-<p>Function: <code>governed_authorization_report_ready</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/formal_math_and_proof.rt#L278-L284">formal/rattle/outcomes/formal_math_and_proof.rt, lines 278 to 284</a>:</p>
+<p>Function: <code>governed_authorization_report_ready</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/formal_math_and_proof.rt#L278-L284">formal/rattle/outcomes/formal_math_and_proof.rt, lines 278 to 284</a>:</p>
 <pre>// proof_derived_governed_mutation_authorization
 fn governed_authorization_report_ready(negatives_covered: bool, scan_clear: bool, evidence_ready: bool, effects_ready: bool, source_imports_satisfied: bool) -&gt; bool
     ensures { result ≡ (negatives_covered &amp;&amp; scan_clear &amp;&amp; evidence_ready &amp;&amp; effects_ready &amp;&amp; source_imports_satisfied) }

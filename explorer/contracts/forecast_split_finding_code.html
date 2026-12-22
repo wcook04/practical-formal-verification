@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Which date errors are there: a late cutoff, an end before the start, or both? · Practical Formal Verification</title>
   <meta name="description" content="forecast_split_finding_code answers this, and is proved to follow its rule for every input. Return the split diagnostic code from date ordinals: bit one for a cutoff on or after the start, and value two for an end…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Which date errors are there: a late cutoff, an end before the start, or both?</h1>
 <p>Return the split diagnostic code from date ordinals: bit one for a cutoff on or after the start, and value two for an end preceding the start. Zero ordinates mean missing dates and suppress the corresponding diagnostic.</p>
-<p>Function: <code>forecast_split_finding_code</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/values.rt#L454-L468">formal/rattle/values.rt, lines 454 to 468</a>:</p>
+<p>Function: <code>forecast_split_finding_code</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/values.rt#L454-L468">formal/rattle/values.rt, lines 454 to 468</a>:</p>
 <pre>// finance_forecast_evaluation_spine
 fn forecast_split_finding_code(cutoff: u32, start: u32, end: u32) -&gt; u32
     ensures exact { result ≡ ((cond (ltb 0 cutoff &amp;&amp; ltb 0 start &amp;&amp; leb start cutoff) 1 0) + (cond (ltb 0 start &amp;&amp; ltb 0 end &amp;&amp; ltb end start) 2 0)) }

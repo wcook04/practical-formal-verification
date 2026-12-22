@@ -28,7 +28,7 @@ const KIND = {
   },
   outcomes: {
     one: 'outcome rule', many: 'outcome rules', title: 'Outcome rules',
-    plain: 'how one stage ends: whether a check passes, a source is accepted or a saved result is reused',
+    plain: 'whether a check passes, a source is accepted or a saved result is reused',
   },
   values: {
     one: 'computed value', many: 'computed values', title: 'Computed values',

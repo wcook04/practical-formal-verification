@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>After the planted failure, must the change be undone and all writing stop? · Practical Formal Verification</title>
   <meta name="description" content="bridge_rollback_failure_refuses_writes answers this, and is proved to follow its rule for every input. The rollback failure witness is accepted when the designated rollback case failed validation, requires rollback and…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>After the planted failure, must the change be undone and all writing stop?</h1>
 <p>The rollback failure witness is accepted when the designated rollback case failed validation, requires rollback and denies writes after failure.</p>
-<p>Function: <code>bridge_rollback_failure_refuses_writes</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/work_landing_and_continuity.rt#L17-L25">formal/rattle/outcomes/work_landing_and_continuity.rt, lines 17 to 25</a>:</p>
+<p>Function: <code>bridge_rollback_failure_refuses_writes</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/work_landing_and_continuity.rt#L17-L25">formal/rattle/outcomes/work_landing_and_continuity.rt, lines 17 to 25</a>:</p>
 <pre>// bridge_phase_continuity_runtime
 fn bridge_rollback_failure_refuses_writes(expected_case: bool, validation_failed: bool, rollback_required: bool, writes_denied: bool) -&gt; bool
     ensures { result ≡ (expected_case &amp;&amp; (validation_failed &amp;&amp; (rollback_required &amp;&amp; writes_denied))) }

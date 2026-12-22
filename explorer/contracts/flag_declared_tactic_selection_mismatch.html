@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does the stated choice of proof method differ from the one the rules pick? · Practical Formal Verification</title>
   <meta name="description" content="flag_declared_tactic_selection_mismatch answers this, and is proved to follow its rule for every input. Reports a route selection integrity finding only when the input declares a selection and it disagrees with the…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Does the stated choice of proof method differ from the one the rules pick?</h1>
 <p>Reports a route selection integrity finding only when the input declares a selection and it disagrees with the computed tactic.</p>
-<p>Function: <code>flag_declared_tactic_selection_mismatch</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/formal_math_and_proof.rt#L417-L423">formal/rattle/outcomes/formal_math_and_proof.rt, lines 417 to 423</a>:</p>
+<p>Function: <code>flag_declared_tactic_selection_mismatch</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/formal_math_and_proof.rt#L417-L423">formal/rattle/outcomes/formal_math_and_proof.rt, lines 417 to 423</a>:</p>
 <pre>// target_shape_tactic_routing_gate
 fn flag_declared_tactic_selection_mismatch(declaration_present: bool, selection_differs: bool) -&gt; bool
     ensures { result ≡ (declaration_present &amp;&amp; selection_differs) }

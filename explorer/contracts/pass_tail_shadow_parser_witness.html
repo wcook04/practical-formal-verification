@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did the reader handle the sample entries and record the badly formed one? · Practical Formal Verification</title>
   <meta name="description" content="pass_tail_shadow_parser_witness answers this, and is proved to follow its rule for every input. Passes the parser exercise only when all covered streams meet their floors, a malformed tuple was observed and the parser…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Did the reader handle the sample entries and record the badly formed one?</h1>
 <p>Passes the parser exercise only when all covered streams meet their floors, a malformed tuple was observed and the parser did not hard-fail.</p>
-<p>Function: <code>pass_tail_shadow_parser_witness</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/import_projection_and_drift.rt#L706-L712">formal/rattle/outcomes/import_projection_and_drift.rt, lines 706 to 712</a>:</p>
+<p>Function: <code>pass_tail_shadow_parser_witness</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/import_projection_and_drift.rt#L706-L712">formal/rattle/outcomes/import_projection_and_drift.rt, lines 706 to 712</a>:</p>
 <pre>// batch8_tools_tail_primitives_capsule
 fn pass_tail_shadow_parser_witness(no_hard_failure: bool, miner_coverage: bool, spine_coverage: bool, prediction_coverage: bool, malformed_observed: bool) -&gt; bool
     ensures { result ≡ (no_hard_failure &amp;&amp; (miner_coverage &amp;&amp; (spine_coverage &amp;&amp; (prediction_coverage &amp;&amp; malformed_observed)))) }

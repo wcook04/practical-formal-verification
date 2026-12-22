@@ -17,7 +17,7 @@ function paintOf(tokens, i, inputs) {
   if (CALLS.has(t) || tokens[i - 1]?.t === 'fn' || (/^\w/.test(t) && tokens[i + 1]?.t === '(' && !inputs.has(t))) return 'tok-f';
   return /^\w/.test(t) ? 'tok-v' : 'tok-o';
 }
-const FATE = { caught: 'the worked examples notice', slipped: 'passes every worked example and breaks the rule', none: 'no input found that breaks the rule' };
+const FATE = { caught: 'fails a worked example', slipped: 'passes every worked example and breaks the rule', none: 'no input found that breaks the rule' };
 
 /**
  * breakCode({ contract, start, changes, onChange })

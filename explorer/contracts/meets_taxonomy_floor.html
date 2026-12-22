@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does this check have the failure reports it needs, if it needs any? · Practical Formal Verification</title>
   <meta name="description" content="meets_taxonomy_floor answers this, and is proved to follow its rule for every input. The failure taxonomy requirement is satisfied exactly when it does not apply or the source supplies a taxonomy report and…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Does this check have the failure reports it needs, if it needs any?</h1>
 <p>The failure taxonomy requirement is satisfied exactly when it does not apply or the source supplies a taxonomy report and representative failures and the receipt supplies a failure mode ledger.</p>
-<p>Function: <code>meets_taxonomy_floor</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/decisions/formal_math_and_proof.rt#L120-L127">formal/rattle/decisions/formal_math_and_proof.rt, lines 120 to 127</a>:</p>
+<p>Function: <code>meets_taxonomy_floor</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/decisions/formal_math_and_proof.rt#L120-L127">formal/rattle/decisions/formal_math_and_proof.rt, lines 120 to 127</a>:</p>
 <pre>// proof_diagnostic_evidence_spine
 fn meets_taxonomy_floor(taxonomy_check: bool, taxonomy_report: bool, representative_failures: bool, ledger: bool) -&gt; bool
     ensures { result ≡ ((not taxonomy_check) || (taxonomy_report &amp;&amp; representative_failures &amp;&amp; ledger)) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does this block have all its source files and every required piece of text? · Practical Formal Verification</title>
   <meta name="description" content="pass_batch6_primitive_source_witness answers this, and is proved to follow its rule for every input. A primitive mechanism passes the source witness only if none of its required modules or anchors are missing.">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Does this block have all its source files and every required piece of text?</h1>
 <p>A primitive mechanism passes the source witness only if none of its required modules or anchors are missing.</p>
-<p>Function: <code>pass_batch6_primitive_source_witness</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/import_projection_and_drift.rt#L268-L274">formal/rattle/outcomes/import_projection_and_drift.rt, lines 268 to 274</a>:</p>
+<p>Function: <code>pass_batch6_primitive_source_witness</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/import_projection_and_drift.rt#L268-L274">formal/rattle/outcomes/import_projection_and_drift.rt, lines 268 to 274</a>:</p>
 <pre>// batch6_unsurfaced_primitives_capsule
 fn pass_batch6_primitive_source_witness(required_modules_present: bool, required_anchors_present: bool) -&gt; bool
     ensures { result ≡ (required_modules_present &amp;&amp; required_anchors_present) }

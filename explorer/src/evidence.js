@@ -229,10 +229,10 @@ export const TRACKS = [
     line: 'Copies with one deliberate mistake were rejected by the prover.',
     checker: 'Dafny prover', when: 'saved result',
     words: 'Copies of that computation with one deliberate mistake were rejected by the prover, so the rules rule out those particular mistakes.',
-    means: 'A proof is only useful if the rules are strict enough to catch mistakes. To test that, copies of the proved code were made, each with one deliberate mistake, and the prover was run on them.',
+    means: 'A proof is only useful if the rules are strict enough to reject wrong code. To test that, copies of the proved code were made, each with one deliberate mistake, and the prover was run on them.',
     filled: 'Every broken copy tried was rejected by the prover, as it should be. That result is saved.',
     empty: 'No result from trying broken copies is recorded for this component in this snapshot.',
-    not: 'That the rules would catch every possible mistake, only the ones that were tried.',
+    not: 'That the prover would reject every possible mistake. Only the copies made for this test were tried.',
     example: 'For the ownership component, one broken copy went back to the old rule of picking the first claim; the prover rejected it.',
   },
   {
@@ -311,7 +311,7 @@ export const KIND_ORDER = ['decisions', 'predicates', 'outcomes', 'values'];
 export const CONTRACT_KIND_WORDS = {
   decisions: { label: 'Decisions', one: 'decision', plain: 'One yes-or-no choice the component acts on, written by hand.' },
   predicates: { label: 'Compiled predicates', one: 'compiled predicate', plain: 'A true-or-false test in the component\u2019s Python, translated into Rattle automatically and proved equal to its rule.' },
-  outcomes: { label: 'Outcome rules', one: 'outcome rule', plain: 'How one stage ends: a check passes, a source is accepted, a saved result is reused.' },
+  outcomes: { label: 'Outcome rules', one: 'outcome rule', plain: 'Whether a check passes, a source is accepted or a saved result is reused.' },
   values: { label: 'Computed values', one: 'computed value', plain: 'A number, given by an exact formula and usually further proved facts.' },
 };
 /** The words for a contract kind: the API's label when it has one. */

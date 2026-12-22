@@ -39,9 +39,9 @@ export async function shareStill(name = 'affinity_clock_distance') {
   ctx.drawImage(picture.canvas, 634, 36, side + 51, side + 51);
   const text = (words, x, y, font, colour) => { ctx.font = font; ctx.fillStyle = css(colour); ctx.fillText(words, x, y); return x + ctx.measureText(words).width; };
   const X = 44;
-  text('Change one symbol.', X, 82, `500 46px ${SERIF}`, inks.ink);
-  text('Every test passes.', X, 134, `500 46px ${SERIF}`, inks.ink);
-  text('The answer is wrong.', X, 186, `500 46px ${SERIF}`, inks.red);
+  text('Change one symbol', X, 82, `500 46px ${SERIF}`, inks.ink);
+  text('and see where', X, 134, `500 46px ${SERIF}`, inks.ink);
+  text('the answer is wrong', X, 186, `500 46px ${SERIF}`, inks.red);
 
   // The changed line: the new symbol in place, the old one struck through above it.
   const line = contract.text.split('\n')[change.line], from = change.at - contract.text.split('\n').slice(0, change.line).join('\n').length - 1;

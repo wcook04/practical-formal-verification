@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>What do the low 32 bits of the log’s byte count become after this chunk? · Practical Formal Verification</title>
   <meta name="description" content="worker_log_count_word answers this, and is proved to follow its rule for every input. The capture loop adds each observed chunk length to the low word of its byte count.">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>What do the low 32 bits of the log’s byte count become after this chunk?</h1>
 <p>The capture loop adds each observed chunk length to the low word of its byte count. The returned word is the full sum below 2^32 and the sum minus 2^32 otherwise. It is smaller than the prior word exactly when the host must carry into the high words.</p>
-<p>Function: <code>worker_log_count_word</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/values.rt#L1252-L1260">formal/rattle/values.rt, lines 1252 to 1260</a>:</p>
+<p>Function: <code>worker_log_count_word</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/values.rt#L1252-L1260">formal/rattle/values.rt, lines 1252 to 1260</a>:</p>
 <pre>// worker
 fn worker_log_count_word(prior: u32, incoming: u32) -&gt; u32
     ensures exact { result ≡ cond (leb (prior + incoming) 4294967295) (prior + incoming) ((prior + incoming) - 4294967296) }

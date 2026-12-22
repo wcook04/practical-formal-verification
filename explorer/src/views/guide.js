@@ -28,9 +28,9 @@ const n = (x) => x.toLocaleString('en-GB');
 
 const STEPS = [
   { id: 'problem', short: 'The problem', title: 'How far apart are two times?' },
-  { id: 'tests', short: 'Tests', title: 'Tests try a few pairs' },
-  { id: 'mistake', short: 'A missed mistake', title: 'Change one symbol and every test still passes' },
-  { id: 'rule', short: 'The proof', title: 'A rule for every pair, proved' },
+  { id: 'tests', short: 'Examples', title: 'The worked examples try a few pairs' },
+  { id: 'mistake', short: 'One change', title: 'With one symbol changed, all nine examples still pass' },
+  { id: 'rule', short: 'The proof', title: 'Three rules, proved for every pair' },
   { id: 'program', short: 'What runs', title: 'From the proof to the program that runs' },
   { id: 'many', short: 'All 877', title: 'The same for 877 functions' },
   { id: 'limits', short: 'What isn’t proved', title: 'What isn’t proved' },
@@ -119,9 +119,9 @@ function passStrip(lesson) {
 
 // Step 4: the three rules. Pressing one shows it on the square.
 const RULE_WORDS = {
-  exact: 'The answer is the short way round. For a number that is no time of day, it is 0.',
+  exact: 'The answer is the shorter way round the clock. For a number that is not a time of day, it is 0.',
   bounded: 'The answer is never more than 720 minutes, half a day.',
-  coincidence: 'The answer is 0 exactly when the two times are the same, or one of them is no time of day.',
+  coincidence: 'The answer is 0 exactly when the two times are the same, or one of them is not a time of day.',
 };
 function ruleList(lesson) {
   const { contract, start } = lesson;
@@ -196,7 +196,7 @@ export async function mountGuide(root, { signal, navigate }) {
     tests: section('tests',
       p('A day has 1,440 minutes, so there are 2,073,600 pairs of times. Each is one point of the square. The function comes with nine ', term('example', 'worked examples'), ': seven are the numbered dots.'),
       exampleTable(lesson),
-      p('Examples 8 and 9 use numbers that are no time of day; the answer must then be 0. Trying every pair of times, one a second, would take 24 days.')),
+      p('Examples 8 and 9 use numbers that are not times of day; the answer must then be 0. Trying every pair of times, one a second, would take 24 days.')),
     mistake: section('mistake',
       p(`On line ${line} of the function, a minus becomes a plus.`),
       changeBlock(lesson), passStrip(lesson),
@@ -206,13 +206,13 @@ export async function mountGuide(root, { signal, navigate }) {
     rule: section('rule',
       p('A ', term('contract'), ' is the function together with rules about its answer. This one has three. Each starts with ', term('ensures'), ' and must hold whatever the inputs are. Press a rule to see it on the square.'),
       ruleList(lesson),
-      p(out(RATTLE, 'Rattle'), ', a research preview, is a programming language with a ', term('prover', 'prover'), ' built in: its proof checker, AnTT, checks a proof of every rule. Its ', out(THREATS, 'threat model'), ' lists what it takes on trust.'),
+      p(out(RATTLE, 'Rattle'), ', a research preview, is a programming language with a ', term('prover', 'prover'), ' built in: its proof checker, AnTT, checks a proof of every rule. Its ', out(THREATS, 'threat model'), ' lists what is trusted without proof.'),
       p('For the function as written, Rattle proved all three rules, and that it always returns an answer. That holds for the whole square at once, and for every other pair of numbers up to 4,294,967,295. At this scale, a square of all those pairs would be about ', km, ' kilometres wide.'),
-      p('The changed copy fails twice. At 03:00 and 20:00 the first rule requires 420 minutes, and it returns 60. At 02:00 and 23:00 it stops with no answer. No proof exists that it does what the contract says, so Rattle cannot accept it.')),
+      p('Here are two pairs where the changed copy breaks the contract. At 03:00 and 20:00 the first rule requires 420 minutes, and it returns 60. At 02:00 and 23:00 it stops with no answer. No proof exists that it does what the contract says, so Rattle cannot accept it.')),
   };
   const words = h('div', { class: 'gd-words gd-words--first' },
-    h('header', { class: 'gd-top' }, h('h1', { class: 'gd-title' }, 'A test tries a few inputs. A proof covers every one.'),
-      h('p', { class: 'gd-lede' }, 'Take one small function from a real Python program, break it, and see what was proved about it.')),
+    h('header', { class: 'gd-top' }, h('h1', { class: 'gd-title' }, 'How one small function is proved for every input'),
+      h('p', { class: 'gd-lede' }, 'The function works out how far apart two times of day are. Change it, run its worked examples, and read the three rules Rattle proved about it.')),
     phase.problem);
   const holder = h('div', { class: 'gd-holder' });
   // In reading order: step 1, the figure, then the steps that change it.
@@ -230,25 +230,25 @@ export async function mountGuide(root, { signal, navigate }) {
   const { kinds, owners } = countRules(rattle.rule_index);
   const kindBox = h('div', {}, kindFigure(kinds));
   const many = section('many',
-    h('div', { class: 'gd-many__lead' }, h('p', { class: 'gd-wide' }, 'Each of the 877 contracts is a small function with its rules, proved by Rattle for every combination of its inputs. None has a ', term('precondition'), ': there is no input a proof sets aside. Every one of the 88 ', term('component', 'components'), ' calls at least one.'),
+    h('div', { class: 'gd-many__lead' }, h('p', { class: 'gd-wide' }, 'Each of the 877 contracts is a small function with its rules, proved by Rattle for every combination of its inputs. None has a ', term('precondition'), ', so no input is excluded from a proof. Every one of the 88 ', term('component', 'components'), ' calls at least one.'),
       h('p', { class: 'gd-more' }, 'The ', saved(), ' records the run that proved them. ', guide('What is proved and what is trusted'), ' has the command that repeats it.')),
     kindBox, componentFigure(owners, { navigate }),
-    h('h3', { class: 'gd-sub' }, 'Would the rules catch a mistake?'),
+    h('h3', { class: 'gd-sub' }, 'Wrong functions tried against the rules'),
     h('div', { class: 'gd-teeth' },
-      h('div', {}, constantFigure(), h('p', { class: 'gd-note' }, 'A rule that accepted any of these would say too little. The other 15 functions return a numbered step and were not part of this test.')),
+      h('div', {}, constantFigure(), h('p', { class: 'gd-note' }, 'If Rattle had accepted one of these, its rule would have been too weak. The other 15 functions return a numbered step and were not part of this test.')),
       h('div', {}, changeFigure(), h('p', { class: 'gd-note' }, 'Worked out by the code of this website, not by Rattle. Line ', String(line), ' above is one of the 574.'))));
 
   // Step 7.
   const limit = (what, instead) => h('tr', {}, h('th', { scope: 'row' }, what), h('td', {}, instead));
   const limits = section('limits',
     h('p', { class: 'gd-wide' }, 'The proofs are about 877 small functions. The programs around them are ordinary software.'), linesFigure(),
-    h('table', { class: 'gd-limits' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Not proved'), h('th', { scope: 'col' }, 'What there is instead'))),
+    h('table', { class: 'gd-limits' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Not proved'), h('th', { scope: 'col' }, 'What is known about it'))),
       h('tbody', {},
         limit('The Python around each call', withTerms('It reads files, works out the inputs and uses the answer. It is tested. Of 2,978 {function|Python functions}, 615 call a contract; none has its own body proved, and no component is proved {endtoend|from end to end}.')),
         limit('Reading a value for a compiled predicate', withTerms('Before each of the 250 {predicate|compiled predicates}, a tested step turns the Python value into numbers. For a value it does not cover, such as a subclass or a not-a-number float, the original Python line runs and the contract is not used.')),
         limit('The generator', withTerms('It turns proved functions into Python. Its output is run on all 4,816 worked examples, and compared on 46,568 inputs with the {backend|compiled library}, which runs instead on a Mac where it has been built.')),
         limit('Rattle itself', [...withTerms('It is a research preview. Its front end, its proof checker and its libraries of logic are trusted. The proof is about {mir}, the form Rattle’s compiler gives a function before it makes machine code, so the machine code is trusted too. Its '), out(THREATS, 'threat model'), ' lists the faults its authors know of.']),
-        limit('That a rule is the right rule', 'No independent review of the rules is recorded. In many true-or-false contracts the rule and the function are the same condition written twice, so a mistake in it is in both. For the 250 compiled predicates, both come from one Python line.'),
+        limit('That each rule says what the program needs', 'No independent review of the rules is recorded. In many true-or-false contracts the rule and the function are the same condition written twice, so a mistake in it is in both. For the 250 compiled predicates, both come from one Python line.'),
         limit('That each contract is used in an ordinary run', 'When the public examples were rerun, they reached 662 of the 824 contracts inside components. Only tests reached the other 162. This was counted once, on an earlier version.'),
         limit('That the proofs hold after an edit', ['The checks on every pull request do not run the Rattle proofs again. They confirm that the saved proof result still matches the files. ', h('a', { href: '/guide#run', 'data-route': '' }, 'The last step'), ' has the command that proves all 877 again.']))),
     h('p', { class: 'gd-more' }, guide('What is proved and what is trusted'), ' names the file or command that shows each of these. The counts of examples and comparisons are in the ', saved(), '.'));
@@ -301,7 +301,7 @@ make verify-rattle`,
   // For a reader who knows contracts: what is proved, by what, over which inputs, in the served text.
   // The strongest rule comes first in the file: it gives the answer for every input.
   const { lines, ensures } = lesson.contract, exact = ensures.find((e) => e.name === 'exact');
-  const signature = () => h('p', { class: 'gd-sig' }, h('span', { class: 'gd-sig__say' }, 'Proved with ', term('rattle', 'Rattle'), ' for every pair of ', term('u32'), ' inputs, with no ', term('precondition'), ': it always returns, and for two times the answer is the short way round'),
+  const signature = () => h('p', { class: 'gd-sig' }, h('span', { class: 'gd-sig__say' }, 'Proved with ', term('rattle', 'Rattle'), ' for every pair of ', term('u32'), ' inputs, with no ', term('precondition'), ': it always returns, and for two times the answer is the shorter way round'),
     h('a', { href: contractPage, 'data-route': '' }, h('code', {}, codeWords(lines[1].trim().replace(/^fn /, ''))), ' ',
       h('span', { class: 'gd-sig__rule' }, h('code', {}, codeWords(`${lines[exact.line].trim()} ${lines[exact.line + 1].trim()} … }`)), ` and ${ensures.length - 1} more rules`), h('span', { class: 'sr-only' }, ', open this contract')));
 

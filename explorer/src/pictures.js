@@ -90,7 +90,7 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
   const readout = h('p', { class: 'pic__read', 'aria-live': 'polite' });
   const legend = h('div', { class: 'pic__legend' });
   const tools = h('div', { class: 'pic__tools' });
-  const title = h('h2', { class: 'sr-only' }, 'Every input at once');
+  const title = h('h2', { class: 'sr-only' }, 'The rule, drawn over every input');
   const el = h('figure', { class: 'pic', 'aria-label': 'Every input, coloured by the result' }, title, says, stage, cases, readout, legend, tools, under);
 
   // Which stretch of a plane to draw, and which inputs to hold still.

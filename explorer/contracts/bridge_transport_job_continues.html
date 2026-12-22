@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Can the paused job be picked up again from its resume note? · Practical Formal Verification</title>
   <meta name="description" content="bridge_transport_job_continues answers this, and is proved to follow its rule for every input. The valid-job transport witness passes when the detached job has yielded, both labels are allowed, the body is omitted, the…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Can the paused job be picked up again from its resume note?</h1>
 <p>The valid-job transport witness passes when the detached job has yielded, both labels are allowed, the body is omitted, the unconsumed packet binds the job and claim, and a fresh heartbeat agrees on phase and continuity.</p>
-<p>Function: <code>bridge_transport_job_continues</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/work_landing_and_continuity.rt#L1-L15">formal/rattle/outcomes/work_landing_and_continuity.rt, lines 1 to 15</a>:</p>
+<p>Function: <code>bridge_transport_job_continues</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/work_landing_and_continuity.rt#L1-L15">formal/rattle/outcomes/work_landing_and_continuity.rt, lines 1 to 15</a>:</p>
 <pre>// bridge_phase_continuity_runtime
 fn bridge_transport_job_continues(yielded: bool, job_transport_allowed: bool, packet_transport_allowed: bool, payload_omitted: bool, job_id_matches: bool, claim_ref_matches: bool, packet_unconsumed: bool, fresh_heartbeat: bool, phase_matches: bool, continuity_matches: bool) -&gt; bool
     ensures { result ≡ (yielded &amp;&amp; (job_transport_allowed &amp;&amp; (packet_transport_allowed &amp;&amp; (payload_omitted &amp;&amp; (job_id_matches &amp;&amp; (claim_ref_matches &amp;&amp; (packet_unconsumed &amp;&amp; (fresh_heartbeat &amp;&amp; (phase_matches &amp;&amp; continuity_matches))))))))) }

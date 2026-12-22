@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Is the saved import check still up to date with the files it was made from? · Practical Formal Verification</title>
   <meta name="description" content="projection_cache_current answers this, and is proved to follow its rule for every input. An existing projection bundle receipt is current when its input path exists, no tracked input or source is newer, and the source…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Is the saved import check still up to date with the files it was made from?</h1>
 <p>An existing projection bundle receipt is current when its input path exists, no tracked input or source is newer, and the source manifest was not found stale.</p>
-<p>Function: <code>projection_cache_current</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/decisions/import_projection_and_drift.rt#L164-L172">formal/rattle/decisions/import_projection_and_drift.rt, lines 164 to 172</a>:</p>
+<p>Function: <code>projection_cache_current</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/decisions/import_projection_and_drift.rt#L164-L172">formal/rattle/decisions/import_projection_and_drift.rt, lines 164 to 172</a>:</p>
 <pre>// macro_projection_import_protocol
 fn projection_cache_current(input_exists: bool, newer_inputs: u32, newer_source: bool, source_manifest_stale: bool) -&gt; bool
     ensures { result ≡ (input_exists &amp;&amp; eqb newer_inputs 0 &amp;&amp; (not newer_source) &amp;&amp; (not source_manifest_stale)) }

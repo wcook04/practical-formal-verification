@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does this pattern fail to name any written rule that governs it? · Practical Formal Verification</title>
   <meta name="description" content="body_pattern_binding_contract_binding_lacks_governing_standard answers this, and is proved to follow its rule for every input. A binding receives a missing-standard finding when neither its governing standard nor its…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Does this pattern fail to name any written rule that governs it?</h1>
 <p>A binding receives a missing-standard finding when neither its governing standard nor its standard references are present by truthiness.</p>
-<p>Function: <code>body_pattern_binding_contract_binding_lacks_governing_standard</code>. Kind: a test compiled from the Python. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/predicates.rt#L1481-L1487">formal/rattle/predicates.rt, lines 1481 to 1487</a>:</p>
+<p>Function: <code>body_pattern_binding_contract_binding_lacks_governing_standard</code>. Kind: a test compiled from the Python. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/predicates.rt#L1481-L1487">formal/rattle/predicates.rt, lines 1481 to 1487</a>:</p>
 <pre>// pattern_binding_contract
 fn body_pattern_binding_contract_binding_lacks_governing_standard(v0: u32, v1: u32) -&gt; bool
     ensures { result ≡ ((not (leb 7 v0)) &amp;&amp; (not (leb 7 v1))) }

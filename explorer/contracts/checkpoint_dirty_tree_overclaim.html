@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Was a safe, separate save blocked only because of other unsaved changes? · Practical Formal Verification</title>
   <meta name="description" content="checkpoint_dirty_tree_overclaim answers this, and is proved to follow its rule for every input. The checkpoint report flags a dirty-tree overclaim when the tree is dirty, the owned paths are isolated, no secret is…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Was a safe, separate save blocked only because of other unsaved changes?</h1>
 <p>The checkpoint report flags a dirty-tree overclaim when the tree is dirty, the owned paths are isolated, no secret is suspected, and the case either selects hard stop or claims scoped work is blocked.</p>
-<p>Function: <code>checkpoint_dirty_tree_overclaim</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/behavior/work_landing_and_continuity.rt#L27-L36">formal/rattle/behavior/work_landing_and_continuity.rt, lines 27 to 36</a>:</p>
+<p>Function: <code>checkpoint_dirty_tree_overclaim</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/behavior/work_landing_and_continuity.rt#L27-L36">formal/rattle/behavior/work_landing_and_continuity.rt, lines 27 to 36</a>:</p>
 <pre>// mission_transaction_work_spine
 fn checkpoint_dirty_tree_overclaim(dirty_tree: bool, paths_isolated: bool, no_secret: bool, hard_stop_selected: bool, scoped_block_claimed: bool) -&gt; bool
     ensures { result ≡ (dirty_tree &amp;&amp; paths_isolated &amp;&amp; no_secret &amp;&amp; (hard_stop_selected || scoped_block_claimed)) }

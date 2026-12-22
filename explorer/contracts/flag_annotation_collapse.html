@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Are the first two sentences of this second-stage note at least 90% alike? · Practical Formal Verification</title>
   <meta name="description" content="flag_annotation_collapse answers this, and is proved to follow its rule for every input. A parsed annotation triggers the collapse finding exactly when it comes from a phase-two miner, both of its first two sentences…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Are the first two sentences of this second-stage note at least 90% alike?</h1>
 <p>A parsed annotation triggers the collapse finding exactly when it comes from a phase-two miner, both of its first two sentences normalize to nonempty text and their similarity is at least 0.90.</p>
-<p>Function: <code>flag_annotation_collapse</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/decisions/import_projection_and_drift.rt#L107-L114">formal/rattle/decisions/import_projection_and_drift.rt, lines 107 to 114</a>:</p>
+<p>Function: <code>flag_annotation_collapse</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/decisions/import_projection_and_drift.rt#L107-L114">formal/rattle/decisions/import_projection_and_drift.rt, lines 107 to 114</a>:</p>
 <pre>// batch8_policy_engines_capsule
 fn flag_annotation_collapse(phase_two: bool, first_present: bool, second_present: bool, similarity_at_floor: bool) -&gt; bool
     ensures { result ≡ (phase_two &amp;&amp; first_present &amp;&amp; second_present &amp;&amp; similarity_at_floor) }

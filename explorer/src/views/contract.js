@@ -198,9 +198,9 @@ function callSection(rule, owner, ownerLink, source) {
   const callBox = h('div', { class: 'ins-pane' }), panes = h('div', { class: 'ins-panes' }, callBox,
     built ? pane('What runs', 'This Python was generated from the proved function. Tests compare the two; the generator has no proof. On a Mac with an Apple chip, a compiled library can run instead.', built.source, built.line_start, built.line_end,
       pythonBlock(built.text.trimEnd().split('\n').map((text, i) => ({ no: built.line_start + i, text })), { label: 'The generated Python version', names: [rule.name] })) : null);
-  const lead = made ? ['The Python function ', ...where, ' holds the line. Calls to it run the proved contract.'] : ['The Python function ', ...where, ' works out the inputs, calls this function and uses its answer.'];
+  const lead = made ? ['The Python function ', ...where, ' contains the original line. Calls to it now run the proved contract.'] : ['The Python function ', ...where, ' works out the inputs, calls this function and uses its answer.'];
   const facts = h('dl', { class: 'facts ctp-facts' },
-    fact('What the Python does itself', h('span', { class: 'ctp-outside' }, rule.expression ? 'Python reads the value, and answers by itself for anything this contract does not take.' : rule.outside || 'The records name nothing further.')),
+    fact('What stays in Python', h('span', { class: 'ctp-outside' }, rule.expression ? 'Python reads the value. For any value this contract does not take, the original Python line runs.' : rule.outside || 'The records name nothing further.')),
     owner?.type !== 'component' && rule.in_ordinary_replay == null ? null : fact('When the component is run again', rule.in_ordinary_replay === true ? 'This function is called.'
       : rule.in_ordinary_replay === false ? ['This function is not called. ', h('span', { class: 'muted' }, 'It is used only when a saved result is reused, on another way into the program, or on an input the program must refuse.')] : 'Not recorded.'),
     rule.shared_implementation ? fact('Arithmetic', h('code', {}, rule.shared_implementation), ', proved once and called by several contracts') : null,

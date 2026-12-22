@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Was this saved result made by the same checker from the same pattern files? · Practical Formal Verification</title>
   <meta name="description" content="pattern_bundle_receipt_current answers this, and is proved to follow its rule for every input. The cache advances past receipt metadata exactly when the schema, owner and bundle mode match and the receipt matches the…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Was this saved result made by the same checker from the same pattern files?</h1>
 <p>The cache advances past receipt metadata exactly when the schema, owner and bundle mode match and the receipt matches the current freshness digest.</p>
-<p>Function: <code>pattern_bundle_receipt_current</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/architecture_and_navigation.rt#L155-L161">formal/rattle/outcomes/architecture_and_navigation.rt, lines 155 to 161</a>:</p>
+<p>Function: <code>pattern_bundle_receipt_current</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/architecture_and_navigation.rt#L155-L161">formal/rattle/outcomes/architecture_and_navigation.rt, lines 155 to 161</a>:</p>
 <pre>// pattern_binding_contract
 fn pattern_bundle_receipt_current(schema_matches: bool, owner_matches: bool, mode_matches: bool, basis_matches: bool) -&gt; bool
     ensures { result ≡ (schema_matches &amp;&amp; owner_matches &amp;&amp; mode_matches &amp;&amp; basis_matches) }

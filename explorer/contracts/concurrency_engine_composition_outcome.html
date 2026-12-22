@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Are all the ownership checks present, and has each one passed? · Practical Formal Verification</title>
   <meta name="description" content="concurrency_engine_composition_outcome answers this, and is proved to follow its rule for every input. The component exercise passes when the builder, failure matrix, bridge membrane, ledger seed, generated-claim lens…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Are all the ownership checks present, and has each one passed?</h1>
 <p>The component exercise passes when the builder, failure matrix, bridge membrane, ledger seed, generated-claim lens and closure lens all pass and every expected engine ID is present.</p>
-<p>Function: <code>concurrency_engine_composition_outcome</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/work_landing_and_continuity.rt#L49-L60">formal/rattle/outcomes/work_landing_and_continuity.rt, lines 49 to 60</a>:</p>
+<p>Function: <code>concurrency_engine_composition_outcome</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/work_landing_and_continuity.rt#L49-L60">formal/rattle/outcomes/work_landing_and_continuity.rt, lines 49 to 60</a>:</p>
 <pre>// concurrency_mission_control
 fn concurrency_engine_composition_outcome(original_passes: bool, failure_matrix_passes: bool, bridge_membrane_passes: bool, ledger_seed_passes: bool, claim_lens_passes: bool, closure_lens_passes: bool, engine_ids_complete: bool) -&gt; bool
     ensures { result ≡ (original_passes &amp;&amp; (failure_matrix_passes &amp;&amp; (bridge_membrane_passes &amp;&amp; (ledger_seed_passes &amp;&amp; (claim_lens_passes &amp;&amp; (closure_lens_passes &amp;&amp; engine_ids_complete)))))) }

@@ -121,18 +121,18 @@ export async function mountBreak(root, { url, navigate, signal }) {
     const i = list.find((x) => !text.fates.has(x)) ?? list[(list.indexOf(now) + 1) % Math.max(1, list.length)];
     return i === undefined || i === now ? null : i;
   }
-  const missed = examples.length === 1 ? 'the example misses' : `all ${num(examples.length)} examples miss`;
+  const missed = examples.length === 1 ? 'passes the example' : `passes all ${num(examples.length)} examples`;
   const showOne = (words, ink) => (another() === null ? null : button(words, () => choose(another()), ink));
   const here = () => `/break?${new URLSearchParams({ of: name, ...(now === null ? {} : { change: now }) })}`;
   const back = () => button('Put it back', () => choose(null));
   const contractLink = (words) => h('a', { class: 'bk-proved', href: contractHref(name, here()), 'data-route': '' }, words);
   function rest() {
     const n = slips().length;
-    tell('rest', changes.length ? 'Which symbol would you change?' : 'No symbol here can be changed',
-      h('p', {}, entry?.says ?? data.claim, ' A Python program uses it, and ', contractLink(`Rattle proved its rule${contract.ensures.length === 1 ? '' : 's'} for all ${big(size)} ${units}`), '.',
-        codes ? ' The inputs are codes for the type and size of a Python value. The proof covers every number, including codes that Python never sends.' : '', changes.length ? ' Press any underlined symbol.' : ' The body of this function is a single name or value.'),
-      changes.length ? h('span', { class: 'bk-acts__say' }, !tally ? `${plural(changes.length, 'one-symbol change')} can be made here.` : n ? `Of the ${num(changes.length)} changes you can make, ${num(n)} pass${n === 1 ? 'es' : ''} every example and ${n === 1 ? 'is' : 'are'} still wrong.` : `None of the ${num(changes.length)} changes you can make is wrong and still passes every example.`) : null);
-    put(first, showOne('Show me one that slips past', true));
+    tell('rest', changes.length ? 'Press a symbol to change it' : 'No symbol here can be changed',
+      h('p', {}, entry?.says ?? data.claim, ' A Python program calls it, and ', contractLink(`Rattle proved its rule${contract.ensures.length === 1 ? '' : 's'} for all ${big(size)} ${units}`), '.',
+        codes ? ' The inputs are codes for the type and size of a Python value. The proof covers every number, including codes that no Python value gives.' : '', changes.length ? ' The symbols you can change are underlined.' : ' The body of this function is a single name or value.'),
+      changes.length ? h('span', { class: 'bk-acts__say' }, !tally ? `${plural(changes.length, 'one-symbol change')} can be made here.` : n ? `Of the ${num(changes.length)} changes you can make, ${num(n)} pass${n === 1 ? 'es' : ''} every worked example and still break${n === 1 ? 's' : ''} a rule.` : `Every one of the ${num(changes.length)} changes you can make either fails a worked example or breaks no rule on the inputs tried.`) : null);
+    put(first, showOne('Show me one that passes and is wrong', true));
     first.hidden = !first.firstChild; testWords.hidden = !first.hidden;
   }
 
@@ -170,8 +170,8 @@ export async function mountBreak(root, { url, navigate, signal }) {
     if (s.fate === 'slipped') { found(); return; }
     if (s.fate === 'caught') {
       const n = s.caught.length, e = examples[s.caught[0]];
-      tell('caught', n === examples.length ? (n === 1 ? 'The worked example notices this one' : 'Every worked example notices this one') : `${num(n)} of the ${num(examples.length)} worked examples notice${n === 1 ? 's' : ''} this one`,
-        h('p', {}, `Example ${s.caught[0] + 1}: at `, inputHere(e), ', ', requires(brokenRule(contract, s.changed, e)), '.'), [showOne(`Show me a change ${missed}`, true), back()]);
+      tell('caught', n === examples.length ? (n === 1 ? 'This change fails the worked example' : 'This change fails every worked example') : `This change fails ${num(n)} of the ${num(examples.length)} worked examples`,
+        h('p', {}, `Example ${s.caught[0] + 1}: at `, inputHere(e), ', ', requires(brokenRule(contract, s.changed, e)), '.'), [showOne(`Show me a wrong change that ${missed}`, true), back()]);
       return;
     }
     const sure = s.count?.all && s.count.wrong === 0n;
@@ -235,9 +235,9 @@ export async function mountBreak(root, { url, navigate, signal }) {
     const c = counted(study), slice = Object.keys(study.sides.held ?? {}).length > 0;
     await picture.flight((stage) => {
       if (mine !== run) return;
-      if (stage === 'out') tell('run', examples.length === 1 ? 'The example passes' : `All ${num(examples.length)} examples pass`, h('p', {}, 'Is the changed function still right on every other input? The picture draws back to take them all in.'), skip());
-      if (stage === 'all') tell('run', study.showing ? 'It is wrong on all the red' : 'Somewhere in here it is wrong', h('p', {}, study.showing ? 'No worked example lies in the red part.' : `This is every ${unit}${slice ? ' in this square' : ''}. The wrong ones take up far less than one pixel, so nothing shows.`), skip());
-      if (stage === 'down' && !study.model.cols) tell('run', study.showing ? 'Down to the nearest wrong one' : 'Ten times closer, and again', h('p', {}, `Each box is a tenth as wide as the one before. ${c.rare ? 'The wrong inputs are drawn at their true size.' : ''}`), skip());
+      if (stage === 'out') tell('run', examples.length === 1 ? 'The example passes' : `All ${num(examples.length)} examples pass`, h('p', {}, 'Is the changed function still right on every other input? The picture zooms out to show them.'), skip());
+      if (stage === 'all') tell('run', study.showing ? 'It is wrong on every red input' : 'It is wrong on some of these inputs', h('p', {}, study.showing ? 'No worked example lies in the red part.' : `This is every ${unit}${slice ? ' in this square' : ''}. The wrong ones take up far less than one pixel, so nothing shows.`), skip());
+      if (stage === 'down' && !study.model.cols) tell('run', study.showing ? 'Zooming in on the nearest wrong input' : 'Zooming in, ten times at each step', h('p', {}, `Each box is a tenth as wide as the one before. ${c.rare ? 'The wrong inputs are drawn at their true size.' : ''}`), skip());
     });
     if (mine !== run) return;
     found(); announce(head.textContent);
@@ -290,7 +290,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
 
   /* The page ----------------------------------------------------------------------------------- */
   root.append(h('div', { class: 'page page--wide bk' },
-    h('h1', { class: 'bk-title' }, 'Change one symbol. Every test passes. ', h('span', { class: 'is-wrong' }, 'The answer is wrong.')),
+    h('h1', { class: 'bk-title' }, 'Change one symbol and see where ', h('span', { class: 'is-wrong' }, 'the answer is wrong')),
     // Three inputs or more make longer sentences under the code: the editor leaves them the room.
     h('div', { class: 'bk-bench', style: contract.inputs.length > 2 ? '--bk-below:462px' : null },
       h('div', { class: 'bk-left' }, pane, h('div', { class: 'bk-tests' }, h('div', { class: 'bk-ticks', role: 'group', 'aria-label': 'Worked examples' }, ticks), testWords, first), verdict),
@@ -300,7 +300,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
       h('div', { class: 'bk-cols' },
         h('p', {}, 'Rattle proved the function as it is written in the file. The changed function is run by this page, in your browser. Rattle was not run on it. One input at which a rule is false is enough to know that no proof exists.'),
         h('p', {}, 'The wrong inputs are counted exactly. These functions compare, add and subtract, so the square of inputs falls into pieces with straight edges, and the inputs in each piece can be counted. Where a function cannot be cut up like that, the page shows a wrong input and gives no count.'),
-        h('p', {}, 'Changing a program on purpose to see whether its tests notice is called mutation testing. A changed program that passes them all is a surviving mutant. One that makes no difference is an equivalent mutant.'),
+        h('p', {}, 'Changing a program on purpose to see whether its tests then fail is called mutation testing. A changed program that passes them all is a surviving mutant. One that makes no difference is an equivalent mutant.'),
         h('p', {}, openLink, ' for its rules in words, the Python that calls it, and how to run the proof yourself.')))));
 
   const room = () => {

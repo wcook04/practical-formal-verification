@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did this proof use an undeclared library fact, without citing a forbidden one? · Practical Formal Verification</title>
   <meta name="description" content="escalate_undeclared_prior answers this, and is proved to follow its rule for every input. The classifier escalates as an undeclared library prior when a residual undeclared symbol exists and the cited-unallowed-premise…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Did this proof use an undeclared library fact, without citing a forbidden one?</h1>
 <p>The classifier escalates as an undeclared library prior when a residual undeclared symbol exists and the cited-unallowed-premise branch has no premise IDs.</p>
-<p>Function: <code>escalate_undeclared_prior</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/decisions/formal_math_and_proof.rt#L156-L162">formal/rattle/decisions/formal_math_and_proof.rt, lines 156 to 162</a>:</p>
+<p>Function: <code>escalate_undeclared_prior</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/decisions/formal_math_and_proof.rt#L156-L162">formal/rattle/decisions/formal_math_and_proof.rt, lines 156 to 162</a>:</p>
 <pre>// undeclared_library_prior_symbol_classifier
 fn escalate_undeclared_prior(overbudget: bool, undeclared: bool) -&gt; bool
     ensures { result ≡ ((not overbudget) &amp;&amp; undeclared) }

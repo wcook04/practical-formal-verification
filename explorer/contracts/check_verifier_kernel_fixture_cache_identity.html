@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Is this saved result a pass from the same command on the example data? · Practical Formal Verification</title>
   <meta name="description" content="check_verifier_kernel_fixture_cache_identity answers this, and is proved to follow its rule for every input. Allows the saved verifier kernel fixture result to advance to companion evidence checks only for the expected…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Is this saved result a pass from the same command on the example data?</h1>
 <p>Allows the saved verifier kernel fixture result to advance to companion evidence checks only for the expected schema, passing status, invocation and mode.</p>
-<p>Function: <code>check_verifier_kernel_fixture_cache_identity</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/formal_math_and_proof.rt#L521-L529">formal/rattle/outcomes/formal_math_and_proof.rt, lines 521 to 529</a>:</p>
+<p>Function: <code>check_verifier_kernel_fixture_cache_identity</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/formal_math_and_proof.rt#L521-L529">formal/rattle/outcomes/formal_math_and_proof.rt, lines 521 to 529</a>:</p>
 <pre>// verifier_lab_kernel
 fn check_verifier_kernel_fixture_cache_identity(expected_schema: bool, status_passes: bool, command_matches: bool, expected_mode: bool) -&gt; bool
     ensures { result ≡ (expected_schema &amp;&amp; status_passes &amp;&amp; command_matches &amp;&amp; expected_mode) }

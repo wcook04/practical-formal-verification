@@ -82,7 +82,7 @@ export async function mountProof(root, { id, url, signal }) {
     fact('Proved for', words.reach || p.inputModel),
     fact('Dafny reported', `${count(p.verifiedTasks || 0, 'check')} passed, and ${['no broken copy', 'the one broken copy', 'both broken copies', 'all three broken copies'][p.mutants.length] || `all ${p.mutants.length} broken copies`} rejected`),
     fact(kernel ? 'Called by' : 'Used by', component ? h('a', { href: `/components/${encodeURIComponent(component.id)}`, 'data-route': '' }, component.title) : kernel ? 'no component' : `the system itself: it ${CORE_NAMES[p.id]?.[1] || 'uses it'}`),
-    fact('Taken for granted', 'Dafny, its Python compiler, Python itself, and ', h('a', { href: '#s-trust', onclick: (e) => { e.preventDefault(); goTo('s-trust'); } }, 'the code that passes data in')));
+    fact('Trusted without proof', 'Dafny, its Python compiler, Python itself, and ', h('a', { href: '#s-trust', onclick: (e) => { e.preventDefault(); goTo('s-trust'); } }, 'the code that passes data in')));
 
   // The clauses.
   const rules = words.rules.map((r) => ({ ...r, clause: book.clause(r.at), meaning: r.means ? book.clause(r.means) : null })).filter((r) => r.clause);
@@ -233,22 +233,22 @@ export async function mountProof(root, { id, url, signal }) {
     .catch(() => { if (!signal?.aborted) put(route, routeView({ p, kernel, component, source, found: null, version })); });
 
   const writeup = h('div', { class: 'pf-writeup' }, record.guide || detail.guide ? renderGuide(record.guide || detail.guide, model.links) : h('p', { class: 'pg-note' }, 'No write-up is saved for this proof.'));
-  const trust = section('trust', 'What was taken for granted, and what lies outside',
+  const trust = section('trust', 'What is trusted without proof, and what is not covered',
     h('div', { class: 'pf-trust' },
-      h('div', {}, h('h3', { class: 'pg-sub' }, 'The proof takes for granted'), h('ul', { class: 'pg-list' },
+      h('div', {}, h('h3', { class: 'pg-sub' }, 'Trusted without proof'), h('ul', { class: 'pg-list' },
         h('li', {}, `Dafny ${version} and the solver it calls, which report that the proof is complete.`),
         h('li', {}, `The Dafny compiler, which turned the proved code into ${count(p.generatedRefs.length, 'Python file')}, and Python, which runs them.`),
         kernel ? h('li', {}, 'The Python files that pass data to and from the generated code: ', andList([p.adapterRef, ...p.trustedHostRefs].filter(Boolean).map((r) => fileLink(source, r))), '.') : null,
         kernel ? h('li', {}, `The input arrives in the form the proof describes: ${lower(p.inputModel)}`) : sentences(p.assumptions).map((t) => h('li', {}, t)))),
-      h('div', {}, h('h3', { class: 'pg-sub' }, 'Outside the proof'), h('ul', { class: 'pg-list' }, sentences(p.limits).map((t) => h('li', {}, t)),
-        h('li', {}, 'Whether these statements ask for the right thing. No independent review of them is recorded.'),
+      h('div', {}, h('h3', { class: 'pg-sub' }, 'Not covered by the proof'), h('ul', { class: 'pg-list' }, sentences(p.limits).map((t) => h('li', {}, t)),
+        h('li', {}, 'Whether these statements say what the computation should do. No independent review of them is recorded.'),
         h('li', {}, 'A new run of Dafny. This page shows the result saved with the source, and checks that the generated Python still matches it by SHA-256.')))));
   const runs = component?.receipts.length ? section('runs', 'Saved results of the component that calls it', h('p', { class: 'pg-note' }, `Runs of ${component.title}, newest first. They exercise the generated Python together with the rest of the component.`), runsStrip(component.receipts, source)) : null;
   const admitted = !kernel && p.admitted.length ? section('routes', `The ${p.admitted.length} reruns it accepts or refuses`,
     h('p', { class: 'pg-note' }, 'One for each component. Nothing is rerun on this page.'),
     h('ul', { class: 'pf-admitted' }, p.admitted.map((a) => h('li', {}, h('a', { href: `/components/${encodeURIComponent(a.componentId)}`, 'data-route': '' }, model.byId.get(a.componentId)?.title || a.componentId))))) : null;
   const bar = sectionBar([
-    { id: 's-source', title: 'Dafny source' }, { id: 's-route', title: 'From Dafny to Python' }, { id: 's-trust', title: 'Taken for granted' },
+    { id: 's-source', title: 'Dafny source' }, { id: 's-route', title: 'From Dafny to Python' }, { id: 's-trust', title: 'Trusted, not proved' },
     admitted ? { id: 's-routes', title: 'Reruns', n: p.admitted.length } : null, { id: 's-writeup', title: 'Write-up' }, runs ? { id: 's-runs', title: 'Saved results', n: component.receipts.length } : null]);
   stops.push(() => bar.destroy());
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did this edit fix a gap in the file or bring it up to the coding standard? · Practical Formal Verification</title>
   <meta name="description" content="enforcement_progressed answers this, and is proved to follow its rule for every input. The enforcement delta records progress exactly when at least one gap is resolved or the report transitions from noncompliant to…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Did this edit fix a gap in the file or bring it up to the coding standard?</h1>
 <p>The enforcement delta records progress exactly when at least one gap is resolved or the report transitions from noncompliant to compliant.</p>
-<p>Function: <code>enforcement_progressed</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/behavior/import_projection_and_drift.rt#L17-L24">formal/rattle/behavior/import_projection_and_drift.rt, lines 17 to 24</a>:</p>
+<p>Function: <code>enforcement_progressed</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/behavior/import_projection_and_drift.rt#L17-L24">formal/rattle/behavior/import_projection_and_drift.rt, lines 17 to 24</a>:</p>
 <pre>// batch11_saturation_engines_capsule
 fn enforcement_progressed(before_clean: bool, after_clean: bool, resolved_gaps: bool) -&gt; bool
     ensures { result ≡ (resolved_gaps || ((not before_clean) &amp;&amp; after_clean)) }

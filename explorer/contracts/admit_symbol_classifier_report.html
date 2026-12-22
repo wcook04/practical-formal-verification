@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did all the input files pass, every planted fault get caught and no secret turn up? · Practical Formal Verification</title>
   <meta name="description" content="admit_symbol_classifier_report answers this, and is proved to follow its rule for every input. Selects PASS only for a complete public symbol report with valid projection, premise index, classifier policy…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Did all the input files pass, every planted fault get caught and no secret turn up?</h1>
 <p>Selects PASS only for a complete public symbol report with valid projection, premise index, classifier policy, observations, source provenance and a clear exclusion scan.</p>
-<p>Function: <code>admit_symbol_classifier_report</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/formal_math_and_proof.rt#L433-L444">formal/rattle/outcomes/formal_math_and_proof.rt, lines 433 to 444</a>:</p>
+<p>Function: <code>admit_symbol_classifier_report</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/formal_math_and_proof.rt#L433-L444">formal/rattle/outcomes/formal_math_and_proof.rt, lines 433 to 444</a>:</p>
 <pre>// undeclared_library_prior_symbol_classifier
 fn admit_symbol_classifier_report(negative_coverage: bool, scan_clear: bool, projection_valid: bool, index_valid: bool, policy_valid: bool, observations_valid: bool, source_modules_valid: bool) -&gt; bool
     ensures { result ≡ (negative_coverage &amp;&amp; scan_clear &amp;&amp; projection_valid &amp;&amp; index_valid &amp;&amp; policy_valid &amp;&amp; observations_valid &amp;&amp; source_modules_valid) }

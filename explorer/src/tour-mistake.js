@@ -23,7 +23,7 @@ const TITLE = 34, GAP = 40;
 export function makeMistake(rule) {
   const lesson = makeLesson(rule), pair = { a: lesson.state.a, b: lesson.state.b }, answers = lesson.results(pair);
   const square = makeSquare({ examples: lesson.examples }), clock = makeClock();
-  const title = h('p', { class: 'tour-mistake__title' }, 'What the changed copy answers');
+  const title = h('p', { class: 'tour-mistake__title' }, 'What the changed copy returns');
   const row = (name, value, right) => h('tr', { class: right ? 'is-right' : 'is-wrong' }, h('th', { scope: 'row' }, name), h('td', {}, value === null ? 'none' : nf(value)), h('td', {}, right ? 'right' : 'wrong'));
   const table = h('table', { class: 'gd-versus is-current' }, h('caption', {}, `Minutes between ${hhmm(pair.a)} and ${hhmm(pair.b)}`),
     h('tbody', {}, row('Proved function', answers.written, true), row('Changed copy', answers.changed, answers.changed === answers.written)));
@@ -57,7 +57,7 @@ export function makeMistake(rule) {
       clock.el.style.display = 'none'; if (question) question.style.display = 'none';
       side = Math.round(Math.min(width - AXIS.left - AXIS.right - 16, height - TITLE - AXIS.top - AXIS.bottom - table.offsetHeight - 14));
       x = Math.round((width - side + AXIS.left - AXIS.right) / 2); y = TITLE + AXIS.top;
-      put(title, 'What the changed copy answers');
+      put(title, 'What the changed copy returns');
       Object.assign(panel.style, { left: '16px', top: `${y + side + AXIS.bottom + 4}px` });
     } else {
       side = picture ? picture.side : Math.round(Math.min(height - TITLE - AXIS.top - AXIS.bottom - 16, width * 0.52));

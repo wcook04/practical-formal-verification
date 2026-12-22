@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did this proof method fail because it needs Mathlib and Mathlib was not there? · Practical Formal Verification</title>
   <meta name="description" content="classify_missing_mathlib_failure answers this, and is proved to follow its rule for every input. A source compile result with status FAIL is classified as an environment failure by the Mathlib branch when the tactic…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Did this proof method fail because it needs Mathlib and Mathlib was not there?</h1>
 <p>A source compile result with status FAIL is classified as an environment failure by the Mathlib branch when the tactic requires Mathlib and Mathlib is unavailable.</p>
-<p>Function: <code>classify_missing_mathlib_failure</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/decisions/formal_math_and_proof.rt#L138-L145">formal/rattle/decisions/formal_math_and_proof.rt, lines 138 to 145</a>:</p>
+<p>Function: <code>classify_missing_mathlib_failure</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/decisions/formal_math_and_proof.rt#L138-L145">formal/rattle/decisions/formal_math_and_proof.rt, lines 138 to 145</a>:</p>
 <pre>// tactic_portfolio_availability_probe
 fn classify_missing_mathlib_failure(failed: bool, required: bool, available: bool) -&gt; bool
     ensures { result ≡ (failed &amp;&amp; required &amp;&amp; (not available)) }

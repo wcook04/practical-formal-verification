@@ -127,7 +127,7 @@ export function variantBlock(variant, source, verifiedTasks) {
 export function variantsPart(proof, source) {
   if (!proof.mutants.length) return h('p', { class: 'small muted' }, 'No broken versions are saved.');
   return h('div', { class: 'variants' }, proof.mutants.map((m) => variantBlock(m, source, proof.verifiedTasks)),
-    h('p', { class: 'note' }, 'Each one is the proved computation with a single deliberate mistake. If the prover had accepted one, the rules would be too loose to catch that mistake. It rejected them all.'));
+    h('p', { class: 'note' }, 'Each one is the proved computation with a single deliberate mistake. If the prover had accepted one, the rules would be too loose to rule out that mistake. It rejected them all.'));
 }
 
 // The two decisions the paper's ownership table names, in its words.

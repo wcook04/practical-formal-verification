@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did four forecast tests run, with the fifth refused because SciPy is missing? · Practical Formal Verification</title>
   <meta name="description" content="accept_live_forecast_witness answers this, and is proved to follow its rule for every input. The live statistics witness passes exactly when the subprocess succeeded with computed output and the Reality Check, SPA…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Did four forecast tests run, with the fifth refused because SciPy is missing?</h1>
 <p>The live statistics witness passes exactly when the subprocess succeeded with computed output and the Reality Check, SPA, MCS, DM/HAC and HLN dependency refusal all satisfy their designated output checks.</p>
-<p>Function: <code>accept_live_forecast_witness</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/research_and_science_replays.rt#L107-L115">formal/rattle/outcomes/research_and_science_replays.rt, lines 107 to 115</a>:</p>
+<p>Function: <code>accept_live_forecast_witness</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/research_and_science_replays.rt#L107-L115">formal/rattle/outcomes/research_and_science_replays.rt, lines 107 to 115</a>:</p>
 <pre>// finance_forecast_evaluation_spine
 fn accept_live_forecast_witness(command_ok: bool, payload_computed: bool, reality_ok: bool, spa_ok: bool, mcs_ok: bool, dm_ok: bool, hln_ok: bool) -&gt; bool
     ensures { result ≡ (command_ok &amp;&amp; payload_computed &amp;&amp; reality_ok &amp;&amp; spa_ok &amp;&amp; mcs_ok &amp;&amp; dm_ok &amp;&amp; hln_ok) }

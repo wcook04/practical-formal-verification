@@ -229,7 +229,7 @@ export function createPhoneScene(host) {
     q.where.forEach((v, k) => text(v, EDGE, q.said + dy + k * 17, { size: 13, color: ink.muted }));
     if (!wording) return;
     ctx.fillStyle = color; ctx.fillRect(EDGE, q.head + dy - 10, 10, 10);
-    text(question ? 'This lit line asks a proved function' : 'This lit line uses a proved contract', EDGE + 16, q.head + dy, { size: 13.5, weight: 600, color: ink.soft });
+    text('This lit line calls a proved function', EDGE + 16, q.head + dy, { size: 13.5, weight: 600, color: ink.soft });
     // As large as two lines allow.
     let size = 21, rows; do { ctx.font = font(size, 600, 'serif'); rows = broken(question || q.r.label, wide); size -= 1; } while (rows.length > 2 && size > 14); size += 1;
     rows.forEach((v, k) => text(v, EDGE, q.words + dy + k * 26, { size, weight: 600, face: 'serif' }));

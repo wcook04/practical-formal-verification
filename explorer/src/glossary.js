@@ -29,7 +29,7 @@ export const TERMS = {
   saturate: { word: 'saturate', line: 'To stop at the largest number that fits, 4,294,967,295. Ordinary 32-bit addition would start again from 0.' },
   decision: { word: 'decision', line: 'A contract, written by hand, for a yes-or-no choice, such as whether a release is ready for a person to review.' },
   predicate: { word: 'compiled predicate', line: 'A contract for a true-or-false test that was already in a component’s Python. Two separate translators turned the test into the Rattle function and into its rule, and Rattle proved that the two agree on every input.' },
-  outcome: { word: 'outcome rule', line: 'A contract for how one stage ends: whether a check passes, a source is accepted or a saved result may be used again.' },
+  outcome: { word: 'outcome rule', line: 'A contract that returns whether a check passes, a source is accepted or a saved result may be used again.' },
   value: { word: 'computed value', line: 'A contract for a number, such as a total or a distance. Its rules give the exact formula and usually more, such as an upper limit.' },
   shared: { word: 'shared contract', line: 'One of 53 contracts for code that several components use, such as writing a saved result to disk.' },
   example: { word: 'worked example', line: 'Inputs written down with the answer they must give. The Python version is run on every one, and Rattle proves each answer too.' },

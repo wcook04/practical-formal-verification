@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did every normal and broken example of sharing a run end as expected? · Practical Formal Verification</title>
   <meta name="description" content="singleflight_replay_report_ready answers this, and is proved to follow its rule for every input. The singleflight replay passes exactly when a positive exercise is present and all positives pass, and required negative…">
@@ -109,7 +109,7 @@
   <noscript><div class="page">
 <h1>Did every normal and broken example of sharing a run end as expected?</h1>
 <p>The singleflight replay passes exactly when a positive exercise is present and all positives pass, and required negative exercises are present with every negative outcome observed.</p>
-<p>Function: <code>singleflight_replay_report_ready</code>. Kind: how a stage ends. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/a71eac846301e5e4243559ad2e7ece5d6f1b6478/formal/rattle/outcomes/work_landing_and_continuity.rt#L141-L147">formal/rattle/outcomes/work_landing_and_continuity.rt, lines 141 to 147</a>:</p>
+<p>Function: <code>singleflight_replay_report_ready</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/work_landing_and_continuity.rt#L141-L147">formal/rattle/outcomes/work_landing_and_continuity.rt, lines 141 to 147</a>:</p>
 <pre>// semantic_singleflight_dedup_runtime
 fn singleflight_replay_report_ready(positive_cases_present: bool, positive_cases_passed: bool, negative_roster_covered: bool, negative_cases_observed: bool) -&gt; bool
     ensures { result ≡ (positive_cases_present &amp;&amp; positive_cases_passed &amp;&amp; negative_roster_covered &amp;&amp; negative_cases_observed) }
