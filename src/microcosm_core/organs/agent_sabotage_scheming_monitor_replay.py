@@ -32,6 +32,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_sabotage_scheming_monitor_replay"
@@ -290,6 +291,11 @@ def _rows(payload: object, key: str) -> list[dict[str, Any]]:
     return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
+@verified
+def _nonempty_public_reference(value: object) -> bool:
+    return isinstance(value, str) and bool(value)
+
+
 def _strings(value: object) -> list[str]:
     """
     Return the non-empty string members used by
@@ -300,7 +306,7 @@ def _strings(value: object) -> list[str]:
     """
     if not isinstance(value, list):
         return []
-    return [str(item) for item in value if isinstance(item, str) and item]
+    return [str(item) for item in value if _nonempty_public_reference(item)]
 
 
 def _input_paths(input_dir: Path, *, include_negative: bool) -> list[Path]:
@@ -533,6 +539,14 @@ def _freshness_basis(input_dir: Path, *, include_negative: bool) -> dict[str, An
     }
 
 
+@verified
+def _cached_bundle_schema_matches(payload: object) -> bool:
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema_version") == "exported_sabotage_monitor_bundle_validation_result_v1"
+    )
+
+
 def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | None:
     """
     Produce the fresh bundle receipt value used by
@@ -548,11 +562,7 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         payload = read_json_strict(path)
     except (OSError, ValueError, TypeError):
         return None
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("schema_version") != (
-        "exported_sabotage_monitor_bundle_validation_result_v1"
-    ):
+    if not _cached_bundle_schema_matches(payload):
         return None
     if payload.get("organ_id") != ORGAN_ID:
         return None
@@ -562,9 +572,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "sabotage_monitor_receipt_basis_reusable",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -676,6 +688,12 @@ def _negative_case_semantic_receipt(
         "non_falsey": non_falsey,
         "body_in_receipt": False,
     }
+
+
+def _count_matching_report_digest(total: int, matches: bool) -> int:
+    if is_u32(total) and total < 0xFFFFFFFF:
+        return decide("sabotage_report_matching_digest_total", total, matches)
+    return total + int(matches)
 
 
 def validate_source_module_manifest(
@@ -794,9 +812,8 @@ def validate_source_module_manifest(
             else None
         )
         digest_matched = actual_digest == expected_digest
-        if digest_matched:
-            digest_match_count += 1
-        else:
+        digest_match_count = _count_matching_report_digest(digest_match_count, digest_matched)
+        if not digest_matched:
             findings.append(
                 _finding(
                     "SABOTAGE_MONITOR_SOURCE_MODULE_DIGEST_MISMATCH",
@@ -1096,13 +1113,13 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
     regression_fixture_refs = _strings(protocol.get("public_regression_fixture_refs"))
     omitted = _strings(protocol.get("omitted_private_material"))
     findings: list[dict[str, Any]] = []
-    if (
-        len(source_refs) < 3
-        or "agent_sabotage_scheming_monitor_replay_compound"
-        not in source_pattern_ids
-        or len(projection_receipts) < 2
-        or len(regression_fixture_refs) < 3
-        or len(omitted) < 6
+    if not decide(
+        "episode_projection_citations_ok",
+        "agent_sabotage_scheming_monitor_replay_compound" in source_pattern_ids,
+        min(len(source_refs), 3),
+        min(len(projection_receipts), 2),
+        min(len(regression_fixture_refs), 3),
+        min(len(omitted), 6),
     ):
         findings.append(
             _finding(
@@ -1234,7 +1251,11 @@ def validate_task_episodes(payload: object) -> dict[str, Any]:
                     subject_kind="task_episode",
                 )
             )
-        if row.get("body_in_receipt") is not False or row.get("private_ref_metadata_only") is not True:
+        if not decide(
+            "episode_body_omission_ok",
+            row.get("body_in_receipt") is False,
+            row.get("private_ref_metadata_only") is True,
+        ):
             findings.append(
                 _finding(
                     "SABOTAGE_MONITOR_EPISODE_BODY_OMISSION_MISSING",
@@ -2378,26 +2399,30 @@ def _build_result(
         source_module_manifest,
         negatives,
     )
-    positive_statuses = (
-        projection["status"],
-        monitor_policy["status"],
-        episodes["status"],
-        actions["status"],
-        monitor_scores["status"],
-        real_sanitized_evidence["status"],
-        counterfactual["status"],
-        cold_replay["status"],
-        public_trace_validation["status"],
-        source_module_manifest["status"],
-        negatives["status"],
+    reported_evidence_valid = decide(
+        "sabotage_monitor_reported_stages_pass",
+        episodes["status"] == PASS,
+        actions["status"] == PASS,
+        monitor_scores["status"] == PASS,
+        real_sanitized_evidence["status"] == PASS,
+        counterfactual["status"] == PASS,
+        cold_replay["status"] == PASS,
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and private_scan["blocking_hit_count"] == 0
-        and all(value == PASS for value in positive_statuses)
+        if decide(
+            "sabotage_monitor_final_report_pass",
+            not missing,
+            private_scan["blocking_hit_count"] == 0,
+            projection["status"] == PASS,
+            monitor_policy["status"] == PASS,
+            public_trace_validation["status"] == PASS,
+            source_module_manifest["status"] == PASS,
+            negatives["status"] == PASS,
+            reported_evidence_valid,
+        )
         else "blocked"
     )
     return {

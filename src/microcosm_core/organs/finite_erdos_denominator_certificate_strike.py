@@ -23,6 +23,7 @@ from microcosm_core.engine_room.finite_denominator_order_certificate import (
     verify_finite_denominator_order_certificate,
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "finite_erdos_denominator_certificate_strike"
@@ -138,10 +139,10 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
             verdict = verify_finite_denominator_order_certificate(support, base, claimed)
             claimed_ok = bool(verdict["valid"])
         require_reduction = exercise == "certificate_holds_after_reduction"
-        observed_ok = (
-            bool(cert.get("holds"))
-            and claimed_ok
-            and (not require_reduction or bool(cert.get("reduced")))
+        holds = bool(cert.get("holds"))
+        reduced = holds and claimed_ok and require_reduction and bool(cert.get("reduced"))
+        observed_ok = decide(
+            "record_positive_certificate_case", holds, claimed_ok, require_reduction, reduced
         )
         return {
             "case_id": case_id,
@@ -179,7 +180,7 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
             "case_id": case_id,
             "case_type": case_type,
             "exercise": exercise,
-            "observed_ok": rejected and codes_present,
+            "observed_ok": decide("record_certificate_rejection", rejected, codes_present),
             "rejected": rejected,
             "recomputed_denominator": verdict["recomputed"].get("denominator"),
             "recomputed_order": verdict["recomputed"].get("order"),
@@ -195,6 +196,31 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+@verified
+def _reports_positive_fixture(case_type: str) -> bool:
+    return case_type == "positive"
+
+
+@verified
+def _reports_negative_fixture(case_type: str) -> bool:
+    return case_type == "negative"
+
+
+def _negative_fixture_reports(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+    reports: list[dict[str, Any]] = []
+    count = 0
+    for row in rows:
+        negative = _reports_negative_fixture(row["case_type"])
+        if negative:
+            reports.append(row)
+        evidence_observed = negative and bool(row["observed_ok"])
+        if count < 0xFFFFFFFF:
+            count = decide("count_denominator_rejection_reports", count, negative, evidence_observed)
+        elif evidence_observed:
+            count += 1
+    return reports, count
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize
@@ -206,19 +232,22 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     cases = [case for _path, case in _fixture_cases(input_path)]
     rows = [_evaluate_case(case) for case in cases]
 
-    positive_rows = [row for row in rows if row["case_type"] == "positive"]
-    negative_rows = [row for row in rows if row["case_type"] == "negative"]
+    positive_rows = [row for row in rows if _reports_positive_fixture(row["case_type"])]
+    negative_rows, observed_negative_count = _negative_fixture_reports(rows)
     positive_pass = all(row["observed_ok"] for row in positive_rows)
-    negative_observed = all(row["observed_ok"] for row in negative_rows)
+    negative_observed = observed_negative_count == len(negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
     status = (
         "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
+        if decide(
+            "accept_denominator_replay_suite",
+            bool(positive_rows),
+            bool(negative_rows),
+            positive_pass,
+            negative_observed,
+            expected_negatives_present,
+        )
         else "fail"
     )
     return {
@@ -236,7 +265,7 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
         "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "observed_negative_case_count": observed_negative_count,
         "expected_negative_cases": {k: list(v) for k, v in EXPECTED_NEGATIVE_CASES.items()},
         "cases": rows,
         "body_in_receipt": False,

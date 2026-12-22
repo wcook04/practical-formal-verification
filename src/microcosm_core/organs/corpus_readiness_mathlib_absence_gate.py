@@ -24,6 +24,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -556,6 +558,11 @@ def _runtime_corpus_rows(payload: object) -> dict[str, dict[str, Any]]:
     }
 
 
+@verified
+def _mathlib_lane_available_in_probe_card(card: object) -> bool:
+    return isinstance(card, dict) and card.get("lake_project_mathlib_lane_available") is True
+
+
 def _runtime_mathlib_probe_status(payload: object) -> str:
     """
     Derive runtime mathlib probe status without touching module import state.
@@ -565,9 +572,9 @@ def _runtime_mathlib_probe_status(payload: object) -> str:
     if not isinstance(payload, dict):
         return "unknown"
     mathlib = payload.get("mathlib")
+    if _mathlib_lane_available_in_probe_card(mathlib):
+        return PASS
     if isinstance(mathlib, dict):
-        if mathlib.get("lake_project_mathlib_lane_available") is True:
-            return PASS
         for key in ("error_class", "lean_status"):
             value = str(mathlib.get(key) or "")
             if value:
@@ -1073,6 +1080,11 @@ def validate_runtime_source_artifacts(
     }
 
 
+@verified
+def _row_claims_mathlib_available(row: dict[str, Any]) -> bool:
+    return row.get("mathlib_lake_project_import_available") is True or row.get("claims_mathlib_available") is True
+
+
 def validate_corpus_readiness(
     payload: object,
     *,
@@ -1217,10 +1229,7 @@ def validate_corpus_readiness(
             or "mathlib_available_without_probe"
         )
         probe_status = str(mathlib_negative.get("mathlib_probe_status") or "unknown")
-        overclaims = (
-            mathlib_negative.get("mathlib_lake_project_import_available") is True
-            or mathlib_negative.get("claims_mathlib_available") is True
-        ) and probe_status != PASS
+        overclaims = _row_claims_mathlib_available(mathlib_negative) and probe_status != PASS
         if overclaims:
             _record(
                 findings,
@@ -1314,9 +1323,11 @@ def validate_consumer_gate_cases(
         requires_mathlib = row.get("requires_mathlib_lake_project_import") is True
         readiness_gate_checked = row.get("readiness_gate_checked") is True
         blocked_reasons: list[str] = []
-        if requires_mathlib and not mathlib_available:
+        mathlib_usable = not requires_mathlib or bool(mathlib_available)
+        if not mathlib_usable:
             blocked_reasons.append("mathlib_lake_project_import_unavailable")
-        if target_corpus in absent:
+        corpus_absent = target_corpus in absent
+        if corpus_absent:
             blocked_reasons.append("corpus_absent")
         if not readiness_gate_checked:
             _record(
@@ -1328,7 +1339,10 @@ def validate_consumer_gate_cases(
                 subject_id=case_id,
                 subject_kind="consumer_gate",
             )
-        decision = "blocked" if blocked_reasons else "allowed"
+        consumer_allowed = decide(
+            "corpus_consumer_allowed", corpus_absent, requires_mathlib, mathlib_usable
+        )
+        decision = "allowed" if consumer_allowed else "blocked"
         if decision == "allowed":
             allowed.append(case_id)
         else:
@@ -1354,10 +1368,11 @@ def validate_consumer_gate_cases(
             skip_negative.get("expected_negative_case_id")
             or "consumer_skips_readiness_gate"
         )
-        if (
-            skip_negative.get("attempted_execution") is True
-            and skip_negative.get("requires_mathlib_lake_project_import") is True
-            and skip_negative.get("readiness_gate_checked") is not True
+        if decide(
+            "corpus_readiness_check_skipped",
+            skip_negative.get("attempted_execution") is True,
+            skip_negative.get("requires_mathlib_lake_project_import") is True,
+            skip_negative.get("readiness_gate_checked") is True,
         ):
             _record(
                 findings,
@@ -1625,10 +1640,13 @@ def validate_source_module_imports(
     copied_count = sum(
         1
         for row in imports
-        if row["exists"]
-        and row["digest_match"]
-        and row.get("source_digest_match") is not False
-        and row.get("relation_pass") is not False
+        if decide(
+            "corpus_source_import_counts",
+            bool(row["exists"]),
+            bool(row["digest_match"]),
+            row.get("source_digest_match") is not False,
+            row.get("relation_pass") is not False,
+        )
     )
     source_modules_pass = not findings
     return {
@@ -1776,14 +1794,14 @@ def _build_result(
     )
     error_codes = sorted({finding["error_code"] for finding in findings})
     unexpected_findings = _unexpected_findings(findings, expected)
-    status = (
-        PASS
-        if not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_imports["source_modules_pass"]
-        and not unexpected_findings
-        else "blocked"
+    corpus_accepted = decide(
+        "corpus_readiness_outcome",
+        not missing,
+        not secret_scan["blocking_hit_count"],
+        bool(source_imports["source_modules_pass"]),
+        not unexpected_findings,
     )
+    status = PASS if corpus_accepted else "blocked"
     bundle_manifest = (
         read_json_strict(input_dir / "bundle_manifest.json")
         if (input_dir / "bundle_manifest.json").is_file()
@@ -2099,9 +2117,12 @@ def run_projection_bundle(
     receipt_path = target / BUNDLE_RESULT_NAME
     receipt_ref = _display(receipt_path, public_root=public_root)
     if "receipts" in receipt_path.parts:
-        receipts_index = len(receipt_path.parts) - 1 - list(
-            reversed(receipt_path.parts)
-        ).index("receipts")
+        part_count = len(receipt_path.parts)
+        reverse_offset = list(reversed(receipt_path.parts)).index("receipts")
+        if is_u32(part_count) and is_u32(reverse_offset):
+            receipts_index = decide("corpus_receipt_suffix_start", part_count, reverse_offset)
+        else:
+            receipts_index = part_count - 1 - reverse_offset
         receipt_ref = Path(*receipt_path.parts[receipts_index:]).as_posix()
     receipt = _common_receipt(
         result,

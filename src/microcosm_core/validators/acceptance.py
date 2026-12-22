@@ -18,7 +18,9 @@ import os
 import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
+
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -425,6 +427,11 @@ def _source_module_target_path(
     return target_path, target_ref
 
 
+@verified
+def _source_module_report_body_free(row) -> bool:
+    return row.get("body_in_receipt") is False and row.get("body_text_in_receipt") is False
+
+
 def validate_source_module_manifest(input_dir: Path, public_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.validators.acceptance.validate_source_module_manifest` into
@@ -508,7 +515,7 @@ def validate_source_module_manifest(input_dir: Path, public_root: Path) -> dict[
             module_findings.append("source_import_class_mismatch")
         if row.get("body_copied") is not True:
             module_findings.append("body_copied_not_true")
-        if row.get("body_in_receipt") is not False or row.get("body_text_in_receipt") is not False:
+        if not _source_module_report_body_free(row):
             module_findings.append("body_receipt_risk")
         if material_class not in PUBLIC_SAFE_SOURCE_BODY_CLASSES:
             module_findings.append("unsupported_material_class")
@@ -1105,7 +1112,12 @@ def validate_exported_reentry_conditions(payload: object) -> dict[str, Any]:
     for row in rows:
         condition_id = str(row.get("condition_id") or "")
         condition_ids.append(condition_id)
-        if not row.get("reentry_condition"):
+        has_condition = bool(row.get("reentry_condition"))
+        projection_true = row.get("projection_not_authority") is True
+        release_false = projection_true and row.get("release_authorized") is False
+        if decide("assimilation_reentry_row_valid", has_condition, projection_true, release_false):
+            continue
+        if not has_condition:
             findings.append(
                 _bundle_finding(
                     "ASSIMILATION_BUNDLE_REENTRY_CONDITION_MISSING",
@@ -1114,7 +1126,7 @@ def validate_exported_reentry_conditions(payload: object) -> dict[str, Any]:
                     subject_kind="reentry_condition",
                 )
             )
-        if row.get("projection_not_authority") is not True or row.get("release_authorized") is not False:
+        if not projection_true or not release_false:
             findings.append(
                 _bundle_finding(
                     "ASSIMILATION_BUNDLE_REENTRY_AUTHORITY_OVERCLAIM",
@@ -1260,6 +1272,21 @@ def _has_private_seed_payload_violation(missing_case: dict[str, Any]) -> bool:
     )
 
 
+@verified
+def _refinement_has_scoped_owner(row) -> bool:
+    return bool(row.get("owner_surface")) and not row.get("claims_global_doctrine_authority")
+
+
+def _count_assimilation_evidence(observations: Iterable[bool]) -> int:
+    count = 0
+    for observed in observations:
+        if count < 0xFFFFFFFF:
+            count = decide("assimilation_closeout_evidence_tally", count, observed)
+        elif observed:
+            count += 1
+    return count
+
+
 def _validate_rows(payloads: dict[str, Any], public_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.validators.acceptance._validate_rows` into the payload shape
@@ -1304,20 +1331,20 @@ def _validate_rows(payloads: dict[str, Any], public_root: Path) -> dict[str, Any
             and organ_id
             and receipt_id not in duplicate_receipt_ids
             and row.get("refinement_result") in {"fixture_manifest_refined", "validator_contract_refined"}
-            and row.get("owner_surface")
-            and not row.get("claims_global_doctrine_authority")
+            and _refinement_has_scoped_owner(row)
         ):
             valid_refinement_by_organ[organ_id].append(row)
     for row in nothing_rows:
         receipt_id = str(row.get("receipt_id") or "")
         organ_id = str(row.get("landed_organ_id") or row.get("organ_id") or "")
-        if (
-            receipt_id
-            and organ_id
-            and row.get("refinement_result") == "nothing_to_refine"
-            and row.get("stewardship_checked")
-            and row.get("next_best_lane_checked")
-            and row.get("reentry_condition")
+        has_identity = bool(receipt_id and organ_id)
+        result_matches = bool(row.get("refinement_result") == "nothing_to_refine")
+        stewardship_checked = bool(row.get("stewardship_checked"))
+        next_lane_checked = bool(row.get("next_best_lane_checked"))
+        has_reentry_condition = bool(row.get("reentry_condition"))
+        if decide(
+            "assimilation_nothing_row_valid",
+            has_identity, result_matches, stewardship_checked, next_lane_checked, has_reentry_condition,
         ):
             valid_nothing_by_organ[organ_id].append(row)
     landing_receipt_ref_files: list[dict[str, Any]] = []
@@ -1427,25 +1454,20 @@ def _validate_rows(payloads: dict[str, Any], public_root: Path) -> dict[str, Any
             subject_kind="synthetic_fixture",
         )
 
-    refinement_count = len(
-        [
-            row
-            for row in refinement_rows
-            if row.get("refinement_result") in {"fixture_manifest_refined", "validator_contract_refined"}
-            and row.get("owner_surface")
-            and not row.get("claims_global_doctrine_authority")
-            and str(row.get("receipt_id") or "") not in duplicate_receipt_ids
-        ]
+    refinement_count = _count_assimilation_evidence(
+        row.get("refinement_result") in {"fixture_manifest_refined", "validator_contract_refined"}
+        and _refinement_has_scoped_owner(row)
+        and str(row.get("receipt_id") or "") not in duplicate_receipt_ids
+        for row in refinement_rows
     )
-    typed_nothing_count = len(
-        [
-            row
-            for row in nothing_rows
-            if row.get("refinement_result") == "nothing_to_refine"
+    typed_nothing_count = _count_assimilation_evidence(
+        bool(
+            row.get("refinement_result") == "nothing_to_refine"
             and row.get("stewardship_checked")
             and row.get("next_best_lane_checked")
             and row.get("reentry_condition")
-        ]
+        )
+        for row in nothing_rows
     )
     missing_closeout_count = len(
         [row for row in landings if not row.get("closeout_refinement_result")]
@@ -1892,20 +1914,20 @@ def run_assimilation_bundle(
     bundle_id = str(
         manifest.get("bundle_id") or "pattern_assimilation_step_exported_assimilation_bundle"
     )
-    status = (
-        PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and landing_result["landed_organ_ids"]
-        and refinement_result["refinement_receipt_ids"]
-        and nothing_result["nothing_to_refine_receipt_ids"]
-        and stewardship_result["stewardship_check_count"]
-        and reentry_result["reentry_condition_count"]
-        and next_best_result["next_best_lane_check_count"]
-        and policy_result["status"] == PASS
-        and source_body_result["status"] == PASS
-        else "blocked"
+    bundle_passes = decide(
+        "pattern_assimilation_bundle_verdict",
+        scan_result["status"] == PASS,
+        not all_findings,
+        bool(landing_result["landed_organ_ids"]),
+        bool(refinement_result["refinement_receipt_ids"]),
+        bool(nothing_result["nothing_to_refine_receipt_ids"]),
+        bool(stewardship_result["stewardship_check_count"]),
+        bool(reentry_result["reentry_condition_count"]),
+        bool(next_best_result["next_best_lane_check_count"]),
+        policy_result["status"] == PASS,
+        source_body_result["status"] == PASS,
     )
+    status = PASS if bundle_passes else "blocked"
     bundle_fingerprint = _stable_hash(
         {
             "organ_landing_summaries": payloads["organ_landing_summaries"],
@@ -2099,9 +2121,12 @@ def validate_pattern_assimilation(input_dir: str | Path, out: str | Path, comman
         {
             "status": (
                 PASS
-                if not missing_cases
-                and scan_result["status"] == PASS
-                and not closeout["blocking_findings"]
+                if decide(
+                    "pattern_assimilation_fixture_verdict",
+                    not missing_cases,
+                    scan_result["status"] == PASS,
+                    not closeout["blocking_findings"],
+                )
                 else "blocked"
             ),
             "validator_id": VALIDATOR_ID,

@@ -22,6 +22,8 @@ from pathlib import Path
 import sys
 from typing import Any
 
+from plectis.rattle import decide, verified
+
 from microcosm_core.macro_tools.work_landing import (
     ORDERED_CONTROLLER_ACTION_IDS as WORK_LANDING_ORDERED_CONTROLLER_ACTION_IDS,
     SOURCE_REF as WORK_LANDING_SOURCE_REF,
@@ -2722,6 +2724,11 @@ def _bundle_finding(code: str, message: str, *, subject_id: str, subject_kind: s
     }
 
 
+@verified
+def _workitem_claims_live_authority(row) -> bool:
+    return bool(row.get("live_ledger_authority")) or bool(row.get("source_authority_allowed"))
+
+
 def validate_exported_workitems(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -2754,7 +2761,7 @@ def validate_exported_workitems(payload: object) -> dict[str, Any]:
         deps = [str(dep) for dep in row.get("depends_on", [])]
         workitem_ids.append(work_item_id)
         dependency_refs.extend(deps)
-        if row.get("live_ledger_authority") or row.get("source_authority_allowed"):
+        if _workitem_claims_live_authority(row):
             findings.append(
                 _bundle_finding(
                     "MISSION_BUNDLE_WORKITEM_AUTHORITY_OVERCLAIM",
@@ -2812,6 +2819,11 @@ def validate_exported_workitems(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _claim_claims_live_authority(row) -> bool:
+    return bool(row.get("live_claim_authority")) or bool(row.get("source_authority_allowed"))
+
+
 def validate_exported_claims(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -2848,7 +2860,7 @@ def validate_exported_claims(payload: object) -> dict[str, Any]:
                     subject_kind="claim_row",
                 )
             )
-        if claim.get("live_claim_authority") or claim.get("source_authority_allowed"):
+        if _claim_claims_live_authority(claim):
             findings.append(
                 _bundle_finding(
                     "MISSION_BUNDLE_CLAIM_AUTHORITY_OVERCLAIM",
@@ -3172,14 +3184,12 @@ def _recommended_checkpoint_lane(case: dict[str, Any]) -> str:
 
     Inputs are `case`; notable helpers are `get`.
     """
-    if case.get("suspected_secret") is True:
-        return "hard_stop"
-    if (
-        case.get("operator_authorized_broad_checkpoint") is True
-        and case.get("broad_checkpoint_requested") is True
-    ):
+    suspected_secret = case.get("suspected_secret") is True
+    authorized = case.get("operator_authorized_broad_checkpoint") is True
+    requested = case.get("broad_checkpoint_requested") is True
+    if decide("recommend_broad_checkpoint", suspected_secret, authorized, requested):
         return "broad_checkpoint"
-    return "scoped_commit"
+    return "hard_stop" if suspected_secret else "scoped_commit"
 
 
 def validate_checkpoint_lane_policy(
@@ -3235,14 +3245,15 @@ def validate_checkpoint_lane_policy(
                 subject_id=case_id,
                 subject_kind="checkpoint_lane_case",
             )
-        if (
-            case.get("dirty_tree_present") is True
-            and case.get("owned_paths_isolated") is True
-            and case.get("suspected_secret") is not True
-            and (
-                selected_lane == "hard_stop"
-                or case.get("dirty_tree_blocks_scoped_lane") is True
-            )
+        dirty_tree = case.get("dirty_tree_present") is True
+        owned_paths_isolated = case.get("owned_paths_isolated") is True
+        no_suspected_secret = case.get("suspected_secret") is not True
+        hard_stop_selected = selected_lane == "hard_stop"
+        scoped_block_claimed = case.get("dirty_tree_blocks_scoped_lane") is True
+        if decide(
+            "checkpoint_dirty_tree_overclaim",
+            dirty_tree, owned_paths_isolated, no_suspected_secret,
+            hard_stop_selected, scoped_block_claimed,
         ):
             dirty_tree_not_scoped_blocker_case_ids.append(case_id)
             _record(
@@ -3350,7 +3361,15 @@ def validate_dependency_unlock_scheduler(payload: object) -> dict[str, Any]:
             dep for dep in deps if dep not in resolved_refs and dep not in known_ids
         ]
         unsatisfied = [dep for dep in deps if dep not in resolved_refs]
-        if unresolved:
+        disposition = decide(
+            "mission_dependency_unlock_disposition",
+            state == "ready",
+            bool(unresolved),
+            bool(unsatisfied),
+        )
+        # The disposition keeps the original distinction between a dangling
+        # reference, a known dependency awaiting proof, and a schedulable row.
+        if disposition in (4, 5):
             blocked_ids.append(work_item_id)
             dangling_refs.extend(unresolved)
             unsatisfied_dep_ids.extend(unsatisfied)
@@ -3371,7 +3390,7 @@ def validate_dependency_unlock_scheduler(payload: object) -> dict[str, Any]:
                 subject_id=work_item_id,
                 subject_kind="work_item",
             )
-        if state == "ready" and unsatisfied:
+        if disposition in (3, 5):
             ready_but_unsatisfied.append(work_item_id)
             _record(
                 findings,
@@ -3382,15 +3401,16 @@ def validate_dependency_unlock_scheduler(payload: object) -> dict[str, Any]:
                 subject_id=work_item_id,
                 subject_kind="work_item",
             )
-        if state == "ready" and not unsatisfied:
+        schedulable = disposition == 1
+        if schedulable:
             schedulable_ids.append(work_item_id)
-        if unsatisfied and work_item_id not in blocked_ids:
+        if disposition in (2, 3) and work_item_id not in blocked_ids:
             blocked_ids.append(work_item_id)
         dependency_status_by_workitem[work_item_id] = {
             "state": state,
             "dependency_refs": deps,
             "unsatisfied_dep_ids": unsatisfied,
-            "schedulable": state == "ready" and not unsatisfied,
+            "schedulable": schedulable,
         }
 
     blocked_ids = sorted(set(blocked_ids))
@@ -3712,6 +3732,11 @@ def validate_private_marker(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _preflight_overclaims_landing(row) -> bool:
+    return bool(row.get("claims_work_landed")) and not row.get("has_closeout_landing_attempt")
+
+
 def validate_preflight_overclaim(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -3723,7 +3748,7 @@ def validate_preflight_overclaim(payload: object) -> dict[str, Any]:
     findings: list[dict[str, Any]] = []
     observed: dict[str, set[str]] = defaultdict(set)
     if isinstance(payload, dict) and payload.get("preflight_status") == PASS:
-        if payload.get("claims_work_landed") and not payload.get("has_closeout_landing_attempt"):
+        if _preflight_overclaims_landing(payload):
             _record(
                 findings,
                 observed,
@@ -4325,22 +4350,25 @@ def run_mission_transaction_bundle(
         ),
         receipt_drain_prerequisite_status="public_work_landing_receipts_declared",
     )
-    status = (
-        PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and workitem_result["workitem_ids"]
-        and claim_result["accepted_claim_ids"]
-        and task_ledger_source_import["status"] == PASS
-        and work_ledger_source_import["status"] == PASS
-        and checkpoint_source_import["status"] == PASS
-        and mission_control_source_import["status"] == PASS
-        and transaction_result["ordered_controller_action_ids"] == ORDERED_CONTROLLER_ACTION_IDS
-        and public_mission_preflight["status"] == PASS
-        and real_snapshot_result is not None
-        and real_snapshot_result["status"] == PASS
-        else "blocked"
+    source_imports_ok = decide(
+        "mission_work_spine_source_imports_pass",
+        task_ledger_source_import["status"] == PASS,
+        work_ledger_source_import["status"] == PASS,
+        checkpoint_source_import["status"] == PASS,
+        mission_control_source_import["status"] == PASS,
     )
+    bundle_passes = decide(
+        "mission_work_spine_bundle_verdict",
+        scan_result["status"] == PASS,
+        not all_findings,
+        bool(workitem_result["workitem_ids"]),
+        bool(claim_result["accepted_claim_ids"]),
+        source_imports_ok,
+        transaction_result["ordered_controller_action_ids"] == ORDERED_CONTROLLER_ACTION_IDS,
+        public_mission_preflight["status"] == PASS,
+        real_snapshot_result is not None and real_snapshot_result["status"] == PASS,
+    )
+    status = PASS if bundle_passes else "blocked"
     bundle_fingerprint = _stable_hash(
         {
             "workitems": payloads["workitems"],
@@ -4705,9 +4733,12 @@ def run(input_dir: str | Path, out_dir: str | Path, command: str | None = None) 
         {
             "status": (
                 PASS
-                if not missing_cases
-                and scan_result["status"] == PASS
-                and real_snapshot_result["status"] == PASS
+                if decide(
+                    "mission_work_spine_fixture_verdict",
+                    not missing_cases,
+                    scan_result["status"] == PASS,
+                    real_snapshot_result["status"] == PASS,
+                )
                 else "blocked"
             ),
             "validator_id": VALIDATOR_ID,

@@ -18,6 +18,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from plectis.rattle import decide, verified
+
 SCHEMA_VERSION = "engine_room_bridge_campaign_dag_v1"
 ORGAN_ID = "engine_room_bridge_campaign_dag"
 SOURCE_REFS = (
@@ -233,6 +235,16 @@ def _cycle_labels(nodes: Sequence[Mapping[str, Any]]) -> list[str]:
     return sorted(cycles)
 
 
+@verified
+def _requires_upstream_dependency(role: str) -> bool:
+    return role in ("reducer", "synthesis")
+
+
+@verified
+def _has_one_synthesis_node(nodes: list) -> bool:
+    return len(nodes) == 1
+
+
 def validate_campaign(
     campaign: Mapping[str, Any],
     *,
@@ -280,10 +292,12 @@ def validate_campaign(
         "campaign_id must be non-empty kebab-case",
     )
     result.add("CR004", "ok" if intent else "reject", "intent", "intent is required")
-    plan_ok = bool(plan_path) and (
-        plan_path.startswith("tools/meta/apply/observe_plans/")
-        or "/cycle_" in plan_path
-        or plan_path.startswith("obsidian/")
+    plan_ok = decide(
+        "accept_bridge_plan_path_category",
+        bool(plan_path),
+        plan_path.startswith("tools/meta/apply/observe_plans/"),
+        "/cycle_" in plan_path,
+        plan_path.startswith("obsidian/"),
     )
     result.add(
         "CR005",
@@ -296,7 +310,11 @@ def validate_campaign(
     unique_labels = {label for label in labels if label}
     result.add(
         "CR017",
-        "ok" if len(unique_labels) == len(labels) and all(labels) else "reject",
+        "ok" if decide(
+            "accept_bridge_dag_node_labels",
+            len(unique_labels) == len(labels),
+            all(labels),
+        ) else "reject",
         "nodes",
         "node labels must be unique and non-empty",
     )
@@ -330,7 +348,7 @@ def validate_campaign(
         label = _node_label(node)
         deps = _node_dependencies(node)
         missing_deps.extend(f"{label}->{dep}" for dep in deps if dep not in nodes_by_label)
-        if _node_role(node) in {"reducer", "synthesis"}:
+        if _requires_upstream_dependency(_node_role(node)):
             result.add(
                 "CR011",
                 "ok" if deps else "reject",
@@ -355,14 +373,20 @@ def validate_campaign(
     synthesis_nodes = [node for node in nodes if _node_role(node) == "synthesis"]
     result.add(
         "CR013",
-        "ok" if len(synthesis_nodes) == 1 else "reject",
+        "ok" if _has_one_synthesis_node(synthesis_nodes) else "reject",
         "nodes",
         "exactly one synthesis node is required",
     )
     barrier_label = _string(barrier.get("group_label"))
+    synthesis_count = len(synthesis_nodes)
+    barrier_matches = decide(
+        "matches_synthesis_barrier",
+        min(synthesis_count, 2),
+        synthesis_count == 1 and barrier_label == _node_label(synthesis_nodes[0]),
+    )
     result.add(
         "CR006",
-        "ok" if len(synthesis_nodes) == 1 and barrier_label == _node_label(synthesis_nodes[0]) else "reject",
+        "ok" if barrier_matches else "reject",
         "barrier.group_label",
         "barrier.group_label must match the synthesis node",
     )
@@ -381,12 +405,16 @@ def validate_campaign(
     next_action = _string(continuation.get("next_action"))
     result.add(
         "CR009",
-        "ok" if 0 < len(next_action) <= 500 else "reject",
+        "ok" if decide("valid_bridge_next_action_length", min(len(next_action), 501)) else "reject",
         "continuation.next_action",
         "continuation.next_action must be non-empty and bounded",
     )
 
-    if len(synthesis_nodes) == 1 and not cycles:
+    if decide(
+        "check_bridge_probe_reachability",
+        _has_one_synthesis_node(synthesis_nodes),
+        not cycles,
+    ):
         synth_label = _node_label(synthesis_nodes[0])
         reachable = _reachable_dependencies(synth_label, nodes_by_label)
         # Dangling depends_on labels land in `reachable` but have no node row;
@@ -414,7 +442,11 @@ def validate_campaign(
         f"requested workers must not exceed provider safe_parallelism ({safe_parallelism})",
     )
 
-    if require_existing_plan and repo_root is not None:
+    if decide(
+        "check_bridge_plan_file_exists",
+        bool(require_existing_plan),
+        repo_root is not None,
+    ):
         result.add(
             "CR019",
             "ok" if (repo_root / plan_path).is_file() else "reject",
@@ -478,7 +510,11 @@ def validate_fixture_dir(input_dir: Path) -> dict[str, Any]:
         "anti_claims": list(ANTI_CLAIMS),
         "case_count": len(rows),
         "passed_case_count": sum(1 for row in rows if row["expectation_met"]),
-        "status": "pass" if rows and all(row["expectation_met"] for row in rows) else "fail",
+        "status": "pass" if decide(
+            "pass_bridge_direct_validator_fixtures",
+            bool(rows),
+            all(row["expectation_met"] for row in rows),
+        ) else "fail",
         "cases": rows,
     }
 

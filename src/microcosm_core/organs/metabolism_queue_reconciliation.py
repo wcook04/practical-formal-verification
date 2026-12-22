@@ -17,6 +17,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.engine_room.metabolism_runtime import evaluate_case
 from microcosm_core.receipts import utc_now, write_json_atomic
 
@@ -132,6 +134,11 @@ def _fired_reconciliation_rules(receipt: Mapping[str, Any]) -> list[str]:
     return [str(rule) for rule, count in rule_counts.items() if int(count or 0) > 0]
 
 
+@verified
+def _queue_case_computed_cleanly(status, receipt) -> bool:
+    return status == "pass" and bool(receipt.get("expectation_met"))
+
+
 def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.metabolism_queue_reconciliation._evaluate_case` into
@@ -149,21 +156,25 @@ def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
     capsule_case = {**case, "expected_status": "pass"}
     observed = evaluate_case(capsule_case, scratch=scratch, path=case_id)
     capsule_status = str(observed.get("observed_status") or "")
-    capsule_clean = capsule_status == "pass" and bool(observed.get("expectation_met"))
+    capsule_clean = _queue_case_computed_cleanly(capsule_status, observed)
     fired_rules = _fired_reconciliation_rules(observed)
 
-    if case_type == "negative":
+    negative = case_type == "negative"
+    if negative:
         expected_rules = EXPECTED_NEGATIVE_CASES.get(case_id, ())
-        rules_present = bool(expected_rules) and all(rule in fired_rules for rule in expected_rules)
+        rules_match = bool(expected_rules) and all(rule in fired_rules for rule in expected_rules)
         # A negative passes only when the capsule rejected the store by firing
         # the expected reconciliation rule(s) and the declared expectation was
         # rejection (expected_ok is False).
-        observed_ok = capsule_clean and rules_present and (expected_ok is False)
     else:
         # A positive passes only when the capsule computed the scenario cleanly,
         # the declared expectation was acceptance, and no reconciliation rule
         # fired (a clean store needs no operator review).
-        observed_ok = capsule_clean and (expected_ok is True) and not fired_rules
+        rules_match = not fired_rules
+    observed_ok = decide(
+        "metabolism_case_confirms_expectation",
+        capsule_clean, negative, expected_ok, rules_match,
+    )
 
     return {
         "case_id": case_id,
@@ -175,6 +186,25 @@ def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
         "case_kind": str(observed.get("case_kind") or ""),
         "fired_reconciliation_rules": fired_rules,
     }
+
+
+@verified
+def _positive_queue_case(case_type) -> bool:
+    return case_type == "positive"
+
+
+@verified
+def _negative_queue_case(case_type) -> bool:
+    return case_type == "negative"
+
+
+def _count_observed_queue_cases(rows: list[dict[str, Any]]) -> int:
+    if not is_u32(len(rows)):
+        return sum(1 for row in rows if row["observed_ok"])
+    observed = 0
+    for row in rows:
+        observed = decide("queue_case_observation_tally", observed, bool(row["observed_ok"]))
+    return observed
 
 
 def build_result(input_path: str | Path) -> dict[str, Any]:
@@ -189,27 +219,26 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         scratch = Path(tmp)
         rows = [_evaluate_case(case, scratch=scratch) for case in cases]
 
-    positive_rows = [row for row in rows if row["case_type"] == "positive"]
-    negative_rows = [row for row in rows if row["case_type"] == "negative"]
+    positive_rows = [row for row in rows if _positive_queue_case(row["case_type"])]
+    negative_rows = [row for row in rows if _negative_queue_case(row["case_type"])]
     positive_pass = all(row["observed_ok"] for row in positive_rows)
     negative_observed = all(row["observed_ok"] for row in negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
-    status = (
-        "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
-        else "fail"
+    suite_passes = decide(
+        "metabolism_queue_suite_verdict",
+        bool(positive_rows),
+        bool(negative_rows),
+        positive_pass,
+        negative_observed,
+        expected_negatives_present,
     )
     return {
         "schema_version": SCHEMA_VERSION,
         "organ_id": ORGAN_ID,
         "fixture_id": FIXTURE_ID,
         "validator_id": VALIDATOR_ID,
-        "status": status,
+        "status": "pass" if suite_passes else "fail",
         "created_at": utc_now(),
         "claim_ceiling": CLAIM_CEILING,
         "anti_claim": ANTI_CLAIM,
@@ -218,8 +247,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         "case_count": len(rows),
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
-        "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "passed_positive_case_count": _count_observed_queue_cases(positive_rows),
+        "observed_negative_case_count": _count_observed_queue_cases(negative_rows),
         "expected_negative_cases": {k: list(v) for k, v in EXPECTED_NEGATIVE_CASES.items()},
         "cases": rows,
         "body_in_receipt": False,

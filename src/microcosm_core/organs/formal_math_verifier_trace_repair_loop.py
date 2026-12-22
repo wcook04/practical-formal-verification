@@ -26,6 +26,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import StrictJsonError, read_json_strict
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "formal_math_verifier_trace_repair_loop"
@@ -505,13 +506,13 @@ def _fresh_loop_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("card_schema_version") != CARD_SCHEMA_VERSION:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_verifier_trace_repair_bundle":
-        return None
-    if payload.get("freshness_digest") != freshness_digest:
+    if not decide(
+        "reuse_verifier_repair_receipt",
+        payload.get("card_schema_version") == CARD_SCHEMA_VERSION,
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_verifier_trace_repair_bundle",
+        payload.get("freshness_digest") == freshness_digest,
+    ):
         return None
     result = dict(payload)
     result["receipt_reused"] = True
@@ -1104,7 +1105,6 @@ def _validate_attempt_source_replay(
     """
     if not source_payloads:
         return 0
-    check_count = 0
     attempt_id = str(row.get("attempt_id") or "attempt")
     source_problem_id = str(row.get("source_problem_id") or "")
     source_result = _lookup_problem_result(source_payloads, row.get("source_run_ref"))
@@ -1120,9 +1120,8 @@ def _validate_attempt_source_replay(
                 subject_kind="verifier_attempt",
             )
         )
-        return check_count
+        return 0
 
-    check_count += 1
     if (
         source_problem_id != str(source_result.get("problem_id") or "")
         or row.get("source_split") != source_result.get("split")
@@ -1149,7 +1148,6 @@ def _validate_attempt_source_replay(
             )
         )
     else:
-        check_count += 1
         if (
             premise_event.get("lean_compile_status")
             != source_result.get("lean_compile_status")
@@ -1164,6 +1162,8 @@ def _validate_attempt_source_replay(
                 )
             )
 
+    oracle_event = None
+    promoted = False
     if oracle_result is None:
         findings.append(
             _source_replay_finding(
@@ -1185,7 +1185,6 @@ def _validate_attempt_source_replay(
                 )
             )
         else:
-            check_count += 1
             if (
                 oracle_event.get("lean_compile_status")
                 != oracle_result.get("lean_compile_status")
@@ -1199,13 +1198,15 @@ def _validate_attempt_source_replay(
                         subject_kind="trace_event",
                     )
                 )
-        if row.get("promoted_after_cold_rerun") is True:
-            check_count += 1
-            if (
-                row.get("cold_rerun_receipt_ref")
-                != row.get("oracle_repair_contrast_ref")
-                or oracle_result.get("lean_compile_status") != PASS.upper()
-                or oracle_result.get("repair_success") is not True
+        promoted = row.get("promoted_after_cold_rerun") is True
+        if promoted:
+            refs_match = not (
+                row.get("cold_rerun_receipt_ref") != row.get("oracle_repair_contrast_ref")
+            )
+            compile_passed = refs_match and not (oracle_result.get("lean_compile_status") != PASS.upper())
+            repair_succeeded = compile_passed and oracle_result.get("repair_success") is True
+            if decide(
+                "flag_promotion_mismatch", promoted, refs_match, compile_passed, repair_succeeded
             ):
                 findings.append(
                     _source_replay_finding(
@@ -1217,6 +1218,7 @@ def _validate_attempt_source_replay(
                 )
 
     candidate_event = _trace_event(row, "graph_update_candidate_from_real_run")
+    candidate = None
     if candidate_event is None:
         findings.append(
             _source_replay_finding(
@@ -1238,11 +1240,11 @@ def _validate_attempt_source_replay(
                 )
             )
         else:
-            check_count += 1
             source_problem_ids = set(_strings(candidate.get("source_problem_ids")))
-            if (
-                candidate_event.get("candidate_id") != candidate.get("candidate_id")
-                or source_problem_id not in source_problem_ids
+            if decide(
+                "flag_replay_candidate_mismatch",
+                bool(candidate_event.get("candidate_id") != candidate.get("candidate_id")),
+                source_problem_id in source_problem_ids,
             ):
                 findings.append(
                     _source_replay_finding(
@@ -1252,7 +1254,23 @@ def _validate_attempt_source_replay(
                         subject_kind="trace_event",
                     )
                 )
-    return check_count
+    return decide(
+        "measure_joined_verifier_checks",
+        premise_event is not None,
+        oracle_event is not None,
+        promoted,
+        candidate is not None,
+    )
+
+
+@verified
+def _repair_action_without_verifier_class(row: dict[str, Any]) -> bool:
+    return bool(row.get("repair_action_id")) and not row.get("verifier_class")
+
+
+@verified
+def _promotion_without_cold_receipt(row: dict[str, Any]) -> bool:
+    return row.get("promoted_after_cold_rerun") is True and not row.get("cold_rerun_receipt_ref")
 
 
 def _inspect_attempt_row(
@@ -1312,7 +1330,7 @@ def _inspect_attempt_row(
             subject_id=attempt_id,
             subject_kind=subject_kind,
         )
-    if row.get("repair_action_id") and not row.get("verifier_class"):
+    if _repair_action_without_verifier_class(row):
         _record(
             findings,
             observed,
@@ -1322,7 +1340,7 @@ def _inspect_attempt_row(
             subject_id=attempt_id,
             subject_kind=subject_kind,
         )
-    if row.get("promoted_after_cold_rerun") is True and not row.get("cold_rerun_receipt_ref"):
+    if _promotion_without_cold_receipt(row):
         _record(
             findings,
             observed,
@@ -1694,6 +1712,11 @@ def _validate_curriculum_source_replay(
     return check_count
 
 
+@verified
+def _curriculum_append_without_cold_receipt(row: dict[str, Any]) -> bool:
+    return row.get("accepted_after_cold_rerun") is True and not row.get("cold_rerun_receipt_ref")
+
+
 def validate_repair_curriculum(
     payload: object,
     source_payloads: dict[str, Any] | None = None,
@@ -1710,7 +1733,7 @@ def validate_repair_curriculum(
     findings: list[dict[str, Any]] = []
     source_findings: list[dict[str, Any]] = []
     for row in ledger_rows:
-        if row.get("accepted_after_cold_rerun") is True and not row.get("cold_rerun_receipt_ref"):
+        if _curriculum_append_without_cold_receipt(row):
             findings.append(
                 _finding(
                     "VERIFIER_LEDGER_APPEND_WITHOUT_COLD_RERUN",
@@ -1942,14 +1965,17 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and source_modules["source_modules_pass"]
-        and attempts["status"] == PASS
-        and curriculum["status"] == PASS
-        and promotion["status"] == PASS
-        and toy_repair["status"] == PASS
+        if decide(
+            "accept_verifier_repair_result",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            projection["status"] == PASS,
+            bool(source_modules["source_modules_pass"]),
+            attempts["status"] == PASS,
+            curriculum["status"] == PASS,
+            promotion["status"] == PASS,
+            toy_repair["status"] == PASS,
+        )
         else "blocked"
     )
     return {

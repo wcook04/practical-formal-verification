@@ -1,0 +1,108 @@
+// annex_knowledge_routing
+fn annex_positive_case_ok(expects_route: bool, routed: bool, metadata_matches: bool, top_score: u32, score_floor: u32) -> bool
+    ensures { result ≡ (expects_route && routed && metadata_matches && leb score_floor top_score) }
+{
+    if !routed || top_score < score_floor { return false; }
+    expects_route && metadata_matches
+}
+
+// cognitive_operator_registry
+fn active_operator_missing_dogfood(active: bool, has_ref_list: bool, has_receipt: bool) -> bool
+    ensures { result ≡ (active && ((not has_ref_list) || (not has_receipt))) }
+{
+    if !active { return false; }
+    if !has_ref_list { return true; }
+    !has_receipt
+}
+
+// doctrine_fact_claim_audit
+fn doctrine_code_loci_verified(locus_count: u32, verified_count: u32) -> bool
+    ensures { result ≡ (ltb 0 locus_count && eqb verified_count locus_count) }
+{
+    if locus_count == 0 { return false; }
+    verified_count == locus_count
+}
+
+// executable_doctrine_grammar
+fn flag_doctrine_overclaim(prose: bool, executable_claim: bool, complete_claim: bool) -> bool
+    ensures { result ≡ ((prose && executable_claim) || complete_claim) }
+{
+    if complete_claim { return true; }
+    if !prose { return false; }
+    executable_claim
+}
+
+// navigation_fitness_benchmark
+fn navigation_case_observed(negative: bool, accepted: bool, expected_ok: bool, has_markers: bool, markers_present: bool) -> bool
+    ensures { result ≡ ((negative && (not accepted) && (not expected_ok) && has_markers && markers_present) || ((not negative) && accepted && expected_ok)) }
+{
+    if negative {
+        if accepted || expected_ok { return false; }
+        return has_markers && markers_present;
+    }
+    if !accepted { return false; }
+    expected_ok
+}
+
+// navigation_hologram_route_plane
+fn select_route_passport(has_passport: bool, anti_trigger: bool, compatible: bool, has_drilldown: bool, already_selected: bool) -> bool
+    ensures { result ≡ (has_passport && (not anti_trigger) && compatible && has_drilldown && (not already_selected)) }
+{
+    if !has_passport { return false; }
+    if anti_trigger { return false; }
+    if !compatible { return false; }
+    if already_selected { return false; }
+    has_drilldown
+}
+
+// pattern_assimilation_step
+fn assimilation_reentry_row_valid(has_condition: bool, projection_true: bool, release_false: bool) -> bool
+    ensures { result ≡ (has_condition && projection_true && release_false) }
+{
+    if !has_condition { return false; }
+    if !projection_true { return false; }
+    release_false
+}
+
+// pattern_binding_contract
+fn honors_binding_authority(direct_public: bool, claims_source: bool, claims_leaf_ready: bool) -> bool
+    ensures { result ≡ ((not claims_leaf_ready) && (not (direct_public && claims_source))) }
+{
+    if direct_public && claims_source { return false; }
+    !claims_leaf_ready
+}
+
+// routing_anti_patterns_registry
+fn derives_kernel_first_route(kernel_case: bool, mentions_grep: bool, mentions_kernel: bool, mentions_route: bool) -> bool
+    ensures { result ≡ (kernel_case && mentions_grep && mentions_kernel && mentions_route) }
+{
+    if !kernel_case { return false; }
+    if !mentions_grep || !mentions_kernel { return false; }
+    mentions_route
+}
+
+// self_ignorance_coverage_ledger
+fn records_coverage_debt(live: u32, materialized: u32) -> bool
+    ensures { result ≡ ltb materialized live }
+{
+    if materialized >= live { return false; }
+    true
+}
+
+// standards_meta_diagnostics
+fn flag_standard_registry_mismatch(projected: bool, identity: bool, path: bool) -> bool
+    ensures { result ≡ (projected && ((not identity) || (not path))) }
+{
+    if !projected { return false; }
+    if !identity { return true; }
+    !path
+}
+
+// voice_to_doctrine_self_improvement_loop
+fn flag_null_pass_without_stewardship(nullpass: bool, stewardship: bool, nextlane: bool) -> bool
+    ensures { result ≡ (nullpass && ((not stewardship) || (not nextlane))) }
+{
+    if !nullpass { return false; }
+    if !stewardship { return true; }
+    !nextlane
+}

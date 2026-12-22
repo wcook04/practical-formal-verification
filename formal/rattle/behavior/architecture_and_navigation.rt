@@ -1,0 +1,105 @@
+// annex_knowledge_routing
+fn annex_negative_case_ok(expects_route: bool, routed: bool, declared_marker_matches: bool) -> bool
+    ensures { result ≡ ((not expects_route) && (not routed) && declared_marker_matches) }
+{
+    if expects_route || routed { return false; }
+    declared_marker_matches
+}
+
+// cognitive_operator_registry
+fn dogfood_receipt_reference_matches(exact_ref: bool, stem_matches: bool) -> bool
+    ensures { result ≡ (exact_ref || stem_matches) }
+{
+    if exact_ref { return true; }
+    stem_matches
+}
+
+// doctrine_fact_claim_audit
+fn doctrine_numeric_binding_evidence(blocking_count: u32, detector_count: u32) -> bool
+    ensures { result ≡ (eqb blocking_count 0 && ltb 0 detector_count) }
+{
+    if blocking_count != 0 { return false; }
+    detector_count > 0
+}
+
+// executable_doctrine_grammar
+fn admit_doctrine_standard(no_new_findings: bool, marked_negative: bool) -> bool
+    ensures { result ≡ (no_new_findings && (not marked_negative)) }
+{
+    if marked_negative { return false; }
+    no_new_findings
+}
+
+// navigation_fitness_benchmark
+fn navigation_fixture_suite_passes(has_positives: bool, has_negatives: bool, positives_pass: bool, negatives_observed: bool, required_negatives_present: bool) -> bool
+    ensures { result ≡ (has_positives && has_negatives && positives_pass && negatives_observed && required_negatives_present) }
+{
+    if !has_positives { return false; }
+    if !has_negatives { return false; }
+    if !positives_pass { return false; }
+    if !negatives_observed { return false; }
+    required_negatives_present
+}
+
+// navigation_hologram_route_plane
+fn route_summary_claim_is_stale(claims_current: bool, coupling_passed: bool, coupling_current: bool) -> bool
+    ensures { result ≡ (claims_current && (not coupling_passed) && (not coupling_current)) }
+{
+    if !claims_current { return false; }
+    if coupling_passed { return false; }
+    !coupling_current
+}
+
+// pattern_assimilation_step
+fn assimilation_nothing_row_valid(has_identity: bool, result_matches: bool, stewardship_checked: bool, lane_checked: bool, has_reentry: bool) -> bool
+    ensures { result ≡ (has_identity && result_matches && stewardship_checked && lane_checked && has_reentry) }
+{
+    if !has_identity { return false; }
+    if !result_matches { return false; }
+    if !stewardship_checked { return false; }
+    if !lane_checked { return false; }
+    has_reentry
+}
+
+// pattern_binding_contract
+fn has_duplicate_binding_id(named: bool, occurrences: u32) -> bool
+    ensures { result ≡ (named && leb 2 occurrences) }
+{
+    if !named { return false; }
+    occurrences > 1
+}
+
+// routing_anti_patterns_registry
+fn accepts_source_backed_route_registry(rows: u32, states: u32, has_findings: bool) -> bool
+    ensures { result ≡ (ltb 0 rows && eqb rows states && (not has_findings)) }
+{
+    if has_findings || rows == 0 { return false; }
+    rows == states
+}
+
+// self_ignorance_coverage_ledger
+fn flags_atlas_expected_id_mismatch(graph_supplied: bool, source_backed: bool, has_declaration: bool, ids_match: bool) -> bool
+    ensures { result ≡ (graph_supplied && source_backed && has_declaration && (not ids_match)) }
+{
+    if !graph_supplied || !source_backed { return false; }
+    has_declaration && !ids_match
+}
+
+// standards_meta_diagnostics
+fn has_runtime_command_and_step(command: bool, step: bool) -> bool
+    ensures { result ≡ (command && step) }
+{
+    if !command { return false; }
+    step
+}
+
+// voice_to_doctrine_self_improvement_loop
+fn recognize_backed_doctrine_lesson(shape: bool, ownership: bool, refs: bool, outcome: bool, promotion: bool) -> bool
+    ensures { result ≡ (shape && ownership && refs && outcome && promotion) }
+{
+    if !shape { return false; }
+    if !ownership { return false; }
+    if !refs { return false; }
+    if !outcome { return false; }
+    promotion
+}

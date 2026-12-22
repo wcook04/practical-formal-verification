@@ -16,6 +16,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -354,16 +356,13 @@ def _fresh_availability_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if (
-        payload.get("schema_version")
-        != "exported_tactic_portfolio_availability_bundle_validation_result_v1"
+    if not decide(
+        "check_tactic_availability_cache_identity",
+        payload.get("schema_version") == "exported_tactic_portfolio_availability_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_tactic_portfolio_availability_bundle",
     ):
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_tactic_portfolio_availability_bundle":
         return None
     normalized_command = normalize_public_receipt_paths({"command": command}).get(
         "command"
@@ -378,9 +377,11 @@ def _fresh_availability_bundle_receipt(
         input_mode="exported_tactic_portfolio_availability_bundle",
     )
     receipt_mtime = basis["receipt_mtime_ns"]
-    if receipt_mtime is None or basis["missing_input_count"]:
-        return None
-    if basis["latest_input_mtime_ns"] > receipt_mtime:
+    if not decide(
+        "reuse_tactic_availability_by_mtime",
+        not basis["missing_input_count"],
+        receipt_mtime is not None and basis["latest_input_mtime_ns"] <= receipt_mtime,
+    ):
         return None
     return {
         **payload,
@@ -788,15 +789,25 @@ def _duration_ms(row: dict[str, Any]) -> int | None:
     return None
 
 
+@verified
+def _in_fast_latency_band(duration_ms: int) -> bool:
+    return duration_ms <= 2500
+
+
+@verified
+def _in_moderate_latency_band(duration_ms: int) -> bool:
+    return duration_ms <= 5000
+
+
 def _latency_band(duration_ms: int) -> str:
     """
     Compute latency band from `duration_ms`.
 
     Inputs are `duration_ms`.
     """
-    if duration_ms <= 2500:
+    if _in_fast_latency_band(duration_ms):
         return "fast"
-    if duration_ms <= 5000:
+    if _in_moderate_latency_band(duration_ms):
         return "moderate"
     return "slow"
 
@@ -814,7 +825,10 @@ def _median_duration(values: list[int]) -> int | float | None:
     ordered = sorted(values)
     if len(ordered) % 2:
         return ordered[midpoint]
-    return (ordered[midpoint - 1] + ordered[midpoint]) / 2
+    lower, upper = ordered[midpoint - 1], ordered[midpoint]
+    if is_u32(lower) and is_u32(upper) and lower <= 0xFFFFFFFF - upper:
+        return decide("sum_tactic_median_samples", lower, upper) / 2
+    return (lower + upper) / 2
 
 
 def _normalize_source_compile_status(row: dict[str, Any]) -> str:
@@ -887,8 +901,18 @@ def _derived_public_status_from_source(
     status = source_row["compile_status"]
     if status == "PASS":
         return "compile_pass"
-    if status == "FAIL":
-        return "environment_fail" if requires_mathlib and not mathlib_available else "compile_fail"
+    failed = status == "FAIL"
+    if failed:
+        if type(requires_mathlib) is bool and type(mathlib_available) is bool:
+            missing_mathlib = decide(
+                "classify_missing_mathlib_failure",
+                bool(failed),
+                requires_mathlib,
+                mathlib_available,
+            )
+        else:
+            missing_mathlib = requires_mathlib and not mathlib_available
+        return "environment_fail" if missing_mathlib else "compile_fail"
     return status.lower()
 
 
@@ -932,7 +956,9 @@ def _authoritative_environment_state(
     )
     return {
         "mathlib_probe_status": (
-            "compile_pass" if probe_available and lean_status == "PASS" else "environment_fail"
+            "compile_pass"
+            if decide("pass_reported_mathlib_probe", probe_available, lean_status == "PASS")
+            else "environment_fail"
         ),
         "mathlib_lake_project_import_available": probe_available or corpus_mathlib_available,
         "probe_available": probe_available,
@@ -987,6 +1013,11 @@ def _availability_rows_from_source(
     return availability_rows
 
 
+@verified
+def _source_tactic_observation_missing(portfolio_row: object, probe_row: object) -> bool:
+    return portfolio_row is None or probe_row is None
+
+
 def _source_artifact_findings(
     source_payloads: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -1003,7 +1034,7 @@ def _source_artifact_findings(
     for tactic_id in sorted(set(portfolio_rows) | set(probe_rows)):
         portfolio_row = portfolio_rows.get(tactic_id)
         probe_row = probe_rows.get(tactic_id)
-        if portfolio_row is None or probe_row is None:
+        if _source_tactic_observation_missing(portfolio_row, probe_row):
             _record(
                 findings,
                 observed,
@@ -1088,6 +1119,11 @@ def _source_artifact_findings(
     return findings
 
 
+@verified
+def _projection_tactic_observation_missing(source_row: object, projection_row: object) -> bool:
+    return source_row is None or projection_row is None
+
+
 def _public_projection_findings(
     projection_rows: list[dict[str, Any]],
     *,
@@ -1107,7 +1143,7 @@ def _public_projection_findings(
     for tactic_id in sorted(set(source_index) | set(projection_index)):
         source_row = source_index.get(tactic_id)
         projection_row = projection_index.get(tactic_id)
-        if source_row is None or projection_row is None:
+        if _projection_tactic_observation_missing(source_row, projection_row):
             _record(
                 findings,
                 observed,
@@ -1974,18 +2010,18 @@ def _build_result(
         for tactic_id in summary["mathlib_dependent_tactic_ids"]
         if tactic_id in summary["unavailable_tactic_ids"]
     ]
-    status = (
-        PASS
-        if not source_findings
-        and not source_artifact_findings
-        and not public_projection_findings
-        and not public_body_findings
-        and not positive_findings
-        and not environment_findings
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        else "blocked"
+    passes = decide(
+        "admit_tactic_availability_report",
+        not source_findings,
+        not source_artifact_findings,
+        not public_projection_findings,
+        not public_body_findings,
+        not positive_findings,
+        not environment_findings,
+        not missing,
+        not secret_scan["blocking_hit_count"],
     )
+    status = PASS if passes else "blocked"
     return {
         "schema_version": "tactic_portfolio_availability_result_v1",
         "created_at": utc_now(),

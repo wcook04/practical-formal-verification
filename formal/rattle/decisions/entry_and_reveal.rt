@@ -1,0 +1,16 @@
+// cold_reader_route_map
+fn cold_route_command_supported(registered: bool, exact_match: bool, missing_tokens: u32) -> bool
+    ensures { result ≡ (registered && (exact_match || eqb missing_tokens 0)) }
+{
+    if !registered { return false; }
+    if exact_match { return true; }
+    missing_tokens == 0
+}
+
+// public_reveal_walkthrough
+fn fits_walkthrough_interval(start: u32, end: u32, budget: u32) -> bool
+    ensures { result ≡ (ltb start end && leb end budget) }
+{
+    if start >= end { return false; }
+    end <= budget
+}

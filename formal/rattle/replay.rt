@@ -1,0 +1,26 @@
+// Classify the host's normalized evidence in its public precedence order.
+fn replay_state(has_accepted_pass: bool, source_changed: bool, input_changed: bool, receipt_changed: bool, missing_input: bool, tool_unavailable: bool, missing_native_witness: bool, admission_rejected: bool, runner_error: bool) -> u32
+    ensures exact {
+        result ≡ cond has_accepted_pass 0
+            (cond source_changed 1
+            (cond input_changed 2
+            (cond receipt_changed 3
+            (cond missing_input 4
+            (cond tool_unavailable 5
+            (cond missing_native_witness 6
+            (cond admission_rejected 7
+            (cond runner_error 8 9))))))))
+    }
+    ensures bounded { result ≤ 9 }
+{
+    if has_accepted_pass { return 0; }
+    if source_changed { return 1; }
+    if input_changed { return 2; }
+    if receipt_changed { return 3; }
+    if missing_input { return 4; }
+    if tool_unavailable { return 5; }
+    if missing_native_witness { return 6; }
+    if admission_rejected { return 7; }
+    if runner_error { return 8; }
+    9
+}

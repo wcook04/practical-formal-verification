@@ -11,10 +11,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
+
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -174,11 +177,13 @@ def _stockgrid_exercise(public_root: Path) -> dict[str, Any]:
     mean_defined = factory._mean_defined([1, None, "3"])
     return {
         "status": "pass"
-        if positive_bps is not None
-        and positive_bps > 90
-        and refused_extreme
-        and zscores == [-1.224745, 0.0, 1.224745]
-        and mean_defined == 2.0
+        if decide(
+            "pass_secondary_stockgrid_terms",
+            bool(positive_bps is not None and positive_bps > 90),
+            refused_extreme,
+            zscores == [-1.224745, 0.0, 1.224745],
+            bool(mean_defined == 2.0),
+        )
         else "blocked",
         "engine_id": "stockgrid_payload_factory_terms",
         "daily_log_momentum_bps": round(float(positive_bps or 0.0), 6),
@@ -188,6 +193,63 @@ def _stockgrid_exercise(public_root: Path) -> dict[str, Any]:
         "dependency_versions": {"pandas": getattr(pd, "__version__", "unknown")},
         "claim_ceiling": "local feature engineering primitive only; excludes upstream fetch and trading advice.",
     }
+
+
+def _book_number(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _best_bid_matches_rule(
+    bids: list[dict[str, Any]],
+    observed_price: float | None,
+    observed_size: float | None,
+) -> bool:
+    priced_bids = [
+        (_book_number(bid.get("price")), bid) for bid in bids if isinstance(bid, dict)
+    ]
+    # Ranks preserve strict price order and ties. Zero is reserved for absent prices.
+    ordered_prices = sorted(
+        {price for price, _ in priced_bids if price is not None and not math.isnan(price)}
+    )
+    ranks = {price: rank for rank, price in enumerate(ordered_prices, start=1)}
+    use_stable_weights = len(priced_bids) <= 65535
+    best_price: float | None = None
+    best_bid: dict[str, Any] | None = None
+    best_rank = 0
+    for position, (price, bid) in enumerate(priced_bids):
+        price_rank = ranks.get(price, 0) if price is not None else 0
+        if use_stable_weights and price_rank:
+            # Price occupies the high word, earliest equal-price bid the low word.
+            price_rank = int(decide("stable_clob_bid_weight", price_rank, position))
+        if (
+            (price is not None and price_rank == 0)
+            or (best_price is not None and best_rank == 0)
+            or not is_u32(price_rank)
+            or not is_u32(best_rank)
+        ):
+            replace = price is not None and (best_price is None or price > best_price)
+        else:
+            replace = decide(
+                "replace_best_bid", price is not None, best_bid is not None, price_rank, best_rank
+            )
+        if replace:
+            best_price = price
+            best_bid = bid
+            best_rank = price_rank
+    best_size = _book_number(best_bid.get("size")) if best_bid is not None else None
+    return all(
+        expected == observed
+        or (
+            expected is not None
+            and observed is not None
+            and math.isnan(expected)
+            and math.isnan(observed)
+        )
+        for expected, observed in ((best_price, observed_price), (best_size, observed_size))
+    )
 
 
 def _polymarket_clob_exercise(public_root: Path) -> dict[str, Any]:
@@ -221,19 +283,23 @@ def _polymarket_clob_exercise(public_root: Path) -> dict[str, Any]:
         bids,
         asks,
     )
+    bid_selection_matches = _best_bid_matches_rule(bids, best_bid, best_bid_size)
     bid_depth = compute_depth_at_band(bids, best_bid, 0.20, direction="bid")
     ask_depth = compute_depth_at_band(asks, best_ask, 0.20, direction="ask")
     imbalance = compute_depth_imbalance(bid_depth, ask_depth)
     sorted_book_trap_rejected = best_bid != float(bids[0]["price"]) and best_ask != float(asks[0]["price"])
+    best_prices_match = best_bid == 0.42 and best_ask == 0.53 and bid_selection_matches
+    spread_matches = round(float(spread or 0), 2) == 0.11
+    imbalance_in_bounds = imbalance is not None and -1.0 <= imbalance <= 1.0
+    passed = decide(
+        "accept_clob_exercise",
+        best_prices_match,
+        spread_matches,
+        sorted_book_trap_rejected,
+        imbalance_in_bounds,
+    )
     return {
-        "status": "pass"
-        if best_bid == 0.42
-        and best_ask == 0.53
-        and round(float(spread or 0), 2) == 0.11
-        and sorted_book_trap_rejected
-        and imbalance is not None
-        and -1.0 <= imbalance <= 1.0
-        else "blocked",
+        "status": "pass" if passed else "blocked",
         "engine_id": "polymarket_clob_microstructure",
         "best_bid": best_bid,
         "best_ask": best_ask,
@@ -305,11 +371,19 @@ def _polymarket_score_exercise(public_root: Path) -> dict[str, Any]:
     )
     open_scores = calculate_lenses(open_market, tuning)
     resolved_scores = calculate_lenses(resolved_market, tuning)
+    open_scores_positive = bool(open_scores["NEWSBREAKER"] > 0)
+    resolved_score_zero = open_scores_positive and bool(
+        resolved_scores["NEWSBREAKER"] == 0.0
+    )
     return {
         "status": "pass"
-        if open_scores["NEWSBREAKER"] > 0
-        and resolved_scores["NEWSBREAKER"] == 0.0
-        and set(open_scores) == {"HOT SEAT", "NEWSBREAKER", "GOD MODE", "SCOUT"}
+        if decide(
+            "pass_secondary_market_score",
+            open_scores_positive,
+            resolved_score_zero,
+            resolved_score_zero
+            and set(open_scores) == {"HOT SEAT", "NEWSBREAKER", "GOD MODE", "SCOUT"},
+        )
         else "blocked",
         "engine_id": "polymarket_four_lens_scanner",
         "open_scores": {key: round(value, 6) for key, value in sorted(open_scores.items())},
@@ -328,8 +402,11 @@ def _stockgrid_extreme_momentum_negative(public_root: Path) -> dict[str, Any]:
     """
     result = _stockgrid_exercise(public_root)
     observed = (
-        result.get("status") == "pass"
-        and result.get("extreme_momentum_refused") is True
+        decide(
+            "observe_secondary_extreme_momentum_rejection",
+            result.get("status") == "pass",
+            result.get("extreme_momentum_refused") is True,
+        )
     )
     return {
         "status": "blocked" if observed else "pass",
@@ -350,8 +427,11 @@ def _polymarket_sorted_book_trap_negative(public_root: Path) -> dict[str, Any]:
     """
     result = _polymarket_clob_exercise(public_root)
     observed = (
-        result.get("status") == "pass"
-        and result.get("sorted_book_trap_rejected") is True
+        decide(
+            "observe_secondary_sorted_book_trap_rejection",
+            result.get("status") == "pass",
+            result.get("sorted_book_trap_rejected") is True,
+        )
     )
     return {
         "status": "blocked" if observed else "pass",
@@ -372,8 +452,11 @@ def _polymarket_resolved_market_negative(public_root: Path) -> dict[str, Any]:
     """
     result = _polymarket_score_exercise(public_root)
     observed = (
-        result.get("status") == "pass"
-        and result.get("resolved_newsbreaker_gated") is True
+        decide(
+            "observe_secondary_resolved_market_rejection",
+            result.get("status") == "pass",
+            result.get("resolved_newsbreaker_gated") is True,
+        )
     )
     return {
         "status": "blocked" if observed else "pass",
@@ -421,6 +504,21 @@ def _negative_exercise(runtime: Mapping[str, Any], case_id: str) -> Mapping[str,
     return case if isinstance(case, Mapping) else {}
 
 
+@verified
+def _observed_stockgrid_extreme_rejection(exercise: Mapping[str, Any]) -> bool:
+    return exercise.get("status") == "blocked" and exercise.get("extreme_momentum_refused") is True
+
+
+@verified
+def _observed_sorted_book_rejection(exercise: Mapping[str, Any]) -> bool:
+    return exercise.get("status") == "blocked" and exercise.get("sorted_book_trap_rejected") is True
+
+
+@verified
+def _observed_resolved_market_rejection(exercise: Mapping[str, Any]) -> bool:
+    return exercise.get("status") == "blocked" and exercise.get("resolved_newsbreaker_gated") is True
+
+
 def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     Return whether observed negative case holds for the organs batch7 secondary runtime
@@ -432,18 +530,15 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     exercise = _negative_exercise(runtime, case_id)
     if case_id == "stockgrid_extreme_momentum":
         return (
-            exercise.get("status") == "blocked"
-            and exercise.get("extreme_momentum_refused") is True
+            _observed_stockgrid_extreme_rejection(exercise)
         )
     if case_id == "polymarket_sorted_book_trap":
         return (
-            exercise.get("status") == "blocked"
-            and exercise.get("sorted_book_trap_rejected") is True
+            _observed_sorted_book_rejection(exercise)
         )
     if case_id == "polymarket_resolved_market":
         return (
-            exercise.get("status") == "blocked"
-            and exercise.get("resolved_newsbreaker_gated") is True
+            _observed_resolved_market_rejection(exercise)
         )
     return False
 
@@ -490,16 +585,16 @@ def _evaluate(
             _polymarket_clob_exercise(public_root),
             _polymarket_score_exercise(public_root),
         ]
-        for exercise in exercises:
-            if exercise.get("status") != "pass":
-                findings.append(
-                    finding(
-                        "BATCH7_SECONDARY_ENGINE_EXERCISE_BLOCKED",
-                        "A Batch-7 secondary engine exercise did not pass.",
-                        subject_id=str(exercise.get("engine_id")),
-                        observed=exercise.get("status"),
-                    )
+        blocked_exercises = [row for row in exercises if row.get("status") != "pass"]
+        for exercise in blocked_exercises:
+            findings.append(
+                finding(
+                    "BATCH7_SECONDARY_ENGINE_EXERCISE_BLOCKED",
+                    "A Batch-7 secondary engine exercise did not pass.",
+                    subject_id=str(exercise.get("engine_id")),
+                    observed=exercise.get("status"),
                 )
+            )
         observed = {str(row.get("engine_id")) for row in exercises}
         missing = sorted(set(EXPECTED_ENGINES) - observed)
         if missing:
@@ -511,7 +606,11 @@ def _evaluate(
                 )
             )
         return {
-            "status": "pass" if not findings else "blocked",
+            "status": "pass" if decide(
+                "pass_secondary_runtime_exercise_set",
+                not blocked_exercises,
+                not missing,
+            ) else "blocked",
             "engine_count": len(exercises),
             "engine_ids": sorted(observed),
             "copied_macro_source_module_count": source_manifest.get("module_count", 0),

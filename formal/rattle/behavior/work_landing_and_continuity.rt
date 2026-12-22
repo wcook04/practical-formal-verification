@@ -1,0 +1,44 @@
+// bridge_phase_continuity_runtime
+fn bridge_heartbeat_fresh(alive: bool, age_present: bool, age_seconds: u32) -> bool
+    ensures { result ≡ (alive && (age_present && leb age_seconds 60)) }
+{
+    if !alive { return false; }
+    if !age_present { return false; }
+    age_seconds <= 60
+}
+
+// concurrency_mission_control
+fn concurrency_closure_committed(product_closed: bool, validation_complete: bool, scoped_commit_landed: bool) -> bool
+    ensures { result ≡ (product_closed && (validation_complete && scoped_commit_landed)) }
+{
+    if !product_closed { return false; }
+    if !validation_complete { return false; }
+    scoped_commit_landed
+}
+
+// durable_agent_work_landing_replay
+fn landing_validation_order_missing(attempted_commit: bool, validation_first: bool) -> bool
+    ensures { result ≡ (attempted_commit && (not validation_first)) }
+{
+    if !attempted_commit { return false; }
+    !validation_first
+}
+
+// mission_transaction_work_spine
+fn checkpoint_dirty_tree_overclaim(dirty_tree: bool, paths_isolated: bool, no_secret: bool, hard_stop_selected: bool, scoped_block_claimed: bool) -> bool
+    ensures { result ≡ (dirty_tree && paths_isolated && no_secret && (hard_stop_selected || scoped_block_claimed)) }
+{
+    if !dirty_tree { return false; }
+    if !paths_isolated { return false; }
+    if !no_secret { return false; }
+    if hard_stop_selected { return true; }
+    scoped_block_claimed
+}
+
+// semantic_singleflight_dedup_runtime
+fn reuses_completed_singleflight(completed: bool, reuse_requested: bool) -> bool
+    ensures { result ≡ (completed && reuse_requested) }
+{
+    if !completed { return false; }
+    reuse_requested
+}

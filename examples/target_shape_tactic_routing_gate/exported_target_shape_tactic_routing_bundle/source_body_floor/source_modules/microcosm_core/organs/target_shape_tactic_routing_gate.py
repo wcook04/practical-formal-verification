@@ -16,6 +16,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -350,6 +352,11 @@ def _source_artifact_findings(
     return findings
 
 
+@verified
+def _has_source_import_summary(manifest_summary: object) -> bool:
+    return isinstance(manifest_summary, dict) and bool(manifest_summary)
+
+
 def _source_open_body_import_summary(
     source_artifact_imports: list[dict[str, Any]],
     *,
@@ -363,7 +370,7 @@ def _source_open_body_import_summary(
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
     manifest_summary = bundle_manifest.get("source_open_body_imports")
-    if isinstance(manifest_summary, dict) and manifest_summary:
+    if _has_source_import_summary(manifest_summary):
         return manifest_summary
     return {
         "status": PASS,
@@ -414,6 +421,11 @@ def _strings(value: Any) -> list[str]:
     return [str(item) for item in value if isinstance(item, str)]
 
 
+@verified
+def _is_tactic_status_label(value: object) -> bool:
+    return isinstance(value, str) and bool(value)
+
+
 def _availability_status(row: dict[str, Any]) -> str:
     """
     Return availability status for the organs target shape tactic routing gate flow.
@@ -422,7 +434,7 @@ def _availability_status(row: dict[str, Any]) -> str:
     """
     for key in ("availability_status", "compile_status", "status"):
         value = row.get(key)
-        if isinstance(value, str) and value:
+        if _is_tactic_status_label(value):
             return value
     return "unknown"
 
@@ -556,32 +568,35 @@ def _decision_for_tactic(
 
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
-    if tactic_id not in known:
+    is_known = tactic_id in known
+    is_available = is_known and tactic_id in available
+    is_allowed = is_available and tactic_id in allowed
+    if decide("allow_target_shape_tactic", is_known, is_available, is_allowed):
+        return {
+            "tactic_id": tactic_id,
+            "decision": "allow",
+            "classifier": "TARGET_SHAPE_ADMISSIBLE",
+            "reason": "tactic is probed, available, and listed for this target shape",
+        }
+    if not is_known:
         return {
             "tactic_id": tactic_id,
             "decision": "reject",
             "classifier": "UNPROBED_TACTIC",
             "reason": "tactic is not present in the declared public probe portfolio",
         }
-    if tactic_id not in available:
+    if not is_available:
         return {
             "tactic_id": tactic_id,
             "decision": "reject",
             "classifier": "UNAVAILABLE_TACTIC",
             "reason": "tactic is known but unavailable in the declared environment",
         }
-    if tactic_id not in allowed:
-        return {
-            "tactic_id": tactic_id,
-            "decision": "reject",
-            "classifier": "TARGET_SHAPE_ADMISSIBILITY_REJECTED",
-            "reason": "tactic is available but not admissible for this target shape",
-        }
     return {
         "tactic_id": tactic_id,
-        "decision": "allow",
-        "classifier": "TARGET_SHAPE_ADMISSIBLE",
-        "reason": "tactic is probed, available, and listed for this target shape",
+        "decision": "reject",
+        "classifier": "TARGET_SHAPE_ADMISSIBILITY_REJECTED",
+        "reason": "tactic is available but not admissible for this target shape",
     }
 
 
@@ -603,100 +618,67 @@ def _shape_preferred_selection(
     *,
     target_shape: str,
     decisions: list[dict[str, Any]],
+    candidates: list[str],
+    known: set[str],
+    available: set[str],
+    allowed: set[str],
 ) -> dict[str, Any]:
-    """
-    Serialize
-    `microcosm_core.organs.target_shape_tactic_routing_gate._shape_preferred_selection` into
-    the payload shape expected by organs target shape tactic routing gate.
+    """Select using the verified core; preserve the existing explanation fields."""
+    from plectis.components.tactic_selection import select
 
-    The mapping keys match the receipts, cards, or tests that consume this value downstream.
-    """
     preferred_tactic_ids = _preferred_tactic_ids(target_shape)
     known_shape = target_shape in PREFERRED_TACTICS_BY_TARGET_SHAPE
     decision_by_tactic = {str(decision["tactic_id"]): decision for decision in decisions}
-    allow_by_tactic = {
-        str(decision["tactic_id"]): decision
-        for decision in decisions
-        if decision.get("decision") == "allow"
-    }
-
-    skipped_preferred: list[dict[str, Any]] = []
-    for tactic_id in preferred_tactic_ids:
-        if tactic_id in allow_by_tactic:
-            fallback_reason = ""
-            selection_basis = "shape_preferred_available"
-            if not known_shape:
-                selection_basis = "unknown_shape_default_preference"
-                fallback_reason = (
-                    "target shape has no specific preference map; used the default "
-                    "safe tactic order"
-                )
-            elif skipped_preferred:
-                selection_basis = "preferred_tactic_fallback"
-                fallback_reason = (
-                    "earlier preferred tactics were not selectable; used the next "
-                    "available allowed tactic"
-                )
-            return {
-                "computed_selected_tactic_id": tactic_id,
-                "selection_basis": selection_basis,
-                "fallback_reason": fallback_reason,
-                "unknown_shape_default_used": not known_shape,
-                "skipped_preferred_tactic_ids": [
-                    str(row["tactic_id"]) for row in skipped_preferred
-                ],
-                "preferred_unavailable_tactic_ids": [
-                    str(row["tactic_id"])
-                    for row in skipped_preferred
-                    if row.get("classifier") == "UNAVAILABLE_TACTIC"
-                ],
-                "preferred_unprobed_tactic_ids": [
-                    str(row["tactic_id"])
-                    for row in skipped_preferred
-                    if row.get("classifier") == "UNPROBED_TACTIC"
-                ],
-                "preferred_not_allowed_tactic_ids": [
-                    str(row["tactic_id"])
-                    for row in skipped_preferred
-                    if row.get("classifier") == "TARGET_SHAPE_ADMISSIBILITY_REJECTED"
-                ],
-            }
-        decision = decision_by_tactic.get(tactic_id)
-        if decision is not None:
-            skipped_preferred.append(decision)
-
-    first_allowed = next(iter(allow_by_tactic), "")
-    return {
-        "computed_selected_tactic_id": first_allowed,
-        "selection_basis": "no_preferred_available_candidate_order_fallback"
-        if first_allowed
-        else "no_available_allowed_tactic",
-        "fallback_reason": (
-            "no preferred tactic was selectable; used the first available allowed "
-            "candidate"
-            if first_allowed
-            else "no candidate was both available and allowed"
+    index, preference = select({
+        "preferences": preferred_tactic_ids,
+        "candidates": [
+            {"id": tactic_id, "known": tactic_id in known,
+             "available": tactic_id in available, "allowed": tactic_id in allowed}
+            for tactic_id in candidates
+        ],
+    })
+    selected = candidates[index] if index >= 0 else ""
+    prefix = preferred_tactic_ids[:preference] if preference >= 0 else preferred_tactic_ids
+    skipped_preferred = [decision_by_tactic[item] for item in prefix if item in decision_by_tactic]
+    has_preference = preference >= 0
+    explanation = decide(
+        "tactic_selection_explanation",
+        has_preference,
+        known_shape,
+        bool(skipped_preferred),
+        False if has_preference else bool(selected),
+    )
+    selection_basis, fallback_reason = (
+        ("no_available_allowed_tactic", "no candidate was both available and allowed"),
+        (
+            "no_preferred_available_candidate_order_fallback",
+            "no preferred tactic was selectable; used the first available allowed candidate",
         ),
+        ("shape_preferred_available", ""),
+        (
+            "preferred_tactic_fallback",
+            "earlier preferred tactics were not selectable; used the next available allowed tactic",
+        ),
+        (
+            "unknown_shape_default_preference",
+            "target shape has no specific preference map; used the default safe tactic order",
+        ),
+    )[explanation]
+    return {
+        "computed_selected_tactic_id": selected,
+        "selection_basis": selection_basis,
+        "fallback_reason": fallback_reason,
         "unknown_shape_default_used": not known_shape,
-        "skipped_preferred_tactic_ids": [
-            str(row["tactic_id"]) for row in skipped_preferred
-        ],
-        "preferred_unavailable_tactic_ids": [
-            str(row["tactic_id"])
-            for row in skipped_preferred
-            if row.get("classifier") == "UNAVAILABLE_TACTIC"
-        ],
-        "preferred_unprobed_tactic_ids": [
-            str(row["tactic_id"])
-            for row in skipped_preferred
-            if row.get("classifier") == "UNPROBED_TACTIC"
-        ],
-        "preferred_not_allowed_tactic_ids": [
-            str(row["tactic_id"])
-            for row in skipped_preferred
-            if row.get("classifier") == "TARGET_SHAPE_ADMISSIBILITY_REJECTED"
-        ],
+        "skipped_preferred_tactic_ids": [str(row["tactic_id"]) for row in skipped_preferred],
+        "preferred_unavailable_tactic_ids": [str(row["tactic_id"]) for row in skipped_preferred if row.get("classifier") == "UNAVAILABLE_TACTIC"],
+        "preferred_unprobed_tactic_ids": [str(row["tactic_id"]) for row in skipped_preferred if row.get("classifier") == "UNPROBED_TACTIC"],
+        "preferred_not_allowed_tactic_ids": [str(row["tactic_id"]) for row in skipped_preferred if row.get("classifier") == "TARGET_SHAPE_ADMISSIBILITY_REJECTED"],
     }
+
+
+@verified
+def _needs_default_tactic_candidates(candidates: object) -> bool:
+    return not candidates
 
 
 def _score_case(
@@ -716,7 +698,7 @@ def _score_case(
     target_shape = str(row.get("target_shape") or "")
     allowed = set(_strings(row.get("allowed_tactic_ids")))
     candidates = _strings(row.get("candidate_tactic_ids"))
-    if not candidates:
+    if _needs_default_tactic_candidates(candidates):
         candidates = sorted(
             allowed
             | set(_strings(row.get("rejected_tactic_ids")))
@@ -735,6 +717,10 @@ def _score_case(
     selection = _shape_preferred_selection(
         target_shape=target_shape,
         decisions=decisions,
+        candidates=candidates,
+        known=known,
+        available=available,
+        allowed=allowed,
     )
     computed_selected = str(selection["computed_selected_tactic_id"])
     selected = computed_selected
@@ -747,9 +733,17 @@ def _score_case(
         integrity_codes.append("TARGET_SHAPE_UNAVAILABLE_TACTIC_ADMITTED")
     if unprobed_allowed:
         integrity_codes.append("TARGET_SHAPE_UNPROBED_TACTIC_ALLOWED")
-    if route_stage.startswith("post") or row.get("post_execution") is True:
+    if decide(
+        "flag_post_execution_route_claim",
+        route_stage.startswith("post"),
+        row.get("post_execution") is True,
+    ):
         integrity_codes.append("TARGET_SHAPE_POST_EXECUTION_ROUTE_FORBIDDEN")
-    if declared_selected and declared_selected != computed_selected:
+    if decide(
+        "flag_declared_tactic_selection_mismatch",
+        bool(declared_selected),
+        declared_selected != computed_selected,
+    ):
         integrity_codes.append("TARGET_SHAPE_DECLARED_SELECTION_NOT_SHAPE_PREFERRED")
         if selection["unknown_shape_default_used"]:
             integrity_codes.append("TARGET_SHAPE_UNKNOWN_SHAPE_FALLBACK_REQUIRED")
@@ -792,7 +786,9 @@ def _score_case(
         "computed_selected_tactic_id": computed_selected,
         "selected_tactic_id": selected,
         "expected_tactic_id": expected,
-        "expectation_met": selected == expected and not integrity_codes,
+        "expectation_met": decide(
+            "meet_tactic_route_expectation", selected == expected, bool(integrity_codes)
+        ),
         "decisions": decisions,
         "blocked_unavailable_tactic_ids": blocked_unavailable,
         "unprobed_allowed_tactic_ids": unprobed_allowed,
@@ -1426,15 +1422,15 @@ def _build_result(
     findings = [*route_findings, *negative["findings"], *source_artifact_findings]
     error_codes = sorted({finding["error_code"] for finding in findings})
     all_expectations_met = all(row["expectation_met"] for row in scored_cases)
-    status = (
-        PASS
-        if not missing
-        and not route_findings
-        and not source_artifact_findings
-        and all_expectations_met
-        and not secret_scan["blocking_hit_count"]
-        else "blocked"
+    passes = decide(
+        "admit_tactic_routing_report",
+        not missing,
+        not route_findings,
+        not source_artifact_findings,
+        all_expectations_met,
+        not secret_scan["blocking_hit_count"],
     )
+    status = PASS if passes else "blocked"
     bundle_manifest = (
         read_json_strict(input_dir / "bundle_manifest.json")
         if (input_dir / "bundle_manifest.json").is_file()

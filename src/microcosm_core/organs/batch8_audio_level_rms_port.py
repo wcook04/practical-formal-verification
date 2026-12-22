@@ -19,6 +19,8 @@ import wave
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -161,6 +163,11 @@ def _byte_case_rows(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
+@verified
+def _is_numeric_level_value(value: object) -> bool:
+    return (isinstance(value, int) or isinstance(value, float)) and not isinstance(value, bool)
+
+
 def _is_finite_number(value: object) -> bool:
     """
     Return whether is finite number holds for the organs batch8 audio level RMS port flow.
@@ -168,7 +175,18 @@ def _is_finite_number(value: object) -> bool:
     The result is derived from `value` with `isfinite`; failing evidence is returned or
     raised exactly where the body says so.
     """
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
+    return _is_numeric_level_value(value) and math.isfinite(float(value))
+
+
+@verified
+def _unsupported_wav_metadata(channels: int, sample_width: int, compression: str) -> bool:
+    return channels != 1 or sample_width != 2 or compression != "NONE"
+
+
+def _mono_pcm16_payload_bytes(frame_count: int) -> int:
+    if is_u32(frame_count) and frame_count <= 2**31 - 1:
+        return int(decide("wav_mono_pcm16_payload_bytes", frame_count))
+    return frame_count * 2
 
 
 def _decode_int16_wav(path: Path) -> tuple[list[int], dict[str, Any]]:
@@ -184,13 +202,36 @@ def _decode_int16_wav(path: Path) -> tuple[list[int], dict[str, Any]]:
         frame_count = handle.getnframes()
         compression = handle.getcomptype()
         frame_bytes = handle.readframes(frame_count)
-    if channels != 1 or sample_width != 2 or compression != "NONE":
-        raise ValueError(
-            "only mono uncompressed 16-bit PCM WAV byte cases are supported"
-        )
-    expected_byte_count = frame_count * channels * sample_width
-    if len(frame_bytes) != expected_byte_count:
-        raise ValueError("WAV frame payload length does not match header metadata")
+    payload_ok = None
+    if (
+        is_u32(channels)
+        and is_u32(sample_width)
+        and is_u32(frame_count)
+        and type(compression) is str
+        and type(frame_bytes) is bytes
+    ):
+        if channels == 1 and sample_width == 2:
+            expected_byte_count = _mono_pcm16_payload_bytes(frame_count)
+        else:
+            expected_byte_count = frame_count * channels * sample_width
+        observed_byte_count = len(frame_bytes)
+        if is_u32(expected_byte_count) and is_u32(observed_byte_count):
+            payload_ok = decide(
+                "accept_wav_payload",
+                channels,
+                sample_width,
+                compression == "NONE",
+                observed_byte_count,
+                expected_byte_count,
+            )
+    if payload_ok is not True:
+        if _unsupported_wav_metadata(channels, sample_width, compression):
+            raise ValueError(
+                "only mono uncompressed 16-bit PCM WAV byte cases are supported"
+            )
+        expected_byte_count = frame_count * channels * sample_width
+        if payload_ok is False or len(frame_bytes) != expected_byte_count:
+            raise ValueError("WAV frame payload length does not match header metadata")
     samples = list(struct.unpack(f"<{frame_count * channels}h", frame_bytes))
     return samples, {
         "container": "wav",
@@ -221,11 +262,16 @@ def _evaluate_reference_cases(probe: Mapping[str, Any]) -> tuple[list[dict[str, 
         tolerance_raw = row.get("tolerance", 1e-6)
         if tolerance_raw is None:
             tolerance_raw = 1e-6
-        if (
-            not isinstance(samples, list)
-            or not _is_finite_number(expected_level)
-            or not _is_finite_number(tolerance_raw)
-            or float(tolerance_raw) < 0
+        has_samples = isinstance(samples, list)
+        expected_finite = has_samples and _is_finite_number(expected_level)
+        tolerance_valid = expected_finite and (
+            _is_finite_number(tolerance_raw) and not float(tolerance_raw) < 0
+        )
+        if not decide(
+            "accept_audio_numeric_probe",
+            has_samples,
+            expected_finite,
+            tolerance_valid,
         ):
             findings.append(
                 finding(
@@ -309,10 +355,13 @@ def _evaluate_byte_reference_cases(
         if tolerance_raw is None:
             tolerance_raw = 1e-6
         if (
-            not case_id
-            or not audio_ref
-            or container != "wav"
-            or sample_format != "int16"
+            not decide(
+                "accept_wav_reference_metadata",
+                bool(case_id),
+                bool(audio_ref),
+                container == "wav",
+                sample_format == "int16",
+            )
             or not _is_finite_number(expected_level)
             or not _is_finite_number(tolerance_raw)
             or float(tolerance_raw) < 0
@@ -388,6 +437,16 @@ def _evaluate_byte_reference_cases(
     return case_results, findings
 
 
+@verified
+def _expects_empty_level(row: Mapping[str, Any]) -> bool:
+    return row.get("expected_level") == 0
+
+
+@verified
+def _expects_clamped_level(row: Mapping[str, Any]) -> bool:
+    return row.get("expected_level") == 1
+
+
 def _evaluate_negative_exercises(input_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """
     Produce the evaluate negative exercises value used by
@@ -422,7 +481,11 @@ def _evaluate_negative_exercises(input_path: Path) -> tuple[dict[str, Any], list
         findings,
         label="unknown format negative",
     )
-    if empty_level != 0.0 or empty_payload.get("expected_level") != 0:
+    if not decide(
+        "accept_audio_empty_reference",
+        empty_level == 0.0,
+        _expects_empty_level(empty_payload),
+    ):
         findings.append(
             finding(
                 "BATCH8_AUDIO_LEVEL_EMPTY_BUFFER_ZERO",
@@ -430,7 +493,11 @@ def _evaluate_negative_exercises(input_path: Path) -> tuple[dict[str, Any], list
                 observed=empty_level,
             )
         )
-    if clamp_level != 1.0 or clamp_payload.get("expected_level") != 1:
+    if not decide(
+        "accept_audio_clamp_reference",
+        clamp_level == 1.0,
+        _expects_clamped_level(clamp_payload),
+    ):
         findings.append(
             finding(
                 "BATCH8_AUDIO_LEVEL_CLAMP_REQUIRED",
@@ -438,7 +505,11 @@ def _evaluate_negative_exercises(input_path: Path) -> tuple[dict[str, Any], list
                 observed=clamp_level,
             )
         )
-    if not unknown_refused or unknown_payload.get("expected_decision") != "raise ValueError":
+    if not decide(
+        "accept_audio_format_refusal",
+        unknown_refused,
+        unknown_payload.get("expected_decision") == "raise ValueError",
+    ):
         findings.append(
             finding(
                 "BATCH8_AUDIO_LEVEL_UNKNOWN_FORMAT_REFUSED",
@@ -545,7 +616,12 @@ def _audio_evaluator(
         1 for row in byte_case_results if row.get("status") == "pass"
     )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_audio_probe_stages",
+            not case_findings,
+            not byte_case_findings,
+            not negative_findings,
+        ) else "blocked",
         "engine_id": "audio_level_rms_dsp_python_port",
         "source_language": "Swift",
         "port_language": "Python",

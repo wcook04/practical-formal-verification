@@ -15,6 +15,7 @@ instructions state those requirements.
 plectis.repair -> Python host -> isolated worker -> generated Dafny planner/checker
 plectis.compatibility -> model adapter -> isolated worker -> generated Dafny checker
 plectis.views -> report adapter -> isolated worker -> generated Dafny compiler/interpreter
+component hosts and replay status -> plectis.rattle -> native library or generated Python
 component replay commands -> shared replay host -> plectis.replay -> generated Dafny admission
 plectis.publish -> guarded SQLite transactions
 
@@ -50,6 +51,30 @@ The shared `_sealed_kernel.py` owns captured-source loading for generated
 workers. Update its explicit inventory and manifest pin only after reviewing
 and regenerating the corresponding formal core. Public views is an optional
 pure report transformation, with no dependency on the workflow or storage APIs.
+
+The [Rattle backend](../../formal/rattle/README.md) owns pure decisions on
+normalized inputs. Component callers own parsing, observations and diagnostics.
+`plectis.rattle.coverage()` exposes each decision and its boundary, independently
+of the Dafny subclaim index. The Rattle library is optional and carries its own
+digest pin in the generated Python module. The [scope checker](../../scripts/check/rattle_scope.py)
+builds the installed `plectis.rattle.behavior()` inventory from registered
+runners and reviewed outcome descriptions. The build translates annotated
+Boolean helpers from a restricted Python syntax to Rattle and separately
+derives their AnTT contracts. The installed [adapter](../../src/plectis/rattle/_projection.py)
+reads built-in values and calls the selected backend. Unsupported objects
+run the original helper. Receipt writing, queue updates and worker control
+stay with their Python owners, which follow the [protocols](../../formal/rattle/effects.rt).
+The [value contracts](../../formal/rattle/values.rt) own bounded arithmetic
+and classify observed writes. The host reads staged bytes and database rows
+back before proceeding. The [value catalog](../../formal/rattle/values.json)
+records the trusted observations and wider Python fallbacks. Private
+[arithmetic helpers](../../formal/rattle/arithmetic.rt) share implementations
+across contracts without expanding the dispatcher interface.
+The optional [trace audit](../../src/plectis/rattle/trace.py) consumes only
+the calling thread's observed transfers. Static and observed transfers
+leave Python value semantics and external effects open. The replay host requires both independent admission
+and the Rattle checks for the ordered observations. Rattle then classifies
+the resulting verdict and host observations.
 
 The command-line aliases in `src/plectis/` still delegate to `microcosm_core`.
 Common catalogue behavior belongs there. The shared `component_replay.py` host
@@ -159,8 +184,9 @@ and do not claim that a call occurred. The builder publishes complete JSON with
 an atomic same-directory replacement; see the [rebuild command](../../scripts/README.md#component-explorer-snapshot).
 
 The [API reference](../reference/component-http-api.md) describes implemented
-behavior. The [frontend brief](../guides/frontend-implementation.md) specifies
-the client to build. OpenAPI is generated in memory by the protocol owner and
+behavior. The [client guide](../guides/frontend-implementation.md) says how a page
+loads and words the records, and the [explorer](../../frontend/README.md) is the client
+in this repository. OpenAPI is generated in memory by the protocol owner and
 served as a standard document. Do not hand-maintain a JSON copy. Transport tests
 validate the document and actual responses, including HEAD, errors and paging.
 Nested evidence schemas name the supported client fields and allow additive

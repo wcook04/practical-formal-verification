@@ -20,6 +20,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -790,6 +792,12 @@ def _load_truth_diff_equity_module(source_path: Path) -> Any:
     return module
 
 
+@verified
+def _source_numeric_values_incomplete(snapshot_price, predicted_price, realized_price, absolute_delta, percent_delta, direction_hit) -> bool:
+    return (snapshot_price is None or predicted_price is None or realized_price is None
+            or absolute_delta is None or percent_delta is None or not isinstance(direction_hit, bool))
+
+
 def _source_faithful_numeric_rows(
     grading: dict[str, Any],
     feed_price_maps: dict[str, dict[str, Any]],
@@ -820,14 +828,7 @@ def _source_faithful_numeric_rows(
         absolute_delta = _to_float(result.get("abs_error"))
         percent_delta = _to_float(result.get("pred_error_pct"))
         direction_hit = result.get("direction_hit")
-        if (
-            snapshot_price is None
-            or predicted_price is None
-            or realized_price is None
-            or absolute_delta is None
-            or percent_delta is None
-            or not isinstance(direction_hit, bool)
-        ):
+        if _source_numeric_values_incomplete(snapshot_price, predicted_price, realized_price, absolute_delta, percent_delta, direction_hit):
             continue
         rows.append(
             {
@@ -853,14 +854,17 @@ def _source_faithful_numeric_rows(
     )
     for index, row in enumerate(rows, start=1):
         row["rank"] = index
+    graded_count = len(rows)
+    correct_count = sum(1 for row in rows if row.get("directional_correct") is True)
+    # Only complete rows with a Boolean direction outcome enter this report.
+    if is_u32(graded_count):
+        incorrect_count = decide("numeric_grading_direction_misses", graded_count, correct_count)
+    else:
+        incorrect_count = graded_count - correct_count
     summary: dict[str, Any] = {
-        "row_count": len(rows),
-        "directionally_correct_count": sum(
-            1 for row in rows if row.get("directional_correct") is True
-        ),
-        "directionally_incorrect_count": sum(
-            1 for row in rows if row.get("directional_correct") is False
-        ),
+        "row_count": graded_count,
+        "directionally_correct_count": correct_count,
+        "directionally_incorrect_count": incorrect_count,
     }
     if rows:
         summary["largest_absolute_miss_target"] = rows[0]["target_id"]
@@ -1120,13 +1124,22 @@ def _numeric_grading_inputs(
         )
         if not isinstance(direction_hit, bool):
             continue
-        large_miss = (
-            direction_hit is True
-            and (
-                abs(absolute_delta) >= NUMERIC_LARGE_MISS_ABSOLUTE_FLOOR
-                or abs(percent_delta) >= NUMERIC_LARGE_MISS_PERCENT_FLOOR
+        absolute_magnitude = abs(absolute_delta)
+        percent_magnitude = abs(percent_delta)
+        if absolute_magnitude.is_integer() and percent_magnitude.is_integer() and (
+            is_u32(int(absolute_magnitude)) and is_u32(int(percent_magnitude))
+        ):
+            large_miss = decide(
+                "direction_hit_with_large_miss",
+                direction_hit,
+                int(absolute_magnitude),
+                int(percent_magnitude),
             )
-        )
+        else:
+            large_miss = direction_hit and (
+                absolute_magnitude >= NUMERIC_LARGE_MISS_ABSOLUTE_FLOOR
+                or percent_magnitude >= NUMERIC_LARGE_MISS_PERCENT_FLOOR
+            )
         if large_miss:
             large_miss_count += 1
             if case_id in EXPECTED_NEGATIVE_CASES:
@@ -1315,6 +1328,11 @@ def _evidence_is_pre_t(ref: str) -> bool:
     return ref.startswith("T-") or ref.startswith("t-")
 
 
+@verified
+def _branch_evidence_incomplete(branch) -> bool:
+    return not branch.get("selected_side") or not branch.get("rationale_refs") or not branch.get("opposite_side_invalidation_ref")
+
+
 def _validate_cp1(
     packet: dict[str, Any],
     *,
@@ -1339,9 +1357,7 @@ def _validate_cp1(
             selected_branch_ids.append(branch_id)
             if target_id:
                 branch_by_target[target_id] = branch
-        if not branch.get("selected_side") or not branch.get("rationale_refs") or not branch.get(
-            "opposite_side_invalidation_ref"
-        ):
+        if _branch_evidence_incomplete(branch):
             _record(
                 findings,
                 observed,
@@ -1478,10 +1494,9 @@ def _validate_oracle_diff(
         target_id = str(row.get("target_id") or "")
         predicted = str(row.get("predicted_direction") or "")
         realized = str(row.get("realized_direction") or "")
-        degraded = (
-            realized == DEGRADED_DIRECTION
-            or str(row.get("feed_health") or "").lower() == "degraded"
-        )
+        degraded_direction = realized == DEGRADED_DIRECTION
+        degraded_feed = not degraded_direction and str(row.get("feed_health") or "").lower() == "degraded"
+        graded = decide("grades_oracle_direction", degraded_direction, degraded_feed)
         if prediction is None:
             findings.append(
                 _finding(
@@ -1532,8 +1547,8 @@ def _validate_oracle_diff(
                 "predicted_direction": predicted,
                 "realized_direction": realized,
                 "feed_health": row.get("feed_health", "ok"),
-                "graded": not degraded,
-                "direction_hit": (predicted == realized) if not degraded else None,
+                "graded": graded,
+                "direction_hit": (predicted == realized) if graded else None,
                 "body_in_receipt": False,
             }
         )
@@ -1684,14 +1699,17 @@ def validate_reconciliation_packet(
     ]
     status = (
         PASS
-        if not positive_findings
-        and cp1["branch_count"] >= 2
-        and cp2["prediction_count"] >= 2
-        and oracle["oracle_diff_row_count"] >= 2
-        and numeric["summary"]["row_count"] >= 2
-        and numeric["summary"]["asset_class_counts"].get("STOCK", 0) >= 1
-        and numeric["summary"]["asset_class_counts"].get("ETF", 0) >= 1
-        and mutations["dossier_mutation_count"] >= 1
+        if decide(
+            "reconciliation_packet_ready",
+            not positive_findings,
+            cp1["branch_count"] >= 2,
+            cp2["prediction_count"] >= 2,
+            oracle["oracle_diff_row_count"] >= 2,
+            numeric["summary"]["row_count"] >= 2,
+            numeric["summary"]["asset_class_counts"].get("STOCK", 0) >= 1,
+            numeric["summary"]["asset_class_counts"].get("ETF", 0) >= 1,
+            mutations["dossier_mutation_count"] >= 1,
+        )
         else "blocked"
     )
     return {
@@ -1897,10 +1915,13 @@ def _build_result(
     error_codes = sorted({str(row["error_code"]) for row in findings})
     status = (
         PASS
-        if packet["status"] == PASS
-        and not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and source_imports["status"] == PASS
+        if decide(
+            "reconciliation_report_ready",
+            packet["status"] == PASS,
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            source_imports["status"] == PASS,
+        )
         else "blocked"
     )
     return {

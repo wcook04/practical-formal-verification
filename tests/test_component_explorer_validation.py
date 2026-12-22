@@ -41,9 +41,26 @@ def test_real_extension_is_valid_and_masking_does_not_mutate_input(explorer_inde
     assert detail['excerpts'][0]['text'] == 'VALIDATED_PUBLIC_DAFNY_EXCERPT'
     assert original['excerpts'][0]['text'] != detail['excerpts'][0]['text']
     assert view['explorer']['component_filters'] == explorer_index['explorer']['component_filters']
-    assert view['explorer']['cores'] == explorer_index['explorer']['cores']
+    for shown, stored in zip(view['explorer']['cores'], explorer_index['explorer']['cores'], strict=True):
+        assert {k: v for k, v in shown.items() if k not in ('excerpts', 'negative_controls')} == {
+            k: v for k, v in stored.items() if k not in ('excerpts', 'negative_controls')}
+        assert {row['text'] for row in shown['excerpts']} == {'VALIDATED_PUBLIC_DAFNY_EXCERPT'}
+        assert stored['excerpts'][0]['text'] != shown['excerpts'][0]['text']
     from microcosm_core.component_index import _safe
     _safe(view)
+
+
+def test_cores_saved_without_excerpts_remain_readable(explorer_index):
+    index = copy.deepcopy(explorer_index)
+    for core in index['explorer']['cores']:
+        del core['excerpts']
+        for control in core['negative_controls']:
+            for field in ('changed_from_ref', 'changed_lines', 'changed_lines_sha256', 'description', 'description_basis'):
+                del control[field]
+    public_text_view(index)
+    index['explorer']['cores'][0]['negative_controls'][0]['changed_lines'] = []
+    with pytest.raises(ValueError):
+        public_text_view(index)
 
 
 def test_no_optional_extension_remains_compatible():
@@ -53,7 +70,8 @@ def test_no_optional_extension_remains_compatible():
     assert public_text_view(index) is not index
 
 
-@pytest.mark.parametrize('attack', ['source_hash', 'text', 'extra_body', 'tasks', 'fresh', 'manifest', 'count_bool', 'negative_diff', 'unknown_root'])
+@pytest.mark.parametrize('attack', ['source_hash', 'text', 'extra_body', 'tasks', 'fresh', 'manifest', 'count_bool', 'negative_diff', 'unknown_root',
+                                    'core_text', 'core_source_hash', 'core_missing_theorem', 'core_diff', 'core_original', 'core_basis'])
 def test_tampered_extensions_fail_closed(explorer_index, attack):
     index = copy.deepcopy(explorer_index)
     data = index['explorer']
@@ -74,6 +92,18 @@ def test_tampered_extensions_fail_closed(explorer_index, attack):
         data['cores'][0]['retained_verification']['verified_tasks'] = True
     elif attack == 'negative_diff':
         next(iter(detail['negative_control_details'].values()))['changed_lines'][0]['mutated'] += ' // drift'
+    elif attack == 'core_text':
+        data['cores'][0]['excerpts'][0]['text'] += '// changed\n'
+    elif attack == 'core_source_hash':
+        data['cores'][0]['excerpts'][0]['source_sha256'] = '0' * 64
+    elif attack == 'core_missing_theorem':
+        data['cores'][0]['excerpts'].pop()
+    elif attack == 'core_diff':
+        data['cores'][1]['negative_controls'][0]['changed_lines'][0]['mutated'] += ' // drift'
+    elif attack == 'core_original':
+        data['cores'][1]['negative_controls'][0]['changed_from_ref'] = 'formal/repair/Repair.dfy'
+    elif attack == 'core_basis':
+        data['cores'][1]['negative_controls'][0]['description_basis'] = 'retained_mutation_recipe'
     elif attack == 'unknown_root':
         data['arbitrary_source'] = 'method Extra() {}'
     with pytest.raises(ValueError):
@@ -81,9 +111,11 @@ def test_tampered_extensions_fail_closed(explorer_index, attack):
 
 
 @pytest.mark.parametrize('private', ['/Users/alice/private.txt', '/home/alice/private.txt', 'C:\\Users\\alice\\private.txt', 'sk-' + 'a' * 32])
-def test_source_fields_do_not_hide_secrets_or_home_paths(explorer_index, private):
+@pytest.mark.parametrize('owner', ['kernel', 'core'])
+def test_source_fields_do_not_hide_secrets_or_home_paths(explorer_index, private, owner):
     index = copy.deepcopy(explorer_index)
-    row = next(iter(index['explorer']['proof_details'].values()))['excerpts'][0]
+    row = (index['explorer']['cores'][0] if owner == 'core'
+           else next(iter(index['explorer']['proof_details'].values())))['excerpts'][0]
     row['text'] = row['text'].replace('\n', ' // ' + private + '\n', 1)
     row['text_sha256'] = hashlib.sha256(row['text'].encode()).hexdigest()
     with pytest.raises(ValueError, match='private text'):

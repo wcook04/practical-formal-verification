@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urljoin, urlsplit
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -137,9 +139,12 @@ def _public_safe_receipt_ref(path: Path, *, public_root: Path) -> str:
     if not Path(receipt_ref).is_absolute():
         return receipt_ref
     if "receipts" in path.parts:
-        receipts_index = (
-            len(path.parts) - 1 - list(reversed(path.parts)).index("receipts")
-        )
+        part_count = len(path.parts)
+        reverse_offset = list(reversed(path.parts)).index("receipts")
+        if is_u32(part_count):
+            receipts_index = decide("reveal_receipt_suffix_index", part_count, reverse_offset)
+        else:
+            receipts_index = part_count - 1 - reverse_offset
         return Path(*path.parts[receipts_index:]).as_posix()
     return f"external_receipt/{path.name}"
 
@@ -232,6 +237,12 @@ def _minute_range_within_budget(value: object, budget: int | float) -> bool:
         start, end = (float(piece) for piece in pieces)
     except ValueError:
         return False
+    if start.is_integer() and end.is_integer() and (
+        type(budget) is int or (type(budget) is float and budget.is_integer())
+    ):
+        start_minutes, end_minutes, budget_minutes = int(start), int(end), int(budget)
+        if is_u32(start_minutes) and is_u32(end_minutes) and is_u32(budget_minutes):
+            return decide("fits_walkthrough_interval", start_minutes, end_minutes, budget_minutes)
     return 0 <= start < end <= budget
 
 
@@ -869,6 +880,11 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
 
+@verified
+def _walkthrough_budget_minutes_valid(budget) -> bool:
+    return (type(budget) is int or type(budget) is float) and budget > 0 and budget <= 10
+
+
 def validate_walkthrough(payload: object, negative_payload: object | None = None) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.public_reveal_walkthrough.validate_walkthrough` into
@@ -961,10 +977,10 @@ def validate_walkthrough(payload: object, negative_payload: object | None = None
     ], normalized_budget)
     command_count = decision["command_count"]
     evidence_count = decision["evidence_count"]
-    status = PASS if decision["accepted"] else "blocked"
-    budget_valid = type(budget) in (int, float) and 0 < budget <= 10
+    time_intervals_valid = True
+    public_refs_valid = True
+    budget_valid = _walkthrough_budget_minutes_valid(budget)
     if not budget_valid:
-        status = "blocked"
         findings.append(_finding(
             "PUBLIC_REVEAL_TIME_BUDGET_INVALID",
             "Reveal walkthrough must declare a positive numeric budget of at most ten minutes.",
@@ -972,14 +988,14 @@ def validate_walkthrough(payload: object, negative_payload: object | None = None
         ))
     for step in normalized_steps:
         if budget_valid and step["minute_range"] is not None and not _minute_range_within_budget(step["minute_range"], budget):
-            status = "blocked"
+            time_intervals_valid = False
             findings.append(_finding(
                 "PUBLIC_REVEAL_STEP_TIME_INVALID",
                 "A declared step interval must have positive duration within the walkthrough budget.",
                 case_id="walkthrough_step", subject_id=step["step_id"], subject_kind="reveal_step",
             ))
         if any(not _public_walkthrough_ref(ref) for field in ("inspect_refs", "evidence_refs") for ref in step[field]):
-            status = "blocked"
+            public_refs_valid = False
             findings.append(_finding(
                 "PUBLIC_REVEAL_REFERENCE_BOUNDARY_INVALID",
                 "Walkthrough refs must be public-root relative paths or explicit localhost view refs.",
@@ -1008,7 +1024,12 @@ def validate_walkthrough(payload: object, negative_payload: object | None = None
         None,
     )
     source_checkout_first_command = next(iter(source_checkout_command_refs), None)
-    if len(normalized_steps) < 5 or command_count < 4 or evidence_count < 4:
+    if not decide(
+        "meets_walkthrough_density",
+        min(len(normalized_steps), 0xFFFFFFFF),
+        min(command_count, 0xFFFFFFFF),
+        min(evidence_count, 0xFFFFFFFF),
+    ):
         findings.append(
             _finding(
                 "PUBLIC_REVEAL_DENSITY_FLOOR_MISSING",
@@ -1018,8 +1039,15 @@ def validate_walkthrough(payload: object, negative_payload: object | None = None
                 subject_kind="walkthrough",
             )
         )
+    walkthrough_ready = decide(
+        "public_walkthrough_stage_ready",
+        bool(decision["accepted"]),
+        budget_valid,
+        time_intervals_valid,
+        public_refs_valid,
+    )
     return {
-        "status": status,
+        "status": PASS if walkthrough_ready else "blocked",
         "walkthrough_id": payload.get("walkthrough_id") if isinstance(payload, dict) else None,
         "claim": payload.get("claim") if isinstance(payload, dict) else None,
         "target_reader": payload.get("target_reader") if isinstance(payload, dict) else None,
@@ -1090,6 +1118,11 @@ def validate_evidence_map(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _marketing_fixture_lacks_runtime(case_id, negative) -> bool:
+    return case_id == "marketing_without_runtime" and negative.get("runtime_commands_present") is False
+
+
 def validate_claim_floor(
     payload: object,
     release_negative: object | None = None,
@@ -1153,10 +1186,7 @@ def validate_claim_floor(
             "whole_system_correctness_claim",
             "runtime_commands_present",
         ]
-        overclaim = any(negative.get(flag) is True for flag in flags[:-1]) or (
-            case_id == "marketing_without_runtime"
-            and negative.get("runtime_commands_present") is False
-        )
+        overclaim = any(negative.get(flag) is True for flag in flags[:-1]) or _marketing_fixture_lacks_runtime(case_id, negative)
         if overclaim:
             _record(
                 findings,
@@ -1230,12 +1260,15 @@ def _build_result(
     )
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and walkthrough["status"] == PASS
-        and evidence["status"] == PASS
-        and claim["status"] == PASS
-        and (include_negative or source_modules["status"] == PASS)
+        if decide(
+            "public_reveal_report_ready",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            walkthrough["status"] == PASS,
+            evidence["status"] == PASS,
+            claim["status"] == PASS,
+            include_negative or source_modules["status"] == PASS,
+        )
         else "blocked"
     )
     return {

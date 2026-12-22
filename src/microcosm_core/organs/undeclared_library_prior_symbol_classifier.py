@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -477,15 +479,13 @@ def _fresh_symbol_classifier_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_symbol_classifier_bundle_validation_result_v1"
+    if not decide(
+        "check_symbol_classifier_cache_identity",
+        payload.get("schema_version") == "exported_symbol_classifier_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_symbol_classifier_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_symbol_classifier_bundle":
         return None
     if payload.get("command") != command:
         return None
@@ -493,9 +493,11 @@ def _fresh_symbol_classifier_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_symbol_classifier_digest",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -644,6 +646,22 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
 
+@verified
+def _projection_evidence_density_missing(
+    source_refs: list[str],
+    source_pattern_ids: list[str],
+    source_targets: list[str],
+    source_digests: object,
+) -> bool:
+    return (
+        len(source_refs) < 3
+        or len(source_pattern_ids) < 3
+        or len(source_targets) < 3
+        or not isinstance(source_digests, dict)
+        or not source_digests
+    )
+
+
 def validate_projection_protocol(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -661,13 +679,7 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
     source_digests = protocol.get("source_digests", {})
     omitted = _rows(protocol, "omitted_material")
     findings: list[dict[str, Any]] = []
-    if (
-        len(source_refs) < 3
-        or len(source_pattern_ids) < 3
-        or len(source_targets) < 3
-        or not isinstance(source_digests, dict)
-        or not source_digests
-    ):
+    if _projection_evidence_density_missing(source_refs, source_pattern_ids, source_targets, source_digests):
         findings.append(
             _finding(
                 "SYMBOL_CLASSIFIER_PROJECTION_PROTOCOL_DENSITY_MISSING",
@@ -790,6 +802,11 @@ def validate_premise_index(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _classifier_policy_allows_proof_bodies(policy: dict[str, Any]) -> bool:
+    return policy.get("proof_bodies_allowed") is True
+
+
 def validate_classifier_policy(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -800,7 +817,7 @@ def validate_classifier_policy(payload: object) -> dict[str, Any]:
     """
     policy = payload if isinstance(payload, dict) else {}
     findings: list[dict[str, Any]] = []
-    if policy.get("proof_bodies_allowed") is True:
+    if _classifier_policy_allows_proof_bodies(policy):
         findings.append(
             _finding(
                 "SYMBOL_CLASSIFIER_POLICY_PROOF_BODY_ALLOWED",
@@ -1172,6 +1189,11 @@ def _symbols_for_premise_ids(
     )
 
 
+@verified
+def _source_observation_payload_invalid(source_payload: object) -> bool:
+    return not isinstance(source_payload, dict)
+
+
 def _source_observation_check(
     row: dict[str, Any],
     *,
@@ -1203,7 +1225,7 @@ def _source_observation_check(
     source_payload = source_payloads.get(module_id)
     mismatches: list[dict[str, Any]] = []
     source_status = "pass"
-    if input_dir is None or not isinstance(source_payload, dict):
+    if input_dir is None or _source_observation_payload_invalid(source_payload):
         source_status = "blocked"
         mismatches.append(
             {
@@ -1349,18 +1371,22 @@ def _classify_row(
     undeclared = sorted(
         symbol
         for symbol in known_symbols
-        if symbol not in allowed_symbols and symbol not in cited_unallowed_symbols
+        if decide(
+            "is_residual_library_prior",
+            symbol in allowed_symbols,
+            symbol in cited_unallowed_symbols,
+        )
     )
     unqualified = _unqualified_refs(row)
 
-    computed_class = "NONE"
-    computed_outcome = "accept_as_advisory"
-    if cited_unallowed_ids:
-        computed_class = PREMISE_BUDGET_CLASS
-        computed_outcome = RETRY_OUTCOME
-    elif undeclared:
-        computed_class = UNDECLARED_CLASS
-        computed_outcome = BRIDGE_OUTCOME
+    budget_exceeded = bool(cited_unallowed_ids)
+    escalates = decide("escalate_undeclared_prior", budget_exceeded, bool(undeclared))
+    review_lane = decide("symbol_review_lane", escalates, budget_exceeded)
+    computed_class, computed_outcome = (
+        ("NONE", "accept_as_advisory"),
+        (UNDECLARED_CLASS, BRIDGE_OUTCOME),
+        (PREMISE_BUDGET_CLASS, RETRY_OUTCOME),
+    )[review_lane]
 
     asserted_class = str(row.get("classified_failure_class") or computed_class)
     asserted_outcome = str(row.get("review_outcome") or computed_outcome)
@@ -1609,17 +1635,17 @@ def _build_result(
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
-    status = (
-        PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and premise_index["status"] == PASS
-        and classifier_policy["status"] == PASS
-        and observations["status"] == PASS
-        and source_modules["source_modules_pass"]
-        else "blocked"
+    passes = decide(
+        "admit_symbol_classifier_report",
+        not missing,
+        secret_scan["blocking_hit_count"] == 0,
+        projection["status"] == PASS,
+        premise_index["status"] == PASS,
+        classifier_policy["status"] == PASS,
+        observations["status"] == PASS,
+        bool(source_modules["source_modules_pass"]),
     )
+    status = PASS if passes else "blocked"
     return {
         "schema_version": "undeclared_library_prior_symbol_classifier_result_v1",
         "created_at": utc_now(),

@@ -33,6 +33,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_memory_temporal_conflict_replay"
@@ -548,6 +549,14 @@ def _freshness_basis(input_dir: Path, *, include_negative: bool) -> dict[str, An
     }
 
 
+@verified
+def _cached_bundle_schema_matches(payload: object) -> bool:
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema_version") == "exported_memory_temporal_conflict_bundle_validation_result_v1"
+    )
+
+
 def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | None:
     """
     Produce the fresh bundle receipt value used by
@@ -563,11 +572,7 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         payload = read_json_strict(path)
     except (OSError, ValueError, TypeError):
         return None
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("schema_version") != (
-        "exported_memory_temporal_conflict_bundle_validation_result_v1"
-    ):
+    if not _cached_bundle_schema_matches(payload):
         return None
     if payload.get("organ_id") != ORGAN_ID:
         return None
@@ -577,9 +582,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "memory_receipt_basis_reusable",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1281,6 +1288,16 @@ def validate_memory_policy(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _memory_authority_overclaimed(row: dict[str, Any]) -> bool:
+    return row.get("source_authority_claim") is True or row.get("memory_as_source_authority") is True
+
+
+@verified
+def _vector_recall_missing_handle(row: dict[str, Any]) -> bool:
+    return row.get("vector_recall_used") is True and not row.get("evidence_handle_ref")
+
+
 def _validate_event_row(
     row: dict[str, Any],
     *,
@@ -1349,7 +1366,7 @@ def _validate_event_row(
                 subject_id=event_id,
                 subject_kind=subject_kind,
             )
-    if row.get("source_authority_claim") is True or row.get("memory_as_source_authority") is True:
+    if _memory_authority_overclaimed(row):
         reasons.append("memory_as_source_authority")
         _record(
             findings,
@@ -1360,7 +1377,7 @@ def _validate_event_row(
             subject_id=event_id,
             subject_kind=subject_kind,
         )
-    if row.get("vector_recall_used") is True and not row.get("evidence_handle_ref"):
+    if _vector_recall_missing_handle(row):
         reasons.append("vector_recall_without_evidence")
         _record(
             findings,
@@ -1695,7 +1712,24 @@ def _apply_conflict_semantic_recompute(
                         subject_id=event_id,
                         subject_kind="memory_event",
                     )
-                if priority is None or prior_priority is None or priority < prior_priority:
+                if (
+                    priority is not None
+                    and prior_priority is not None
+                    and priority.is_integer()
+                    and prior_priority.is_integer()
+                    and is_u32(int(priority))
+                    and is_u32(int(prior_priority))
+                ):
+                    priority_regressed = not decide(
+                        "preserves_memory_priority",
+                        priority is not None,
+                        prior_priority is not None,
+                        int(priority),
+                        int(prior_priority),
+                    )
+                else:
+                    priority_regressed = priority is None or prior_priority is None or priority < prior_priority
+                if priority_regressed:
                     reason_codes.append("semantic_priority_regression")
                     _record(
                         findings,
@@ -1719,10 +1753,15 @@ def _apply_conflict_semantic_recompute(
                     )
 
         row["reason_codes"] = sorted(set(reason_codes))
-        if row["reason_codes"]:
+        has_reasons = bool(row["reason_codes"])
+        if has_reasons:
             row["computed_verdict"] = "quarantine"
-            continue
-        if row["decision"] in {"ADD", "UPDATE"} and group_ref:
+        if decide(
+            "remember_accepted_memory_write",
+            has_reasons,
+            row["decision"] in {"ADD", "UPDATE"},
+            bool(group_ref),
+        ):
             prior_by_group[group_ref] = row
 
 
@@ -1897,6 +1936,12 @@ def _apply_public_trace_alignment(
             row["computed_verdict"] = "quarantine"
 
 
+def _update_memory_decision_count(total: int, matches: bool) -> int:
+    if is_u32(total) and total < 0xFFFFFFFF:
+        return decide("memory_decision_bucket_total", total, matches)
+    return total + int(matches)
+
+
 def validate_memory_episodes(
     payload: object,
     policy: object,
@@ -1959,10 +2004,12 @@ def validate_memory_episodes(
         observed,
     )
 
-    decision_counts = {
-        decision: sum(1 for row in event_rows if row["decision"] == decision)
-        for decision in ("ADD", "UPDATE", "DELETE", "NOOP")
-    }
+    decision_counts = dict.fromkeys(("ADD", "UPDATE", "DELETE", "NOOP"), 0)
+    for decision in decision_counts:
+        for row in event_rows:
+            decision_counts[decision] = _update_memory_decision_count(
+                decision_counts[decision], row["decision"] == decision,
+            )
     accepted_trace_rows = [
         row
         for row in event_rows
@@ -2310,14 +2357,17 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and public_agent_execution_trace["status"] == PASS
-        and projection["status"] == PASS
-        and memory_policy["status"] == PASS
-        and episodes["status"] == PASS
-        and replays["status"] == PASS
-        and source_imports["status"] == PASS
+        if decide(
+            "memory_final_report_pass",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            public_agent_execution_trace["status"] == PASS,
+            projection["status"] == PASS,
+            memory_policy["status"] == PASS,
+            episodes["status"] == PASS,
+            replays["status"] == PASS,
+            source_imports["status"] == PASS,
+        )
         else "blocked"
     )
     return {
@@ -2375,6 +2425,12 @@ def _build_result(
     }
 
 
+def _paired_memory_replay_total(enabled: int, disabled: int) -> int:
+    if is_u32(enabled) and is_u32(disabled) and enabled <= 0xFFFFFFFF - disabled:
+        return decide("memory_paired_replay_total", enabled, disabled)
+    return enabled + disabled
+
+
 def _board_from_result(result: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -2403,9 +2459,8 @@ def _board_from_result(result: dict[str, Any]) -> dict[str, Any]:
             },
             {
                 "mechanic_id": "paired_memory_replay_before_utility_claim",
-                "count": (
-                    result["memory_enabled_replay_count"]
-                    + result["memory_disabled_replay_count"]
+                "count": _paired_memory_replay_total(
+                    result["memory_enabled_replay_count"], result["memory_disabled_replay_count"],
                 ),
                 "authority": "memory_enabled_and_disabled_replays_bound_answer_delta",
             },

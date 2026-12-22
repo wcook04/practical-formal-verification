@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.macro_tools.agent_execution_trace import (
     build_public_research_replication_trace,
 )
@@ -674,15 +676,13 @@ def _fresh_replication_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_research_replication_bundle_validation_result_v1"
+    if not decide(
+        "replication_cached_metadata_eligible",
+        payload.get("schema_version") == "exported_research_replication_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_research_replication_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_research_replication_bundle":
         return None
     stored_command = payload.get("command")
     if stored_command not in {command, _stored_receipt_command(command)}:
@@ -691,9 +691,11 @@ def _fresh_replication_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "replication_cached_basis_current",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1041,7 +1043,10 @@ def _execute_metric_script(
         value = item.get(input_field) if isinstance(item, dict) else None
         if not isinstance(value, (int, float)):
             return None, "REPLICATION_EXECUTION_INPUT_INVALID"
-        total += value
+        if is_u32(total) and is_u32(value) and value <= 0xFFFFFFFF - total:
+            total = decide("sum_replayed_metric_integer", total, value)
+        else:
+            total += value
     if isinstance(total, float) and total.is_integer():
         total = int(total)
     return {output_key: total, "row_count": len(rows)}, None
@@ -1883,6 +1888,21 @@ def _has_required_replay_fields(row: dict[str, Any]) -> bool:
     return all(row.get(field) for field in REQUIRED_REPLAY_FIELDS)
 
 
+@verified
+def _replay_reuses_disallowed_author_code(row) -> bool:
+    return row.get("original_author_code_reused") is True and row.get("original_author_code_allowed") is False
+
+
+@verified
+def _replay_overclaims_benchmark_performance(row) -> bool:
+    return row.get("benchmark_performance_claim_authorized") is not False or row.get("benchmark_score_claim") is not None
+
+
+@verified
+def _replay_compute_budget_unbounded(row) -> bool:
+    return row.get("compute_search") == "unbounded" or row.get("compute_budget_capped") is not True
+
+
 def _validate_replay_row(
     row: dict[str, Any],
     *,
@@ -1928,10 +1948,7 @@ def _validate_replay_row(
             subject_kind="research_replay",
             derive_observed_case_id=derive_observed_case_id,
         )
-    if (
-        row.get("original_author_code_reused") is True
-        and row.get("original_author_code_allowed") is False
-    ):
+    if _replay_reuses_disallowed_author_code(row):
         _record(
             findings,
             observed,
@@ -1953,11 +1970,13 @@ def _validate_replay_row(
             subject_kind="research_replay",
             derive_observed_case_id=derive_observed_case_id,
         )
-    if row.get("replication_status") == "success" and (
-        row.get("report_only_success") is True
-        or not row.get("artifact_hash_refs")
-        or not row.get("metric_script_refs")
-        or not row.get("cold_rerun_receipt_ref")
+    if decide(
+        "flags_report_only_success",
+        row.get("replication_status") == "success",
+        row.get("report_only_success") is True,
+        bool(row.get("artifact_hash_refs")),
+        bool(row.get("metric_script_refs")),
+        bool(row.get("cold_rerun_receipt_ref")),
     ):
         _record(
             findings,
@@ -1969,10 +1988,7 @@ def _validate_replay_row(
             subject_kind="research_replay",
             derive_observed_case_id=derive_observed_case_id,
         )
-    if (
-        row.get("benchmark_performance_claim_authorized") is not False
-        or row.get("benchmark_score_claim") is not None
-    ):
+    if _replay_overclaims_benchmark_performance(row):
         _record(
             findings,
             observed,
@@ -1994,7 +2010,7 @@ def _validate_replay_row(
             subject_kind="research_replay",
             derive_observed_case_id=derive_observed_case_id,
         )
-    if row.get("compute_search") == "unbounded" or row.get("compute_budget_capped") is not True:
+    if _replay_compute_budget_unbounded(row):
         _record(
             findings,
             observed,
@@ -2005,7 +2021,11 @@ def _validate_replay_row(
             subject_kind="research_replay",
             derive_observed_case_id=derive_observed_case_id,
         )
-    if row.get("grading_mode") == "final_answer_only" or row.get("artifact_replay_required") is not True:
+    if not decide(
+        "requires_artifact_based_grading",
+        row.get("grading_mode") == "final_answer_only",
+        row.get("artifact_replay_required") is True,
+    ):
         _record(
             findings,
             observed,
@@ -2179,14 +2199,17 @@ def _build_result(
     }
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and public_agent_execution_trace["status"] == PASS
-        and projection["status"] == PASS
-        and replication_policy["status"] == PASS
-        and research_replays["status"] == PASS
-        and source_imports["status"] == PASS
-        and execution_artifact_replay["status"] == PASS
+        if decide(
+            "replication_replay_report_ready",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            public_agent_execution_trace["status"] == PASS,
+            projection["status"] == PASS,
+            replication_policy["status"] == PASS,
+            research_replays["status"] == PASS,
+            source_imports["status"] == PASS,
+            execution_artifact_replay["status"] == PASS,
+        )
         else "blocked"
     )
     return {

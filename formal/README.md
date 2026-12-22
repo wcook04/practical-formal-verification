@@ -1,8 +1,21 @@
-# Formal executable cores
+# Proved code
 
-Four workflow and replay decision cores, plus twelve [component computations](components/README.md),
-have Dafny specifications. Their generated Python is called by the public APIs
-and component paths.
+Two provers are used here, on different code.
+
+- **Rattle: 877 small functions, each with a written rule.** 824 are called inside
+  the 88 components and 53 in code the components share. Each is proved for every
+  value of its inputs. A script translates the functions into the Python that runs;
+  that script is tested and has no proof. The proofs take Rattle's front end, its
+  proof checker and its logic libraries as correct. The Python that calls the
+  functions has tests and no proof. Start with
+  [Read a Rattle contract](../docs/guides/read-a-contract.md); the
+  [Rattle folder's own guide](rattle/README.md) maps the files.
+- **Dafny: 16 larger computations.** Four do the system's own work and are in the
+  table below. [Twelve are inside components](components/README.md). Python generated
+  by Dafny from the proved source is what the public functions and the components call.
+
+[What is proved and what is trusted](../docs/guides/what-is-proved.md) gives the file
+or command behind each statement. The rest of this page is about the Dafny proofs.
 
 | Core | What is established for valid supplied inputs | What is outside the proof |
 |---|---|---|
@@ -30,11 +43,11 @@ make verify-operations DAFNY=/absolute/path/to/dafny
 make verify-components DAFNY=/absolute/path/to/dafny
 ```
 
-The checkers verify the source, regenerate deployed Python and compare its
-bytes, and demand rejection of a deliberately broken specification. The
-per-core guides record the exact version, source hashes and trust boundary.
-`make check` runs only hash binding; it does not rerun the prover. CI has a
-separate proof job using the official Linux distribution and a pinned checksum.
+The checkers verify the source, regenerate the deployed Python and compare its
+bytes, and require all 30 altered copies in the `negative` folders to fail. Each
+folder's `metadata.json` records the source hashes; its guide states what is trusted.
+For the Dafny code, `make check` compares recorded hashes and runs no prover. CI has
+a separate proof job using the official Linux distribution and a pinned checksum.
 
 Workers validate a release-pinned manifest and file inventory, capture the
 source bytes, then import a private copy in an isolated Python process. Package

@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.validators.source_module_boundary import (
     copied_source_identity,
     exported_copy_matches,
@@ -405,6 +407,15 @@ def _scan_paths_for_input(
     ]
 
 
+@verified
+def _source_module_body_flags_invalid(row: dict[str, Any]) -> bool:
+    return (
+        row.get("body_copied") is not True
+        or row.get("body_in_receipt") is not False
+        or row.get("body_text_in_receipt") is not False
+    )
+
+
 def _source_module_manifest_result(
     input_dir: Path,
     *,
@@ -530,11 +541,7 @@ def _source_module_manifest_result(
                     subject_kind="material_class",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if _source_module_body_flags_invalid(row):
             findings.append(
                 _finding(
                     "STANDARDS_META_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",
@@ -801,9 +808,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_standards_diagnostics_digest",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1194,6 +1203,11 @@ def write_diagnostics_input_payloads(
     }
 
 
+@verified
+def _has_no_runtime_receipt_refs(receipts: object) -> bool:
+    return not isinstance(receipts, list) or not receipts
+
+
 def _positive_findings(
     *,
     inventory_rows: list[dict[str, Any]],
@@ -1270,9 +1284,11 @@ def _positive_findings(
                 "registry_used_by_organ",
             )
         )
-        if has_registry_projection and (
-            row.get("registry_standard_id") != expected_standard_id
-            or row.get("registry_path") != expected_standard_ref
+        if decide(
+            "flag_standard_registry_mismatch",
+            has_registry_projection,
+            row.get("registry_standard_id") == expected_standard_id,
+            row.get("registry_path") == expected_standard_ref,
         ):
             _record(
                 findings,
@@ -1303,7 +1319,7 @@ def _positive_findings(
                 subject_kind="standard_payload",
             )
         receipts = row.get("receipt_refs", [])
-        if not isinstance(receipts, list) or not receipts:
+        if _has_no_runtime_receipt_refs(receipts):
             _record(
                 findings,
                 observed,
@@ -1313,7 +1329,11 @@ def _positive_findings(
                 subject_id=organ_id,
                 subject_kind="receipt_refs",
             )
-        if runtime is None or not runtime.get("cli_command") or not runtime.get("runtime_step"):
+        if runtime is None or not decide(
+            "has_runtime_command_and_step",
+            bool(runtime.get("cli_command")),
+            bool(runtime.get("runtime_step")),
+        ):
             _record(
                 findings,
                 observed,
@@ -1337,6 +1357,11 @@ def _positive_findings(
     return findings
 
 
+@verified
+def _missing_standard_reference_identity(row: dict[str, Any]) -> bool:
+    return not row.get("standard_ref") or not row.get("standard_id")
+
+
 def _negative_findings(payloads: dict[str, Any], *, known_organs: set[str]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.standards_meta_diagnostics._negative_findings` into the
@@ -1354,7 +1379,7 @@ def _negative_findings(payloads: dict[str, Any], *, known_organs: set[str]) -> d
         if stem == "missing_standard_ref":
             for row in _inventory_rows(payload) or _walk_dicts(payload):
                 organ_id = str(row.get("organ_id") or "organ")
-                if not row.get("standard_ref") or not row.get("standard_id"):
+                if _missing_standard_reference_identity(row):
                     _record(
                         findings,
                         observed,
@@ -1389,7 +1414,7 @@ def _negative_findings(payloads: dict[str, Any], *, known_organs: set[str]) -> d
             for row in _inventory_rows(payload) or _walk_dicts(payload):
                 organ_id = str(row.get("organ_id") or "organ")
                 receipt_refs = row.get("receipt_refs", [])
-                if not isinstance(receipt_refs, list) or not receipt_refs:
+                if _has_no_runtime_receipt_refs(receipt_refs):
                     _record(
                         findings,
                         observed,
@@ -1559,6 +1584,19 @@ def _card_receipt_paths(paths: object) -> list[str]:
     return paths
 
 
+def _inventory_receipt_ref_count(rows: list[dict[str, Any]]) -> int:
+    count = 0
+    for row in rows:
+        if not isinstance(row.get("receipt_refs", []), list):
+            continue
+        refs = len(row.get("receipt_refs", []))
+        if is_u32(refs) and count <= 0xFFFFFFFF - refs:
+            count = decide("total_standards_receipt_refs", count, refs)
+        else:
+            count += refs
+    return count
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -1635,20 +1673,16 @@ def _build_result(
     )
     if not isinstance(bundle_manifest, dict):
         bundle_manifest = {}
-    receipt_ref_count = sum(
-        len(row.get("receipt_refs", []))
-        for row in inventory_rows
-        if isinstance(row.get("receipt_refs", []), list)
-    )
+    receipt_ref_count = _inventory_receipt_ref_count(inventory_rows)
     pressure_row_count = sum(1 for row in inventory_rows if row.get("pressure_row_ref"))
-    status = (
-        PASS
-        if not positive_findings
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_module_result["status"] in {PASS, "not_present"}
-        else "blocked"
+    passes = decide(
+        "admit_standards_diagnostics_report",
+        not positive_findings,
+        not missing,
+        not secret_scan["blocking_hit_count"],
+        source_module_result["status"] in {PASS, "not_present"},
     )
+    status = PASS if passes else "blocked"
     source_module_refs = [
         str(ref)
         for ref in source_module_result.get("source_refs", [])

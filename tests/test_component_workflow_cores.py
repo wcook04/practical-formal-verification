@@ -30,6 +30,36 @@ def test_four_cores_bind_retained_sources_and_declared_replays():
     assert {r['component_id'] for r in rows[-1]['admitted_replay_routes']} == {s.organ_id for s in RUNTIME_STEPS}
 
 
+def test_core_excerpts_and_changed_lines_are_copied_from_the_bound_sources():
+    names = {}
+    for row in build_workflow_cores(ROOT):
+        names[row['core_id']] = [excerpt['name'] for excerpt in row['excerpts']]
+        for excerpt in row['excerpts']:
+            path = excerpt['ref'].split('#')[0]
+            lines = (ROOT / path).read_text().splitlines(keepends=True)
+            assert excerpt['text'] == ''.join(lines[excerpt['line_start'] - 1:excerpt['line_end']])
+            assert path in row['specification_refs']
+        theorems = [ref.split('#')[1] for ref in row['entry_theorem_refs']]
+        assert names[row['core_id']][-len(theorems):] == theorems
+        assert [excerpt['name'] for excerpt in row['excerpts'][:-len(theorems)] if excerpt['kind'] == 'lemma'] == (
+            ['AcceptedRelationPreservesAllFiniteTraces'] if row['core_id'] == 'compatibility' else [])
+        for control in row['negative_controls']:
+            # Applying the changed lines to the named source gives the altered copy.
+            original = (ROOT / control['changed_from_ref']).read_text().splitlines()
+            changes = {change['line']: change for change in control['changed_lines']}
+            assert all(original[line - 1] == change['original'] for line, change in changes.items())
+            rebuilt = [changes[n]['mutated'] if n in changes else line for n, line in enumerate(original, 1)]
+            assert [line for line in rebuilt if line is not None] == (ROOT / control['source_ref']).read_text().splitlines()
+            # The function holding the changed line is among the excerpts.
+            assert any(excerpt['ref'].split('#')[0] == control['changed_from_ref']
+                       and excerpt['line_start'] <= line <= excerpt['line_end']
+                       for line in changes for excerpt in row['excerpts'])
+    assert names['compatibility'] == [
+        'ValidPair', 'MismatchFrom', 'Mismatch', 'ValidTable', 'ValidMachine', 'ValidRelation', 'Check',
+        'Admissible', 'Outputs', 'EndState', 'AcceptedRelationPreservesAllFiniteTraces',
+        'CounterexampleCheckIsExact']
+
+
 def test_changed_generated_workflow_fails_binding(tmp_path):
     for relative in ('scripts/check', 'formal', 'src/plectis'):
         shutil.copytree(ROOT / relative, tmp_path / relative, ignore=shutil.ignore_patterns('__pycache__'))

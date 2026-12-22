@@ -29,6 +29,13 @@ import urllib.parse
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import page_scripts  # noqa: E402  (the scripts and first records each page needs, fetched together)
+
+# The first request for the programs works out the shape of every source line: 3 s of processor time,
+# and many times that on a busy machine.
+BACKEND_SECONDS = 90
 API_PREFIX = "/api/v1"
 # Request headers worth forwarding, and response headers the client reads.
 FORWARD_REQUEST = ("Accept", "If-None-Match", "Accept-Encoding")
@@ -38,14 +45,28 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
          ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml",
          ".woff2": "font/woff2", ".png": "image/png", ".ico": "image/x-icon",
+         ".webp": "image/webp", ".jpg": "image/jpeg",
          ".txt": "text/plain; charset=utf-8"}
 STATIC_DIRS = ("assets", "src")
 GUIDE_PREFIX = "/guides/"
 GUIDE_ROOTS = ("paper_modules/", "formal/")
 GUIDE_LIMIT = 256 * 1024
-STATIC_CACHE_BYTES = 8 * 1024 * 1024
-STATIC_CACHE_ENTRIES = 64
+STATIC_CACHE_BYTES = 16 * 1024 * 1024
+STATIC_CACHE_ENTRIES = 256
 COMPRESSIBLE = {".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt"}
+
+
+def _files_below(base, folders, suffixes):
+    """Every servable file below these folders, by its path relative to base.
+
+    A request is only ever looked up in this list, so no path is built from
+    what the browser sent. Listing on each request keeps new files visible
+    without a restart; both folders are small.
+    """
+    root = base.resolve()
+    return {path.relative_to(base).as_posix(): path
+            for folder in folders for path in (base / folder).rglob("*")
+            if path.suffix in suffixes and path.is_file() and root in path.resolve().parents}
 
 
 def _static_encoding(value, compressible):
@@ -103,7 +124,7 @@ class ExplorerHandler(BaseHTTPRequestHandler):
     def _proxy(self, send_body):
         """Forward one request, keeping its path, query, status and headers."""
         headers = {name: self.headers[name] for name in FORWARD_REQUEST if self.headers.get(name)}
-        connection = http.client.HTTPConnection(self.server.backend_host, self.server.backend_port, timeout=15)
+        connection = http.client.HTTPConnection(self.server.backend_host, self.server.backend_port, timeout=BACKEND_SECONDS)
         try:
             connection.request(self.command, self.path, headers=headers)
             response = connection.getresponse()
@@ -129,7 +150,7 @@ class ExplorerHandler(BaseHTTPRequestHandler):
             return
         kind, ident = parts[0], urllib.parse.unquote(parts[1])
         route = "components" if kind == "component" else "cores"
-        connection = http.client.HTTPConnection(self.server.backend_host, self.server.backend_port, timeout=15)
+        connection = http.client.HTTPConnection(self.server.backend_host, self.server.backend_port, timeout=BACKEND_SECONDS)
         try:
             connection.request("GET", f"{API_PREFIX}/{route}/{urllib.parse.quote(ident, safe='')}")
             response = connection.getresponse()
@@ -153,11 +174,11 @@ class ExplorerHandler(BaseHTTPRequestHandler):
             ref = data.get("guide_ref")
             rows = data.get("artifact_bindings") or []
         digest = next((row.get("sha256") for row in rows if row.get("ref") == ref), None)
-        if not ref or not digest or not ref.endswith(".md") or not ref.startswith(GUIDE_ROOTS) or ".." in ref:
+        if not ref or not digest or not ref.endswith(".md") or not ref.startswith(GUIDE_ROOTS):
             self._problem(404, "no_guide", "the snapshot records no write-up for this", send_body)
             return
-        target = (ROOT / ref).resolve()
-        if ROOT not in target.parents or not target.is_file() or target.stat().st_size > GUIDE_LIMIT:
+        target = _files_below(ROOT, GUIDE_ROOTS, {".md"}).get(ref)
+        if target is None or target.stat().st_size > GUIDE_LIMIT:
             self._problem(404, "no_guide", "the write-up is not in this checkout", send_body)
             return
         body = target.read_bytes()
@@ -171,21 +192,19 @@ class ExplorerHandler(BaseHTTPRequestHandler):
     def _static(self, path, send_body):
         """Serve a file below frontend/, or the app shell for any page route."""
         relative = urllib.parse.unquote(path).lstrip("/")
-        target = (HERE / relative).resolve() if relative else HERE / "index.html"
-        top = relative.split("/", 1)[0]
-        if top in STATIC_DIRS or relative in ("index.html", "favicon.ico"):
-            if HERE not in target.parents or not target.is_file() or target.suffix not in TYPES:
+        # Client-side routes (/components/<id>, /coverage, ...) all load the shell.
+        target = HERE / "index.html"
+        if relative.split("/", 1)[0] in STATIC_DIRS or relative == "favicon.ico":
+            target = _files_below(HERE, STATIC_DIRS, TYPES).get(relative)
+            if target is None:
                 self._send(404, b"not found", {"Content-Type": "text/plain; charset=utf-8"}, send_body)
                 return
-        else:
-            # Client-side routes (/components/<id>, /coverage, ...) all load the shell.
-            target = HERE / "index.html"
         encoding = _static_encoding(self.headers.get("Accept-Encoding", ""), target.suffix in COMPRESSIBLE)
         if encoding is None:
             self._send(406, b"no acceptable asset encoding", {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}, send_body)
             return
         try:
-            body, etag = self.server.static_asset(target, encoding)
+            body, etag = self.server.page(relative, encoding) if target.name == "index.html" else self.server.static_asset(target, encoding)
         except OSError:
             self._send(404, b"not found", {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}, send_body)
             return
@@ -202,7 +221,7 @@ class ExplorerHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         for name, value in headers.items():
             if name != "Content-Length":
-                self.send_header(name, value)
+                self.send_header(name, str(value).replace("\r", "").replace("\n", ""))
         if status != 304:
             self.send_header("Content-Length", headers.get("Content-Length", str(len(body))))
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -223,7 +242,39 @@ class ExplorerServer(ThreadingHTTPServer):
         self._assets, self._asset_bytes = OrderedDict(), 0
         self._asset_pending = {}
         self._asset_lock = threading.Lock()
+        self._pages = None
         super().__init__(address, ExplorerHandler)
+
+    def warm(self):
+        """Ask for the map's slowest record before a reader does."""
+        connection = http.client.HTTPConnection(self.backend_host, self.backend_port, timeout=BACKEND_SECONDS)
+        try:
+            connection.request("GET", f"{API_PREFIX}/programs")
+            connection.getresponse().read()
+        except (OSError, http.client.HTTPException):
+            pass  # a reader's own request will report it
+        finally:
+            connection.close()
+
+    def page(self, route, encoding):
+        """index.html with the scripts and first records of one page named in its head."""
+        shell, src = HERE / "index.html", HERE / "src"
+        signature = tuple((str(path), path.stat().st_mtime_ns) for path in [shell, *sorted(src.rglob("*.js"))])
+        with self._asset_lock:
+            if self._pages is None or self._pages[0] != signature:
+                self._pages = (signature, page_scripts.Scripts(src), shell.read_text(encoding="utf-8"), {})
+            _, scripts, text, written = self._pages
+            view = scripts.view(route)
+            key = view if view in scripts.views else None
+            if key not in written:
+                try:
+                    body = scripts.write(text, route, exported=False).encode("utf-8")
+                except SystemExit:  # a module is being edited and imports a file that is not there yet
+                    body = text.encode("utf-8")
+                compressed = gzip.compress(body, compresslevel=6, mtime=0)
+                written[key] = {name: (data, '"' + hashlib.sha256(data).hexdigest() + '"')
+                                for name, data in (("identity", body), ("gzip", compressed))}
+            return written[key][encoding]
 
     def static_asset(self, path, encoding):
         """Cache exact bytes; concurrent misses share work only for the same file."""
@@ -292,6 +343,7 @@ def main(argv=None):
         with ExplorerServer(("127.0.0.1", args.port), args.backend) as server:
             print(f"Component explorer: http://127.0.0.1:{server.server_port}/ (API proxied to {args.backend})",
                   flush=True)
+            threading.Thread(target=server.warm, daemon=True).start()
             server.serve_forever()
     except KeyboardInterrupt:
         return 0

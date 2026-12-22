@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -676,8 +678,14 @@ def _command_support(
     ]
     registration = _command_registration(command, cli_registration)
     text_supported = exact_supported or not missing_tokens
+    supported = decide(
+        "cold_route_command_supported",
+        registration["status"] == PASS,
+        exact_supported,
+        min(len(missing_tokens), 2**32 - 1),
+    )
     return {
-        "status": PASS if registration["status"] == PASS and text_supported else "blocked",
+        "status": PASS if supported else "blocked",
         "exact_command_supported": exact_supported,
         "material_tokens": material_tokens,
         "missing_material_tokens": missing_tokens,
@@ -712,10 +720,17 @@ def _mechanism_signal_support(
             }
         )
     blocked = [signal for signal in signal_rows if signal["status"] != PASS]
+    supported = decide("cold_route_mechanism_supported", bool(signals), bool(blocked))
+    signal_count = len(signal_rows)
+    blocked_count = len(blocked)
+    if is_u32(signal_count) and is_u32(blocked_count):
+        supported_count = decide("route_supported_mechanism_count", signal_count, blocked_count)
+    else:
+        supported_count = signal_count - blocked_count
     return {
-        "status": PASS if signals and not blocked else "blocked",
-        "signal_count": len(signal_rows),
-        "supported_signal_count": len(signal_rows) - len(blocked),
+        "status": PASS if supported else "blocked",
+        "signal_count": signal_count,
+        "supported_signal_count": supported_count,
         "signals": signal_rows,
     }
 
@@ -816,10 +831,17 @@ def _route_source_replay_result(
                 )
             )
         findings.extend(route_findings)
+        route_supported = decide(
+            "cold_route_source_replay_outcome",
+            command_result["status"] == PASS,
+            all(item["status"] == PASS for item in doc_results),
+            all(item["status"] == PASS for item in receipt_results),
+            signal_result["status"] == PASS,
+        )
         replay_rows.append(
             {
                 "route_id": route_id,
-                "status": PASS if not route_findings else "blocked",
+                "status": PASS if route_supported else "blocked",
                 "command_support": command_result,
                 "docs_ref_results": doc_results,
                 "receipt_ref_results": receipt_results,
@@ -1082,6 +1104,16 @@ def _positive_findings(
     return findings
 
 
+@verified
+def _negative_route_omits_command(case_id: str, row: dict[str, Any]) -> bool:
+    return case_id == "missing_command_ref" and not row.get("command")
+
+
+@verified
+def _negative_route_omits_receipt_refs(case_id: str, row: dict[str, Any]) -> bool:
+    return case_id == "missing_receipt_ref" and not row.get("receipt_refs")
+
+
 def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.cold_reader_route_map._negative_findings` into the
@@ -1101,7 +1133,7 @@ def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
                 or row.get("id")
                 or case_id
             )
-            if case_id == "missing_command_ref" and not row.get("command"):
+            if _negative_route_omits_command(case_id, row):
                 _record(
                     findings,
                     observed,
@@ -1111,7 +1143,7 @@ def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
                     subject_id=subject_id,
                     subject_kind="command",
                 )
-            if case_id == "missing_receipt_ref" and not row.get("receipt_refs"):
+            if _negative_route_omits_receipt_refs(case_id, row):
                 _record(
                     findings,
                     observed,
@@ -1161,6 +1193,11 @@ def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
         "findings": findings,
         "observed_negative_cases": {key: sorted(value) for key, value in observed.items()},
     }
+
+
+@verified
+def _source_copy_exists_with_matching_digest(row: dict[str, Any]) -> bool:
+    return bool(row.get("exists")) and bool(row.get("digest_match"))
 
 
 def _source_module_import_result(
@@ -1354,7 +1391,7 @@ def _source_module_import_result(
     copied_count = sum(
         1
         for row in imports
-        if row["exists"] and row["digest_match"] and row["anchor_status"] == PASS
+        if _source_copy_exists_with_matching_digest(row) and row["anchor_status"] == PASS
     )
     return {
         "status": status,
@@ -1471,22 +1508,27 @@ def _fresh_exported_bundle_receipt(
         return None
     if not isinstance(receipt, dict):
         return None
-    if receipt.get("schema_version") != (
+    schema_matches = receipt.get("schema_version") == (
         "exported_cold_reader_route_map_bundle_validation_result_v1"
+    )
+    matching_organ = schema_matches and receipt.get("organ_id") == ORGAN_ID
+    receipt_passes = matching_organ and receipt.get("status") == PASS
+    mode_matches = receipt_passes and receipt.get("input_mode") == "exported_cold_reader_route_map_bundle"
+    command_matches = mode_matches and receipt.get("command") in {
+        command, _stored_receipt_command(command)
+    }
+    if not decide(
+        "cold_route_cache_identity_matches",
+        schema_matches, matching_organ, receipt_passes, mode_matches, command_matches,
     ):
         return None
-    if receipt.get("organ_id") != ORGAN_ID:
-        return None
-    if receipt.get("status") != PASS:
-        return None
-    if receipt.get("input_mode") != "exported_cold_reader_route_map_bundle":
-        return None
-    if receipt.get("command") not in {command, _stored_receipt_command(command)}:
-        return None
     basis = _freshness_basis(input_dir, include_negative=False)
-    if basis["missing_path_count"]:
-        return None
-    if receipt_path.stat().st_mtime < basis["latest_input_mtime"]:
+    inputs_present = not basis["missing_path_count"]
+    if not decide(
+        "cold_route_cache_inputs_current",
+        inputs_present,
+        inputs_present and not (receipt_path.stat().st_mtime < basis["latest_input_mtime"]),
+    ):
         return None
     cached = dict(receipt)
     cached["cache_status"] = "fresh_exported_bundle_receipt_reused"
@@ -1711,15 +1753,15 @@ def _build_result(
     )
     source_modules_pass = source_modules["status"] in (PASS, "not_required")
     route_source_replay_pass = route_source_replay["status"] == PASS
-    status = (
-        PASS
-        if not positive_findings
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_modules_pass
-        and route_source_replay_pass
-        else "blocked"
+    route_map_ready = decide(
+        "cold_route_map_outcome",
+        not positive_findings,
+        not missing,
+        not secret_scan["blocking_hit_count"],
+        source_modules_pass,
+        route_source_replay_pass,
     )
+    status = PASS if route_map_ready else "blocked"
     real_substrate_refs = [
         *PUBLIC_RUNTIME_REFS,
         *source_modules["source_refs"],

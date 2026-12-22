@@ -71,8 +71,8 @@ Replace the goal with your own. Check the printed `--out` path before running it
 [The worked example](docs/UNDERSTANDING_PLECTIS.md#one-example-you-can-follow)
 uses `.microcosm/` for output so the committed example records stay unchanged.
 
-For other examples and source files, use the [README Component Map](README.md#choose-a-route),
-the [one-line component list](ORGANS.md#plectis-at-a-glance--every-organ-in-one-line)
+To browse components and proved contracts as pages, run `make explorer`. For
+other examples and source files, use the [README Component Map](README.md#choose-a-route), the [one-line component list](ORGANS.md#plectis-at-a-glance--every-organ-in-one-line)
 or the [specialty index](ORGANS.md#find-your-specialty).
 
 ## 4. Inspect in a browser
@@ -81,22 +81,21 @@ or the [specialty index](ORGANS.md#find-your-specialty).
 PYTHONPATH=src python3 -m plectis serve . --host 127.0.0.1 --port 8765 --max-requests 7
 ```
 
-Open `http://127.0.0.1:8765` while it runs. The server stops after seven requests;
-a browser can make several requests for one page. Omit `--max-requests` only when
-you want to keep exploring, then press Ctrl-C in the terminal to stop it.
+Open `http://127.0.0.1:8765` while it runs. The server stops after seven requests,
+and one page can use several. Omit `--max-requests` only when you want to keep
+exploring; Ctrl-C then stops it.
 
 ## 5. Verify the public floor
 
 ```bash
-make check   # reject registry errors and prohibited Lean source syntax
+make check   # recorded hashes, generated Python, registry and Lean source rules
 make ci      # install, run tests, run example commands, install/run the package
 ```
 
-These targets need `make` and Python. `make check` rejects missing or unknown
-component/evidence-class IDs and prohibited syntax in shipped Lean source.
-`make ci` also creates a temporary virtual environment and installs test
-dependencies. The [validation runbook](docs/maintainers/validation.md) lists
-the programs each target runs and gives a Python setup when `make` is unavailable.
+These targets need `make` and Python. `make check` runs no prover: to prove the
+contracts again, see [Add a contract](docs/guides/add-a-contract.md#rerun-the-proofs).
+`make ci` installs test dependencies in a temporary virtual environment. The
+[validation runbook](docs/maintainers/validation.md) covers a setup without `make`.
 
 ## Boundaries
 

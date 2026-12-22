@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import read_json_strict
 from microcosm_core.secret_exclusion_scan import (
@@ -451,6 +453,16 @@ def _anti_pattern_rows(payload: object) -> list[dict[str, Any]]:
     return _rows(payload, "anti_patterns")
 
 
+@verified
+def _registry_has_routing_anti_pattern_kind(payload) -> bool:
+    return payload.get("kind") == "routing_anti_patterns"
+
+
+@verified
+def _registry_positive_version(version) -> bool:
+    return isinstance(version, int) and version >= 1
+
+
 def _payload_findings(
     payload: object,
     *,
@@ -482,7 +494,7 @@ def _payload_findings(
             },
         }
 
-    if payload.get("kind") != "routing_anti_patterns":
+    if not _registry_has_routing_anti_pattern_kind(payload):
         _record(
             findings,
             observed,
@@ -492,7 +504,12 @@ def _payload_findings(
             subject_id="kind",
             subject_kind="kind",
         )
-    if not isinstance(payload.get("version"), int) or int(payload.get("version")) < 1:
+    version = payload.get("version")
+    if type(payload) is dict and type(version) in (int, bool):
+        version_valid = _registry_positive_version(version)
+    else:
+        version_valid = isinstance(version, int) and int(payload.get("version")) >= 1
+    if not version_valid:
         _record(
             findings,
             observed,
@@ -644,7 +661,14 @@ def _route_repair_state_for_row(row: dict[str, Any]) -> str:
     if not requirement:
         return ""
     anchors = requirement["required_text_anchors"]
-    if all(anchor in text for anchor in anchors):
+    kernel_case = row_id == "kernel_before_grep"
+    if kernel_case and anchors == ("grep", "kernel", "route"):
+        matches_text = decide(
+            "derives_kernel_first_route", kernel_case, "grep" in text, "kernel" in text, "route" in text
+        )
+    else:
+        matches_text = all(anchor in text for anchor in anchors)
+    if matches_text:
         return str(requirement["route_repair_state"])
     return ""
 
@@ -694,7 +718,12 @@ def validate_copied_macro_registry_rows(
         )
         missing_route_repair_state_ids.append(row_id)
 
-    source_backed = bool(rows) and not findings and len(route_repair_states) == len(rows)
+    row_count = len(rows)
+    state_count = len(route_repair_states)
+    if is_u32(row_count) and is_u32(state_count):
+        source_backed = decide("accepts_source_backed_route_registry", row_count, state_count, bool(findings))
+    else:
+        source_backed = bool(rows) and not findings and state_count == row_count
     return {
         "schema_version": "routing_anti_patterns_registry_row_validation_v1",
         "validator_id": f"{VALIDATOR_ID}.row_validator",
@@ -1111,9 +1140,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "route_registry_cached_basis_current",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1280,6 +1311,15 @@ def _relative_receipt_paths(paths: dict[str, Path], public_root: Path) -> list[s
     return [_display(path, public_root=public_root) for path in paths.values()]
 
 
+def _count_source_backed_validations(validations: list[dict[str, Any]]) -> int:
+    if not is_u32(len(validations)):
+        return sum(1 for row in validations if row.get("source_backed") is True)
+    total = 0
+    for row in validations:
+        total = decide("count_source_backed_route_validation", total, row.get("source_backed") is True)
+    return total
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -1355,10 +1395,13 @@ def _build_result(
     ]
     status = (
         PASS
-        if not positive["findings"]
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_module_result["status"] in {PASS, "not_present"}
+        if decide(
+            "route_registry_report_ready",
+            not positive["findings"],
+            not missing,
+            not secret_scan["blocking_hit_count"],
+            source_module_result["status"] in {PASS, "not_present"},
+        )
         else "blocked"
     )
     return {
@@ -1399,8 +1442,8 @@ def _build_result(
                 else source_module_result["status"]
             ),
             "body_validation_count": len(copied_body_validations),
-            "source_backed_validation_count": sum(
-                1 for row in copied_body_validations if row.get("source_backed") is True
+            "source_backed_validation_count": _count_source_backed_validations(
+                copied_body_validations
             ),
             "validations": copied_body_validations,
             "body_in_receipt": False,

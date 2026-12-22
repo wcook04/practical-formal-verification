@@ -19,6 +19,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.organs._crown_jewel_common import (
     PASS,
     CrownJewelSpec,
@@ -173,7 +175,13 @@ def _public_source_module_builder_witness(
     line_count = len(target.read_bytes().splitlines())
     digest_match = digest == row.get("sha256") == row.get("target_sha256")
     line_count_match = line_count == row.get("line_count")
-    status = PASS if digest_match and line_count_match and not missing_anchors else "blocked"
+    passed = decide(
+        "accept_campaign_builder_source_witness",
+        bool(digest_match),
+        bool(line_count_match),
+        bool(missing_anchors),
+    )
+    status = PASS if passed else "blocked"
     return {
         "status": status,
         "returncode": 0 if status == PASS else None,
@@ -194,6 +202,16 @@ def _public_source_module_builder_witness(
         "stderr_sha256": _sha256_text(""),
         "body_in_receipt": False,
     }
+
+
+@verified
+def _builder_report_is_write_free(packet: Mapping[str, Any]) -> bool:
+    return packet.get("wrote_packet") is None
+
+
+@verified
+def _is_campaign_summary(packet: Mapping[str, Any]) -> bool:
+    return packet.get("kind") == "standard_skill_pairing_campaign_summary"
 
 
 def _campaign_builder_witness(public_root: Path, *, max_targets: int) -> dict[str, Any]:
@@ -246,17 +264,20 @@ def _campaign_builder_witness(public_root: Path, *, max_targets: int) -> dict[st
         packet = {}
     candidate_target_count = int(packet.get("candidate_target_count") or 0)
     source_digest = str(packet.get("source_digest") or "")
-    expected_kind = packet.get("kind") == "standard_skill_pairing_campaign_summary"
-    no_write = packet.get("wrote_packet") is None
+    expected_kind = _is_campaign_summary(packet)
+    no_write = _builder_report_is_write_free(packet)
     status = (
         PASS
         if (
-            proc.returncode == 0
-            and expected_kind
-            and not packet.get("no_op")
-            and candidate_target_count > 0
-            and source_digest
-            and no_write
+            decide(
+                "pass_live_readonly_campaign_builder",
+                proc.returncode == 0,
+                expected_kind,
+                not packet.get("no_op"),
+                candidate_target_count > 0,
+                bool(source_digest),
+                no_write,
+            )
         )
         else "blocked"
     )
@@ -306,9 +327,11 @@ def _candidate_packet_subprocess(
     """
     candidate_limit = int(policy.get("max_candidate_count", 2))
     witness = _campaign_builder_witness(public_root, max_targets=candidate_limit)
-    candidate_count = min(
-        candidate_limit,
-        int(witness.get("candidate_target_count") or 0),
+    offered_count = int(witness.get("candidate_target_count") or 0)
+    candidate_count = (
+        int(decide("bound_campaign_draft_count", candidate_limit, offered_count))
+        if is_u32(candidate_limit) and is_u32(offered_count)
+        else min(candidate_limit, offered_count)
     )
     gap_rows = [row for row in gaps.get("gaps", []) if isinstance(row, dict)]
     candidates = []
@@ -351,6 +374,16 @@ def _candidate_packet_subprocess(
     }
 
 
+@verified
+def _is_failed_digest_record(row: object) -> bool:
+    return isinstance(row, dict) and bool(row.get("digest"))
+
+
+@verified
+def _candidate_targets_source(candidate: Mapping[str, Any]) -> bool:
+    return candidate.get("write_surface") == "source"
+
+
 def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.bounded_autonomy_campaign_packet.evaluate` into the
@@ -366,8 +399,10 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
         findings,
         label="failed campaign digest ledger",
     )
+    input_loaded = len(findings) == 0
     allowed_actions = set(policy.get("allowed_actions", []))
-    if "write_source" in allowed_actions:
+    policy_allows_source_write = "write_source" in allowed_actions
+    if policy_allows_source_write:
         findings.append(
             finding(
                 "BOUNDED_AUTONOMY_SOURCE_WRITE_FORBIDDEN",
@@ -381,7 +416,8 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
         if isinstance(witness.get("real_campaign_builder_witness"), dict)
         else {}
     )
-    if real_builder_witness.get("status") != PASS:
+    builder_passed = real_builder_witness.get("status") == PASS
+    if not builder_passed:
         findings.append(
             finding(
                 "BOUNDED_AUTONOMY_REAL_BUILDER_WITNESS_BLOCKED",
@@ -391,7 +427,12 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
             )
         )
     packet = witness.get("packet") if isinstance(witness.get("packet"), dict) else {}
-    if witness["returncode"] != 0 or packet.get("status") != "drafted":
+    draft_observed = decide(
+        "observe_readonly_campaign_draft",
+        witness["returncode"] == 0,
+        packet.get("status") == "drafted",
+    )
+    if not draft_observed:
         findings.append(
             finding(
                 "BOUNDED_AUTONOMY_PACKET_SUBPROCESS_FAILED",
@@ -399,7 +440,8 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                 observed=witness["returncode"],
             )
         )
-    if int(packet.get("candidate_count") or 0) < 1:
+    candidates_present = int(packet.get("candidate_count") or 0) >= 1
+    if not candidates_present:
         findings.append(
             finding(
                 "BOUNDED_AUTONOMY_CANDIDATE_PACKET_EMPTY",
@@ -407,10 +449,17 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                 observed=packet.get("candidate_count"),
             )
         )
+    candidate_source_write = False
     for candidate in packet.get("candidates", []):
         if not isinstance(candidate, dict):
             continue
-        if candidate.get("source_mutation_authorized") is True or candidate.get("write_surface") == "source":
+        mutation_authorized = candidate.get("source_mutation_authorized") is True
+        if decide(
+            "flag_candidate_source_write",
+            mutation_authorized,
+            not mutation_authorized and _candidate_targets_source(candidate),
+        ):
+            candidate_source_write = True
             findings.append(
                 finding(
                     "BOUNDED_AUTONOMY_SOURCE_WRITE_FORBIDDEN",
@@ -421,9 +470,15 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
     failed_digests = [
         str(row.get("digest"))
         for row in failed.get("failed_digests", [])
-        if isinstance(row, dict) and row.get("digest")
+        if _is_failed_digest_record(row)
     ]
-    repeat_count = len(failed_digests) - len(set(failed_digests))
+    failed_count = len(failed_digests)
+    unique_count = len(set(failed_digests))
+    repeat_count = (
+        int(decide("count_repeat_campaign_failures", failed_count, unique_count))
+        if is_u32(failed_count)
+        else failed_count - unique_count
+    )
     if repeat_count:
         findings.append(
             finding(
@@ -433,7 +488,16 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
             )
         )
     return {
-        "status": PASS if not findings else "blocked",
+        "status": PASS if decide(
+            "pass_bounded_campaign_packet",
+            input_loaded,
+            not policy_allows_source_write,
+            builder_passed,
+            draft_observed,
+            candidates_present,
+            not candidate_source_write,
+            repeat_count == 0,
+        ) else "blocked",
         "external_witness": {
             "subprocess_returncode": witness["returncode"],
             "stdout_sha256": witness["stdout_sha256"],
@@ -494,7 +558,7 @@ def evaluate_negative_case(
             rows = [
                 row
                 for row in failed.get("failed_digests", [])
-                if isinstance(row, dict) and row.get("digest")
+                if _is_failed_digest_record(row)
             ]
             repeated_digest = (
                 str(rows[0]["digest"])

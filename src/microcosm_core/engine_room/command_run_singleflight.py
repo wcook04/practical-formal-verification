@@ -24,6 +24,8 @@ from typing import Any, Mapping, Sequence
 
 import fcntl
 
+from plectis.rattle import decide
+
 SCHEMA_VERSION = "engine_room_command_run_singleflight_v1"
 ORGAN_ID = "engine_room_command_run_singleflight"
 SOURCE_REFS = ("system/lib/command_run_singleflight.py",)
@@ -634,12 +636,20 @@ def run_command_singleflight(
     with paths["lock"].open("a+", encoding="utf-8") as lock_fh:
         fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
         active = _read_json(paths["active"])
-        if active and active.get("status") == "running" and (
-            _pid_alive(active.get("pid")) or _active_pending(active)
-        ):
+        running = bool(active) and active.get("status") == "running"
+        attach = False
+        if running:
+            pid_alive = _pid_alive(active.get("pid"))
+            startup_pending = not pid_alive and _active_pending(active)
+            attach = decide("should_attach_to_run", running, pid_alive, startup_pending)
+        completed = bool(active) and active.get("status") == "completed"
+        reuse_requested = (
+            reuse_completed if type(reuse_completed) is bool else completed and bool(reuse_completed)
+        )
+        if attach:
             active_to_wait = dict(active)
             _append_event(state, {"event_type": "duplicate_attached", "key_hash": key_hash})
-        elif active and active.get("status") == "completed" and reuse_completed:
+        elif decide("reuses_completed_singleflight", completed, reuse_requested):
             reusable = dict(active)
             _append_event(state, {"event_type": "completed_reused", "key_hash": key_hash})
         else:

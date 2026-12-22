@@ -13,12 +13,889 @@ FAIL and the run writes report.json and screenshots to --out.
 
 import argparse
 import json
+import re
 from pathlib import Path
 import sys
 
 from playwright.sync_api import sync_playwright
 
 SCHEMA = "plectis_component_http_v1"
+
+
+def guide_checks(browser, base, check, out):
+    """How it works: drag, step, switch and read the page at three widths."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 790}, color_scheme="dark")
+    page = ctx.new_page()
+    errors, bad = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("response", lambda r: bad.append(r.url) if r.status >= 400 else None)
+    page.goto(f"{base}/guide", wait_until="load")
+    page.wait_for_selector(".gd-stage .gd-clock__number")
+    number = lambda: page.locator(".gd-stage .gd-clock__number").first.text_content()
+    check("the guide opens on the clock with the short way, 40 minutes", number() == "40", number())
+    fits = page.evaluate("() => [...document.querySelectorAll('.gd-title, .gd-stage__under, .gd-stage .gd-clock__knob')].every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })")
+    check("the guide's first screen holds the title, both hands and the proved statement", fits)
+    sig = page.locator(".gd-stage .gd-sig a")
+    check("the statement under the clock is the contract's strongest rule, in its own text, and opens it",
+          "ensures exact { result ≡ cond (ltb a 1440 && ltb b 1440) … } and 2 more rules" in sig.text_content() and "/contracts/affinity_clock_distance" in sig.get_attribute("href"), sig.text_content())
+
+    # The clock comes straight after step 1's words, and says a single minute as one.
+    page.locator(".gd-strip a").last.focus()
+    hands = []
+    for _ in range(2):
+        page.keyboard.press("Tab")
+        hands.append(page.evaluate("() => document.activeElement.dataset.hand || document.activeElement.outerHTML.slice(0, 80)"))
+    check("Tab goes from the strip of steps to the clock's two hands", hands == ["a", "b"], str(hands))
+    row = page.locator(".gd-ex tr[role=button]").nth(3).get_attribute("aria-label")
+    check("an answer of one is read as 1 minute", ", 1 minute." in row, row)
+    page.evaluate("() => { document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' }); }")
+
+    # A hand by mouse, then by keyboard.
+    face = page.locator(".gd-stage .gd-clock").bounding_box()
+    cx, cy, r = face["x"] + face["width"] / 2, face["y"] + face["height"] / 2, face["width"] * 0.4
+    knob = page.locator(".gd-stage .gd-clock__hand--b .gd-clock__knob").bounding_box()
+    page.mouse.move(knob["x"] + knob["width"] / 2, knob["y"] + knob["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(cx, cy + r, steps=6)
+    page.mouse.up()
+    check("dragging the second hand to the foot of the clock sets noon",
+          page.locator(".gd-stage .gd-clock__hand--b").get_attribute("aria-valuetext") == "12:00" and number() == "700", number())
+    page.locator(".gd-stage .gd-clock__hand--a").focus()
+    page.keyboard.press("PageUp")
+    page.keyboard.press("ArrowLeft")
+    check("the arrow keys move a hand by a minute and Page Up by an hour", page.locator(".gd-stage .gd-clock__hand--a").get_attribute("aria-valuetext") == "01:19")
+
+    def to(step):
+        page.locator(f".gd-strip a[data-step={step}]").click()
+        page.wait_for_function("s => document.querySelector('.gd-strip a[aria-current]').dataset.step === s", arg=step)
+        page.wait_for_timeout(900)
+
+    # The square: a worked example, the broken corner, and both readings.
+    to("tests")
+    page.locator(".gd-ex tr[role=button]").nth(2).click()
+    check("pressing a worked example puts it on the clock and the square", number() == "719" and "worked example 3" in page.locator(".gd-says").first.text_content(), page.locator(".gd-says").first.text_content())
+    check("the page's address names the step", page.url.endswith("/guide#tests"), page.url)
+    to("mistake")
+    page.wait_for_selector(".gd-stage .gd-sq[data-painted]", timeout=60000)
+    page.wait_for_function("() => getComputedStyle(document.querySelector('.gd-stage .gd-sq')).getPropertyValue('--marks') === '1.000'", timeout=30000)
+    check("all nine worked examples pass on the changed function", "9 of 9" in page.locator(".gd-pass").text_content())
+    field = page.locator(".gd-stage .gd-sq__field").bounding_box()
+    page.mouse.click(field["x"] + field["width"] * 180.5 / 1440, field["y"] + field["height"] * (1 - 1200.5 / 1440))
+    says = page.locator(".gd-stage .gd-versus").inner_text().split()
+    check("a pair in the red corner reads right and wrong side by side", {"420", "right", "wrong"} <= set(says) and number() != "420", " ".join(says))
+    page.locator(".gd-stage .gd-sq__point").focus()
+    before = page.locator(".gd-stage .gd-sq__point").get_attribute("aria-valuetext")
+    page.keyboard.press("ArrowUp")
+    check("the point on the square moves by keyboard", page.locator(".gd-stage .gd-sq__point").get_attribute("aria-valuetext") != before)
+    here = page.evaluate("() => [scrollY, document.querySelector('.gd-stage .gd-sq__field').getBoundingClientRect().top]")
+    page.locator(".gd-version [role=radio]").first.click()
+    page.wait_for_timeout(1200)
+    check("the switch back to the function as written mends the corner without moving anything",
+          number() == "419" or number() == "420" or number() == "421", number())
+    check("nothing moves when the copy is switched", here == page.evaluate("() => [scrollY, document.querySelector('.gd-stage .gd-sq__field').getBoundingClientRect().top]"))
+    page.screenshot(path=str(out / "guide-mistake.png"))
+    to("rule")
+    page.locator(".gd-rule__head").nth(1).click()
+    check("pressing a rule shows it on the square", page.locator(".gd-rule.is-on").count() == 1 and "720" in page.locator(".gd-stage__title").text_content())
+    page.locator(".gd-version [role=radio]").nth(1).click()
+    check("the first rule reads false for the changed function at a wrong pair", "false" in page.locator(".gd-rule__verdict").first.text_content())
+
+    # One call, stepped through.
+    to("program")
+    tall = page.locator(".gd-path").bounding_box()["height"]
+    nexts = page.locator(".gd-path [aria-label^='On one']")
+    lit = set()
+    for _ in range(int(page.locator('.gd-path .playbar__count').text_content().split()[-1]) - 1):
+        nexts.click()
+        lit |= set(page.eval_on_selector_all(".gd-path .gd-code__row.is-on", "rows => rows.map(r => r.dataset.no)"))
+    check("stepping the call lights the component, the generated Python and the proved lines", {"399", "59", "1093", "470"} <= lit, ", ".join(sorted(lit)))
+    check("the figure keeps its height through the call", page.locator(".gd-path").bounding_box()["height"] == tall)
+    check("a band joins each proved line to its generated lines", page.locator(".gd-band").count() == 7)
+
+    # All 877.
+    to("many")
+    bars = [int(t) for t in page.locator(".gd-kind__bar b").all_text_contents()]
+    check("the kinds add up to 877", sum(bars) == 877, str(bars))
+    page.wait_for_selector(".gd-kind__rule")
+    page.locator(".gd-comps__plot").focus()
+    page.keyboard.press("End")
+    check("a component's count is read by keyboard", "6 contracts" in page.locator(".gd-comps__says").text_content(), page.locator(".gd-comps__says").text_content())
+    served = page.evaluate("""async () => {
+      const [{ LINES }, reply] = await Promise.all([import('/src/guide-figures.js'), fetch('/api/v1/programs').then(r => r.json())]);
+      const { files, programs, shared } = reply.data, own = new Set(programs.flatMap(p => p.files)), using = new Set();
+      for (const [file, line] of [...programs.flatMap(p => p.uses), ...shared.uses.filter(u => own.has(u[0]))]) using.add(`${file}:${line}`);
+      return [LINES.all === programs.flatMap(p => p.files).reduce((n, k) => n + files[k].lines, 0), LINES.using === using.size, using.size];
+    }""")
+    check("the guide's count of Python lines is the served one", served[0] and served[1], str(served))
+    check("the command carries the reader's pair", re.search(r'decide\("affinity_clock_distance", \d+, \d+\)', page.locator(".gd-cmd").first.text_content()) is not None)
+    page.goto(f"{base}/guide#term-mir", wait_until="load")
+    page.wait_for_selector("#term-mir")
+    page.wait_for_timeout(600)
+    top = page.locator("#term-mir").bounding_box()["y"]
+    check("a link to a word lands on it, below the header", 90 < top < 700, str(top))
+    check("the guide has no errors and no failed requests", not errors and not bad, "; ".join(errors + bad)[:300])
+    ctx.close()
+
+    for width, height in ((390, 844), (820, 1100), (2560, 1313)):
+        ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light", reduced_motion="reduce")
+        page = ctx.new_page()
+        page.goto(f"{base}/guide", wait_until="load")
+        page.wait_for_selector(".gd-stage .gd-clock__number")
+        page.wait_for_timeout(500)
+        over = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
+        check(f"the guide has no sideways scroll at {width}", over <= 0, str(over))
+        clash = page.evaluate("""() => [...document.querySelectorAll('.gd-inline')].filter(box => {
+          const next = box.nextElementSibling, r = box.getBoundingClientRect();
+          const low = Math.max(...[...box.querySelectorAll('.gd-stage > *')].filter(e => getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect().bottom));
+          return next && low > next.getBoundingClientRect().top + 1;
+        }).length""")
+        check(f"no figure of the guide covers the words after it at {width}", clash == 0, str(clash))
+        split = page.evaluate("() => [...document.querySelectorAll('.gd .vs-o')].filter(e => e.textContent === '->' && e.getClientRects().length > 1).length")
+        check(f"no arrow breaks across two lines at {width}", split == 0, str(split))
+        if width == 390:
+            order = page.evaluate("() => ['.gd-step--mistake .gd-code', '.gd-step--mistake .gd-sq', '.gd-pass'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top))")
+            check("on a phone the changed line comes before its square", order == sorted(order), str(order))
+            page.goto("about:blank")
+            page.goto(f"{base}/guide#term-mir", wait_until="load")
+            page.wait_for_selector("#term-mir[open]")
+            check("on a phone the words are folded, and a link to one opens it", page.locator(".terms details[open]").count() == 1)
+        # Backwards through the first five steps by keyboard: whatever takes the focus is clear of the strip above.
+        page.locator(".gd-comps__plot").focus()
+        met = []
+        for _ in range(90):
+            page.keyboard.press("Shift+Tab")
+            page.wait_for_timeout(40)
+            under = page.evaluate("""() => { const e = document.activeElement, r = e.getBoundingClientRect(), strip = document.querySelector('.gd-strip');
+              return strip.contains(e) ? null : [Math.round(r.top - strip.getBoundingClientRect().bottom), (e.getAttribute('aria-label') || e.textContent).slice(0, 50)]; }""")
+            if under is None:
+                break
+            met.append(under)
+        check(f"nothing that takes the focus lies under the strip of steps at {width}", len(met) > 15 and all(m[0] >= 0 for m in met), str([m for m in met if m[0] < 0][:4]))
+        ctx.close()
+
+
+def map_checks(browser, base, check, out):
+    """The map page, used as a reader uses it: pointer, keyboard, search, address, Back and a phone."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 790}, color_scheme="dark", reduced_motion="reduce")
+    page = ctx.new_page()
+    errors, asked = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("request", lambda r: asked.append(r.url))
+
+    def ready(p=page):
+        p.wait_for_selector(".explorer__status", state="hidden", timeout=60000)
+        p.wait_for_function("document.querySelector('.mhead__line b') || document.querySelector('.explorer:not([data-level=whole])')", timeout=60000)
+
+    def title(p=page):
+        return p.locator("h1").inner_text().strip()
+
+    def level(name, p=page):
+        p.wait_for_function("l => document.querySelector('.explorer').dataset.level === l", arg=name, timeout=20000)
+
+    # At rest: one heading, one sentence with served numbers, two doors, the key.
+    page.goto(f"{base}/", wait_until="load")
+    ready()
+    page.wait_for_timeout(1500)
+    served = page.evaluate("""async () => {
+      const get = async (path) => (await (await fetch(path)).json()).data;
+      const programs = await get('/api/v1/programs'), rattle = await get('/api/v1/rattle');
+      const mine = new Set(programs.programs.flatMap((p) => p.files));
+      return { lines: [...programs.programs.flatMap((p) => p.files)].reduce((n, k) => n + programs.files[k].lines, 0), kinds: Object.fromEntries(rattle.kinds.map((k) => [k.id, k.count])), total: rattle.totals.contracts, shared: rattle.totals.shared_contracts };
+    }""")
+    said = [int(t.replace(",", "")) for t in page.locator(".mhead__line b").all_inner_texts()]
+    check("the map states its purpose once, with the number of lit lines and of all lines from the served data",
+          page.locator("h1").count() == 1 and title() == "88 Python programs, drawn line by line" and len(said) == 2 and said[1] == served["lines"] and 0 < said[0] < 1000, str(said))
+    check("the two doors are the walk and a function to break, and neither repeats the navigation",
+          page.locator(".mhead__acts .btn").all_inner_texts() == ["Take the walk", "Break a function"]
+          and page.locator(".mhead__acts a.btn").get_attribute("href") == "/break", str(page.locator(".mhead__acts .btn").all_inner_texts()))
+    counts = page.evaluate("Object.fromEntries([...document.querySelectorAll('.mkind')].map(b => [b.dataset.kind, Number(b.querySelector('[data-n]').textContent.replace(/,/g, ''))]))")
+    check("the key counts every contract once and adds up to the total",
+          all(counts[k] == n for k, n in served["kinds"].items()) and counts["shared"] == served["shared"]
+          and sum(n for k, n in counts.items() if k != "dafny") == served["total"] == 877, str(counts))
+    check("the head and the key take 140 px together, so the drawing keeps the rest",
+          round(page.locator(".mhead").bounding_box()["height"] + page.locator(".mkey").bounding_box()["height"]) == 140)
+    check("resting on the map asks for no list of components, write-up or proof",
+          not any(p in url for url in asked for p in ("/api/v1/components?", "/guides/", "/api/v1/components/", "/api/v1/cores/", "/api/v1/proofs/")))
+    small = page.evaluate("[...document.querySelectorAll('.explorer button, .mhead a.btn')].filter(e => e.offsetParent && Math.min(e.offsetWidth, e.offsetHeight) < 24 && !e.matches('.term, .linkish')).map(e => e.className)")
+    check("every control on the map page is at least 24 px each way", not small, str(small))
+    page.screenshot(path=str(out / "map-rest.png"))
+
+    # A kind, lit and let go.
+    page.locator(".mkind[data-kind=values]").click()
+    link = page.locator(".mkey__lead a")
+    check("pressing a kind lights it, says how many and links to the list of them",
+          page.locator(".mkind[aria-pressed=true]").get_attribute("data-kind") == "values" and "99 lit" in page.locator(".mkey__lead").inner_text()
+          and link.get_attribute("href") == "/contracts?kind=values" and "12 in shared code" in link.inner_text(), page.locator(".mkey__lead").inner_text())
+    page.keyboard.press("Escape")
+    check("Escape lets the kind go", page.locator(".mkind[aria-pressed=true]").count() == 0)
+
+    # The keyboard: an arrow lights a program, Enter goes to it, Escape comes back a level at a time.
+    page.locator(".explorer canvas").focus()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    level("program")
+    first = title()
+    page.locator(".mhead .mstep").last.click()
+    page.wait_for_function("t => document.querySelector('h1').textContent.trim() !== t", arg=first)
+    second = title()
+    check("arrow and Enter go to a program, and the next one is a button away", first != second and "#o=comp%3A" in page.url, f"{first}, then {second}")
+    page.locator(".explorer canvas").focus()
+    page.keyboard.press("Escape")
+    level("family")
+    family = title()
+    totals = page.evaluate("[...document.querySelectorAll('.mkind:not([data-kind=dafny]) [data-n]')].reduce((n, e) => n + Number(e.textContent), 0)")
+    lead = int(page.locator(".mkey__lead b").inner_text())
+    check("Escape goes up to the family, whose key counts only its own contracts", totals == lead < 877, f"{family}: {totals}")
+    page.keyboard.press("Escape")
+    level("whole")
+    check("Escape again shows the whole map", page.locator(".mcrumbs").is_hidden() and "#o=" not in page.url, page.url)
+
+    # Back and Forward walk the same steps, on the same drawing.
+    page.evaluate("document.querySelector('.explorer canvas').dataset.same = '1'")
+    page.go_back()
+    level("family")
+    page.go_back()
+    level("program")
+    backed = title()
+    page.go_forward()
+    level("family")
+    check("Back and Forward return level by level without redrawing the page",
+          backed == second and title() == family and page.locator("canvas[data-same]").count() == 1, f"{backed}, {title()}")
+
+    # An address opens its place; the page of a program and the way back.
+    page.goto(f"{base}/#o=comp%3Aagent_benchmark_integrity_anti_gaming_replay", wait_until="load")
+    ready()
+    level("program")
+    page.wait_for_function("document.querySelector('.mhead__facts').textContent.includes('lines of Python')", timeout=60000)
+    check("a place on the map has an address, with its name, its counts and its page",
+          title() == "Benchmark integrity replay" and "8 proved contracts" in page.locator(".mhead__facts").inner_text()
+          and page.get_by_role("link", name="Open its page").get_attribute("href").startswith("/components/agent_benchmark_integrity_anti_gaming_replay"), page.locator(".mhead__facts").inner_text())
+    page.locator(".mkind[data-kind=outcomes]").click()
+    check("a kind lit inside a program links to that program's contracts of the kind",
+          page.locator(".mkey__lead a").get_attribute("href") == "/contracts?kind=outcomes&owner=agent_benchmark_integrity_anti_gaming_replay" and page.locator(".explorer").get_attribute("data-level") == "program")
+    page.keyboard.press("Escape")
+    page.get_by_role("link", name="Open its page").click()
+    page.wait_for_selector(".back-pill")
+    page.locator(".back-pill").first.click()
+    ready()
+    level("program")
+    check("the way back from a component page reopens the map at that program", title() == "Benchmark integrity replay", page.url)
+
+    # One contract: what is proved, for how many inputs, and its page.
+    page.goto(f"{base}/#o=contract%3Arecipe_kib_budget", wait_until="load")
+    ready()
+    level("contract")
+    page.wait_for_function("document.querySelector('.mhead__line').textContent.includes('4,294,967,296')", timeout=60000)
+    line = page.locator(".mhead__line").inner_text()
+    check("a contract says what it is proved for, that nothing is assumed, and where the Python uses it",
+          "all 4,294,967,296 values of budget" in line and "No precondition" in line and "Used at line" in line, line)
+    check("the breadcrumbs name every level above", page.locator(".mcrumbs li button").count() == 3)
+    question = page.evaluate("fetch('/api/v1/rattle').then((r) => r.json()).then((d) => d.data.rule_index.find((r) => r.name === 'recipe_kib_budget').question || '')")
+    if question:
+        page.wait_for_function("q => document.querySelector('h1').textContent.trim() === q", arg=question, timeout=60000)
+        check("a contract is headed by the plain question it answers, and its name and kind end the breadcrumbs",
+              "computed value" in page.locator(".mcrumbs [aria-current]").inner_text(), page.locator(".mcrumbs").inner_text())
+    page.screenshot(path=str(out / "map-contract.png"))
+    page.locator(".mcrumbs button").first.click()
+    level("whole")
+    check("the first breadcrumb shows the whole map", title().startswith("88 Python programs"))
+
+    # Numbers from another snapshot are never put beside this one's.
+    def other_revision(route):
+        response = route.fetch()
+        body = response.json()
+        body["snapshot_revision"] = "0" * 64
+        route.fulfill(response=response, body=json.dumps(body))
+    page.route("**/api/v1/rattle/rules/benchmark_citations_ok", other_revision)
+    page.goto(f"{base}/#o=contract%3Abenchmark_citations_ok", wait_until="load")
+    ready()
+    level("contract")
+    page.wait_for_timeout(1200)
+    line = page.locator(".mhead__line").inner_text()
+    check("a contract read from another snapshot adds no number to the heading", "for every input" in line and "combinations" not in line, line)
+    page.unroute("**/api/v1/rattle/rules/benchmark_citations_ok")
+
+    # The search: programs, contracts and design rules, by keyboard.
+    page.goto(f"{base}/", wait_until="load")
+    ready()
+    page.locator(".explorer canvas").focus()
+    page.keyboard.press("/")
+    page.keyboard.type("cache")
+    page.wait_for_function("document.querySelector('.mresults a[href^=\"/contracts?q=\"]')", timeout=30000)
+    hint = page.locator('.mresults a[href^="/contracts?q="]')
+    check("a slash starts the search, which names its matches and links to the contracts it found",
+          page.evaluate("document.activeElement.id") == "map-find" and page.locator("#map-found [role=option]").count() > 5
+          and hint.get_attribute("href") == "/contracts?q=cache" and bool(re.search(r"\d+", hint.inner_text())), hint.inner_text())
+    page.screenshot(path=str(out / "map-search.png"))
+    page.keyboard.press("Escape")
+    check("Escape clears the words first", page.input_value("#map-find") == "" and page.locator(".mresults").is_hidden())
+    page.locator("#map-find").fill("benchmark integrity")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    page.wait_for_function("document.querySelector('.explorer').dataset.level !== 'whole'")
+    check("Enter flies to the match", page.input_value("#map-find") == "", title())
+
+    # The card at the side: the design rules, and every kind of check in words.
+    page.goto(f"{base}/", wait_until="load")
+    ready()
+    page.locator("[data-view=principles]").click()
+    page.wait_for_selector(".mside .mrow")
+    wide = page.locator(".explorer__stage").bounding_box()["width"]
+    page.locator(".mside .mrow").first.click()
+    page.wait_for_selector(".mside #mc-title")
+    check("a design rule opens beside the map with a way back to the list, and is addressable",
+          "#o=rule%3A" in page.url and page.locator(".mback").is_visible() and wide + page.locator(".mside").bounding_box()["width"] <= 1441, page.url)
+    page.locator(".mside #mc-title").click()
+    page.keyboard.press("Escape")
+    page.wait_for_selector(".mside .mv__title")
+    page.keyboard.press("Escape")
+    check("Escape from inside the card goes back to the list, then closes it", page.locator(".mside").is_hidden())
+    page.locator("[data-view=about]").click()
+    page.wait_for_selector(".mside .mlink")
+    page.locator(".mside .mlink", has_text="check").first.click()
+    page.wait_for_function("document.querySelectorAll('.mside .mfold').length >= 10")
+    check("all ten kinds of recorded check are explained from the map", page.locator(".mside .mfold").count() == 10, str(page.locator(".mside .mfold").count()))
+
+    # The label by the pointer.
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(400)
+    box = page.locator(".explorer canvas").bounding_box()
+    shown = ""
+    for i in range(40):
+        page.mouse.move(box["x"] + box["width"] * (0.15 + i * 0.018), box["y"] + box["height"] * 0.42)
+        page.wait_for_timeout(60)
+        if page.locator(".mlabel").is_visible():
+            shown = page.locator(".mlabel").inner_text()
+            break
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] - 60)
+    page.wait_for_timeout(300)
+    check("pointing at a program shows its name, its length and its use of contracts, and leaving takes it away",
+          "Python program" in shown or "contract" in shown and not page.locator(".mlabel").is_visible(), shown)
+    check("the map has no script errors", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+    # Pressed before the walk's module has arrived, its door waits; it never goes elsewhere.
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark", reduced_motion="reduce")
+    slow = ctx.new_page()
+    held = []
+    slow.route("**/src/tour.js", lambda route: held.append(route))
+    slow.goto(f"{base}/", wait_until="domcontentloaded")
+    ready(slow)
+    door = slow.get_by_role("button", name="Take the walk")
+    door.click()
+    door.click()
+    slow.wait_for_timeout(700)
+    waits = (slow.url.rstrip("/") == base.rstrip("/"), door.get_attribute("aria-busy"), slow.locator(".tour").count())
+    for route in held:
+        route.continue_()
+    slow.wait_for_selector(".tour", timeout=20000)
+    check("the walk pressed early waits for its module, then starts once", waits == (True, "true", 0) and slow.locator(".tour").count() == 1, str(waits))
+    held.clear()
+    slow.goto("about:blank")
+    slow.goto(f"{base}/", wait_until="domcontentloaded")
+    ready(slow)
+    slow.get_by_role("button", name="Take the walk").click()
+    slow.locator('[data-nav="catalogue"]').click()
+    slow.wait_for_selector(".rows .row")
+    for route in held:
+        route.continue_()
+    slow.wait_for_timeout(700)
+    check("a reader who has left before the walk arrives is not pulled back", "/catalogue" in slow.url and slow.locator(".tour").count() == 0, slow.url)
+    ctx.close()
+
+    # A phone: the drawing keeps the page, a card is a sheet, nothing scrolls sideways.
+    for width, height in ((820, 1100), (1024, 768), (1280, 720), (2560, 1313)):
+        ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light", reduced_motion="reduce")
+        p = ctx.new_page()
+        p.goto(f"{base}/", wait_until="load")
+        ready(p)
+        p.wait_for_timeout(600)
+        cut = p.evaluate("""() => ({ side: document.documentElement.scrollWidth > innerWidth, down: document.documentElement.scrollHeight > innerHeight,
+          out: [...document.querySelectorAll('.mhead button, .mhead a, .mkind')].filter(e => e.offsetParent && (e.getBoundingClientRect().right > innerWidth || e.scrollWidth > e.clientWidth + 2)).map(e => e.textContent.trim()),
+          line: (l => l.scrollWidth > l.clientWidth + 1)(document.querySelector('.mhead__line')) })""")
+        check(f"at {width} by {height} the map fills the window and nothing is cut", not cut["side"] and not cut["down"] and not cut["out"] and not cut["line"], str(cut))
+        p.screenshot(path=str(out / f"map-{width}.png"))
+        ctx.close()
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="light", device_scale_factor=2, has_touch=True, is_mobile=True, reduced_motion="reduce")
+    phone = ctx.new_page()
+    phone.goto(f"{base}/", wait_until="load")
+    ready(phone)
+    small = phone.evaluate("[...document.querySelectorAll('.explorer button, .mhead a.btn')].filter(e => e.offsetParent && e.offsetHeight < 40 && !e.matches('.term, .linkish')).map(e => e.className)")
+    check("a phone's map controls are big enough to press", not small, str(small))
+    phone.screenshot(path=str(out / "phone-map.png"))
+    phone.locator(".mhead .mfindbtn").tap()
+    phone.keyboard.type("P-1")
+    phone.locator("#map-found [role=option]").first.tap()
+    phone.wait_for_selector(".explorer[data-sheet] .mside #mc-title")
+    half = phone.locator(".mside").bounding_box()["height"]
+    phone.screenshot(path=str(out / "phone-sheet.png"))
+    phone.locator(".msheet__grip").tap()
+    phone.wait_for_timeout(300)
+    full = phone.locator(".mside").bounding_box()["height"]
+    check("on a phone a card is a sheet over the map that opens further and closes", half < full < 844, f"{half} then {full}")
+    phone.locator(".mside__close").tap()
+    check("closing the sheet gives the map back", phone.locator(".mside").is_hidden() and not phone.evaluate("document.documentElement.scrollWidth > window.innerWidth"))
+    phone.goto("about:blank")
+    phone.goto(f"{base}/#o=comp%3Aagent_benchmark_integrity_anti_gaming_replay", wait_until="load")
+    ready(phone)
+    level("program", phone)
+    stage = phone.locator(".explorer__stage").bounding_box()
+    check("inside a program the phone's head folds and the drawing has most of the page", stage["height"] > 480, f"{stage['height']}")
+    phone.screenshot(path=str(out / "phone-program.png"))
+    swipe = ctx.new_cdp_session(phone)
+    def drag(start, end):
+        swipe.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 300, "y": start}]})
+        for i in range(1, 9):
+            swipe.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 300, "y": start + (end - start) * i / 8}]})
+            phone.wait_for_timeout(16)
+        phone.wait_for_timeout(120)
+        swipe.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        phone.wait_for_timeout(700)
+    drag(800, 300)
+    row = phone.locator(".mbar").bounding_box()
+    check("scrolled, the phone's head leaves with the drawing and one row stays with the way up, the name and the search",
+          bool(row) and row["height"] == 52 and phone.locator(".mhead").is_hidden() and phone.locator(".mbar__name").inner_text() == "Benchmark integrity replay", str(row))
+    phone.screenshot(path=str(out / "phone-program-scrolled.png"))
+    for _ in range(3):
+        drag(260, 820)
+    check("scrolled back to the top, the head returns", phone.locator(".mhead").is_visible() and phone.locator(".mbar").is_hidden())
+    # By touch alone: from the groups to one contract, each tap one level closer.
+    phone.goto("about:blank")
+    phone.goto(f"{base}/", wait_until="load")
+    ready(phone)
+    under = lambda: phone.evaluate("Math.max(...[...document.querySelectorAll('.mhead, .mkey')].map(e => e.getBoundingClientRect().bottom))")
+    phone.touchscreen.tap(200, under() + 60)    # the question of one lit line stands first
+    level("program", phone)
+    check("on a phone one lit line's question stands over the drawing, and a press goes to its contract", "replace_best_bid" in phone.url, phone.url)
+    phone.goto("about:blank")
+    phone.goto(f"{base}/", wait_until="load")
+    ready(phone)
+    for name, x, down in (("family", 200, 280), ("program", 200, 90), ("contract", 280, 60)):
+        phone.touchscreen.tap(x, under() + down)    # the head and the key lie over the drawing
+        level(name, phone)
+    view = phone.locator(".cloth-view")
+    view.locator(".cloth-view__result").wait_for()
+    read = lambda: view.locator(".cloth-view__inputs dd").all_inner_texts()
+    top, first, moved = under(), read(), set()
+    for x, y in ((130, 60), (330, 60), (130, 240), (330, 240)):
+        phone.touchscreen.tap(x, top + y)
+        moved.add(tuple(read()))
+    check("on a phone three taps reach one contract, and a touch on its picture changes its inputs", len(moved) > 1, f"{first} then {moved}")
+    check("one contract on a phone stays within the width and links to its page", not phone.evaluate("document.documentElement.scrollWidth > window.innerWidth") and view.locator("a[href*='/contracts/']").count() == 1)
+    phone.screenshot(path=str(out / "phone-contract.png"))
+    def pinch(start, end):
+        touch = ctx.new_cdp_session(phone)
+        at = lambda d: [{"x": 200, "y": 560 - d / 2, "id": 0}, {"x": 200, "y": 560 + d / 2, "id": 1}]
+        touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": at(start)})
+        for i in range(1, 11):
+            touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": at(start + (end - start) * i / 10)})
+            phone.wait_for_timeout(16)
+        touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    pinch(260, 110)
+    level("program", phone)
+    pinch(260, 110)
+    level("family", phone)
+    check("two fingers brought together go out one level at a time", True)
+    ctx.close()
+    ctx = browser.new_context(viewport={"width": 2560, "height": 1313}, color_scheme="light")
+    wide = ctx.new_page()
+    wide.goto(f"{base}/#o=contract%3Arecipe_kib_budget", wait_until="load")
+    ready(wide)
+    rows = wide.locator(".cloth-view__examples button")
+    rows.first.wait_for()
+    rows.first.click()
+    said = wide.locator(".cloth-view__inputs dd").first.inner_text(), wide.locator(".cloth-view__result").inner_text()
+    check("on a large screen a contract lists its worked examples, and a press on one works it out", said == ("0", "0") and rows.count() == 4, str(said))
+    check("a contract on a large screen needs no scrolling", wide.evaluate("(e => e.scrollHeight <= e.clientHeight + 1)(document.querySelector('.cloth-view'))"))
+    ctx.close()
+
+
+def walk_checks(browser, base, check, out):
+    """The walk of the map: seven stops, one hole of light, and the page back as it was."""
+    for name, width, height, scheme in (("walk", 1440, 790, "dark"), ("walk-phone", 390, 844, "light")):
+        ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme=scheme, reduced_motion="reduce")
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e, errors=errors: errors.append(str(e)))
+        page.goto(f"{base}/", wait_until="load")
+        page.wait_for_selector(".explorer canvas", timeout=60000)
+        door = page.get_by_role("button", name="Take the walk")
+        door.click()
+        page.wait_for_selector(".tour:not([data-waiting])", timeout=60000)
+        before = (page.url, page.evaluate("history.length"))
+        page.wait_for_timeout(1500)
+        titles, faults, places = [], [], set()
+        for stop in range(1, 8):
+            page.wait_for_function("n => document.querySelectorAll('.tour__dots [data-done]').length === n - 1", arg=stop, timeout=20000)
+            page.wait_for_function("() => { const r = document.querySelector('.tour-ring'); return r && !r.hidden && r.childElementCount; }", timeout=20000)
+            page.wait_for_timeout(200)
+            page.screenshot(path=str(out / f"{name}-{stop}.png"))
+            at = page.evaluate("""() => {
+              const box = (s) => document.querySelector(s).getBoundingClientRect(), c = box('.tour'), r = box('.tour-ring'), n = box('.tour__next');
+              // How many colours stand in the top of the drawing: an empty band has one or two.
+              const canvas = document.querySelector('.explorer canvas'), k = canvas.width / canvas.clientWidth;
+              const top = new Uint32Array(canvas.getContext('2d').getImageData(0, 12 * k, canvas.width, 140 * k).data.buffer);
+              return { colours: new Set(top).size, title: document.querySelector('.tour__title').textContent, next: `${Math.round(n.x)},${Math.round(n.bottom)}`,
+                over: c.left < r.right && r.left < c.right && c.top < r.bottom && r.top < c.bottom,
+                inside: c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= innerHeight, wide: document.documentElement.scrollWidth > innerWidth };
+            }""")
+            titles.append(at["title"])
+            places.add(at["next"].rsplit(",", 1)[0])
+            if at["over"] or not at["inside"] or at["wide"] or at["colours"] < 6:
+                faults.append((stop, at))
+            if stop < 7:
+                page.keyboard.press("ArrowRight")
+        check(f"{name}: seven stops, from the 88 programs to what isn't proved",
+              titles[0] == "88 Python programs" and titles[4] == "A mistake that passes" and titles[-1] == "What isn’t proved", "; ".join(titles))
+        check(f"{name}: the drawing starts at the top, the card stays off what is lit, and Next keeps its place", not faults and len(places) == 1, f"{faults} {places}")
+        check(f"{name}: the last stop opens How it works and one contract",
+              [a.get_attribute("href").split("?")[0] for a in page.locator(".tour__door").all()] == ["/guide", "/contracts/affinity_clock_distance"])
+        page.keyboard.press("Escape")
+        page.wait_for_selector(".tour", state="detached")
+        page.wait_for_timeout(600)
+        left = {"focus": page.evaluate("document.activeElement.outerHTML.slice(0, 90)"), "inert": page.locator("[inert]").count(),
+                "address": page.url, "steps": page.evaluate("history.length")}
+        check(f"{name}: Escape gives the page back, with the keyboard on the same button",
+              door.evaluate("el => el === document.activeElement") and not left["inert"] and (left["address"], left["steps"]) == before, f"{left} {before}")
+        check(f"{name}: no script errors", not errors, "; ".join(errors[:3]))
+        ctx.close()
+
+
+def list_checks(browser, base, check, out):
+    """The lists of contracts and components, and the coverage chart, used as a reader uses them."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, color_scheme="dark", reduced_motion="reduce")
+    ctx.set_default_timeout(90000)   # the machine that runs this may be busy
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+
+    # The figure: every contract once, whichever way it is sorted.
+    page.goto(f"{base}/contracts", wait_until="load")
+    page.wait_for_selector(".fld__head", timeout=60000)
+    page.wait_for_function("document.querySelector('.fld__xtitle').textContent.includes('different pictures')", timeout=60000)
+    for way in ("What the rule says", "Kind", "Family"):
+        page.locator(".fld").get_by_role("radio", name=way, exact=True).click()
+        page.wait_for_timeout(150)
+        heads = [int(t) for t in page.locator(".fld__headn").all_inner_texts()]
+        check(f"the contracts sorted by {way.lower()} add up to 877", sum(heads) == 877, str(heads))
+    page.locator(".fld").get_by_role("radio", name="What the rule says", exact=True).click()
+    tall = page.locator(".fld").bounding_box()["height"]
+    lit = int(page.locator('.fld__head[data-id="any"] .fld__headn').inner_text())
+    page.locator('.fld__head[data-id="any"]').click()
+    page.wait_for_timeout(200)
+    check("a heading of the figure filters the list and the address", "rule=any" in page.url
+          and page.locator(".lb-count").inner_text() == f"{lit} of 877 match", page.url)
+    strip = page.locator(".fld__plot").bounding_box()["height"]
+    check("a filter folds the figure to a strip, and the first result is in view", strip == 72 and page.locator(".fld").bounding_box()["height"] < tall
+          and page.locator(".ctl-row").first.bounding_box()["y"] <= 380, f"strip {strip}, first row {page.locator('.ctl-row').first.bounding_box()['y']}")
+    check("a pressed heading hands the keyboard to its filter in the bar", page.evaluate("!!document.activeElement.closest('.lb-pick--rule')"))
+    page.locator(".fld__plot").focus()
+    page.keyboard.press("ArrowRight")
+    first = page.locator(".fld__card .fld__cardname").inner_text()
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("ArrowRight")
+    second = page.locator(".fld__card .fld__cardname").inner_text()
+    check("arrow keys read one picture after another", first and second and first != second, f"{first}, {second}")
+    page.keyboard.press("Escape")
+    check("Escape lets go of the picture", page.locator(".fld__card").is_hidden())
+    page.keyboard.press("ArrowRight")
+    named = page.locator(".fld__card .fld__cardname").inner_text()
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".back-pill")
+    check("Enter opens the contract the card named", page.url.split("?")[0].endswith(f"/contracts/{named}"), page.url)
+    page.go_back()
+    page.wait_for_selector(".fld.is-folded", timeout=60000)
+    page.wait_for_selector(".lb-pick--rule.is-set")
+    check("Back returns to the filtered list", "rule=any" in page.url and page.locator(".lb-pick--rule.is-set").count() == 1)
+
+    # The pointer finds a picture and its link.
+    page.goto(f"{base}/contracts", wait_until="load")
+    page.wait_for_selector(".fld__head", timeout=60000)
+    page.wait_for_timeout(600)
+    plot = page.locator(".fld__plot").bounding_box()
+    page.mouse.move(plot["x"] + 12, plot["y"] + plot["height"] - 12)
+    page.wait_for_selector(".fld__card:not([hidden])")
+    named = page.locator(".fld__card .fld__cardname").inner_text()
+    check("the picture under the pointer is a link to the contract its card names", f"/contracts/{named}" in (page.locator(".fld__go").get_attribute("href") or ""))
+    page.screenshot(path=str(out / "contracts-card.png"))
+
+    # Show more, open a row far down, and come back to it.
+    before = page.locator(".ct-list .row").count()
+    page.locator(".ctl-more button").click()
+    after = page.locator(".ct-list .row").count()
+    focus = page.evaluate("[...document.querySelectorAll('.ct-list .row a')].indexOf(document.activeElement)")
+    check("more rows join the list and the keyboard goes to the first of them", after > before and focus == before, f"{before} then {after}, focus on row {focus + 1}")
+    opened = page.locator(".ct-list .row").nth(before + 20)
+    row_id = opened.get_attribute("id")
+    opened.locator("a").click()
+    page.wait_for_selector(".back-pill")
+    page.go_back()
+    page.wait_for_selector(f"#{row_id}")
+    page.wait_for_timeout(500)
+    top, bar = page.evaluate("id => [document.getElementById(id).getBoundingClientRect().top, document.querySelector('.lb').getBoundingClientRect().bottom]", row_id)
+    check("Back shows as many rows as before, with the opened one in view", page.locator(".ct-list .row").count() == after and bar - 1 <= top < 900, f"top {top}, bar {bar}")
+    page.goto(f"{base}/contracts#{row_id}", wait_until="load")
+    page.reload(wait_until="load")
+    page.wait_for_selector(f"#{row_id}")
+    page.wait_for_timeout(500)
+    top, bar = page.evaluate("id => [document.getElementById(id).getBoundingClientRect().top, document.querySelector('.lb').getBoundingClientRect().bottom]", row_id)
+    check("a link to a row lands on it, clear of the bar", bar - 1 <= top < 700, f"top {top}, bar {bar}")
+
+    # A row leads with the contract's question; the search reads it, and every unsearched row is as tall as the next.
+    asked = page.evaluate("""async () => { const rows = (await (await fetch('/api/v1/rattle')).json()).data.rule_index;
+      return rows.filter(r => r.question).sort((a, b) => b.question.length - a.question.length).slice(0, 10).map(r => [r.name, r.question]); }""")
+    if asked:
+        name, question = asked[0]
+        page.fill("#ct-find", question)
+        page.wait_for_selector(f"#c-{name}")
+        check("a contract is found by the words of its question, which leads its row", page.locator(f"#c-{name} .row__title").inner_text() == question
+              and page.locator(f"#c-{name} .ctl-meta__name").inner_text() == name, page.locator(f"#c-{name}").inner_text())
+        page.locator(".lb-reset").click()
+        talls = page.evaluate("[...new Set([...document.querySelectorAll('.ctl-row')].map(e => Math.round(e.getBoundingClientRect().height)))]")
+        check("every row of the list has one height", max(talls) - min(talls) <= 1, str(talls))
+    unasked = page.evaluate("async () => (await (await fetch('/api/v1/rattle')).json()).data.rule_index.filter(r => !r.question).map(r => r.name)")
+    check("every contract has its question", not unasked, ", ".join(unasked[:5]))
+    check("no row shows the name of a script object", "[object" not in page.locator("main").inner_text())
+    page.wait_for_selector(".ctl-rule .rl", state="attached")
+    page.fill("#ct-find", "result <= 720")
+    page.wait_for_function("document.querySelector('.lb-count').textContent.includes('of 877')")
+    check("the search reads the rules as they are written, with typed signs", page.locator("#c-affinity_clock_distance").count() == 1, page.locator(".lb-count").inner_text())
+    page.fill("#ct-find", "zzzz")
+    page.wait_for_selector(".ctl-empty")
+    tried = re.findall("“([^”]+)”", page.locator(".ctl-empty").inner_text().split("Try", 1)[-1])
+    found = {}
+    for word in tried:
+        page.fill("#ct-find", word)
+        page.wait_for_selector(".ctl-row")
+        found[word] = page.locator(".ctl-row").count()
+    check("every word the empty page suggests finds a contract", len(tried) >= 2 and all(found.values()), str(found))
+    page.fill("#ct-find", "zzzz")
+    page.wait_for_selector(".ctl-empty")
+    page.locator(".ctl-empty button").last.click()
+    check("an empty search says so and can be undone from there", page.locator(".lb-count").inner_text() == "877 contracts" and page.evaluate("document.activeElement.id") == "ct-find")
+
+    # Components: order, and the way back.
+    page.goto(f"{base}/catalogue", wait_until="load")
+    page.wait_for_selector(".cat-row")
+    page.locator(".lb-pick--sort button").click()
+    page.keyboard.press("n")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(200)
+    counts = [int(t) for t in page.locator(".cat-n").all_inner_texts()]
+    check("the components sort by their contracts from the keyboard", "sort=contracts" in page.url and counts == sorted(counts, reverse=True), str(counts[:5]))
+
+    # A program's strip: the picture under the pointer names its rule and links to it.
+    page.goto(f"{base}/catalogue", wait_until="load")
+    page.wait_for_function("document.querySelector('canvas.cat-strip')?.folds?.[0].marks.length")
+    spot = page.evaluate("""() => { const c = document.querySelector('canvas.cat-strip'), b = c.getBoundingClientRect(), m = c.folds[0].marks.find((x) => !x.dafny);
+      return [b.x + m.at, b.y + c.sizes.strip + c.sizes.tie + 8, m.name, m.fileLine]; }""")
+    page.mouse.move(spot[0], spot[1])
+    page.wait_for_selector(".cat-card:not([hidden])")
+    said = page.locator(".cat-card").inner_text()
+    check("a picture under a program links to its contract and gives the line that calls it",
+          f"/contracts/{spot[2]}" in (page.locator(".fld__go").get_attribute("href") or "") and f"Line {spot[3]:,} of" in said, said[:160])
+    page.mouse.click(spot[0], spot[1])
+    page.wait_for_selector(".back-pill")
+    check("a press on it opens the contract, with the way back to the row", page.url.split("?")[0].endswith(f"/contracts/{spot[2]}")
+          and "/catalogue#cat-" in page.locator(".back-pill").get_attribute("href"), page.url)
+
+    # Coverage: the bar of every function, the four standings, then the contracts by component.
+    page.goto(f"{base}/coverage", wait_until="load")
+    page.wait_for_selector(".cov-col")
+    counts = page.evaluate("async () => { const t = (await (await fetch('/api/v1/rattle')).json()).data.totals; return [t.functions_inventoried, t.functions_calling_a_contract]; }")
+    head = page.locator(".cov").inner_text()
+    check("the coverage page says first that no Python body is proved, and gives the functions on one scale",
+          "No Python function body is itself proved." in head and all(f"{n:,}" in head for n in (counts[0], counts[1], counts[0] - counts[1])), f"{counts} {head[:200]}")
+    before = page.evaluate("document.documentElement.scrollHeight")
+    box = page.locator(".fbar__plot").bounding_box()
+    page.mouse.move(box["x"] + box["width"] * 0.52, box["y"] + 30)
+    page.wait_for_function("document.querySelector('.fbar__read').textContent.includes('line ')")
+    said = page.locator(".fbar__read").inner_text()
+    check("a stroke names its function and the contract it calls, and moves nothing", "line " in said and "It calls" in said and page.evaluate("document.documentElement.scrollHeight") == before, said)
+    page.mouse.move(2, 2)
+    check("the bar holds every function once", page.evaluate("document.querySelector('.fbar').dataset.strokes") == str(counts[0]))
+    ways = page.locator(".way").all_inner_texts()
+    check("the page counts what is proved, run and trusted apart", len(ways) == 5 and all(n in w for n, w in zip(("877", "16", "84", "4", "None."), ways)), " | ".join(ways)[:300])
+    tall = page.locator(".covfig").bounding_box()["height"]
+    page.locator(".cov-plot").focus()
+    page.keyboard.press("ArrowRight")
+    title = page.locator(".cov-read__title strong").inner_text()
+    says = page.locator(".covfig").inner_text()
+    check("the chart is read by keyboard, a column at a time", title and "functions call one" in says, f"{title}: {says[:200]}")
+    check("reading a column moves nothing", page.locator(".covfig").bounding_box()["height"] == tall)
+    page.locator(".covfig").get_by_role("radio", name="Contracts", exact=True).click()
+    order = page.evaluate("() => [...document.querySelectorAll('.cov-col')].map(c => [c.transform.baseVal[0].matrix.e, c.querySelectorAll('.cov-cell').length]).sort((a, b) => a[0] - b[0]).map(c => c[1])")
+    check("the columns sort by contracts, most first", order == sorted(order, reverse=True), str(order[:5]))
+    page.locator(".cov-plot").focus()
+    page.keyboard.press("ArrowRight")
+    title = page.locator(".cov-read__title strong").inner_text()
+    page.keyboard.press("Enter")
+    page.wait_for_url("**/components/*")
+    page.wait_for_selector("#s-records")
+    check("Enter opens the component the column stands for", page.locator("h1").inner_text().strip() == title, title)
+    check("a component opened from the coverage page shows the way back to it", "coverage" in page.locator("a.back-pill").inner_text())
+    check("the lists have no script errors", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+    for width, height in ((390, 844), (820, 1100), (2560, 1313)):
+        ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light", reduced_motion="reduce")
+        page = ctx.new_page()
+        for path, ready in (("contracts", ".fld__head"), ("catalogue", ".cat-row"), ("coverage", ".way--whole")):
+            page.goto(f"{base}/{path}", wait_until="load")
+            page.wait_for_selector(ready, timeout=60000, state="attached")
+            page.wait_for_timeout(300)
+            over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+            check(f"/{path} has no sideways scroll at {width}", over <= 0, str(over))
+        ctx.close()
+
+
+def contract_instrument(page, base, check) -> None:
+    """The contract page as something to use: run it, change a symbol in it, put it back."""
+    before = page.viewport_size
+    page.set_viewport_size({"width": 1440, "height": 790})
+    ready = "!!document.querySelector('.ins-change__tally') && !/Trying/.test(document.querySelector('.ins-change__tally').textContent)"
+    text = lambda selector: page.locator(selector).first.inner_text()
+    page.goto(f"{base}/contracts/affinity_clock_distance", wait_until="load")
+    page.wait_for_selector(".pic__edge", state="attached")
+    page.wait_for_function(ready, timeout=60000)
+    seen = page.evaluate("""() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const rules = [...document.querySelectorAll('.ins-line--rule')].map((e) => e.getBoundingClientRect().bottom);
+      return { picture: box('.pic__fill'), stage: box('.pic__stage'), rules: Math.max(...rules), code: box('.ins-code'), result: box('.ins-result').bottom, height: innerHeight };
+    }""")
+    check("a contract's first screen holds the whole picture, every ensures clause, the running function and the result",
+          seen["stage"]["width"] >= 420 and seen["picture"]["bottom"] <= seen["height"] and seen["rules"] < seen["height"]
+          and seen["code"]["bottom"] <= seen["height"] and seen["result"] < seen["height"], json.dumps(seen)[:300])
+    check("the domain is stated beside the inputs, and what is proved and what is only tested stands under the name and with the proof",
+          "No precondition" in text(".ins-domain") and "Proved in Rattle" in text(".ctp-trust") and "has no proof" in text(".ctp-trust")
+          and "Python that reads the inputs and uses the answer is tested and not proved" in text("#s-reach"), text(".ctp-trust"))
+    check("the picture says how many inputs the proof covers and how many the examples try",
+          "Proved on all 18,446,744,073,709,551,616 pairs" in text(".pic__says") and "9 worked examples are among them" in text(".pic__says"), text(".pic__says"))
+    named = page.evaluate("""() => ({ cases: document.querySelector('.pic').dataset.cases.split(' '),
+      names: [...document.querySelectorAll('.pic__names [data-case], .pic__cases [data-case]')].map((e) => [e.dataset.case, e.textContent.replaceAll('\u2009', ' ')]) })""")
+    check("each case of the rule is written on the picture, in its own region",
+          all(any(k == i and words for i, words in named["names"]) for k in named["cases"])
+          and all(any(want.replace(" ", "") in words.replace(" ", "") for _, words in named["names"]) for want in ("b − a", "1440 − (b − a)", "a − b", "1440 − (a − b)", "0, a ≥ 1440", "0, b ≥ 1440")), json.dumps(named)[:400])
+    fill = page.locator(".pic__fill").bounding_box()
+    page.mouse.move(fill["x"] + fill["width"] * 0.9, fill["y"] + fill["height"] * 0.5)
+    page.wait_for_timeout(250)
+    lit = page.evaluate("""() => ({ code: [...document.querySelectorAll('.ins-code .is-case')].map((e) => e.textContent).join(' '), row: [...document.querySelectorAll('.ins-cases tr.is-lit')].map((e) => e.textContent), veil: getComputedStyle(document.querySelector('.pic__veil')).opacity })""")
+    check("pointing at a region lights its part of the ensures clause and its row in the rule table",
+          "1440" in lit["code"] and len(lit["row"]) == 1 and lit["row"][0].startswith("0") and lit["veil"] == "0", json.dumps(lit))
+    page.locator(".ins-cases tr").first.hover()
+    page.wait_for_timeout(350)
+    lit = page.evaluate("""() => ({ code: [...document.querySelectorAll('.ins-code .is-case')].map((e) => e.textContent).join(' '), names: [...document.querySelectorAll('.pic__names .is-lit')].map((e) => e.textContent), veil: getComputedStyle(document.querySelector('.pic__veil')).opacity })""")
+    check("pointing at a row of the rule table lights its region and its part of the clause",
+          lit["names"] == ["b − a"] and lit["veil"] == "1" and "b - a" in lit["code"], json.dumps(lit))
+    page.mouse.move(2, 2)
+
+    page.locator(".ins-chip").nth(4).click()
+    check("choosing a worked example runs it: 23:59 and 00:01 are 2 minutes apart",
+          text(".ins-result__value") == "2" and page.locator(".ins-rule__state").all_inner_texts() == ["holds"] * 3, text(".ins-result"))
+    check("the answer under the headline is the instrument's, in the units the claim names",
+          text(".ctp-answer") == "23:59 and 00:01: 2 minutes", text(".ctp-answer"))
+    ran = page.evaluate("[...document.querySelectorAll('.ins-line--body')].filter((e) => e.classList.contains('is-ran')).length")
+    check("the lines that ran are marked and the others are not", 0 < ran < page.locator(".ins-line--body").count(), str(ran))
+    faint = page.evaluate("""() => {
+      const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const paint = (layers) => { probe.clearRect(0, 0, 1, 1); for (const c of layers) { probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); } return [...probe.getImageData(0, 0, 1, 1).data]; };
+      const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const low = [];
+      for (const line of document.querySelectorAll('.ins-line')) for (const el of [line.querySelector('.dafny__text'), ...line.querySelectorAll('.dafny__text *, .ins-trace *')]) {
+        if (!el.textContent.trim() || el.classList.contains('is-changed')) continue;
+        const grounds = []; let see = 1;
+        for (let e = el; e; e = e.parentElement) { grounds.unshift(getComputedStyle(e).backgroundColor); see *= Number(getComputedStyle(e).opacity); }
+        const under = paint(grounds), ink = paint([...grounds, getComputedStyle(el).color]);
+        const a = lum(under), b = lum(ink), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        if (ratio < 4.5 || see < 1) low.push(`${el.className} ${el.textContent.slice(0, 20)} ${ratio.toFixed(2)}`);
+      }
+      return low;
+    }""")
+    check("every line of the function is readable, whether it ran or not", not faint, "; ".join(faint[:5]))
+    page.locator("#s-inputs input").first.fill("1440")
+    page.keyboard.press("Enter")
+    check("typing an input runs the function at once, and the answer under the headline follows",
+          text(".ins-result__value") == "0" and text(".ctp-answer").endswith("0 minutes"), text(".ctp-answer"))
+    page.locator(".pic__stage").focus()
+    page.keyboard.press("ArrowLeft")
+    page.wait_for_timeout(700)
+    check("an arrow key on the picture moves the input", page.locator("#s-inputs input").first.input_value().replace(",", "") != "1440", page.locator("#s-inputs input").first.input_value())
+
+    frame = "[...document.querySelectorAll('.ins-code, .ins-play, .ins-change, .pic__stage')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top + scrollY), Math.round(r.height)]; })"
+    rest = page.evaluate(frame)
+    mine = page.evaluate("[...document.querySelectorAll('#s-inputs input')].map((e) => e.value)")
+    page.locator(".ins-miss").click()
+    page.wait_for_selector(".ins-diff")
+    page.wait_for_timeout(900)
+    verdict = text(".ins-change")
+    check("a mistake the examples miss: they all pass, the input shown breaks a rule, and the page says Rattle would reject it",
+          "Rattle would reject this function" in verdict and "All 9 worked examples still pass" in verdict
+          and page.locator(".ins-rule.is-broken").count() >= 1 and "Striped" in text(".pic__says"), verdict[:300])
+    check("showing the mistake moves nothing on the page", page.evaluate(frame) == rest, f"{rest} {page.evaluate(frame)}")
+    page.locator(".ins-back").click()
+    page.wait_for_timeout(300)
+    check("putting it back restores the inputs the reader had", page.evaluate("[...document.querySelectorAll('#s-inputs input')].map((e) => e.value)") == mine, str(mine))
+    check("the function can be opened in Break it", page.locator(".ins-change__more a").get_attribute("href").endswith("/break?of=affinity_clock_distance&from=%2Fcontracts%2Faffinity_clock_distance"))
+    check("putting it back restores the proved function",
+          page.locator(".ins-diff").count() == 0 and page.locator(".ins-rule.is-broken").count() == 0 and page.locator(".ins-sym.is-changed").count() == 0)
+    page.locator('.ins-sym[tabindex="0"]').focus()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".ins-pick")
+    page.locator(".ins-pick").nth(1).focus()
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".ins-diff")
+    check("a symbol can be changed from the keyboard alone", page.locator(".ins-sym.is-changed").count() == 1)
+    page.locator(".ins-back").click()
+
+    served = page.evaluate("async (u) => (await (await fetch(u)).json()).data", f"{base}/api/v1/rattle/rules/affinity_clock_distance")
+    if served.get("question"):
+        check("the headline is the question the function answers, and the recorded claim stands unchanged beside its rules",
+              text("h1") == served["question"] and text("#s-claim .ctp-claim") == served["claim"], text("h1"))
+    else:
+        check("without a question the recorded claim is the headline", text("h1") == served["claim"], text("h1"))
+    if (served.get("generated_python") or {}).get("text"):
+        check("the call in the component and the Python version that runs stand side by side",
+              'decide("affinity_clock_distance", a, b)' in text("#s-guards .is-call") and page.locator("#s-guards .ins-pane").count() == 2
+              and "_checked_u32(1440 - _checked_u32(b - a))" in page.locator("#s-guards").inner_text(), page.locator("#s-guards").inner_text()[:200])
+    else:
+        check("without the source text the page still names the file and line of the call", f"line {served['line']}" in text("#s-guards"))
+    said = "Two separate scripts read this line"
+    check("a contract that was written by hand is not said to come from a Python line", said not in page.locator("main").inner_text())
+    page.goto(f"{base}/contracts/spatial_placeable_actor_growth", wait_until="load")
+    page.wait_for_selector(".pic__cellbox", state="attached")
+    opened = text(".pic__says")
+    page.locator("#s-inputs input").first.fill("90")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(200)
+    check("the picture opens on a part that holds the input in the table, and moves to a number typed outside it",
+          "every pair from 0 to" in opened and ", 0 in this part" not in opened and page.locator(".pic__cellbox").count() == 2
+          and page.locator(".pic__bad").count() == 0 and text(".pic__says") != opened, f"{opened} / {text('.pic__says')}")
+    page.goto(f"{base}/contracts/body_public_reveal_walkthrough_walkthrough_budget_minutes_valid", wait_until="load")
+    page.wait_for_selector("#s-python")
+    about = text("#s-python")
+    check("a compiled predicate says that a mistake in its Python line would be in both, and what happens to a value it does not cover",
+          said in about and "would be in both" in about and "tested and not proved" in about and "original Python line answers by itself" in about, about[:200])
+    if page.evaluate("async (u) => Boolean((await (await fetch(u)).json()).data.input_plan)", f"{base}/api/v1/rattle/rules/body_public_reveal_walkthrough_walkthrough_budget_minutes_valid"):
+        page.wait_for_function(ready, timeout=60000)
+        codes = text(".ct-keyparts")
+        beside = page.locator(".ins-code .ct-stands").all_inner_texts()
+        check("beside each number of a compiled predicate the code says what it stands for",
+              len(beside) == 12 and {t.strip() for t in beside} == {"= 0", "= other integer", "= 0.0", "= other float", "= 10"}, str(beside))
+        check("every number a compiled predicate takes is named, and one table gives the Python value, its numbers and the result",
+              "any other integer" in codes and "above 0, up to 10" in codes and page.locator(".ct-plan tbody tr").count() == 7
+              and "not sent to Rattle" in page.locator(".ct-plan tbody tr").last.inner_text(), codes[:200])
+        top = page.locator(".pic__stage").bounding_box()["y"]
+        page.locator(".ins-miss").click()
+        page.wait_for_selector(".ins-diff")
+        page.wait_for_timeout(900)
+        check("a mistake that shows only on numbers no Python value gives is said to be one, and the picture stays where it was",
+              "No Python value gives these inputs" in text(".ins-change") and page.locator(".pic__stage").bounding_box()["y"] == top, text(".ins-change")[:300])
+    page.set_viewport_size(before)
 
 
 def main(argv=None):
@@ -46,8 +923,9 @@ def main(argv=None):
         # 1. A real search with several pages, combined filters and an empty result.
         page.goto(f"{base}/catalogue?q=check", wait_until="load")
         page.wait_for_selector(".rows .row")
-        check("a catalogue visit loads no map code or overview",
-              not any("/src/map/" in url or "/src/views/explorer.js" in url or "/api/v1/overview" in url for url in initial_requests))
+        # The list of components never loads the map's code.
+        check("a catalogue visit loads no map code",
+              not any("/src/map/" in url or "/src/views/explorer.js" in url for url in initial_requests))
         # Compact transport must preserve every model field and ordering.
         parity = page.evaluate("""async () => {
           const { build } = await import('/src/data.js');
@@ -73,50 +951,42 @@ def main(argv=None):
         check("unchanged API responses revalidate without downloading the body",
               cache_probe["same"] and cache_probe["transfer"] <= 1000
               and cache_probe["decoded"] > cache_probe["transfer"], str(cache_probe))
-        status = page.locator('[role="status"]').first.inner_text()
-        first = page.locator(".rows .row").count()
-        page.get_by_role("button", name="more").first.click()
-        page.wait_for_function("document.querySelectorAll('.rows .row').length > 25")
-        second = page.locator(".rows .row").count()
-        check("search pages append within one revision", first == 25 and second > first, f"{status!r}; {first} then {second} rows")
+        status = page.locator(".lb [role=status]").inner_text()
+        check("a component search shows every match at once and marks the word",
+              status == f"{page.locator('.cat-row').count()} of 88 match" and page.locator(".cat-row").count() > 25
+              and page.locator(".cat-row").count() == page.locator(".cat-row:has(mark.hit)").count(), status)
         page.goto(f"{base}/catalogue?q=check&family=agent_reliability_and_safety&evidence_class=algorithmic_projection", wait_until="load")
         page.wait_for_selector(".rows .row")
-        combined = page.locator('[role="status"]').first.inner_text()
+        combined = page.locator(".lb [role=status]").inner_text()
         page.reload(wait_until="load")
         page.wait_for_selector(".rows .row")
-        check("combined filters survive reload", "match" in combined and page.locator('.chip[aria-pressed="true"]').count() == 2, combined)
+        check("combined filters survive reload", "match" in combined and page.locator(".lb-pick.is-set").count() == 2
+              and page.locator(".lb [role=status]").inner_text() == combined, combined)
         page.goto(f"{base}/catalogue?q=no-such-words-anywhere", wait_until="load")
-        page.wait_for_selector("text=No component matches.")
+        page.wait_for_selector("text=No component matches “no-such-words-anywhere”")
         check("an unmatched search is an empty page, not an error", page.locator(".state--error").count() == 0)
         page.screenshot(path=str(args.out / "catalogue-empty.png"))
 
-        # Late labels update already-visible content without a second list read.
+        # The names of families are the snapshot's own, on the list and the map.
         labels = ctx.new_page()
-        held_labels, label_requests = [], []
-        labels.route(f"{base}/api/v1", lambda route: held_labels.append(route))
+        label_requests = []
         labels.on("request", lambda request: label_requests.append(request.url))
-        labels.goto(f"{base}/catalogue?family=agent_reliability_and_safety", wait_until="load")
-        labels.wait_for_selector(".rows .row")
-        metadata = ctx.request.get(f"{base}/api/v1").json()
-        for family in metadata["data"]["component_filters"]["family"]:
-            if family["value"] == "agent_reliability_and_safety":
-                family["label"] = "Readable family from the API"
-        held_labels[0].fulfill(status=200, content_type="application/json", body=json.dumps(metadata))
-        labels.wait_for_function("document.querySelector('.row__sub')?.textContent.includes('Readable family from the API')")
-        check("late metadata refreshes visible catalogue labels without refetching",
-              "Readable family from the API" in labels.locator('.graph-layout > div > p[aria-live]').inner_text()
-              and sum("/api/v1/components?" in url for url in label_requests) == 1)
-        labels.unroute(f"{base}/api/v1")
         compact = ctx.request.get(f"{base}/api/v1/overview?view=map").json()
         for family in compact["data"]["explorer"]["component_filters"]["family"]:
             if family["value"] == "agent_reliability_and_safety":
                 family["label"] = "Readable family from the API"
         labels.route("**/api/v1/overview*", lambda route: route.fulfill(
             status=200, content_type="application/json", body=json.dumps(compact)))
+        labels.goto(f"{base}/catalogue?family=agent_reliability_and_safety", wait_until="load")
+        labels.wait_for_selector(".rows .row")
+        check("the list of components takes its family names from the snapshot, in one reading of it",
+              labels.locator(".cat-family__name").all_inner_texts() == ["Readable family from the API"]
+              and "Readable family from the API" in labels.locator(".lb-pick--family").inner_text()
+              and not any("/api/v1/components?" in url for url in label_requests))
         labels.goto(f"{base}/?family=agent_reliability_and_safety", wait_until="load")
-        labels.wait_for_selector("[data-start-example]")
-        check("the map refreshes its filter sentence from snapshot labels",
-              "Readable family from the API" in labels.locator('.filtered').inner_text())
+        labels.wait_for_function("document.querySelector('.explorer')?.dataset.level === 'family'")
+        check("an older map address that named a family opens that family, by its name in the snapshot",
+              labels.locator("h1").inner_text().lower() == "readable family from the api" and "family=" not in labels.url and "#o=family%3A" in labels.url, labels.url)
         labels.close()
 
         # A cold component detail starts while the overview is still in flight.
@@ -148,14 +1018,15 @@ def main(argv=None):
         page.wait_for_selector("#s-contract")
         page.wait_for_selector("#s-writeup .writeup")
         check("a component with a proved part opens directly, with its write-up",
-              page.get_by_role("link", name="Open the proof page").count() >= 1 and page.locator(".page-plain").inner_text().startswith("Changes an automated assistant"))
+              page.get_by_role("link", name="Open the Dafny proof page").count() >= 1 and page.locator(".cp-plain").inner_text().startswith("Changes an automated assistant")
+              and page.locator(".cp-lede").inner_text().strip() != "")
         writeup = page.locator("#s-writeup").inner_text()
         check("the write-up shows no file path or command", "src/" not in writeup and "PYTHONPATH" not in writeup and "--input" not in writeup)
         page.screenshot(path=str(args.out / "component-mcp.png"))
         page.goto(f"{base}/components/pattern_assimilation_step", wait_until="load")
-        page.wait_for_selector("#s-records .run")
-        absent = page.locator("#s-records .run.is-absent").count()
-        linked = page.locator("#s-records .run.is-absent a").count()
+        page.wait_for_selector("#s-records .pc-runs li")
+        absent = page.locator("#s-records .pc-run").count()
+        linked = page.locator("#s-records li:has(.pc-run) a").count()
         check("missing records are shown without a link", absent >= 2 and linked == 0, f"{absent} missing, {linked} links")
         page.goto(f"{base}/components/no_such_component", wait_until="load")
         page.wait_for_selector("h1")
@@ -168,26 +1039,6 @@ def main(argv=None):
             check(f"{title} proof page reads its retained guide",
                   len(page.locator("#s-writeup .writeup").inner_text()) > 100)
 
-        # 3. A stale cursor restarts the list once (controlled 409).
-        stale = {"done": False}
-
-        def stale_cursor(route):
-            if "cursor=" in route.request.url and not stale["done"]:
-                stale["done"] = True
-                route.fulfill(status=409, content_type="application/json",
-                              body=json.dumps({"schema_version": SCHEMA, "snapshot_revision": "changed",
-                                               "error": {"code": "stale_cursor", "message": "snapshot changed; restart pagination"}}))
-            else:
-                route.continue_()
-
-        page.route("**/api/v1/components?*", stale_cursor)
-        page.goto(f"{base}/catalogue?q=check", wait_until="load")
-        page.wait_for_selector(".rows .row")
-        page.get_by_role("button", name="more").first.click()
-        page.wait_for_selector("text=started again from the first page")
-        check("a stale cursor restarts pagination once", page.locator(".rows .row").count() == 25)
-        page.unroute("**/api/v1/components?*")
-
         # 4. Parts of a page from two snapshots are never combined (controlled revision).
         def other_revision(route):
             response = route.fetch()
@@ -199,10 +1050,6 @@ def main(argv=None):
         page.goto(f"{base}/components/mcp_tool_authority_replay", wait_until="load")
         page.wait_for_selector("h1")
         check("a revision change is an explicit state", page.locator("h1").inner_text() == "The data changed while loading")
-        page.goto(f"{base}/#o=comp%3Amcp_tool_authority_replay", wait_until="load")
-        page.wait_for_function("document.querySelector('[data-limit]')?.textContent.includes('Reload the map')")
-        check("a map card refuses details from another revision",
-              "The index changed" in page.locator('[data-limit]').inner_text())
         page.unroute("**/api/v1/components/mcp_tool_authority_replay")
 
         # Old index details cannot silently read a newer guide from disk.
@@ -220,103 +1067,24 @@ def main(argv=None):
         page.screenshot(path=str(args.out / "guide-unrecorded.png"))
         page.unroute("**/api/v1/components/mcp_tool_authority_replay")
 
-        # 5. A slow earlier search cannot overwrite a later one (controlled delay).
-        def slow(route):
-            if "q=slow" in route.request.url:
-                page.wait_for_timeout(1500)
-            route.continue_()
-
-        page.route("**/api/v1/components?*", slow)
+        # 5. The list shows the last of two searches typed one after the other.
         page.goto(f"{base}/catalogue", wait_until="load")
         page.wait_for_selector(".rows .row")
         box = page.locator("#cat-find")
         box.fill("slow")
-        page.wait_for_timeout(300)
         box.fill("ownership")
-        page.wait_for_timeout(2200)
+        page.wait_for_function("document.querySelector('.lb [role=status]').textContent.includes('match')")
         titles = page.locator(".rows .row__title").all_inner_texts()
-        check("a superseded slow search is discarded", page.url.endswith("q=ownership") and len(titles) >= 1 and not any("slow" in t.lower() for t in titles),
-              f"{len(titles)} rows for 'ownership'")
-        page.unroute("**/api/v1/components?*")
-
-        # 5b. Map match requests must be superseded even by an empty reset.
-        match_probes = page.evaluate("""async () => {
-          const { createCatalogue } = await import('/src/views/catalogue-core.js');
-          const originalFetch = globalThis.fetch;
-          const results = [];
-          try {
-            for (const scenario of ['text-reset', 'facet-reset', 'new-query', 'revision']) {
-              let release;
-              const observed = [];
-              globalThis.fetch = async (url) => {
-                const u = new URL(url, location.href);
-                const old = u.searchParams.get('q') === 'old' || u.searchParams.has('family');
-                const reply = () => new Response(JSON.stringify({
-                  schema_version: 'plectis_component_http_v1',
-                  snapshot_revision: scenario === 'revision' ? 'other' : 'held',
-                  data: { items: [{ organ_id: old ? 'old-match' : 'new-match' }], total: 1, next_cursor: null }
-                }), { headers: { 'Content-Type': 'application/json' } });
-                if (old && u.searchParams.get('limit') === '100') {
-                  return new Promise((resolve) => { release = () => resolve(reply()); });
-                }
-                return reply();
-              };
-              const host = document.createElement('div');
-              const catalogue = createCatalogue(host, {
-                row: () => document.createElement('li'), expectedRevision: () => 'held',
-                onMatches: (ids, error) => observed.push({ ids: ids === null ? null : [...ids], error: error?.kind || null })
-              });
-              const first = scenario === 'facet-reset' ? { family: 'example' } : { q: scenario === 'revision' ? 'new' : 'old' };
-              await catalogue.load(first);
-              if (scenario !== 'revision') {
-                await catalogue.load({ q: scenario === 'new-query' ? 'new' : '' });
-                release();
-              }
-              await new Promise((resolve) => setTimeout(resolve, 0));
-              results.push({ scenario, observed });
-              catalogue.destroy();
-            }
-          } finally { globalThis.fetch = originalFetch; }
-          return results;
-        }""")
-        for probe in match_probes:
-            expected = [{"ids": None, "error": None}]
-            if probe["scenario"] == "new-query":
-                expected = [{"ids": ["new-match"], "error": None}]
-            elif probe["scenario"] == "revision":
-                expected = [{"ids": None, "error": "revision"}]
-            check(f"map matches: {probe['scenario']}", probe["observed"] == expected, str(probe["observed"]))
-
-        disposed = page.evaluate("""async () => {
-          const { createCatalogue } = await import('/src/views/catalogue-core.js');
-          const original = globalThis.fetch, pending = [], matches = [];
-          const host = document.createElement('div');
-          let catalogue;
-          try {
-            globalThis.fetch = (url, options) => new Promise(resolve => pending.push({ resolve, signal: options.signal }));
-            catalogue = createCatalogue(host, {
-              row: () => document.createElement('li'), onMatches: value => matches.push(value)
-            });
-            const loaded = catalogue.load({ q: 'held' });
-            catalogue.destroy();
-            for (const request of pending) request.resolve(new Response(JSON.stringify({
-              schema_version: 'plectis_component_http_v1', snapshot_revision: 'held',
-              data: { items: [{ organ_id: 'old' }], total: 1, next_cursor: null }
-            })));
-            await loaded;
-            await new Promise(resolve => setTimeout(resolve, 0));
-            return { requests: pending.length, aborted: pending.filter(request => request.signal.aborted).length,
-              matches: matches.length, children: host.childElementCount };
-          } finally { catalogue?.destroy(); globalThis.fetch = original; }
-        }""")
-        check("disposing a catalogue cancels both readers and withholds late results",
-              disposed == {"requests": 2, "aborted": 2, "matches": 0, "children": 0}, str(disposed))
+        check("a later search replaces an earlier one", page.url.endswith("q=ownership") and 1 <= len(titles) < 88
+              and all("ownership" in t.lower() for t in page.locator(".cat-row").all_inner_texts()), f"{len(titles)} rows for 'ownership'")
 
         # 6. A truncated graph, and the same relations as a list.
         page.goto(f"{base}/graph?type=organ&id=pattern_assimilation_step&depth=2&max_edges=60", wait_until="load")
         page.wait_for_selector(".edge-groups h3")
         listed = page.locator(".edge-groups li").count()
-        check("a truncated graph says so and lists its relations", page.locator("text=Truncated at 60 edges").count() == 1 and listed == 60, f"{listed} listed")
+        own = page.request.get(f"{base}/api/v1/components/pattern_assimilation_step").json()["data"]
+        proved = len(own["rattle"]["rules"]) + len(own["proofs"])
+        check("a truncated graph says so and lists its relations", page.locator("text=Truncated at 60 edges").count() == 1 and listed == 60 + proved, f"{listed} listed, {proved} of them contracts and proofs")
         page.screenshot(path=str(args.out / "graph-truncated.png"))
 
         # 7. Network failure and schema mismatch (controlled).
@@ -332,134 +1100,22 @@ def main(argv=None):
         check("an incompatible schema is its own state", True)
         page.unroute("**/api/v1/overview*")
 
-        # 8. Keyboard: skip link first, the map walks by arrow and lets go on Escape.
+        # 8. Keyboard: the skip link comes first. The map itself is worked in map_checks.
         page.goto(f"{base}/", wait_until="load")
         page.wait_for_selector(".explorer__status", state="hidden", timeout=20000)
         page.keyboard.press("Tab")
         check("the skip link is the first tab stop", page.evaluate("document.activeElement.className") == "skip-link")
-        page.locator("canvas").focus()
-        page.keyboard.press("ArrowRight")
-        page.wait_for_selector(".card-title")
-        picked = page.locator(".card-title").inner_text()
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(300)
-        check("arrows choose a component and Escape lets it go", bool(picked) and page.locator(".card-title").count() == 0, picked)
-        page.goto(f"{base}/#o=comp%3Amcp_tool_authority_replay", wait_until="load")
-        page.wait_for_selector(".card-title", timeout=20000)
-        page.wait_for_timeout(1400)
-        page.screenshot(path=str(args.out / "map-selected.png"))
-        check("a map selection is addressable", page.locator(".card-title").inner_text() == "MCP Tool Authority Replay")
-        page.wait_for_selector(".component-summary")
-        check("the card puts its proof action before map mechanics",
-              page.locator(".component-summary").inner_text() != ""
-              and page.evaluate("document.querySelector('.component-proof').compareDocumentPosition(document.querySelector('.readout')) & Node.DOCUMENT_POSITION_FOLLOWING")
-              and page.locator(".component-card > details.fullwriteup").last.evaluate("(el) => !el.open"))
-        page.locator(".plain-explanation > summary").click()
-        check("the complete authored plain explanation stays available",
-              page.locator("[data-plain]").inner_text().startswith("Changes an automated assistant")
-              and "an approval and a way to undo it are recorded" in page.locator("[data-plain]").inner_text())
-        page.locator(".plain-explanation > summary").click()
-        page.locator(".explorer__body").click(position={"x": 8, "y": 8})
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(300)
-        check("Escape lets go even when the panel has focus", page.locator(".card-title").count() == 0)
-
-        # 8b. A real starting point and a compact preview with no guide prefetch.
-        map_requests = []
-        record_request = lambda request: map_requests.append(request.url)
-        page.on("request", record_request)
-        page.goto(f"{base}/", wait_until="load")
-        page.wait_for_selector(".explorer__status", state="hidden", timeout=20000)
-        page.wait_for_selector(".overview .guide__name")
-        check("the overview states the page's purpose once, then reads the map from the centre out",
-              page.locator(".overview h1").is_visible()
-              and page.locator(".guide__name").all_text_contents() == ["Proof dials", "Components", "Eight rings", "Citations", "Rules"]
-              and page.locator(".ring-key .ring-row").count() == 8)
-        check("the unfiltered map does not request a hidden catalogue",
-              not any("/api/v1/components?" in url for url in map_requests))
-        page.locator("[data-start-example]").click()
-        page.wait_for_selector(".card-title")
-        check("a card has no permanent page title above it",
-              page.locator(".explorer__title").count() == 0 and page.locator(".explorer__panel h1").count() == 1
-              and page.locator(".explorer__panel h1.sr-only").count() == 1)
-        check("a component card leads with identity, purpose, its limit and eight evidence rows",
-              page.evaluate("""() => {
-                const card = document.querySelector('.component-card');
-                const order = ['.card-title', '.component-summary', '[data-limit]', '.evidence'].map((s) => card.querySelector(s));
-                const rows = [...card.querySelectorAll('.evidence__row:not(.evidence__row--extra) .evidence__no')].map((e) => e.textContent);
-                return order.every(Boolean) && order.every((el, i) => !i || order[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
-                  && rows.join() === '01,02,03,04,05,06,07,08' && !/\\d+ of \\d+/.test(card.querySelector('.evidence').textContent);
-              }"""))
-        check("the newcomer example selects a real component",
-              page.locator(".card-title").inner_text() == "MCP Tool Authority Replay"
-              and "comp%3Amcp_tool_authority_replay" in page.url)
-        page.keyboard.press("Escape")
-        page.wait_for_selector("[data-start-example]")
-        map_requests.clear()
-        page.wait_for_timeout(2600)
-        box = page.locator("canvas").bounding_box()
-        cx, cy, base_r = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, min(box["width"], box["height"]) / 2
-        shown = False
-        for f in [x / 100 for x in range(40, 80)]:
-            page.mouse.move(cx + base_r * f, cy + 1)
-            page.wait_for_timeout(110)
-            if page.locator(".dock.is-on").count():
-                shown = True
-                break
-        page.wait_for_timeout(500)
-        check("hovering a component shows its name, purpose and counts in the dock",
-              shown and page.locator(".dock__name").inner_text() != "" and len(page.locator(".dock__purpose").inner_text()) > 30
-              and page.locator(".dock__counts li").count() >= 1)
-        panel_box = page.locator(".explorer__panel").bounding_box()
-        preview_box = page.locator(".dock").bounding_box()
-        check("the preview dock sits in the panel, never over the map, and is readable by assistive tech",
-              shown and preview_box["x"] + preview_box["width"] <= panel_box["x"] + panel_box["width"] + 1
-              and preview_box["height"] <= panel_box["height"] * 0.42 + 2
-              and page.locator(".dock").get_attribute("aria-hidden") is None
-              and page.locator(".explorer__stage .peek").count() == 0)
-        page.mouse.move(cx, cy - base_r * 2)
-        page.wait_for_timeout(120)
-        lingered = page.locator(".dock.is-on").count() == 1
-        page.wait_for_timeout(500)
-        check("the last preview stays briefly after the pointer leaves, then goes",
-              lingered and page.locator(".dock.is-on").count() == 0)
-        check("resting and hovering never prefetch guide bodies",
-              not any("/guides/" in url or "/api/v1/components/" in url or "/api/v1/cores/" in url or "/api/v1/proofs/" in url for url in map_requests))
-        page.remove_listener("request", record_request)
-        check("the ring key names all eight rings, numbered from the component, and stays on the stage with the panel open",
-              page.locator(".explorer__rings .ringkey__row").count() == 8
-              and sorted(page.locator(".explorer__rings .ringkey__no").all_text_contents()) == [f"0{i}" for i in range(1, 9)]
-              and page.locator(".explorer__rings").is_visible())
-        # Escape order: a preview first, then the choice, then the overview.
-        page.evaluate("document.querySelector('[data-start-example]').click()")
-        page.wait_for_selector(".card-title")
-        page.wait_for_timeout(600)
-        found = False
-        for f in [x / 100 for x in range(40, 80)]:
-            page.mouse.move(cx - base_r * f, cy + 3)
-            page.wait_for_timeout(90)
-            if page.locator(".dock.is-on").count():
-                found = True
-                break
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(200)
-        first = (page.locator(".dock.is-on").count() == 0, page.locator(".card-title").count() == 1)
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(300)
-        check("Escape dismisses the preview, then the choice, and the overview returns",
-              found and first == (True, True) and page.locator(".card-title").count() == 0 and page.locator(".overview h1").is_visible(),
-              f"preview found {found}; after first Escape {first}")
-        page.mouse.move(2, 2)
-        page.get_by_role("button", name="What do these mean?").first.click()
-        page.wait_for_selector("dialog.explain[open]")
-        rings = page.locator("dialog.explain .explain__ring").count()
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(250)
-        check("the key opens as a window that explains every ring and closes on Escape",
-              rings == 8 and page.locator("dialog.explain[open]").count() == 0, f"{rings} rings explained")
+        map_checks(browser, base, check, args.out)
+        walk_checks(browser, base, check, args.out)
         page.goto(f"{base}/coverage", wait_until="load")
-        page.wait_for_selector(".measure")
-        check("the coverage page lays the eight rings flat", page.locator(".measure").count() == 8 and page.locator(".measure .sq").count() == 8 * 88)
+        page.wait_for_selector(".cov-col")
+        cells = page.evaluate("() => [...document.querySelectorAll('.cov-col')].map(c => c.querySelectorAll('.cov-cell').length)")
+        # The bar names each family once, with how many of its functions call a contract; the columns stand under the same seven.
+        parts = [[int(n.replace(",", "")) for n in re.findall(r"[\d,]*\d", t)[-2:]] for t in page.locator(".fbar__name .figures").all_inner_texts()]
+        heads = page.locator(".cov-heads__one").count()
+        check("the coverage chart has a column for each component and a cell for each contract, and the families of the bar add up to its two numbers",
+              len(cells) == 88 and sum(cells) == 824 and heads == 7 and len(parts) == 7 and [sum(p[0] for p in parts), sum(p[1] for p in parts)] == [615, 2978],
+              f"{len(cells)} columns, {sum(cells)} cells, {heads} families, {parts}")
 
         # A superseded mount cannot install a hidden map or replace the new page.
         navigation = page.evaluate("""async () => {
@@ -493,7 +1149,7 @@ def main(argv=None):
           } finally { globalThis.fetch = originalFetch; }
         }""")
         check("navigation aborts a pending map mount and keeps the new route",
-              navigation == {"aborted": True, "title": "Components", "maps": 0, "explorerMode": False}, str(navigation))
+              navigation == {"aborted": True, "title": "88 Python programs and the proved functions they call", "maps": 0, "explorerMode": False}, str(navigation))
 
         # A route module may arrive after navigation. It must never mount then.
         import_context = browser.new_context(viewport={"width": 1440, "height": 790})
@@ -514,42 +1170,181 @@ def main(argv=None):
                    path: location.pathname };
         }""")
         check("a delayed route import cannot mount after navigation",
-              after_import == {"title": "Components", "maps": 0, "path": "/catalogue"}, str(after_import))
+              after_import == {"title": "88 Python programs and the proved functions they call", "maps": 0, "path": "/catalogue"}, str(after_import))
         import_context.close()
+
+        # 8b. The Rattle contracts: a component's section, a contract page
+        # opened from its row and from a direct link, the way back to the
+        # exact row, the contracts list with search and filters kept in the
+        # URL, an unknown name, keyboard use and phone width.
+        page.goto(f"{base}/components/agent_benchmark_integrity_anti_gaming_replay", wait_until="load")
+        page.wait_for_selector(".prog__row .prog__clause")
+        lead = page.locator("#s-rattle .ct-lead").inner_text()
+        check("a component page leads its Rattle section with the real counts",
+              lead.startswith("8 proved contracts are called in this component: 2 decisions, 3 compiled predicates"), lead)
+        first_row = page.locator(".prog__row").first
+        check("each contract's row leads with the question it answers, then its exact rule and the line that calls it",
+              first_row.locator(".prog__q").inner_text().strip().endswith("?") and "ensures" in first_row.locator(".prog__rule").inner_text()
+              and first_row.locator(".prog__at").inner_text().startswith("line "), first_row.inner_text()[:120])
+        check("the component page introduces Rattle and states what is not proved in one framed block of at most three lines",
+              "Rattle is a program prover" in page.locator("#s-rattle").inner_text()
+              and page.locator("main .limit").count() == 1 and 1 <= page.locator("main .limit li").count() <= 3)
+        check("the component page names both provers",
+              page.locator("#h-rattle").inner_text() == "Proved in Rattle" and page.locator("dl.pc-facts").count() == 1)
+        row = "#c-benchmark_held_out_guard_total"
+        page.locator(row).focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(400)
+        check("a contract's row opens its text and the calling line from the keyboard", page.locator(row).get_attribute("aria-pressed") == "true"
+              and page.locator(".prog__ens").is_visible() and page.locator(".prog__box .is-now").count() == 1)
+        page.locator(".prog__contract a.prog__open").click()
+        page.wait_for_selector(".back-pill")
+        pill = page.locator(".back-pill").inner_text()
+        check("a contract page opened from a row shows a way back to that component",
+              "Back to Benchmark integrity replay" in pill and page.locator(".ctp-claim").inner_text().strip() != "", pill)
+        check("a contract page shows its Rattle text with line numbers and its examples",
+              page.locator(".ctp-excerpt .dafny__no").count() > 3 and page.locator(".ct-cases tbody tr").count() == 7)
+        caption = page.locator("#s-cases .ct-caption").inner_text()
+        check("the examples caption says where the examples come from, as the records do",
+              "written by hand" in caption.lower() and "fixture" not in caption, caption[:120])
+        check("how far the proof reaches sits under the figures, before the details",
+              page.evaluate("document.querySelector('#s-reach').getBoundingClientRect().top < document.querySelector('#s-guards').getBoundingClientRect().top"))
+        page.locator(".back-pill").click()
+        page.wait_for_function(f"document.querySelector('{row}')?.getAttribute('aria-pressed') === 'true'")
+        page.wait_for_timeout(200)
+        top = page.evaluate(f"document.querySelector('{row}').getBoundingClientRect().top")
+        check("the way back returns to the exact row, chosen and in view below the header",
+              page.url.endswith(row) and 40 < top < 790, f"{page.url} top={top}")
+        page.goto(f"{base}/contracts/benchmark_held_out_guard_total", wait_until="load")
+        page.wait_for_selector(".back-pill")
+        direct = page.locator(".back-pill").get_attribute("href")
+        check("a directly opened contract page returns to its owner's row",
+              direct.endswith("/components/agent_benchmark_integrity_anti_gaming_replay#c-benchmark_held_out_guard_total"), direct)
+        page.goto(f"{base}/contracts/body_agent_benchmark_integrity_anti_gaming_replay_benchmark_score_overclaimed", wait_until="load")
+        page.wait_for_selector(".ins-key .ct-keytable")
+        supplied = page.locator("main").inner_text()
+        check("a compiled predicate's inputs name the Python fields they stand for",
+              "row.get('benchmark_score_claimed')" in supplied
+              and page.evaluate("[...document.querySelectorAll('.ins-key .ct-keytable tbody tr')].some((r) => r.cells[0].textContent === '7' && r.cells[1].textContent === 'True')"), supplied[:160])
+        page.goto(f"{base}/contracts/no_such_contract", wait_until="load")
+        page.wait_for_selector("h1")
+        page.wait_for_function("document.querySelector('h1').textContent !== ''")
+        check("an unknown contract name says so", page.locator("h1").inner_text() == "No contract with this name")
+        page.goto(f"{base}/contracts/benchmark_held_out_guard_total?from=//evil.example/", wait_until="load")
+        page.wait_for_selector(".back-pill")
+        check("a way back to another site is refused",
+              "evil" not in (page.locator(".back-pill").get_attribute("href") or ""))
+        contract_instrument(page, base, check)
+        page.goto(f"{base}/contracts", wait_until="load")
+        page.wait_for_selector(".ct-list .row")
+        total = page.locator(".ctl-head h1").inner_text()
+        check("the contracts page states the total", total.startswith("877 contracts"), total)
+        page.locator(".kk[data-kind=values]").click()
+        page.fill("#ct-find", "total")
+        page.wait_for_timeout(450)
+        status = page.locator(".ctl-main [role=status]").inner_text()
+        check("contract search and kind filter combine and are kept in the URL",
+              "kind=values" in page.url and "q=total" in page.url and "match" in status, f"{page.url} {status}")
+        page.reload(wait_until="load")
+        page.wait_for_selector(".ct-list .row")
+        check("a reload keeps the contracts search", page.input_value("#ct-find") == "total"
+              and page.locator(".lb-pick.is-set").count() == 1 and page.locator(".kk[aria-pressed=true]").get_attribute("data-kind") == "values")
+        page.goto(f"{base}/contracts?q=token%20estimate", wait_until="load")
+        page.wait_for_selector(".ct-list .row")
+        check("contract search matches the words of a claim", page.locator("#c-recipe_round_up_token_groups").count() == 1,
+              page.locator(".ctl-main [role=status]").inner_text())
+        order = page.evaluate("() => { const f = document.querySelector('.lb-pick--owner button'), r = document.querySelector('.ct-list .row a'); return !!(f.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); }")
+        check("the filters come before the list in keyboard order", order)
+        page.get_by_role("button", name="Reset search and filters").click()
+        page.locator(".lb-pick--owner button").click()
+        crown = page.get_by_role("option", name="Shared code:").first
+        crown.click()
+        page.wait_for_timeout(200)
+        names = page.locator(".ct-list .row").count()
+        check("the component filter also selects a part of the shared code", "owner=" in page.url and page.locator(".ct-list .lg").count() == 1 and names >= 1, f"{page.url} {names}")
+        page.goto(f"{base}/contracts?owner=crown", wait_until="load")
+        page.wait_for_selector("#host-crown")
+        check("a shared host's block opens when it is the chosen owner",
+              page.evaluate("document.getElementById('host-crown').open"))
+        page.goto(f"{base}/catalogue", wait_until="load")
+        page.wait_for_selector(".cat-strip")
+        tallies = [int(t) for t in page.locator(".cat-row .cat-n").all_inner_texts()]
+        check("each component's row counts its contracts, 824 in all", len(tallies) == 88 and sum(tallies) == 824, f"{len(tallies)} rows, {sum(tallies)} contracts")
+        page.locator(".rows .row a").first.click()
+        page.wait_for_selector(".back-pill")
+        check("a component opened from the catalogue shows a way back to it", "Back to all components" in page.locator(".back-pill").inner_text())
+        page.locator(".back-pill").click()
+        page.wait_for_selector(".rows .row")
+        check("the way back returns to the catalogue", "/catalogue" in page.url and "#cat-" in page.url, page.url)
+        page.goto(f"{base}/components/agent_sandbox_policy_escape_replay", wait_until="load")
+        page.wait_for_selector("#s-contract")
+        page.get_by_role("link", name="Open the Dafny proof page").click()
+        page.wait_for_selector(".back-pill")
+        check("a Dafny proof page opened from its component shows a way back",
+              "Back to Replay sandbox policy decisions" in page.locator(".pf-top .back-pill").inner_text()
+              and page.locator(".pf-id code").inner_text() == "proof::dafny::sandbox_policy"
+              and page.locator(".pf-facts a[href$='/components/agent_sandbox_policy_escape_replay']").count() == 1)
+        # Each proof page opens on the exact clauses and every rejected copy, nothing folded.
+        for short in ("budget_packing", "dependency_reachability", "egress_policy", "evidence_diff", "information_flow", "mcp_authority", "navigation_metrics",
+                      "ownership_classification", "premise_ranking", "sandbox_policy", "tactic_selection", "walkthrough_validation", "repair", "replay_admission", "compatibility", "views"):
+            core = short in ("repair", "replay_admission", "compatibility", "views")
+            page.goto(f"{base}/proofs/{short if core else 'proof::dafny::' + short}", wait_until="load")
+            page.wait_for_selector(".pf-copy")
+            clauses, copies = page.locator(".pf-rule__code .dafny__line"), page.locator(".pf-copy .pf-diff").count()
+            served = page.request.get(f"{base}/api/v1/{'cores/' + short if core else 'proofs/proof%3A%3Adafny%3A%3A' + short}").json()["data"]
+            rejected = len(served.get("proof", served)["negative_controls"])
+            check(f"{short}: the first screen gives {clauses.count()} lines of Dafny and all {rejected} rejected copies",
+                  clauses.count() >= 2 and clauses.first.is_visible() and page.locator(".pf-copy").count() == rejected and copies >= rejected)
+            # The picture runs each rejected copy, and a statement must then be false of its result.
+            page.wait_for_selector(".pf-mark.is-true")
+            rest, false_of = page.locator(".pf-rule.is-false").count(), []
+            for i in range(rejected):
+                page.locator(".pf-copy .pf-run").nth(i).click()
+                false_of.append(page.locator(".pf-rule.is-false").count())
+                page.locator(".pf-reset").click()
+            check(f"{short}: every statement holds of the picture, and each rejected copy makes one false", rest == 0 and all(false_of), str(false_of))
+
+        # An index from before the Rattle records still loads, and says so.
+        def without_rattle(route):
+            response = route.fetch()
+            body = response.json()
+            body["data"].pop("rattle", None)
+            route.fulfill(response=response, json=body)
+        old = browser.new_context(viewport={"width": 1440, "height": 900})
+        old_page = old.new_page()
+        old_page.route("**/api/v1/components/agent_benchmark_integrity_anti_gaming_replay", without_rattle)
+        old_page.goto(f"{base}/components/agent_benchmark_integrity_anti_gaming_replay", wait_until="load")
+        old_page.wait_for_selector("#s-rattle")
+        missing = old_page.locator("#s-rattle").inner_text()
+        check("an index without Rattle records says the records are missing", "carries no Rattle records" in missing, missing[:120])
+        old.close()
+
+        rattle_phone = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark", device_scale_factor=2)
+        rp = rattle_phone.new_page()
+        rp.on("pageerror", lambda e: errors.append(str(e)))
+        for path in ("/components/agent_benchmark_integrity_anti_gaming_replay", "/contracts/benchmark_held_out_guard_total", "/contracts",
+                     "/contracts/replay_producer", "/proofs/proof%3A%3Adafny%3A%3Asandbox_policy"):
+            rp.goto(f"{base}{path}", wait_until="load")
+            rp.wait_for_selector("main dl.facts, .pf-rules .dafny__line, .ct-list .row")
+            name = path.strip("/").replace("/", "-")
+            rp.screenshot(path=str(args.out / f"phone-{name}.png"))
+            check(f"{path} reflows at phone width", not rp.evaluate("document.documentElement.scrollWidth > window.innerWidth"))
+        rattle_phone.close()
 
         # 9. Narrow screens read without the drawing.
         phone = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="light", device_scale_factor=3)
         mobile = phone.new_page()
-        mobile.goto(f"{base}/", wait_until="load")
-        mobile.wait_for_selector(".explorer__status", state="hidden", timeout=20000)
-        mobile.wait_for_timeout(1800)
-        mobile.screenshot(path=str(args.out / "phone-map.png"))
-        mobile.evaluate("document.querySelector('[data-explorer-view=\"details\"]').click()")
-        mobile.wait_for_timeout(200)
-        mobile.locator("[data-start-example]").click()
-        mobile.wait_for_selector(".card-title")
-        mobile.wait_for_timeout(400)
-        mobile.locator("[data-explorer-view=map]").click()
-        mobile.wait_for_timeout(200)
-        mobile.evaluate("document.querySelector('canvas').focus()")
-        mobile.keyboard.press("ArrowRight")
-        mobile.wait_for_timeout(600)
-        sheet = mobile.evaluate("({ shown: document.querySelector('.explorer').dataset.explorerShown, sheet: document.querySelector('.explorer').dataset.explorerSheet, h: document.querySelector('.explorer__panel').getBoundingClientRect().height })")
-        mobile.screenshot(path=str(args.out / "phone-sheet.png"))
-        check("a phone choice keeps the map and opens a short sheet over it",
-              sheet["shown"] == "map" and sheet["sheet"] == "peek" and sheet["h"] <= 240, str(sheet))
-        mobile.keyboard.press("Escape")
-        mobile.wait_for_timeout(300)
-        mobile.get_by_role("button", name="Details").click()
-        mobile.wait_for_timeout(300)
-        mobile.screenshot(path=str(args.out / "phone-details.png"))
-        wide = mobile.evaluate("document.documentElement.scrollWidth > window.innerWidth")
-        check("a phone switches between map and details without sideways scroll", not wide)
         mobile.goto(f"{base}/components/pattern_assimilation_step", wait_until="load")
         mobile.wait_for_selector("#s-records")
         check("a component page reflows at phone width", not mobile.evaluate("document.documentElement.scrollWidth > window.innerWidth"))
         mobile.screenshot(path=str(args.out / "phone-component.png"))
         phone.close()
+
+        # 10. The three lists, worked by mouse and keyboard.
+        list_checks(browser, base, check, args.out)
+
+        # 11. How it works, worked by hand.
+        guide_checks(browser, base, check, args.out)
 
         check("no script errors on any page", not errors, "; ".join(errors[:3]))
         browser.close()

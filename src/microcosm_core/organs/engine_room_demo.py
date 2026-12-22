@@ -15,6 +15,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide, verified
+
 from microcosm_core.engine_room.demo import (
     EXPECTED_JEWEL_TARGETS,
     audit_controller_coverage,
@@ -197,6 +199,16 @@ def _fixture_ref(path: Path, *, public_root: Path) -> str:
     return path.name
 
 
+@verified
+def _positive_controller_case_counts_as_passed(row: dict[str, Any]) -> bool:
+    return row.get("case_type") == "positive" and row.get("status") == "pass"
+
+
+@verified
+def _negative_target_case_counts_as_rejected(row: dict[str, Any]) -> bool:
+    return row.get("case_type") == "negative" and row.get("status") == "fail"
+
+
 def build_result(input_path: str | Path, *, root: Path | None = None) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.engine_room_demo.build_result` into the payload shape
@@ -214,9 +226,14 @@ def build_result(input_path: str | Path, *, root: Path | None = None) -> dict[st
     ]
     positive_rows = [row for row in rows if row["case_type"] == "positive"]
     negative_rows = [row for row in rows if row["case_type"] == "negative"]
-    positive_pass = all(row["status"] == "pass" for row in positive_rows)
-    negative_observed = all(row["status"] == "fail" for row in negative_rows)
-    status = "pass" if positive_rows and positive_pass and negative_observed else "fail"
+    passed_positive_count = sum(1 for row in rows if _positive_controller_case_counts_as_passed(row))
+    observed_negative_count = sum(1 for row in rows if _negative_target_case_counts_as_rejected(row))
+    positive_pass = passed_positive_count == len(positive_rows)
+    negative_observed = observed_negative_count == len(negative_rows)
+    fixtures_pass = decide(
+        "engine_room_fixture_outcome", bool(positive_rows), positive_pass, negative_observed
+    )
+    status = "pass" if fixtures_pass else "fail"
     return {
         "schema_version": SCHEMA_VERSION,
         "organ_id": ORGAN_ID,
@@ -233,8 +250,8 @@ def build_result(input_path: str | Path, *, root: Path | None = None) -> dict[st
         "case_count": len(rows),
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
-        "passed_positive_case_count": sum(1 for row in positive_rows if row["status"] == "pass"),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["status"] == "fail"),
+        "passed_positive_case_count": passed_positive_count,
+        "observed_negative_case_count": observed_negative_count,
         "cases": rows,
         "body_in_receipt": False,
     }

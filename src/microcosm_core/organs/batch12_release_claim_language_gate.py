@@ -21,6 +21,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -351,6 +353,17 @@ def _source_module_public_stubbed(source_manifest: Mapping[str, Any]) -> bool:
     )
 
 
+def _public_claim_gate_status(active_count: int, boundary_count: int) -> str:
+    if is_u32(active_count) and is_u32(boundary_count):
+        kind = decide("release_fallback_report_kind", active_count, boundary_count)
+        return ("clear", "clear_boundary_only", "active_claim_blocked")[kind]
+    if active_count:
+        return "active_claim_blocked"
+    if boundary_count:
+        return "clear_boundary_only"
+    return "clear"
+
+
 class _PublicFallbackReleaseClaimGate:
     """
     Stateful helper for Public Fallback Release Claim Gate in
@@ -440,13 +453,7 @@ class _PublicFallbackReleaseClaimGate:
         boundary_count = sum(
             1 for hit in hits if hit["classification"] == "boundary_or_negative_context"
         )
-        status = (
-            "active_claim_blocked"
-            if active_count
-            else "clear_boundary_only"
-            if boundary_count
-            else "clear"
-        )
+        status = _public_claim_gate_status(active_count, boundary_count)
         return {
             "schema_version": "public_fallback_release_claim_language_gate_v1",
             "status": status,
@@ -568,9 +575,9 @@ def _write_gate_fixture(
         "affirmative_overclaim.md",
         findings,
     )
-    if safe_name is None or active_name is None:
+    if decide("reject_release_fixture_names", safe_name is not None, active_name is not None):
         return False
-    if active and safe_name == active_name:
+    if decide("release_fixture_name_collision", bool(active), safe_name == active_name):
         findings.append(
             finding(
                 "BATCH12_RELEASE_FIXTURE_DUPLICATE_DOC_NAME",
@@ -629,6 +636,11 @@ def _run_main_assert_clear(module: Any, root: Path) -> tuple[int, dict[str, Any]
     return code, payload
 
 
+@verified
+def _release_has_reportable_active_phrase(hit: Mapping[str, Any]) -> bool:
+    return hit.get("classification") == "active_claim_blocker" and bool(hit.get("phrase_id"))
+
+
 def _active_phrase_ids(gate: Mapping[str, Any]) -> list[str]:
     """
     Produce the active phrase IDs value used by
@@ -640,9 +652,7 @@ def _active_phrase_ids(gate: Mapping[str, Any]) -> list[str]:
         {
             str(hit.get("phrase_id"))
             for hit in gate.get("hits", [])
-            if isinstance(hit, Mapping)
-            and hit.get("classification") == "active_claim_blocker"
-            and hit.get("phrase_id")
+            if isinstance(hit, Mapping) and _release_has_reportable_active_phrase(hit)
         }
     )
 
@@ -735,6 +745,14 @@ def _first_screen_claim_rows(
             "authority_ceiling": ceiling,
         },
     ]
+
+
+@verified
+def _release_control_plane_hit_blocks(hit: Mapping[str, Any]) -> bool:
+    return (
+        hit.get("classification") == "active_claim_blocker"
+        and hit.get("phrase_family") == "private_control_plane_leak"
+    )
 
 
 def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any]) -> dict[str, Any]:
@@ -840,9 +858,12 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
     computed_cases = [
         {
             "case_id": "affirmative_open_source_production_ready_blocks",
-            "computed": active_gate.get("status") == "active_claim_blocked"
-            and any(hit.get("phrase_id") == "open_source" for hit in active_hits)
-            and any(hit.get("phrase_id") == "production_ready" for hit in active_hits),
+            "computed": decide(
+                "release_affirmative_claim_witness",
+                bool(active_gate.get("status") == "active_claim_blocked"),
+                any(hit.get("phrase_id") == "open_source" for hit in active_hits),
+                any(hit.get("phrase_id") == "production_ready" for hit in active_hits),
+            ),
             "observed": {
                 "status": active_gate.get("status"),
                 "active_phrase_ids": sorted({str(hit.get("phrase_id")) for hit in active_hits}),
@@ -850,17 +871,20 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
         },
         {
             "case_id": "assert_clear_returns_exit_2",
-            "computed": assert_clear_code == 2 and assert_clear_payload.get("ok") is False,
+            "computed": decide(
+                "release_assert_clear_rejection_witness",
+                assert_clear_code == 2,
+                assert_clear_payload.get("ok") is False,
+            ),
             "observed": {"exit_code": assert_clear_code, "payload": assert_clear_payload},
         },
         {
             "case_id": "private_control_plane_public_reader_blocks",
             "computed": control_plane_gate.get("status") == "active_claim_blocked"
             and any(
-                hit.get("phrase_family") == "private_control_plane_leak"
+                _release_control_plane_hit_blocks(hit)
                 for hit in control_plane_gate.get("hits", [])
                 if isinstance(hit, Mapping)
-                and hit.get("classification") == "active_claim_blocker"
             ),
             "observed": {
                 "status": control_plane_gate.get("status"),
@@ -878,17 +902,27 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
         "active_phrase_ids": _active_phrase_ids(active_gate),
         "publication_overclaim_phrase_ids": _active_phrase_ids(publication_gate),
         "private_control_plane_phrase_ids": _active_phrase_ids(control_plane_gate),
-        "verdict_moved": _gate_status(safe_gate) == "clear_boundary_only"
-        and _gate_status(publication_gate) == "active_claim_blocked",
+        "verdict_moved": decide(
+            "release_publication_perturbation_moves",
+            _gate_status(safe_gate) == "clear_boundary_only",
+            _gate_status(publication_gate) == "active_claim_blocked",
+        ),
         "private_control_plane_leak_blocked": (
             _gate_status(control_plane_gate) == "active_claim_blocked"
         ),
         "not_release_authority": True,
     }
-    positive_boundary_clear = (
-        safe_gate.get("status") == "clear_boundary_only"
-        and bool(boundary_hits)
-        and not safe_gate.get("summary", {}).get("active_claim_blocker_count")
+    reports_boundary_only = safe_gate.get("status") == "clear_boundary_only"
+    has_active_blockers = bool(
+        reports_boundary_only
+        and boundary_hits
+        and safe_gate.get("summary", {}).get("active_claim_blocker_count")
+    )
+    positive_boundary_clear = decide(
+        "accept_release_boundary_witness",
+        bool(reports_boundary_only),
+        min(len(boundary_hits), 0xFFFFFFFF),
+        int(has_active_blockers),
     )
     first_screen_claim_rows = _first_screen_claim_rows(
         safe_gate=safe_gate,
@@ -916,14 +950,21 @@ def _evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, An
                     observed=row.get("observed"),
                 )
             )
+    exercise_passes = decide(
+        "pass_release_claim_exercise",
+        positive_boundary_clear,
+        bool(computed_cases[0]["computed"]),
+        bool(computed_cases[1]["computed"]),
+        bool(computed_cases[2]["computed"]),
+    )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if exercise_passes else "blocked",
         "mechanism_count": 1,
         "mechanisms": [
             {
                 "mechanism_id": "release_claim_language_gate",
                 "source_symbols": ["_classify_hit", "build_gate", "main --assert-clear"],
-                "status": "pass" if not findings else "blocked",
+                "status": "pass" if exercise_passes else "blocked",
                 "positive_boundary_clear": positive_boundary_clear,
                 "negative_cases": computed_cases,
             }

@@ -1,0 +1,556 @@
+// batch4_proof_authority_runtime
+fn block_proof_authority_bundle(source_pressure_ok: bool, compile_rejected: bool) -> bool
+    ensures { result ≡ ((not source_pressure_ok) || compile_rejected) }
+{
+    if !source_pressure_ok { return true; }
+    compile_rejected
+}
+
+// batch4_proof_authority_runtime
+fn proof_bundle_scoped_read_guard(attribution_present: bool, guard_anchors_present: bool) -> bool
+    ensures { result ≡ (attribution_present && guard_anchors_present) }
+{
+    if !attribution_present { return false; }
+    guard_anchors_present
+}
+
+// batch4_proof_authority_runtime
+fn pass_batch4_proof_authority_exercise(probe_valid: bool, modules_present: bool, no_missing_mechanisms: bool, no_extra_mechanisms: bool, mechanism_anchors_clear: bool, bundles_pass: bool, static_scan_clear: bool, compile_probe_clear: bool, source_manifest_ok: bool) -> bool
+    ensures { result ≡ (probe_valid && modules_present && no_missing_mechanisms && no_extra_mechanisms && mechanism_anchors_clear && bundles_pass && static_scan_clear && compile_probe_clear && source_manifest_ok) }
+{
+    if !probe_valid { return false; }
+    if !modules_present { return false; }
+    if !no_missing_mechanisms { return false; }
+    if !no_extra_mechanisms { return false; }
+    if !mechanism_anchors_clear { return false; }
+    if !bundles_pass { return false; }
+    if !static_scan_clear { return false; }
+    if !compile_probe_clear { return false; }
+    source_manifest_ok
+}
+
+// batch4_proof_authority_runtime
+fn proof_authority_negative_witness_computed(exercise_passes: bool, mechanism_passes: bool, runtime_case_seen: bool, overclaim_confirmed: bool, fixture_probe_passes: bool) -> bool
+    ensures { result ≡ (exercise_passes && mechanism_passes && runtime_case_seen && overclaim_confirmed && fixture_probe_passes) }
+{
+    if !exercise_passes { return false; }
+    if !mechanism_passes { return false; }
+    if !runtime_case_seen { return false; }
+    if !overclaim_confirmed { return false; }
+    fixture_probe_passes
+}
+
+// certificate_kernel_execution_lab
+fn certificate_export_rejects_unchecked_source(exported_bundle: bool, source_import_blocks: bool) -> bool
+    ensures { result ≡ (exported_bundle && source_import_blocks) }
+{
+    if !exported_bundle { return false; }
+    source_import_blocks
+}
+
+// certificate_kernel_execution_lab
+fn certificate_execution_witness_coverage(enough_transitions: bool, enough_accepted: bool, enough_residuals: bool, cp2_effect: bool, accepted_evolve: bool) -> bool
+    ensures { result ≡ (enough_transitions && (enough_accepted && (enough_residuals && (cp2_effect && accepted_evolve)))) }
+{
+    if !enough_transitions { return false; }
+    if !enough_accepted { return false; }
+    if !enough_residuals { return false; }
+    if !cp2_effect { return false; }
+    accepted_evolve
+}
+
+// certificate_kernel_execution_lab
+fn certificate_lab_outcome(scan_clean: bool, lean_ready: bool, lake_ready: bool, build_passes: bool, analyzer_covered: bool, negatives_complete: bool, execution_covered: bool, proof_bodies_excluded: bool, source_admissible: bool) -> bool
+    ensures { result ≡ (scan_clean && (lean_ready && (lake_ready && (build_passes && (analyzer_covered && (negatives_complete && (execution_covered && (proof_bodies_excluded && source_admissible)))))))) }
+{
+    if !scan_clean { return false; }
+    if !lean_ready { return false; }
+    if !lake_ready { return false; }
+    if !build_passes { return false; }
+    if !analyzer_covered { return false; }
+    if !negatives_complete { return false; }
+    if !execution_covered { return false; }
+    if !proof_bodies_excluded { return false; }
+    source_admissible
+}
+
+// certificate_kernel_execution_lab
+fn certificate_public_readout_outcome(result_passes: bool, validation_passes: bool, acceptance_passes: bool, forbidden_counters_zero: bool) -> bool
+    ensures { result ≡ (result_passes && (validation_passes && (acceptance_passes && forbidden_counters_zero))) }
+{
+    if !result_passes { return false; }
+    if !validation_passes { return false; }
+    if !acceptance_passes { return false; }
+    forbidden_counters_zero
+}
+
+// corpus_readiness_mathlib_absence_gate
+fn corpus_source_import_counts(target_exists: bool, target_digest_matches: bool, source_not_disproved: bool, relation_not_disproved: bool) -> bool
+    ensures { result ≡ (target_exists && (target_digest_matches && (source_not_disproved && relation_not_disproved))) }
+{
+    if !target_exists { return false; }
+    if !target_digest_matches { return false; }
+    if !source_not_disproved { return false; }
+    relation_not_disproved
+}
+
+// corpus_readiness_mathlib_absence_gate
+fn corpus_readiness_outcome(negatives_complete: bool, scan_clean: bool, source_imports_pass: bool, findings_expected: bool) -> bool
+    ensures { result ≡ (negatives_complete && (scan_clean && (source_imports_pass && findings_expected))) }
+{
+    if !negatives_complete { return false; }
+    if !scan_clean { return false; }
+    if !source_imports_pass { return false; }
+    findings_expected
+}
+
+// finite_erdos_denominator_certificate_strike
+fn accept_denominator_replay_suite(has_positive: bool, has_negative: bool, all_positive_passed: bool, all_negative_observed: bool, expected_present: bool) -> bool
+    ensures { result ≡ (has_positive && has_negative && all_positive_passed && all_negative_observed && expected_present) }
+{
+    if !has_positive || !has_negative { return false; }
+    if !expected_present { return false; }
+    all_positive_passed && all_negative_observed
+}
+
+// formal_evidence_cell_anchor_resolver
+fn accept_evidence_anchor_result(negatives_covered: bool, input_scan_clear: bool, projection_ok: bool, registry_ok: bool, boundary_ok: bool, imports_ok: bool, import_scan_clear: bool, claims_ok: bool) -> bool
+    ensures { result ≡ (negatives_covered && input_scan_clear && projection_ok && registry_ok && boundary_ok && imports_ok && import_scan_clear && claims_ok) }
+{
+    if !negatives_covered { return false; }
+    if !input_scan_clear { return false; }
+    if !projection_ok { return false; }
+    if !registry_ok { return false; }
+    if !boundary_ok { return false; }
+    if !imports_ok { return false; }
+    import_scan_clear && claims_ok
+}
+
+// formal_math_lean_proof_witness
+fn accept_lean_witness_result(lean_ready: bool, lake_ready: bool, build_ok: bool, manifest_ok: bool, imports_admissible: bool, positive_imports_clear: bool, negatives_covered: bool, scan_clear: bool) -> bool
+    ensures { result ≡ (lean_ready && lake_ready && build_ok && manifest_ok && imports_admissible && positive_imports_clear && negatives_covered && scan_clear) }
+{
+    if !lean_ready { return false; }
+    if !lake_ready { return false; }
+    if !build_ok { return false; }
+    if !manifest_ok { return false; }
+    if !imports_admissible { return false; }
+    if !positive_imports_clear { return false; }
+    negatives_covered && scan_clear
+}
+
+// formal_math_lean_proof_witness
+fn reuse_lean_witness_receipt(schema_matches: bool, organ_matches: bool, mode_matches: bool, command_matches: bool, cache_version_matches: bool, sources_pass: bool) -> bool
+    ensures { result ≡ (schema_matches && organ_matches && mode_matches && command_matches && cache_version_matches && sources_pass) }
+{
+    if !schema_matches || !organ_matches || !mode_matches { return false; }
+    if !command_matches { return false; }
+    cache_version_matches && sources_pass
+}
+
+// formal_math_premise_retrieval
+fn accept_premise_retrieval_result(negatives_covered: bool, scan_clear: bool, imports_ok: bool, artifact_ok: bool, projection_ok: bool, index_ok: bool, recipes_ok: bool, strategies_ok: bool, retrieval_ok: bool) -> bool
+    ensures { result ≡ (negatives_covered && scan_clear && imports_ok && artifact_ok && projection_ok && index_ok && recipes_ok && strategies_ok && retrieval_ok) }
+{
+    if !negatives_covered { return false; }
+    if !scan_clear { return false; }
+    if !imports_ok { return false; }
+    if !artifact_ok { return false; }
+    if !projection_ok { return false; }
+    if !index_ok { return false; }
+    if !recipes_ok { return false; }
+    strategies_ok && retrieval_ok
+}
+
+// formal_math_premise_retrieval
+fn reuse_premise_retrieval_receipt(schema_matches: bool, organ_matches: bool, mode_matches: bool, freshness_matches: bool) -> bool
+    ensures { result ≡ (schema_matches && organ_matches && mode_matches && freshness_matches) }
+{
+    if !schema_matches || !organ_matches { return false; }
+    mode_matches && freshness_matches
+}
+
+// formal_math_readiness_gate
+fn flag_readiness_unprobed_tactic(available_claim: bool, has_probe_receipt: bool) -> bool
+    ensures { result ≡ (available_claim && (not has_probe_receipt)) }
+{
+    if has_probe_receipt { return false; }
+    available_claim
+}
+
+// formal_math_readiness_gate
+fn flag_readiness_unbound_tactic_probe(synthetic_probe: bool, evidence_bound: bool) -> bool
+    ensures { result ≡ (synthetic_probe && (not evidence_bound)) }
+{
+    if evidence_bound { return false; }
+    synthetic_probe
+}
+
+// formal_math_verifier_trace_repair_loop
+fn accept_verifier_repair_result(negatives_covered: bool, scan_clear: bool, projection_ok: bool, imports_ok: bool, attempts_ok: bool, curriculum_ok: bool, promotion_ok: bool, toy_rerun_ok: bool) -> bool
+    ensures { result ≡ (negatives_covered && scan_clear && projection_ok && imports_ok && attempts_ok && curriculum_ok && promotion_ok && toy_rerun_ok) }
+{
+    if !negatives_covered { return false; }
+    if !scan_clear { return false; }
+    if !projection_ok { return false; }
+    if !imports_ok { return false; }
+    if !attempts_ok { return false; }
+    if !curriculum_ok { return false; }
+    promotion_ok && toy_rerun_ok
+}
+
+// formal_math_verifier_trace_repair_loop
+fn reuse_verifier_repair_receipt(schema_matches: bool, organ_matches: bool, mode_matches: bool, freshness_matches: bool) -> bool
+    ensures { result ≡ (schema_matches && organ_matches && mode_matches && freshness_matches) }
+{
+    if !schema_matches || !organ_matches { return false; }
+    mode_matches && freshness_matches
+}
+
+// lean_proof_search_lab_runtime
+fn accept_lean_positive_fixture(expectation_met: bool, observed_pass: bool) -> bool
+    ensures { result ≡ (expectation_met && observed_pass) }
+{
+    if !observed_pass { return false; }
+    expectation_met
+}
+
+// lean_proof_search_lab_runtime
+fn accept_lean_standalone_bundle(bundle_manifest: bool, source_manifest: bool, readme: bool) -> bool
+    ensures { result ≡ (bundle_manifest && source_manifest && readme) }
+{
+    if !bundle_manifest { return false; }
+    if !source_manifest { return false; }
+    readme
+}
+
+// lean_std_premise_index
+fn premise_protocol_has_real_copies(has_complete_copy: bool, no_stale_rows: bool) -> bool
+    ensures { result ≡ (has_complete_copy && no_stale_rows) }
+{
+    if !has_complete_copy { return false; }
+    no_stale_rows
+}
+
+// lean_std_premise_index
+fn premise_index_validation_layers_clean(protocol_clean: bool, entries_clean: bool, policy_clean: bool, artifact_clean: bool, manifest_clean: bool) -> bool
+    ensures { result ≡ (protocol_clean && entries_clean && policy_clean && artifact_clean && manifest_clean) }
+{
+    if !protocol_clean { return false; }
+    if !entries_clean { return false; }
+    if !policy_clean { return false; }
+    if !artifact_clean { return false; }
+    manifest_clean
+}
+
+// mathematical_strategy_atlas_hypothesis_scorer
+fn strategy_atlas_validation_verdict(negatives_complete: bool, scan_clear: bool, expectations_ok: bool, cards_ok: bool, declared_ok: bool, pre_oracle_ok: bool, candidates_known: bool, has_cases: bool, imports_ok: bool, artifacts_ok: bool) -> bool
+    ensures { result ≡ (negatives_complete && scan_clear && expectations_ok && cards_ok && declared_ok && pre_oracle_ok && candidates_known && has_cases && imports_ok && artifacts_ok) }
+{
+    if !negatives_complete { return false; }
+    if !scan_clear { return false; }
+    if !expectations_ok { return false; }
+    if !cards_ok { return false; }
+    if !declared_ok { return false; }
+    if !pre_oracle_ok { return false; }
+    if !candidates_known { return false; }
+    if !has_cases { return false; }
+    if !imports_ok { return false; }
+    artifacts_ok
+}
+
+// proof_derived_governed_mutation_authorization
+fn governed_evidence_stages_pass(projection_ok: bool, policy_ok: bool, proof_ok: bool, verdicts_ok: bool, proposals_ok: bool) -> bool
+    ensures { result ≡ (projection_ok && policy_ok && proof_ok && verdicts_ok && proposals_ok) }
+{
+    if !projection_ok { return false; }
+    policy_ok && proof_ok && verdicts_ok && proposals_ok
+}
+
+// proof_derived_governed_mutation_authorization
+fn governed_effect_stages_pass(records_ok: bool, effects_ok: bool, rollback_ok: bool, replay_ok: bool) -> bool
+    ensures { result ≡ (records_ok && effects_ok && rollback_ok && replay_ok) }
+{
+    if !records_ok { return false; }
+    effects_ok && rollback_ok && replay_ok
+}
+
+// proof_derived_governed_mutation_authorization
+fn governed_authorization_report_ready(negatives_covered: bool, scan_clear: bool, evidence_ready: bool, effects_ready: bool, source_imports_satisfied: bool) -> bool
+    ensures { result ≡ (negatives_covered && scan_clear && evidence_ready && effects_ready && source_imports_satisfied) }
+{
+    if !negatives_covered { return false; }
+    scan_clear && evidence_ready && effects_ready && source_imports_satisfied
+}
+
+// proof_derived_governed_mutation_authorization
+fn governed_cached_metadata_eligible(schema_matches: bool, owner_matches: bool, receipt_passed: bool, mode_matches: bool) -> bool
+    ensures { result ≡ (schema_matches && owner_matches && receipt_passed && mode_matches) }
+{
+    if !schema_matches { return false; }
+    owner_matches && receipt_passed && mode_matches
+}
+
+// proof_derived_governed_mutation_authorization
+fn governed_cached_basis_current(basis_matches: bool, complete_inputs: bool) -> bool
+    ensures { result ≡ (basis_matches && complete_inputs) }
+{
+    if !basis_matches { return false; }
+    complete_inputs
+}
+
+// proof_derived_governed_mutation_authorization
+fn governed_proposal_floor_present(three_authorized: bool, action_classes_covered: bool, two_effect_proposals: bool) -> bool
+    ensures { result ≡ (three_authorized && action_classes_covered && two_effect_proposals) }
+{
+    if !three_authorized { return false; }
+    action_classes_covered && two_effect_proposals
+}
+
+// proof_derived_governed_mutation_authorization
+fn governed_proposal_stage_ready(proposal_floor_met: bool, positive_proposals_clear: bool) -> bool
+    ensures { result ≡ (proposal_floor_met && positive_proposals_clear) }
+{
+    if !proposal_floor_met { return false; }
+    positive_proposals_clear
+}
+
+// proof_diagnostic_evidence_spine
+fn diagnostic_fixture_ready(negative_cases_covered: bool, scan_clear: bool, diagnostics_ok: bool) -> bool
+    ensures { result ≡ (negative_cases_covered && scan_clear && diagnostics_ok) }
+{
+    if !negative_cases_covered { return false; }
+    scan_clear && diagnostics_ok
+}
+
+// proof_diagnostic_evidence_spine
+fn diagnostic_evidence_bundle_ready(scan_clear: bool, artifacts_ok: bool, source_bodies_ok: bool, findings_clear: bool, accepted_evidence_present: bool, rejected_evidence_absent: bool, diagnostics_ok: bool, no_provider_claim: bool) -> bool
+    ensures { result ≡ (scan_clear && artifacts_ok && source_bodies_ok && findings_clear && accepted_evidence_present && rejected_evidence_absent && diagnostics_ok && no_provider_claim) }
+{
+    if !scan_clear { return false; }
+    artifacts_ok && source_bodies_ok && findings_clear && accepted_evidence_present && rejected_evidence_absent && diagnostics_ok && no_provider_claim
+}
+
+// proof_diagnostic_evidence_spine
+fn diagnostic_bundle_receipt_current(schema_matches: bool, owner_matches: bool, mode_matches: bool, basis_matches: bool) -> bool
+    ensures { result ≡ (schema_matches && owner_matches && mode_matches && basis_matches) }
+{
+    if !schema_matches { return false; }
+    owner_matches && mode_matches && basis_matches
+}
+
+// ring2_premise_retrieval_precision_recall_harness
+fn ring2_metric_evaluation_ready(rows_present: bool, required_modes_present: bool, decoy_observed: bool, problem_floor_met: bool, aggregates_match: bool) -> bool
+    ensures { result ≡ (rows_present && required_modes_present && decoy_observed && problem_floor_met && aggregates_match) }
+{
+    if !rows_present { return false; }
+    required_modes_present && decoy_observed && problem_floor_met && aggregates_match
+}
+
+// ring2_premise_retrieval_precision_recall_harness
+fn ring2_retrieval_report_ready(negatives_covered: bool, policy_floor_ok: bool, run_material_ok: bool, source_artifacts_ok: bool, evaluation_ok: bool, scan_clear: bool) -> bool
+    ensures { result ≡ (negatives_covered && policy_floor_ok && run_material_ok && source_artifacts_ok && evaluation_ok && scan_clear) }
+{
+    if !negatives_covered { return false; }
+    policy_floor_ok && run_material_ok && source_artifacts_ok && evaluation_ok && scan_clear
+}
+
+// ring2_premise_retrieval_precision_recall_harness
+fn ring2_cached_metadata_eligible(schema_matches: bool, owner_matches: bool, receipt_passed: bool, mode_matches: bool) -> bool
+    ensures { result ≡ (schema_matches && owner_matches && receipt_passed && mode_matches) }
+{
+    if !schema_matches { return false; }
+    owner_matches && receipt_passed && mode_matches
+}
+
+// ring2_premise_retrieval_precision_recall_harness
+fn ring2_cached_basis_current(basis_matches: bool, complete_inputs: bool) -> bool
+    ensures { result ≡ (basis_matches && complete_inputs) }
+{
+    if !basis_matches { return false; }
+    complete_inputs
+}
+
+// tactic_portfolio_availability_probe
+fn admit_tactic_availability_report(source_clear: bool, source_artifacts_clear: bool, projection_clear: bool, public_bodies_clear: bool, rows_clear: bool, environment_clear: bool, negative_coverage: bool, scan_clear: bool) -> bool
+    ensures { result ≡ (source_clear && source_artifacts_clear && projection_clear && public_bodies_clear && rows_clear && environment_clear && negative_coverage && scan_clear) }
+{
+    if !source_clear { return false; }
+    if !source_artifacts_clear { return false; }
+    if !projection_clear { return false; }
+    if !public_bodies_clear { return false; }
+    if !rows_clear { return false; }
+    if !environment_clear { return false; }
+    if !negative_coverage { return false; }
+    scan_clear
+}
+
+// tactic_portfolio_availability_probe
+fn check_tactic_availability_cache_identity(expected_schema: bool, expected_organ: bool, status_passes: bool, bundle_mode: bool) -> bool
+    ensures { result ≡ (expected_schema && expected_organ && status_passes && bundle_mode) }
+{
+    if !expected_schema { return false; }
+    if !expected_organ { return false; }
+    if !status_passes { return false; }
+    bundle_mode
+}
+
+// tactic_portfolio_availability_probe
+fn reuse_tactic_availability_by_mtime(inputs_present: bool, receipt_at_least_as_recent: bool) -> bool
+    ensures { result ≡ (inputs_present && receipt_at_least_as_recent) }
+{
+    if !inputs_present { return false; }
+    receipt_at_least_as_recent
+}
+
+// target_shape_tactic_routing_gate
+fn admit_tactic_routing_report(negative_coverage: bool, route_integrity: bool, source_integrity: bool, route_expectations: bool, scan_clear: bool) -> bool
+    ensures { result ≡ (negative_coverage && route_integrity && source_integrity && route_expectations && scan_clear) }
+{
+    if !negative_coverage { return false; }
+    if !route_integrity { return false; }
+    if !source_integrity { return false; }
+    if !route_expectations { return false; }
+    scan_clear
+}
+
+// target_shape_tactic_routing_gate
+fn flag_declared_tactic_selection_mismatch(declaration_present: bool, selection_differs: bool) -> bool
+    ensures { result ≡ (declaration_present && selection_differs) }
+{
+    if !declaration_present { return false; }
+    selection_differs
+}
+
+// target_shape_tactic_routing_gate
+fn flag_post_execution_route_claim(post_stage: bool, explicit_post_execution: bool) -> bool
+    ensures { result ≡ (post_stage || explicit_post_execution) }
+{
+    if post_stage { return true; }
+    explicit_post_execution
+}
+
+// undeclared_library_prior_symbol_classifier
+fn admit_symbol_classifier_report(negative_coverage: bool, scan_clear: bool, projection_valid: bool, index_valid: bool, policy_valid: bool, observations_valid: bool, source_modules_valid: bool) -> bool
+    ensures { result ≡ (negative_coverage && scan_clear && projection_valid && index_valid && policy_valid && observations_valid && source_modules_valid) }
+{
+    if !negative_coverage { return false; }
+    if !scan_clear { return false; }
+    if !projection_valid { return false; }
+    if !index_valid { return false; }
+    if !policy_valid { return false; }
+    if !observations_valid { return false; }
+    source_modules_valid
+}
+
+// undeclared_library_prior_symbol_classifier
+fn reuse_symbol_classifier_digest(digest_matches: bool, dependencies_present: bool) -> bool
+    ensures { result ≡ (digest_matches && dependencies_present) }
+{
+    if !digest_matches { return false; }
+    dependencies_present
+}
+
+// undeclared_library_prior_symbol_classifier
+fn check_symbol_classifier_cache_identity(expected_schema: bool, expected_organ: bool, status_passes: bool, bundle_mode: bool) -> bool
+    ensures { result ≡ (expected_schema && expected_organ && status_passes && bundle_mode) }
+{
+    if !expected_schema { return false; }
+    if !expected_organ { return false; }
+    if !status_passes { return false; }
+    bundle_mode
+}
+
+// verifier_lab_execution_spine
+fn qualify_execution_spine_environment(scan_clear: bool, bundle_sources_valid: bool, lean_available: bool, lake_available: bool, lake_build_passed: bool) -> bool
+    ensures { result ≡ (scan_clear && bundle_sources_valid && lean_available && lake_available && lake_build_passed) }
+{
+    if !scan_clear { return false; }
+    if !bundle_sources_valid { return false; }
+    if !lean_available { return false; }
+    if !lake_available { return false; }
+    lake_build_passed
+}
+
+// verifier_lab_execution_spine
+fn admit_execution_spine_report(qualified_environment: bool, negative_coverage: bool, transition_count_met: bool, accepted_count_met: bool, residual_present: bool, cp2_effect_present: bool, evolve_rows_present: bool, accepted_evolution_present: bool, proof_bodies_excluded: bool) -> bool
+    ensures { result ≡ (qualified_environment && negative_coverage && transition_count_met && accepted_count_met && residual_present && cp2_effect_present && evolve_rows_present && accepted_evolution_present && proof_bodies_excluded) }
+{
+    if !qualified_environment { return false; }
+    if !negative_coverage { return false; }
+    if !transition_count_met { return false; }
+    if !accepted_count_met { return false; }
+    if !residual_present { return false; }
+    if !cp2_effect_present { return false; }
+    if !evolve_rows_present { return false; }
+    if !accepted_evolution_present { return false; }
+    proof_bodies_excluded
+}
+
+// verifier_lab_execution_spine
+fn check_execution_spine_cache_identity(expected_schema: bool, expected_organ: bool, expected_mode: bool, command_matches: bool) -> bool
+    ensures { result ≡ (expected_schema && expected_organ && expected_mode && command_matches) }
+{
+    if !expected_schema { return false; }
+    if !expected_organ { return false; }
+    if !expected_mode { return false; }
+    command_matches
+}
+
+// verifier_lab_kernel
+fn admit_verifier_kernel_report(scan_clear: bool, bundle_sources_valid: bool, components_pass: bool, packet_passes: bool, route_passes: bool) -> bool
+    ensures { result ≡ (scan_clear && bundle_sources_valid && components_pass && packet_passes && route_passes) }
+{
+    if !scan_clear { return false; }
+    if !bundle_sources_valid { return false; }
+    if !components_pass { return false; }
+    if !packet_passes { return false; }
+    route_passes
+}
+
+// verifier_lab_kernel
+fn check_verifier_kernel_bundle_cache_identity(expected_schema: bool, status_passes: bool, command_matches: bool, expected_mode: bool) -> bool
+    ensures { result ≡ (expected_schema && status_passes && command_matches && expected_mode) }
+{
+    if !expected_schema { return false; }
+    if !status_passes { return false; }
+    if !command_matches { return false; }
+    expected_mode
+}
+
+// verifier_lab_kernel
+fn check_verifier_kernel_fixture_cache_identity(expected_schema: bool, status_passes: bool, command_matches: bool, expected_mode: bool) -> bool
+    ensures { result ≡ (expected_schema && status_passes && command_matches && expected_mode) }
+{
+    if !expected_schema { return false; }
+    if !status_passes { return false; }
+    if !command_matches { return false; }
+    expected_mode
+}
+
+// verifier_lab_kernel
+fn admit_verifier_kernel_route(route_matches: bool, components_present: bool, patterns_present: bool, digest_declared: bool, substrate_refs_present: bool) -> bool
+    ensures { result ≡ (route_matches && components_present && patterns_present && digest_declared && substrate_refs_present) }
+{
+    if !route_matches { return false; }
+    if !components_present { return false; }
+    if !patterns_present { return false; }
+    if !digest_declared { return false; }
+    substrate_refs_present
+}
+
+// verifier_lab_kernel
+fn accept_executed_verifier_components(components_executed: bool, all_components_pass: bool) -> bool
+    ensures { result ≡ (components_executed && all_components_pass) }
+{
+    if !components_executed { return false; }
+    all_components_pass
+}
+
+// verifier_lab_kernel
+fn accept_exported_verifier_components(expected_components: bool, all_component_refs_present: bool) -> bool
+    ensures { result ≡ (expected_components && all_component_refs_present) }
+{
+    if !expected_components { return false; }
+    all_component_refs_present
+}

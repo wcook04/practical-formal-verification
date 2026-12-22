@@ -20,6 +20,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.fixture_registry import load_pattern_binding_fixture, load_pattern_binding_substrate_bundle
 from microcosm_core.macro_tools import pattern_route_readiness
 from microcosm_core.secret_exclusion_scan import PASS, public_relative_path, scan_json_payload, scan_paths
@@ -291,9 +293,18 @@ def _substrate_bundle_truth_accounting(
     all_rows_metadata_only = (
         bool(accepted_rows) and runtime_metadata_only_count == len(accepted_rows)
     )
-    real_pattern_ledger_row_count = (
-        0 if runtime_example_bundle else len(accepted_rows) - runtime_metadata_only_count
-    )
+    accepted_count = len(accepted_rows)
+    if is_u32(accepted_count):
+        real_pattern_ledger_row_count = decide(
+            "real_pattern_ledger_rows",
+            accepted_count,
+            runtime_metadata_only_count,
+            runtime_example_bundle,
+        )
+    else:
+        real_pattern_ledger_row_count = (
+            0 if runtime_example_bundle else accepted_count - runtime_metadata_only_count
+        )
     counts_as_real_substrate_progress = real_pattern_ledger_row_count > 0 and not all_rows_metadata_only
     if not accepted_rows:
         import_status = "no_accepted_pattern_rows"
@@ -594,13 +605,13 @@ def _fresh_substrate_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("card_schema_version") != CARD_SCHEMA_VERSION:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_substrate_bundle":
-        return None
-    if payload.get("freshness_digest") != freshness_digest:
+    if not decide(
+        "pattern_bundle_receipt_current",
+        payload.get("card_schema_version") == CARD_SCHEMA_VERSION,
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_substrate_bundle",
+        payload.get("freshness_digest") == freshness_digest,
+    ):
         return None
     result = dict(payload)
     result["receipt_reused"] = True
@@ -1179,6 +1190,11 @@ def _pattern_source_refs(row: dict[str, Any]) -> list[str]:
     return []
 
 
+@verified
+def _binding_lacks_governing_standard(row) -> bool:
+    return not row.get("governing_standard") and not row.get("governing_standard_refs")
+
+
 def validate_pattern_bindings(
     patterns: list[dict[str, Any]],
     source_capsules: dict[str, Any],
@@ -1197,7 +1213,11 @@ def validate_pattern_bindings(
     rejected_ids: set[str] = set()
 
     counts = Counter(str(row.get("pattern_id") or "") for row in patterns if isinstance(row, dict))
-    duplicate_pattern_ids = sorted(pattern_id for pattern_id, count in counts.items() if pattern_id and count > 1)
+    duplicate_pattern_ids = sorted(
+        pattern_id
+        for pattern_id, count in counts.items()
+        if decide("has_duplicate_binding_id", bool(pattern_id), min(count, 0xFFFFFFFF))
+    )
     for duplicate_id in duplicate_pattern_ids:
         _record(
             findings,
@@ -1228,7 +1248,7 @@ def validate_pattern_bindings(
                 case_id=case_id,
                 pattern_id=pattern_id,
             )
-        if not row.get("governing_standard") and not row.get("governing_standard_refs"):
+        if _binding_lacks_governing_standard(row):
             _record(
                 findings,
                 observed,
@@ -1256,24 +1276,28 @@ def validate_pattern_bindings(
                 case_id=case_id,
                 pattern_id=pattern_id,
             )
-        if posture == "direct_public" and row.get("claims_source_authority"):
-            _record(
-                findings,
-                observed,
-                "PROJECTION_NOT_SOURCE_AUTHORITY",
-                "Projection row claims source authority.",
-                case_id=case_id or "pattern_binding_projection_claims_source_authority",
-                pattern_id=pattern_id,
-            )
-        if row.get("claims_public_leaf_ready"):
-            _record(
-                findings,
-                observed,
-                "BINDING_PASS_OVERCLAIMS_PUBLIC_LEAF",
-                "Binding row overclaims public leaf readiness.",
-                case_id=case_id or "binding_success_overclaims_public_leaf",
-                pattern_id=pattern_id,
-            )
+        direct_public = posture == "direct_public"
+        claims_source = direct_public and bool(row.get("claims_source_authority"))
+        claims_leaf_ready = bool(row.get("claims_public_leaf_ready"))
+        if not decide("honors_binding_authority", direct_public, claims_source, claims_leaf_ready):
+            if claims_source:
+                _record(
+                    findings,
+                    observed,
+                    "PROJECTION_NOT_SOURCE_AUTHORITY",
+                    "Projection row claims source authority.",
+                    case_id=case_id or "pattern_binding_projection_claims_source_authority",
+                    pattern_id=pattern_id,
+                )
+            if claims_leaf_ready:
+                _record(
+                    findings,
+                    observed,
+                    "BINDING_PASS_OVERCLAIMS_PUBLIC_LEAF",
+                    "Binding row overclaims public leaf readiness.",
+                    case_id=case_id or "binding_success_overclaims_public_leaf",
+                    pattern_id=pattern_id,
+                )
         source_refs = _pattern_source_refs(row)
         if not source_refs:
             _record(
@@ -1314,7 +1338,11 @@ def validate_pattern_bindings(
                     case_id=case_id,
                     pattern_id=pattern_id,
                 )
-        if len(findings) == row_errors_before and not case_id:
+        if decide(
+            "admit_valid_pattern_binding_row",
+            len(findings) == row_errors_before,
+            not case_id,
+        ):
             accepted_rows.append(row)
         else:
             rejected_ids.add(pattern_id)
@@ -1373,6 +1401,11 @@ def validate_source_capsules(source_capsules: dict[str, Any], forbidden_terms: d
     return {"findings": findings, "observed_negative_cases": {k: sorted(v) for k, v in observed.items()}}
 
 
+@verified
+def _reference_capsule_unresolved(row) -> bool:
+    return bool(row.get("supported_kind")) and not row.get("resolved")
+
+
 def validate_reference_capsules(reference_capsules: object, forbidden_terms: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.pattern_binding_contract.validate_reference_capsules`
@@ -1388,7 +1421,7 @@ def validate_reference_capsules(reference_capsules: object, forbidden_terms: dic
             continue
         case_id = row.get("expected_negative_case_id")
         ref_id = str(row.get("reference_id") or row.get("source_ref") or "reference_capsule")
-        if row.get("supported_kind") and not row.get("resolved"):
+        if _reference_capsule_unresolved(row):
             _record(
                 findings,
                 observed,
@@ -1423,6 +1456,11 @@ def _authority_handle_rows(payload: object) -> list[dict[str, Any]]:
     return []
 
 
+@verified
+def _unsupported_handle_implies_authority(row) -> bool:
+    return row.get("supported") is False and row.get("implies_authority") is True
+
+
 def validate_authority_chain_handle_resolver(authority_chain_handles: object) -> dict[str, Any]:
     """
     Serialize
@@ -1436,7 +1474,7 @@ def validate_authority_chain_handle_resolver(authority_chain_handles: object) ->
     for row in _authority_handle_rows(authority_chain_handles):
         case_id = row.get("expected_negative_case_id")
         handle_id = str(row.get("handle_id") or "authority_handle")
-        if row.get("supported") is False and row.get("implies_authority") is True:
+        if _unsupported_handle_implies_authority(row):
             _record(
                 findings,
                 observed,
@@ -1714,7 +1752,11 @@ def validate(input_dir: str | Path, out_dir: str | Path, command: str | None = N
     result = base_receipt(ORGAN_ID, FIXTURE_ID, command=command)
     result.update(
         {
-            "status": PASS if not missing_cases and scan_result["status"] == PASS else "blocked",
+            "status": PASS if decide(
+                "pattern_fixture_ready",
+                not missing_cases,
+                scan_result["status"] == PASS,
+            ) else "blocked",
             "accepted_count": len(accepted_rows),
             "rejected_count": len(set(binding_result["rejected_pattern_ids"]) | set(duplicate_result.get("rejected_pattern_ids", []))),
             "accepted_pattern_ids": sorted(str(row["pattern_id"]) for row in accepted_rows),
@@ -1865,12 +1907,15 @@ def validate_substrate_bundle(
     bundle_id = str(manifest.get("bundle_id") or "pattern_binding_exported_substrate_bundle")
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and not route_readiness_error_rules
-        and accepted_rows
-        and source_imports["status"] == PASS
-        and (route_readiness_projection is None or uses_route_readiness)
+        if decide(
+            "pattern_bundle_ready",
+            scan_result["status"] == PASS,
+            not all_findings,
+            not route_readiness_error_rules,
+            bool(accepted_rows),
+            source_imports["status"] == PASS,
+            route_readiness_projection is None or uses_route_readiness,
+        )
         else "blocked"
     )
     source_capsule_receipt = _source_capsule_receipt(accepted_rows, source_capsules)

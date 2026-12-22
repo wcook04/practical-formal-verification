@@ -26,6 +26,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -417,6 +419,11 @@ def _infer_public_root(input_dir: Path) -> Path:
     return input_dir
 
 
+@verified
+def _observed_positive_number(value: int | float) -> bool:
+    return value > 0
+
+
 def _truthy_negative_observation(value: Any) -> bool:
     """
     Return whether truthy negative observation holds for the organs batch9 macro engines
@@ -428,12 +435,17 @@ def _truthy_negative_observation(value: Any) -> bool:
     if isinstance(value, bool):
         return value
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return value > 0
+        return _observed_positive_number(value)
     if isinstance(value, str):
         return bool(value.strip()) and value.strip().lower() != "pass"
     if isinstance(value, (list, tuple, set, dict)):
         return bool(value)
     return bool(value)
+
+
+@verified
+def _reports_worker_rejection(status: object) -> bool:
+    return status == "blocked"
 
 
 def _negative_case_observed(
@@ -456,7 +468,7 @@ def _negative_case_observed(
     if not isinstance(result, Mapping):
         return False
     if case_id == "worker_forbidden_surface_blocked":
-        return result.get(field) == "blocked"
+        return _reports_worker_rejection(result.get(field))
     return _truthy_negative_observation(result.get(field))
 
 
@@ -799,7 +811,11 @@ def source_backed_approval_adjudication(
     error_code = str(decision_result.get("error_code") or "")
     ok = bool(decision_result.get("ok"))
     return {
-        "status": "pass" if ok or error_code == "claim_conflict" else "blocked",
+        "status": "pass" if decide(
+            "pass_macro_approval_witness",
+            ok,
+            error_code == "claim_conflict",
+        ) else "blocked",
         "ok": ok,
         "approval_id": str(request.get("approval_id") or request.get("id") or ""),
         "decision": str(decision.get("decision") or "approve").lower(),
@@ -1244,6 +1260,14 @@ def _source_backed_mission_graph_contract(source_text: str | None) -> dict[str, 
     }
 
 
+def _mission_edge_degree(remaining: int, registering: bool) -> int:
+    if is_u32(remaining) and (
+        (registering and remaining < 2**32 - 1) or (not registering and remaining > 0)
+    ):
+        return int(decide("advance_mission_edge_degree", remaining, registering))
+    return remaining + 1 if registering else remaining - 1
+
+
 def compile_mission_graph(
     nodes: list[Mapping[str, Any]],
     target_id: str,
@@ -1305,7 +1329,7 @@ def compile_mission_graph(
             node_id = queue.popleft()
             for dep in by_id.get(node_id, {}).get("dependencies", []) or []:
                 dep_id = str(dep)
-                if dep_id in by_id and dep_id not in scope:
+                if decide("enqueue_unseen_mission_dependency", dep_id in by_id, dep_id in scope):
                     scope.add(dep_id)
                     queue.append(dep_id)
     edges = [
@@ -1317,8 +1341,9 @@ def compile_mission_graph(
     indegree = {node_id: 0 for node_id in scope}
     outgoing: dict[str, list[str]] = defaultdict(list)
     for edge in edges:
-        outgoing[edge["source"]].append(edge["target"])
-        indegree[edge["target"]] += 1
+        target = edge["target"]
+        outgoing[edge["source"]].append(target)
+        indegree[target] = _mission_edge_degree(indegree[target], True)
     ready = sorted(node_id for node_id, value in indegree.items() if value == 0)
     waves: list[list[str]] = []
     seen: set[str] = set()
@@ -1329,7 +1354,7 @@ def compile_mission_graph(
         for node_id in wave:
             seen.add(node_id)
             for target in outgoing[node_id]:
-                indegree[target] -= 1
+                indegree[target] = _mission_edge_degree(indegree[target], False)
                 if indegree[target] == 0:
                     next_ready.append(target)
         ready = sorted(next_ready)
@@ -1725,7 +1750,11 @@ def source_backed_config_authority_audit(
     findings = validation.get("errors") if isinstance(validation.get("errors"), list) else []
     warnings = validation.get("warnings") if isinstance(validation.get("warnings"), list) else []
     return {
-        "status": "pass" if bool(validation.get("valid")) and not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_macro_config_authority_witness",
+            bool(validation.get("valid")),
+            not findings,
+        ) else "blocked",
         "row_count": int(validation.get("row_count") or 0),
         "findings": list(findings),
         "warning_count": len(warnings),
@@ -1835,7 +1864,6 @@ def source_backed_admission_decision(
         'return "summary_first"',
     )
     missing_anchors = [anchor for anchor in required_anchors if anchor not in source_text]
-    source_contract_status = "pass" if not missing_anchors else "blocked"
     source_contract_findings = [
         {
             "code": "host_pressure_source_anchor_missing",
@@ -1843,6 +1871,29 @@ def source_backed_admission_decision(
             "missing": missing_anchors,
         }
     ] if missing_anchors else []
+
+    admission = quote.get("host_pressure_admission")
+    admission = admission if isinstance(admission, Mapping) else {}
+    admission_body = admission.get("admission")
+    admission_body = admission_body if isinstance(admission_body, Mapping) else {}
+    recommendation = str(quote.get("recommendation") or "")
+    admission_decision = str(admission.get("decision") or admission_body.get("decision") or "")
+    expected_block = decide(
+        "block_host_pressure_action",
+        str(policy or "auto").strip().lower() == "auto",
+        quote.get("host_pressure_attach_allowed") is True,
+        admission.get("status") == "available",
+        bool(admission.get("should_block_run")),
+        admission_decision == "require_operator_override"
+        or recommendation.startswith(("queue_", "use_cached"))
+        or "summary" in recommendation
+        or "override" in recommendation,
+    )
+    if expected_block != (decision.get("allow") is False):
+        source_contract_findings.append(
+            {"code": "host_pressure_block_decision_mismatch", "module_id": HOST_PRESSURE_MODULE_ID}
+        )
+    source_contract_status = "blocked" if source_contract_findings else "pass"
     return {
         "status": "pass" if source_contract_status == "pass" else "blocked",
         "decision_status": decision.get("status"),
@@ -2236,6 +2287,22 @@ def source_backed_worker_job_gate(
     }
 
 
+@verified
+def _is_committed_green_run(commit: Mapping[str, Any]) -> bool:
+    return commit.get("status") == "green" and bool(commit.get("committed_at"))
+
+
+@verified
+def _counts_unstamped_apply(applied_count: int, commit: Mapping[str, Any]) -> bool:
+    return applied_count > 0 and not commit.get("committed_at")
+
+
+def _accumulate_milestone_rows(total: int, applied_count: int) -> int:
+    if is_u32(total) and is_u32(applied_count) and total <= 2**32 - 1 - applied_count:
+        return int(decide("sum_milestone_applied_rows", total, applied_count))
+    return total + applied_count
+
+
 def milestone_quality_accounting(runs: list[Mapping[str, Any]]) -> dict[str, Any]:
     """
     Serialize
@@ -2278,11 +2345,11 @@ def milestone_quality_accounting(runs: list[Mapping[str, Any]]) -> dict[str, Any
         commit = commit if isinstance(commit, Mapping) else {}
         applied_count = int(commit.get("applied_count") or 0)
         if applied_count > 0:
-            live_quality_eligible += applied_count
-        if applied_count > 0 and not commit.get("committed_at"):
-            missing_committed_at += applied_count
-        if commit.get("status") == "green" and commit.get("committed_at"):
-            green += applied_count
+            live_quality_eligible = _accumulate_milestone_rows(live_quality_eligible, applied_count)
+        if _counts_unstamped_apply(applied_count, commit):
+            missing_committed_at = _accumulate_milestone_rows(missing_committed_at, applied_count)
+        if _is_committed_green_run(commit):
+            green = _accumulate_milestone_rows(green, applied_count)
         if row.get("projection_consumed") is True:
             projection_verified += 1
     return {
@@ -2359,8 +2426,7 @@ def source_backed_milestone_quality_accounting(
                     if applied_count > 0:
                         gate_class = (
                             "green"
-                            if commit_payload.get("status") == "green"
-                            and commit_payload.get("committed_at")
+                            if _is_committed_green_run(commit_payload)
                             else "amber"
                         )
                         (run_dir / "classifications.json").write_text(
@@ -2655,8 +2721,11 @@ def _run_all_exercises(
             "exercise_id": "worker_job_budget_forbidden_surface_gate",
             "status": (
                 "pass"
-                if worker_block["source_contract_status"] == "pass"
-                and worker_allow["source_contract_status"] == "pass"
+                if decide(
+                    "pass_macro_worker_gate_pair",
+                    worker_block["source_contract_status"] == "pass",
+                    worker_allow["source_contract_status"] == "pass",
+                )
                 else "blocked"
             ),
             "blocked_job_status": worker_block["status"],
@@ -2693,7 +2762,8 @@ def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any
     findings: list[dict[str, Any]] = []
     manifest = _load_json(input_dir / PROBE_MANIFEST_NAME)
     mechanisms = manifest.get("mechanisms")
-    if not isinstance(mechanisms, list):
+    mechanism_list_present = isinstance(mechanisms, list)
+    if not mechanism_list_present:
         mechanisms = []
         findings.append(
             finding(
@@ -2703,7 +2773,8 @@ def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any
             )
         )
     fixtures = manifest.get("positive_fixture")
-    if not isinstance(fixtures, Mapping):
+    fixture_present = isinstance(fixtures, Mapping)
+    if not fixture_present:
         fixtures = {}
         findings.append(
             finding(
@@ -2757,7 +2828,9 @@ def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any
         )
     try:
         runtime_exercises = _run_all_exercises(fixtures, source_bodies, source_paths)
+        runtime_raised = False
     except Exception as exc:
+        runtime_raised = True
         runtime_exercises = {}
         findings.append(
             finding(
@@ -2779,7 +2852,15 @@ def evaluate(input_dir: Path, public_root: Path, _source_manifest: dict[str, Any
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_macro_engine_capsule",
+            mechanism_list_present,
+            fixture_present,
+            not missing_mechanisms,
+            not blocked_mechanisms,
+            not runtime_raised,
+            not failed,
+        ) else "blocked",
         "mechanism_count": len(mechanism_rows),
         "mechanisms": mechanism_rows,
         "runtime_exercises": runtime_exercises,

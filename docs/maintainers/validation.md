@@ -12,31 +12,81 @@ installation in [Quickstart](../../QUICKSTART.md#2-install). Without installing,
 replace `plectis` with `PYTHONPATH=src python3 -m plectis` in this guide's
 commands. `python3 -m microcosm_core` remains the compatibility spelling.
 
+## Rattle contract proofs
+
+The 877 contracts in [`formal/rattle/`](../../formal/rattle/README.md) have two checks:
+
+```sh
+python3 -B scripts/check/check_rattle.py
+make verify-rattle RATTLE_ROOT=../rattle
+```
+
+The first runs no prover. It compares every source file with the saved proof result,
+generates the Python again and runs the 4,816 worked examples; `make check` and CI
+include it. The second proves everything again. It needs a Mac with an Apple chip and
+a prepared copy of Rattle. **CI never runs it**, so anyone who changes a contract runs
+it and says so in the pull request.
+[Add a contract and rerun the proofs](../guides/add-a-contract.md) has the setup, the
+output to expect and the commands for the explorer's records.
+
 ## Component computation proofs
 
 Twelve component paths call generated computations with their own Dafny
 specifications. The [component proof index](../../formal/components/README.md)
-links each theorem, production hook and limits. Run the hash-binding check as
-part of `make check`; it verifies saved source, generated-code and mutant
-identities without invoking Dafny. To reprove and regenerate with the pinned
-Dafny 4.11.0 release:
+links each theorem, the Python that calls it and its limits. `make check` compares
+the saved SHA-256 of the source, the generated code and the broken copies without
+running Dafny. To prove and generate them again with the pinned Dafny 4.11.0 release:
 
 ```sh
 make verify-components DAFNY=/absolute/path/to/dafny
 ```
 
-The checker requires each source-linked mutant to fail verification and compares
-the regenerated Python bytes with the shipped files. The CI proof job runs this
-alongside `make verify-operations`. Package-installation smoke exercises all
-registered component wrappers; it is a runtime check, not a substitute for
-reproof. For an individual computation, use the focused test and exact proof
-boundary linked from its guide.
+Each broken copy must fail to verify, and the generated Python must equal the
+shipped files byte for byte. The CI proof job runs this with
+`make verify-operations`. The package test runs all the registered component
+wrappers from an installed copy, which tests them and proves nothing.
+
+### Add or change a Dafny computation
+
+1. **Find what the component computes.** Its code is under `src/microcosm_core/`,
+   its input in `fixtures/first_wave/` or `examples/`, its tests in `tests/`. Its
+   guide in `paper_modules/` and its entry in `core/organ_registry.json` state the
+   claim. Send a new run's output to an ignored path, so that it does not replace a
+   committed result.
+2. **State the requirement first.** Take it from the component's source contract or
+   standard. Name the inputs, the result, the assumptions, one useful input that
+   satisfies them and one case that must be rejected. Keep every case the component
+   is meant to handle, even if the proof gets harder.
+3. **Write the algorithm and its specification** in `formal/components/<slug>/`, with
+   the specification stated independently of the code. Do not use `assume`, axioms,
+   external implementations, contradictory assumptions or options that turn
+   verification off.
+4. **Connect the generated Python** to the component's real path through its adapter
+   and worker. A copy that the component never calls says nothing about the component.
+   Keep the old behaviour, or explain and test the correction.
+5. **Record a broken copy.** Change the executable logic and keep the specification.
+   Dafny must refuse it. A timeout or a syntax error does not count.
+   `metadata.json` holds the change and the expected result.
+6. **Check it.** The first command compares saved hashes. The second runs Dafny:
+
+   ```sh
+   python3 scripts/check/check_component_kernels.py --component ownership_classification
+   python3 scripts/check/check_component_kernels.py --component ownership_classification --dafny /absolute/path/to/dafny
+   ```
+
+   Replace the name with your component's. Then run its tests, including malformed
+   inputs and one that goes through the real call.
+7. **Write down what is covered**: the theorem, its assumptions, the test paths, the
+   commands and their results, and each part of the claim that has no proof. Call the
+   coverage partial when only part of the claim is proved.
+
+[The formal guide](../../formal/README.md) lists what the proofs trust.
 
 ### Review the specification
 
-A passing proof says that code satisfies its formal statement; it does not say
-that the statement captures the component's intended behavior. Before accepting
-a component proof, ask a reviewer who did not write it to check the following:
+A passing proof says that code satisfies its formal statement. It does not say
+that the statement is what the component is meant to do. Before accepting a proof
+in either language, ask a reviewer who did not write it to check the following:
 
 1. **Requirement and scope.** Trace the intended claim to the component source,
    fixture contract or governing standard. Identify the inputs, output and
@@ -44,11 +94,10 @@ a component proof, ask a reviewer who did not write it to check the following:
 2. **Assumptions and examples.** Show a useful input satisfying every
    precondition and a concrete input or output the requirement should reject.
    Check that assumptions are consistent and do not exclude supported cases.
-   Do not use `assume`, axioms, external implementations or disabled
-   verification to make the obligation pass.
-3. **Discriminating failure.** Change executable logic while preserving the
-   specification and theorem; the source-linked mutant must fail a proof
-   obligation. A syntax error or timeout is not that evidence. Try a separate
+   A Rattle contract has no preconditions, so check instead what the calling
+   Python does with values outside the contract's range.
+3. **A mistake that must fail.** Change the executable logic and keep the
+   specification; the proof must fail. A syntax error or timeout does not count. Try a separate
    counterexample that the formal statement might allow but the intended claim
    would not.
 4. **Actual use and coverage.** Run a regression through the component's real
@@ -235,8 +284,8 @@ python3 -m venv /tmp/plectis-dev-venv
 You can then invoke pytest through `/tmp/plectis-dev-venv/bin/python -m pytest`.
 The public test-file list is `PUBLIC_TESTS` in [Makefile](../../Makefile).
 
-`make test` creates a temporary virtual environment whose name is derived from
-the checkout path. It gives each run separate directories for pytest inputs,
+`make test` creates a temporary virtual environment whose name is made from the
+checkout path and the Python version. It gives each run separate directories for pytest inputs,
 Python bytecode and temporary files. The directories are outside the checkout,
 so tests that inspect Git history do not count their own temporary files.
 The pytest cache is disabled in `pyproject.toml`.
@@ -244,18 +293,17 @@ The pytest cache is disabled in `pyproject.toml`.
 Each run removes its temporary files unless `PYTEST_KEEP_TMP=1` is set.
 `make clean` can remove files left by an interrupted run; wait for other test
 processes to finish before removing their shared temporary parent directory.
-When running pytest commands in parallel yourself, give each a different
-`--basetemp` directory.
+Two pytest commands running at the same time must not share a `--basetemp`
+directory: one can delete the other's files.
 
 <a id="the-drift-detection-lane"></a>
 
-## Compare against the private source checkout
+## Run every test
 
-`make test-all` runs the complete pytest collection. Some tests compare public
-copies with files in the private parent repository and require that repository
-to be available locally. A missing private source file is different from a
-failure of the public package. Use `make ci` for the test suite intended for
-a standalone public clone.
+`make test-all` runs every test in the repository. Some of them compare files here
+with originals in a private repository that only the maintainer has, so they cannot
+pass in a public clone. Use `make ci` there; it runs every test meant for a public
+clone.
 
 Pytest refuses to write tracked `receipts/**` files by default. To refresh
 committed results, use their documented producer program. Set
@@ -344,9 +392,32 @@ This is separate from the Python-version matrix: `make ci` itself does not
 recursively export another copy. Inspect the job and its artifact for the
 candidate commit before treating an older local export as current evidence.
 
+## Test the first steps as a new reader
+
+A useful report needs no patch. From a fresh clone with Python 3.11 or newer:
+
+```bash
+git rev-parse HEAD
+python3 --version
+PYTHONPATH=src python3 -m plectis comprehend --first-action "find and run a first example in a fresh clone" --format text
+```
+
+Read the suggested first step, its reason and its limits. It should be the project
+tour in [Quickstart](../../QUICKSTART.md#1-first-result), which writes only to the
+ignored `.microcosm/` folder. If it is, run it once:
+
+```bash
+PYTHONPATH=src python3 -m plectis tour --format text .
+```
+
+Stop at the first mismatch: an unrelated suggestion, a missing command or input, or
+an unclear next step. [Report](../../CONTRIBUTING.md#report-a-wrong-result) the
+commit, operating system, Python version, exact request and output, and what you
+expected. A small fix can add a test for the same request.
+
 ## Isolate checks of build defaults
 
-A nested `make` inherits command-line overrides through `MAKEFLAGS`. Tests of
+This section is for people changing the Makefile's own tests. A nested `make` inherits command-line overrides through `MAKEFLAGS`. Tests of
 its default interpreter or environment selection must clear those inherited
 flags and the specific override they are measuring. An explicit outer
 `make test VENV=...` is valid usage and must not silently choose the nested

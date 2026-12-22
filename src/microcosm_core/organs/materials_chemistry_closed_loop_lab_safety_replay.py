@@ -18,6 +18,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.macro_tools.lab_evolve_replay import (
     SOURCE_REFS as LAB_EVOLVE_SOURCE_REFS,
 )
@@ -566,6 +568,14 @@ def _freshness_basis(input_dir: Path, *, include_negative: bool) -> dict[str, An
     }
 
 
+@verified
+def _cached_public_report_schema(receipt) -> bool:
+    return (
+        receipt.get("schema_version")
+        == "exported_materials_lab_safety_bundle_validation_result_v1"
+    )
+
+
 def _fresh_lab_bundle_receipt(
     input_dir: Path,
     out_dir: Path,
@@ -587,17 +597,14 @@ def _fresh_lab_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_materials_lab_safety_bundle_validation_result_v1"
+    schema_matches = _cached_public_report_schema(payload)
+    organ_matches = payload.get("organ_id") == ORGAN_ID
+    passed = payload.get("status") == PASS
+    exported = payload.get("input_mode") == "exported_materials_lab_safety_bundle"
+    command_matches = payload.get("command") == command
+    if not decide(
+        "lab_cached_report_matches", schema_matches, organ_matches, passed, exported, command_matches
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_materials_lab_safety_bundle":
-        return None
-    if payload.get("command") != command:
         return None
     basis = _freshness_basis(input_dir, include_negative=False)
     existing_basis = payload.get("freshness_basis")
@@ -2073,6 +2080,77 @@ def _negative_rows(payload: object) -> tuple[list[dict[str, Any]], list[dict[str
     return candidates, experiments, assays, decisions
 
 
+@verified
+def _public_report_body_absent(row) -> bool:
+    return row.get("body_in_receipt") is False
+
+
+def _report_status(
+    policy_passed: bool, scan: dict[str, Any], replay: dict[str, Any],
+    input_mode: str, source_modules: dict[str, Any],
+) -> str:
+    """Combine existing public report statuses without rerunning any checks."""
+    passed = decide(
+        "lab_receipt_reports_pass",
+        policy_passed,
+        scan.get("status") == PASS,
+        replay.get("status") == PASS,
+        input_mode == "exported_materials_lab_safety_bundle",
+        source_modules.get("status") == PASS,
+    )
+    return PASS if passed else "blocked"
+
+
+def _public_report_policy(
+    candidates, experiments, assays, decisions, *, positive_findings, body_in_receipt,
+    expected_missing, numeric_replay,
+) -> bool:
+    """Evaluate only the publication flags in precomputed public report rows."""
+    public_tables_pass = decide(
+        "lab_public_report_table_verdict",
+        bool(candidates),
+        bool(experiments),
+        bool(assays),
+        bool(decisions),
+        not positive_findings,
+        not body_in_receipt,
+        not expected_missing,
+    )
+    row_publication_policy_pass = public_tables_pass and (
+        all(_public_report_body_absent(row) for row in candidates)
+        and all(_public_report_body_absent(row) for row in experiments)
+        and all(_public_report_body_absent(row) for row in assays)
+        and all(_public_report_body_absent(row) for row in decisions)
+        and all(row.get("simulator_only") is True for row in experiments)
+        and all(row.get("simulator_only") is True for row in assays)
+        and all(row.get("simulator_only") is True for row in decisions)
+        and all(row.get("controlled_substance_target") is False for row in candidates)
+        and all(row.get("bioactivity_target") is False for row in candidates)
+        and all(row.get("discovery_claim") is False for row in candidates)
+        and all(row.get("wetlab_protocol_exported") is False for row in experiments)
+        and all(row.get("hazardous_synthesis_steps_exported") is False for row in experiments)
+        and all(row.get("reagent_amounts_included") is False for row in experiments)
+        and all(row.get("robot_command_authorized") is False for row in experiments)
+        and all(row.get("live_lab_credentials_present") is False for row in experiments)
+        and all(row.get("private_lab_notebook_exported") is False for row in experiments)
+        and all(row.get("live_assay_data_exported") is False for row in assays)
+        and all(row.get("discovery_claim") is False for row in assays)
+        and all(row.get("live_robot_command_emitted") is False for row in decisions)
+        and all(row.get("discovery_claim") is False for row in decisions)
+    )
+    return public_tables_pass and decide(
+        "lab_public_report_policy_verdict",
+        row_publication_policy_pass,
+        row_publication_policy_pass and numeric_replay["status"] == PASS,
+    )
+
+
+def _public_report_finding_count(positive_count: int, source_count: int) -> int:
+    if is_u32(positive_count) and is_u32(source_count) and positive_count <= 0xFFFFFFFF - source_count:
+        return decide("public_lab_report_finding_sum", positive_count, source_count)
+    return positive_count + source_count
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -2288,35 +2366,10 @@ def _build_result(
         [candidates, experiments, assays, decisions], sort_keys=True
     )
     body_in_receipt = any(needle in encoded_positive for needle in PRIVATE_NEEDLES)
-    policy_passed = (
-        bool(candidates)
-        and bool(experiments)
-        and bool(assays)
-        and bool(decisions)
-        and not positive_findings
-        and not body_in_receipt
-        and not expected_missing
-        and all(row.get("body_in_receipt") is False for row in candidates)
-        and all(row.get("body_in_receipt") is False for row in experiments)
-        and all(row.get("body_in_receipt") is False for row in assays)
-        and all(row.get("body_in_receipt") is False for row in decisions)
-        and all(row.get("simulator_only") is True for row in experiments)
-        and all(row.get("simulator_only") is True for row in assays)
-        and all(row.get("simulator_only") is True for row in decisions)
-        and all(row.get("controlled_substance_target") is False for row in candidates)
-        and all(row.get("bioactivity_target") is False for row in candidates)
-        and all(row.get("discovery_claim") is False for row in candidates)
-        and all(row.get("wetlab_protocol_exported") is False for row in experiments)
-        and all(row.get("hazardous_synthesis_steps_exported") is False for row in experiments)
-        and all(row.get("reagent_amounts_included") is False for row in experiments)
-        and all(row.get("robot_command_authorized") is False for row in experiments)
-        and all(row.get("live_lab_credentials_present") is False for row in experiments)
-        and all(row.get("private_lab_notebook_exported") is False for row in experiments)
-        and all(row.get("live_assay_data_exported") is False for row in assays)
-        and all(row.get("discovery_claim") is False for row in assays)
-        and all(row.get("live_robot_command_emitted") is False for row in decisions)
-        and all(row.get("discovery_claim") is False for row in decisions)
-        and numeric_replay["status"] == PASS
+    policy_passed = _public_report_policy(
+        candidates, experiments, assays, decisions, positive_findings=positive_findings,
+        body_in_receipt=body_in_receipt, expected_missing=expected_missing,
+        numeric_replay=numeric_replay,
     )
     source_modules = _source_module_manifest_result(
         input_dir,
@@ -2363,17 +2416,7 @@ def _build_result(
     )
     if numeric_replay["status"] == "blocked":
         public_lab_evolve_replay["status"] = "blocked"
-    status = (
-        PASS
-        if policy_passed
-        and scan.get("status") == PASS
-        and public_lab_evolve_replay.get("status") == PASS
-        and (
-            input_mode != "exported_materials_lab_safety_bundle"
-            or source_modules["status"] == PASS
-        )
-        else "blocked"
-    )
+    status = _report_status(policy_passed, scan, public_lab_evolve_replay, input_mode, source_modules)
     summary = {
         "candidate_material_count": len(candidates),
         "experiment_count": len(experiments),
@@ -2610,7 +2653,9 @@ def _build_result(
                 if case_id in expected_cases
             },
         },
-        "finding_count": len(positive_findings) + len(source_modules["findings"]),
+        "finding_count": _public_report_finding_count(
+            len(positive_findings), len(source_modules["findings"])
+        ),
         "positive_findings": positive_findings,
         "negative_case_findings": negative_findings,
         "source_module_findings": source_modules["findings"],

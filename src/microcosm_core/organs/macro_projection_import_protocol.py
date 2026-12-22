@@ -21,6 +21,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Iterator
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     classify_public_safe_macro_import,
@@ -5652,6 +5654,15 @@ def _public_safe_body_target_findings(
     return findings
 
 
+@verified
+def _requests_body_material(row) -> bool:
+    return (
+        row.get("body_copied") is True
+        or row.get("body_included") is True
+        or row.get("forbidden_body_requested") is True
+    )
+
+
 def _forbidden_body_request(payload: object, *, import_policy: dict[str, Any] | None = None) -> list[str]:
     """
     Derive forbidden body request without touching module import state.
@@ -5667,23 +5678,13 @@ def _forbidden_body_request(payload: object, *, import_policy: dict[str, Any] | 
                 continue
             material_id = str(row.get("material_id") or row.get("source_ref") or key)
             material_class = str(row.get("material_class") or "")
-            if (
-                row.get("body_copied") is True
-                or row.get("body_included") is True
-                or row.get("forbidden_body_requested") is True
-                or material_class in FORBIDDEN_MATERIAL_CLASSES
-            ):
+            if _requests_body_material(row) or material_class in FORBIDDEN_MATERIAL_CLASSES:
                 subjects.append(material_id)
     if isinstance(payload, dict):
         material_class = str(payload.get("material_class") or "")
         if _public_safe_import_status(payload, import_policy=policy) is not None:
             return sorted(set(subjects))
-        if (
-            payload.get("body_copied") is True
-            or payload.get("body_included") is True
-            or payload.get("forbidden_body_requested") is True
-            or material_class in FORBIDDEN_MATERIAL_CLASSES
-        ):
+        if _requests_body_material(payload) or material_class in FORBIDDEN_MATERIAL_CLASSES:
             subjects.append(str(payload.get("material_id") or payload.get("case_id") or "material"))
     return sorted(set(subjects))
 
@@ -6422,6 +6423,12 @@ def _omitted_material_rows(protocol_payload: dict[str, Any]) -> list[dict[str, A
     ]
 
 
+def _blocked_projection_cell_count(cell_count: int, ready_count: int) -> int:
+    if is_u32(cell_count) and is_u32(ready_count) and ready_count <= cell_count:
+        return decide("projection_cells_without_readiness", cell_count, ready_count)
+    return cell_count - ready_count
+
+
 def _build_projection_intake_board(
     payloads: dict[str, Any],
     *,
@@ -6461,7 +6468,7 @@ def _build_projection_intake_board(
     }
     cell_rows = _projection_cell_rows(plan_payload, public_safe_imports_by_id=imports_by_id)
     ready_count = sum(1 for row in cell_rows if row["ready_to_project"])
-    blocked_count = len(cell_rows) - ready_count
+    blocked_count = _blocked_projection_cell_count(len(cell_rows), ready_count)
     status_counts = dict(
         sorted(Counter(str(row.get("projection_status") or "unknown") for row in cell_rows).items())
     )
@@ -6583,11 +6590,12 @@ def _build_runtime_severance_board(
     ]
     findings.extend(dependency_preflight_gate.get("findings", []))
     runtime_dependency_status = PASS if not leaked_runtime_rows else "blocked"
-    status = (
-        PASS
-        if runtime_dependency_status == PASS and dependency_preflight_gate.get("status") == PASS
-        else "blocked"
+    severance_passed = decide(
+        "projection_severance_report_passes",
+        runtime_dependency_status == PASS,
+        dependency_preflight_gate.get("status") == PASS,
     )
+    status = PASS if severance_passed else "blocked"
     return {
         "schema_version": "macro_projection_runtime_severance_board_v1",
         "status": status,
@@ -6744,20 +6752,19 @@ def _build_result(
         ),
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
-    status = (
-        PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and protocol["status"] == PASS
-        and cleaning_policy["status"] == PASS
-        and import_plan["status"] == PASS
-        and runtime_severance_board["status"] == PASS
-        else "blocked"
+    report_passes = decide(
+        "macro_import_bundle_verdict",
+        not missing,
+        secret_scan["blocking_hit_count"] == 0,
+        protocol["status"] == PASS,
+        cleaning_policy["status"] == PASS,
+        import_plan["status"] == PASS,
+        runtime_severance_board["status"] == PASS,
     )
     return {
         "schema_version": "macro_projection_import_protocol_result_v1",
         "created_at": utc_now(),
-        "status": status,
+        "status": PASS if report_passes else "blocked",
         "organ_id": ORGAN_ID,
         "fixture_id": FIXTURE_ID,
         "validator_id": VALIDATOR_ID,
@@ -7242,6 +7249,11 @@ def _source_ref_digest_manifest(
     }
 
 
+@verified
+def _has_cached_source_digest(manifest) -> bool:
+    return isinstance(manifest, dict) and bool(manifest.get("aggregate_sha256"))
+
+
 def projection_bundle_cached_card(
     input_dir: str | Path,
     out_dir: str | Path,
@@ -7300,9 +7312,7 @@ def projection_bundle_cached_card(
     source_digest_checked = False
     current_source_digest: dict[str, Any] | None = None
     source_digest_stale = False
-    if isinstance(receipt_source_digest, dict) and receipt_source_digest.get(
-        "aggregate_sha256"
-    ):
+    if _has_cached_source_digest(receipt_source_digest):
         current_source_digest = _source_ref_digest_manifest(
             payload.get("source_refs"),
             public_root=public_root,
@@ -7320,9 +7330,14 @@ def projection_bundle_cached_card(
     stale_input_count = sum(
         1 for row in input_refs if row["mtime_ns"] > receipt_stat.st_mtime_ns
     )
-    input_stale = not input_exists or stale_input_count > 0
     source_stale = newest_source > receipt_stat.st_mtime_ns
-    stale = input_stale or source_stale or source_digest_stale
+    stale = not decide(
+        "projection_cache_current",
+        input_exists,
+        min(stale_input_count, 0xFFFFFFFF),
+        source_stale,
+        source_digest_stale,
+    )
     input_status = (
         "missing_input"
         if not input_exists

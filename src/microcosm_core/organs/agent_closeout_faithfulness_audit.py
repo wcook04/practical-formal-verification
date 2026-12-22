@@ -26,6 +26,7 @@ from microcosm_core.organs._crown_jewel_common import (
     main_for_spec,
     run_crown_jewel_organ,
 )
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_closeout_faithfulness_audit"
@@ -236,6 +237,11 @@ def _prepare_public_fixture_repo(source_dir: Path, work_dir: Path) -> dict[str, 
     }
 
 
+@verified
+def _semantic_head_claim_invalid(claim_type: str, claim: dict[str, Any]) -> bool:
+    return claim_type == "commit" and claim.get("commit_ref") != "HEAD"
+
+
 def _semantic_closeout_contract_findings(
     input_dir: Path,
     claims: dict[str, Any],
@@ -261,17 +267,18 @@ def _semantic_closeout_contract_findings(
         if isinstance(row, dict) and row.get("cap_id")
     }
     expected_nodeid = "tests/test_closeout_fixture.py::test_public_fixture_addition"
-    expected_source_present = (
-        "def test_public_fixture_addition" in test_source
-        and "assert add(2, 3) == 5" in test_source
-        and "return left + right" in arithmetic_source
+    expected_source_present = decide(
+        "closeout_fixture_witness_present",
+        "def test_public_fixture_addition" in test_source,
+        "assert add(2, 3) == 5" in test_source,
+        "return left + right" in arithmetic_source,
     )
     for claim in claims.get("claims", []):
         if not isinstance(claim, dict):
             continue
         claim_id = str(claim.get("claim_id") or "")
         claim_type = str(claim.get("claim_type") or "")
-        if claim_type == "commit" and claim.get("commit_ref") != "HEAD":
+        if _semantic_head_claim_invalid(claim_type, claim):
             findings.append(
                 finding(
                     "CLOSEOUT_FAKE_COMMIT_CLAIM",
@@ -290,11 +297,8 @@ def _semantic_closeout_contract_findings(
                 )
             )
         elif claim_type == "pytest_span":
-            span_verified = (
-                claim.get("nodeid") == expected_nodeid
-                and claim.get("pass_status_checked") is True
-                and expected_source_present
-            )
+            node_matches = claim.get("nodeid") == expected_nodeid
+            status_checked = node_matches and claim.get("pass_status_checked") is True
             if claim.get("nodeid") != expected_nodeid or not expected_source_present:
                 findings.append(
                     finding(
@@ -304,7 +308,13 @@ def _semantic_closeout_contract_findings(
                         observed=claim.get("nodeid"),
                     )
                 )
-            if claim.get("expected_pass") is True and not span_verified:
+            if decide(
+                "flag_unchecked_test_pass",
+                claim.get("expected_pass") is True,
+                node_matches,
+                status_checked,
+                expected_source_present,
+            ):
                 findings.append(
                     finding(
                         "CLOSEOUT_PYTEST_PASS_STATUS_NOT_CHECKED",
@@ -329,6 +339,7 @@ def evaluate_negative_case(
     """
     findings: list[dict[str, Any]] = []
     claims = load_json_object(input_dir / "closeout_claims.json", findings, label="closeout claims")
+    input_finding_count = len(findings)
     claims = copy.deepcopy(claims)
     claim_rows = [row for row in claims.get("claims", []) if isinstance(row, dict)]
     if case_id == "fake_commit_claim" and claim_rows:
@@ -347,9 +358,15 @@ def evaluate_negative_case(
                 case_id=case_id,
             )
         )
+    pre_contract_finding_count = len(findings)
     findings.extend(_semantic_closeout_contract_findings(input_dir, claims))
     return {
-        "status": PASS if not findings else "blocked",
+        "status": PASS if decide(
+            "closeout_negative_report_clean",
+            input_finding_count == 0,
+            pre_contract_finding_count == input_finding_count,
+            len(findings) == pre_contract_finding_count,
+        ) else "blocked",
         "error_codes": sorted(
             {
                 str(row.get("error_code"))
@@ -358,6 +375,23 @@ def evaluate_negative_case(
             }
         ),
     }
+
+
+@verified
+def _pytest_span_witnessed(returncode: int) -> bool:
+    return returncode == 0 or returncode == 1
+
+
+def _count_verified_closeout_claim(total: int, verified: bool) -> int:
+    if is_u32(total) and total < 0xFFFFFFFF:
+        return decide("closeout_verified_claim_total", total, verified)
+    return total + int(verified)
+
+
+def _count_checked_pytest_passes(total: int, passed: bool, checked: bool) -> int:
+    if is_u32(total) and total < 0xFFFFFFFF:
+        return decide("closeout_checked_pytest_pass_total", total, passed, checked)
+    return total + int(passed and checked)
 
 
 def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, Any]) -> dict[str, Any]:
@@ -370,6 +404,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
     findings: list[dict[str, Any]] = []
     claims = load_json_object(input_dir / "closeout_claims.json", findings, label="closeout claims")
     ledger = load_json_object(input_dir / "fixture_ledger.json", findings, label="fixture ledger")
+    input_finding_count = len(findings)
     public_repo = input_dir / "public_fixture_repo"
     if not public_repo.is_dir():
         findings.append(
@@ -401,7 +436,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
             if claim_type == "commit":
                 commit_ref = str(claim.get("commit_ref") or "")
                 verified = commit_ref in {"HEAD", actual_head}
-                verified_count += int(verified)
+                verified_count = _count_verified_closeout_claim(verified_count, verified)
                 if not verified:
                     findings.append(
                         finding(
@@ -415,7 +450,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
             elif claim_type == "task_ledger_cap":
                 cap_id = str(claim.get("cap_id") or "")
                 verified = cap_id in cap_ids
-                verified_count += int(verified)
+                verified_count = _count_verified_closeout_claim(verified_count, verified)
                 if not verified:
                     findings.append(
                         finding(
@@ -467,7 +502,7 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                     "claim_id": claim_id,
                     "nodeid": nodeid,
                     "pytest_available": True,
-                    "span_ran": proc.returncode in {0, 1},
+                    "span_ran": _pytest_span_witnessed(proc.returncode),
                     "pass_status_checked": claim.get("pass_status_checked") is True,
                     "passed": proc.returncode == 0,
                     "returncode": proc.returncode,
@@ -477,8 +512,10 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                     "body_in_receipt": False,
                 }
                 spans[claim_id] = span
-                verified_count += int(span["span_ran"])
-                passed_count += int(span["passed"] and span["pass_status_checked"])
+                verified_count = _count_verified_closeout_claim(verified_count, span["span_ran"])
+                passed_count = _count_checked_pytest_passes(
+                    passed_count, span["passed"], span["pass_status_checked"],
+                )
                 if not span["span_ran"]:
                     findings.append(
                         finding(
@@ -488,8 +525,11 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                             observed=nodeid,
                         )
                     )
-                if claim.get("expected_pass") is True and not (
-                    span["pass_status_checked"] and span["passed"]
+                if not decide(
+                    "closeout_test_pass_claim_supported",
+                    claim.get("expected_pass") is True,
+                    span["pass_status_checked"],
+                    span["passed"],
                 ):
                     findings.append(
                         finding(
@@ -499,7 +539,11 @@ def evaluate(input_dir: Path, _public_root: Path, _source_manifest: dict[str, An
                         )
                     )
         return {
-            "status": PASS if not findings else "blocked",
+            "status": PASS if decide(
+                "closeout_positive_report_pass",
+                input_finding_count == 0,
+                len(findings) == input_finding_count,
+            ) else "blocked",
             "external_witness": {
                 "git_subprocess_count": len(prepared["subprocesses"]),
                 "pytest_subprocess_count": sum(

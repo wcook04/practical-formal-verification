@@ -29,6 +29,23 @@ See the [maintenance guide](../docs/maintainers/architecture.md).
 
 ## Formal operations
 
+`make verify-rattle` invokes [the checker](check/check_rattle.py) with
+the pinned toolchain. [The emitter](check/rattle_codegen.py) derives the
+portable backend from the executable branches, including checked unsigned
+arithmetic. The checker binds [calculation results](../formal/rattle/values.json)
+to the arguments supplied by each caller and checks that each parameter
+independently changes a result in at least one example pair. The [scope checker](check/rattle_scope.py)
+inventories the public Python runners and their remaining proof obligations.
+[Binding checks](check/rattle_bindings.py) protect the names used by the
+[compiler](check/rattle_bodies.py) and [independent specification
+translator](check/rattle_contracts.py). The [exerciser](check/rattle_exercise.py)
+compares projected inputs against the original expressions. The [flow
+checker](check/check_rattle_flow.py) disassembles named functions without
+starting the runners. Pass `--json` to see individual functions.
+`make build-rattle` also
+installs the checked native library for this source checkout. See the
+[Rattle guide](../formal/rattle/README.md) for regeneration and trust limits.
+
 `make verify-operations DAFNY=/path/to/dafny` runs the Repair, Compatibility,
 public-view and replay-admission proof checkers in
 `check/`, regenerates the executable Python and compares its bytes, and requires

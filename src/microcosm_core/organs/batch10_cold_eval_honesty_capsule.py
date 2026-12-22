@@ -27,6 +27,7 @@ from microcosm_core.organs._crown_jewel_common import (
     run_crown_jewel_organ,
     validate_source_manifest,
 )
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "batch10_cold_eval_honesty_capsule"
@@ -227,7 +228,7 @@ def _run_original_cold_eval(input_path: Path, public_root: Path) -> dict[str, An
     rows = scorecard.get("rows", [])
     winners = summary.get("winner_by_task", [])
     return {
-        "status": "pass" if result.get("status") == "ok" and rows else "blocked",
+        "status": "pass" if decide("cold_eval_original_report_pass", result.get("status") == "ok", bool(rows)) else "blocked",
         "engine_id": "cold_eval_original_runner",
         "source_relation": "exact_copied_macro_body_invoked",
         "result_status": result.get("status"),
@@ -243,6 +244,17 @@ def _run_original_cold_eval(input_path: Path, public_root: Path) -> dict[str, An
     }
 
 
+@verified
+def _winner_is_idea_first(winner: object) -> bool:
+    return winner == "B.idea_first_packet"
+
+
+def _count_private_fixture_refs(total: int, user_path: bool, workspace_path: bool) -> int:
+    if is_u32(total) and total < 0xFFFFFFFF:
+        return decide("cold_eval_fixture_private_reference_total", total, user_path, workspace_path)
+    return total + int(user_path or workspace_path)
+
+
 def _scorecard_shape_audit(original: Mapping[str, Any], input_path: Path) -> dict[str, Any]:
     """
     Serialize
@@ -253,27 +265,38 @@ def _scorecard_shape_audit(original: Mapping[str, Any], input_path: Path) -> dic
     """
     tasks_path = _workspace_source(input_path) / "evals/cold_agent_ab/tasks.json"
     tasks_payload = _load_json(tasks_path) if tasks_path.is_file() else {}
-    private_hits = [
-        value
-        for value in _walk_strings(tasks_payload)
-        if "/Users/" in value or "src/ai_workflow" in value
-    ]
+    private_fixture_ref_count = 0
+    for value in _walk_strings(tasks_payload):
+        user_path = "/Users/" in value
+        private_fixture_ref_count = _count_private_fixture_refs(
+            private_fixture_ref_count, user_path, not user_path and "src/ai_workflow" in value,
+        )
     winners = original.get("winner_by_task") if isinstance(original.get("winner_by_task"), list) else []
     all_b_wins = bool(winners) and all(
-        isinstance(row, Mapping) and row.get("winner") == "B.idea_first_packet"
+        isinstance(row, Mapping) and _winner_is_idea_first(row.get("winner"))
         for row in winners
     )
     route_sources = tasks_payload.get("route_source_summary", {})
     flat_route_count = int(route_sources.get("flat_route_ref_count", 0) or 0)
     idea_route_count = int(route_sources.get("idea_route_ref_count", 0) or 0)
+    if is_u32(idea_route_count) and is_u32(flat_route_count):
+        shape_ok = decide(
+            "cold_scorecard_shape_ok",
+            all_b_wins,
+            idea_route_count,
+            flat_route_count,
+            min(private_fixture_ref_count, 1),
+        )
+    else:
+        shape_ok = all_b_wins and idea_route_count > flat_route_count and not private_fixture_ref_count
     return {
-        "status": "pass" if all_b_wins and idea_route_count > flat_route_count and not private_hits else "blocked",
+        "status": "pass" if shape_ok else "blocked",
         "engine_id": "cold_eval_scorecard_shape_audit",
         "all_winners_are_idea_first": all_b_wins,
         "flat_route_ref_count": flat_route_count,
         "idea_route_ref_count": idea_route_count,
         "route_surface_asymmetry_visible": idea_route_count > flat_route_count,
-        "private_fixture_ref_count": len(private_hits),
+        "private_fixture_ref_count": private_fixture_ref_count,
         "claim_language": "fixture_route_scorecard_reports_all_B_wins_but_capsule_does_not_upgrade_that_to_benchmark_truth",
         "body_in_receipt": False,
     }
@@ -296,16 +319,19 @@ def _claim_ceiling_gate(original: Mapping[str, Any], input_path: Path) -> dict[s
     }
     rows_checked = original.get("row_count", 0)
     no_expected_ref_injection = manifest.get("expected_ref_injection_allowed") is False
+    omitted_claim_set = set(omitted_claims)
+    ceiling_ok = decide(
+        "cold_eval_claim_ceiling_ok",
+        bool(rows_checked),
+        no_expected_ref_injection,
+        required_forbidden.issubset(omitted_claim_set),
+    )
     return {
-        "status": "pass"
-        if rows_checked
-        and no_expected_ref_injection
-        and required_forbidden.issubset(set(omitted_claims))
-        else "blocked",
+        "status": "pass" if ceiling_ok else "blocked",
         "engine_id": "cold_eval_claim_ceiling_gate",
         "row_count_checked": rows_checked,
         "expected_ref_injection_allowed": manifest.get("expected_ref_injection_allowed"),
-        "required_forbidden_claims_present": sorted(required_forbidden.intersection(set(omitted_claims))),
+        "required_forbidden_claims_present": sorted(required_forbidden.intersection(omitted_claim_set)),
         "claim_ceiling": AUTHORITY_CEILING["authority_ceiling"],
         "body_in_receipt": False,
     }
@@ -348,7 +374,13 @@ def _evaluate(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "cold_eval_all_engines_report_pass",
+            original.get("status") == "pass",
+            shape.get("status") == "pass",
+            ceiling.get("status") == "pass",
+            not missing,
+        ) else "blocked",
         "engine_count": len(engines),
         "engine_ids": sorted(observed),
         "copied_macro_source_module_count": source_manifest.get("module_count", 0),
@@ -556,6 +588,11 @@ def _negative_exercise(runtime: Mapping[str, Any], case_id: str) -> Mapping[str,
     return case if isinstance(case, Mapping) else {}
 
 
+@verified
+def _exercise_and_shape_blocked(exercise: Mapping[str, Any], shape: Mapping[str, Any]) -> bool:
+    return exercise.get("status") == "blocked" and shape.get("status") == "blocked"
+
+
 def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     Return whether observed negative case holds for the organs batch10 cold eval honesty
@@ -571,32 +608,43 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     shape = engines.get("cold_eval_scorecard_shape_audit", {})
     ceiling = engines.get("cold_eval_claim_ceiling_gate", {})
     if case_id == "missing_tasks":
-        return (
-            exercise.get("status") == "blocked"
-            and original.get("status") == "blocked"
-            and original.get("error_code") == NEGATIVE_CASE_CODES[case_id]
+        return decide(
+            "cold_eval_missing_tasks_observed",
+            exercise.get("status") == "blocked",
+            original.get("status") == "blocked",
+            original.get("error_code") == NEGATIVE_CASE_CODES[case_id],
         )
     if case_id == "flat_route_can_win":
-        return (
-            exercise.get("status") == "blocked"
-            and shape.get("status") == "blocked"
-            and (
-                shape.get("all_winners_are_idea_first") is False
-                or shape.get("route_surface_asymmetry_visible") is False
-                or int(original.get("flat_repo_win_count") or 0) > 0
-            )
+        winner_regressed = shape.get("all_winners_are_idea_first") is False
+        asymmetry_hidden = shape.get("route_surface_asymmetry_visible") is False
+        flat_route_won = False
+        if _exercise_and_shape_blocked(exercise, shape) and not winner_regressed and not asymmetry_hidden:
+            flat_route_won = int(original.get("flat_repo_win_count") or 0) > 0
+        return decide(
+            "cold_eval_flat_route_regression_observed",
+            exercise.get("status") == "blocked",
+            shape.get("status") == "blocked",
+            winner_regressed,
+            asymmetry_hidden,
+            flat_route_won,
         )
     if case_id == "expected_ref_injection":
-        return (
-            exercise.get("status") == "blocked"
-            and ceiling.get("status") == "blocked"
-            and ceiling.get("expected_ref_injection_allowed") is True
+        return decide(
+            "cold_eval_ceiling_regression_observed",
+            exercise.get("status") == "blocked",
+            ceiling.get("status") == "blocked",
+            ceiling.get("expected_ref_injection_allowed") is True,
         )
     if case_id == "private_fixture_ref":
-        return (
-            exercise.get("status") == "blocked"
-            and shape.get("status") == "blocked"
+        reference_observed = (
+            _exercise_and_shape_blocked(exercise, shape)
             and int(shape.get("private_fixture_ref_count") or 0) > 0
+        )
+        return decide(
+            "cold_eval_private_ref_observed",
+            exercise.get("status") == "blocked",
+            shape.get("status") == "blocked",
+            reference_observed,
         )
     return False
 

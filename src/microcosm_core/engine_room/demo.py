@@ -18,6 +18,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide, is_u32
+
 SCHEMA_VERSION = "engine_room_demo_v1"
 ORGAN_ID = "engine_room_demo"
 CLAIM_CEILING = (
@@ -313,12 +315,26 @@ def audit_controller_coverage(*, root: Path | None = None, run_exercises: bool =
     composition_organ_integrated = all(
         ORGAN_ID in set(ids) for ids in shared_ids.values()
     )
-    shared_integrated = per_capsule_integrated or composition_organ_integrated
-    staged_pass = (
+    shared_integrated = decide(
+        "engine_room_shared_integration_present", per_capsule_integrated, composition_organ_integrated
+    )
+    exercise_passed = (
         not missing_targets
         and not unexpected_targets
         and not missing_surface_capsules
-        and (demo_receipt is None or demo_receipt.get("status") == "pass")
+        and demo_receipt is not None
+        and bool(demo_receipt.get("status") == "pass")
+    )
+    staged_pass = decide(
+        "engine_room_staged_coverage_passes",
+        bool(missing_targets),
+        bool(unexpected_targets),
+        bool(missing_surface_capsules),
+        demo_receipt is not None,
+        exercise_passed,
+    )
+    controller_complete = decide(
+        "engine_room_controller_complete", staged_pass, shared_integrated
     )
     return {
         "schema_version": "engine_room_controller_audit_v1",
@@ -326,7 +342,7 @@ def audit_controller_coverage(*, root: Path | None = None, run_exercises: bool =
         "status": "pass" if staged_pass else "fail",
         "controller_completion_status": (
             "staged_capsules_pass_shared_registry_integrated"
-            if staged_pass and shared_integrated
+            if controller_complete
             else "staged_capsules_pass_shared_integration_pending"
             if staged_pass
             else "staged_capsules_incomplete"
@@ -362,11 +378,18 @@ def run_demo(*, root: Path | None = None, capsule_ids: Sequence[str] = ()) -> di
     exercises = [exercise for exercise in CAPSULES if not selected or exercise.capsule_id in selected]
     rows = [run_capsule(exercise, root=base) for exercise in exercises]
     target_ids = sorted({target for exercise in exercises for target in exercise.jewel_targets})
-    passed = sum(1 for row in rows if row.get("status") == "pass")
+    passed = 0
+    for row in rows:
+        capsule_passed = row.get("status") == "pass"
+        if is_u32(passed) and passed < 2**32 - 1:
+            passed = decide("engine_room_capsule_pass_step", passed, capsule_passed)
+        elif capsule_passed:
+            passed += 1
+    exercise_passes = decide("engine_room_exercises_outcome", bool(rows), passed == len(rows))
     return {
         "schema_version": SCHEMA_VERSION,
         "organ_id": ORGAN_ID,
-        "status": "pass" if rows and passed == len(rows) else "fail",
+        "status": "pass" if exercise_passes else "fail",
         "claim_ceiling": CLAIM_CEILING,
         "capsule_count": len(rows),
         "passed_capsule_count": passed,

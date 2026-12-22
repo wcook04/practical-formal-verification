@@ -1,0 +1,37 @@
+// Normal form for an observed JSON value. Invalid families normalize to null.
+fn project_json_value(present: bool, family: u32, extent: u32, spelling: u32) -> u32
+    ensures exact {
+        result ≡ cond present (cond (eqb family 1) (cond (eqb extent 0) 1 7)
+            (cond (eqb family 2) (cond (eqb extent 0) 2 8)
+            (cond (eqb family 3) (cond (eqb extent 0) 3 9)
+            (cond (eqb family 4) (cond (eqb extent 0) 4 (cond (ltb spelling 12) 12 spelling))
+            (cond (eqb family 5) (cond (eqb extent 0) 5 10)
+            (cond (eqb family 6) (cond (eqb extent 0) 6 11) 0)))))) 0
+    }
+    ensures truth {
+        (leb 7 result) ≡ (present && (leb 1 family) && (leb family 6) && (ltb 0 extent))
+    }
+{
+    if !present || family == 0 || family > 6 { return 0; }
+    if extent == 0 { return family; }
+    if family < 4 { return family + 6; }
+    if family == 4 {
+        if spelling < 12 { return 12; }
+        return spelling;
+    }
+    family + 5
+}
+
+// Zero represents every negative value. Nonnegative magnitudes at or above
+// 2^32 - 2 share the final rank, above every permitted comparison literal.
+fn project_integer_rank(negative: bool, magnitude: u32) -> u32
+    ensures exact {
+        result ≡ cond negative 0 (cond (ltb magnitude 4294967294) (magnitude + 1) 4294967295)
+    }
+    ensures below { (eqb result 0) ≡ negative }
+    ensures above { (eqb result 4294967295) ≡ ((not negative) && (leb 4294967294 magnitude)) }
+{
+    if negative { return 0; }
+    if magnitude >= 4294967294 { return 4294967295; }
+    magnitude + 1
+}

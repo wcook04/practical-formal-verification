@@ -22,6 +22,7 @@ from microcosm_core.engine_room.command_run_singleflight import (
     run_command_singleflight,
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "semantic_singleflight_dedup_runtime"
@@ -169,10 +170,11 @@ def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
             cwd=cwd,
             resource_class="fixture",
         )
-        observed_ok = (
-            receipt.role == "leader"
-            and receipt.exit_code == 0
-            and "fixture work" in receipt.stdout
+        observed_ok = decide(
+            "singleflight_observes_leader_result",
+            receipt.role == "leader",
+            receipt.exit_code == 0,
+            "fixture work" in receipt.stdout,
         )
         return {
             "case_id": case_id,
@@ -190,11 +192,12 @@ def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
             command, state_root=state, cwd=cwd, reuse_completed=True
         )
         counter_value = counter.read_text(encoding="utf-8").strip()
-        observed_ok = (
-            first.role == "leader"
-            and second.role == "reused"
-            and first.run_id == second.run_id
-            and counter_value == "1"
+        observed_ok = decide(
+            "singleflight_observes_completed_reuse",
+            first.role == "leader",
+            second.role == "reused",
+            first.run_id == second.run_id,
+            counter_value == "1",
         )
         return {
             "case_id": case_id,
@@ -259,6 +262,25 @@ def _evaluate_case(case: Mapping[str, Any], *, scratch: Path) -> dict[str, Any]:
     }
 
 
+@verified
+def _singleflight_observed_positive_case(row) -> bool:
+    return row.get("case_type") == "positive" and bool(row.get("observed_ok"))
+
+
+@verified
+def _singleflight_observed_negative_case(row) -> bool:
+    return row.get("case_type") == "negative" and bool(row.get("observed_ok"))
+
+
+def _count_singleflight_observations(rows: list[dict[str, Any]], matches) -> int:
+    if not is_u32(len(rows)):
+        return sum(1 for row in rows if matches(row))
+    count = 0
+    for row in rows:
+        count = decide("count_matched_singleflight_observation", count, matches(row))
+    return count
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.semantic_singleflight_dedup_runtime.build_result` into
@@ -282,11 +304,13 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
     status = (
         "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
+        if decide(
+            "singleflight_replay_report_ready",
+            bool(positive_rows),
+            positive_pass,
+            bool(negative_rows) and expected_negatives_present,
+            negative_observed,
+        )
         else "fail"
     )
     return {
@@ -303,8 +327,12 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         "case_count": len(rows),
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
-        "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "passed_positive_case_count": _count_singleflight_observations(
+            rows, _singleflight_observed_positive_case
+        ),
+        "observed_negative_case_count": _count_singleflight_observations(
+            rows, _singleflight_observed_negative_case
+        ),
         "expected_negative_cases": {k: list(v) for k, v in EXPECTED_NEGATIVE_CASES.items()},
         "cases": rows,
         "body_in_receipt": False,

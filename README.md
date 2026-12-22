@@ -1,19 +1,66 @@
 # Plectis
 
-**Python programs and examples for checking research and software results.**
+**Python programs for checking research and software results. They call 877 small
+functions, each proved to follow a written rule on every input.**
 
-Plectis contains small programs that decide which results to recalculate after
-a change, check an AI assistant's claims about completed work, compare forecasts
-and check that documents agree with their source files. Some of the calculations
-have mathematical proofs; others are tested against example inputs.
+The programs check such things as an AI assistant's claims about finished work, a
+forecast against what happened, or a document against its sources. Inside them, a
+small function answers each of many single questions, such as whether a saved result
+may be reused. For 877 of these functions there is a written rule for the answer, and
+a **program prover** called Rattle has shown that the function follows the rule on
+every input it can take. The proved functions are written in Rattle's own language. A
+script translates them into the Python that runs. That script is tested and has no
+proof.
 
-Start below: change a scoring rule and see which previous results can be reused.
-You need Python and Git, but no AI account. This is a research prototype.
+Here is one of the 877. It answers the question **How far apart are two times of day?**
 
-[Run the example](#formally-checked-workflow-operations) ·
-[Open the component map](https://wcook04.github.io/practical-formal-verification/explorer/) ·
-[Documentation](docs/README.md) ·
-[Will Cook’s projects](https://wcook04.github.io/)
+```text
+fn affinity_clock_distance(a: u32, b: u32) -> u32
+    ensures exact {
+        result ≡ cond (ltb a 1440 && ltb b 1440)
+            (cond (leb a b)
+                (cond (leb (b - a) 720) (b - a) (1440 - (b - a)))
+                (cond (leb (a - b) 720) (a - b) (1440 - (a - b))))
+            0
+    }
+    ensures bounded { result ≤ 720 }
+    ensures coincidence { (eqb result 0) ≡ ((not (ltb a 1440)) || (not (ltb b 1440)) || eqb a b) }
+```
+
+`a` and `b` are minutes since midnight. `cond t x y` means `x` if `t` is true,
+otherwise `y`. `ltb`, `leb` and `eqb` mean less than, at most and equal to. Each
+`ensures` is a rule about the result:
+
+- **exact**: the answer is the shorter way round the clock, so 23:50 to 00:10 is 20
+  minutes. A number that is not a time of day gives 0.
+- **bounded**: the answer is never more than 720 minutes, which is twelve hours.
+- **coincidence**: the answer is 0 exactly when the two times are the same or one of
+  them is not a time of day.
+
+Those three rules hold for all 18 million million million pairs of inputs.
+
+- [**See this function and its rules work**](https://wcook04.github.io/practical-formal-verification/explorer/contracts/affinity_clock_distance): change `a` and `b`, and watch which lines run.
+- [**How it works, step by step**](https://wcook04.github.io/practical-formal-verification/explorer/guide): from the clock to the proof and the Python that runs.
+- [**Explore the whole map**](https://wcook04.github.io/practical-formal-verification/explorer/): all 88 components, drawn line by line, with the proved lines lit.
+- [Read the documentation](docs/README.md).
+
+<a href="https://wcook04.github.io/practical-formal-verification/explorer/contracts/affinity_clock_distance">
+  <img src="frontend/docs/contract-page.png" alt="The page of the function above. On the left, a square of every pair of times, lighter where they are further apart, with each case of the rule named on it. In the middle, the Rattle code, with the lines that ran for 23:59 and 00:01 marked and their values beside them. On the right, the two inputs, the result of 2 minutes and the three rules, each holding." width="100%">
+</a>
+
+| What is proved | How to check it |
+|---|---|
+| **877 contracts in Rattle.** A contract is a small function with its rules. 824 are called inside the 88 components (the programs), at least six in each, and 53 in code they share. | `make verify-rattle`, on a Mac with an Apple chip: [setup and what to expect](docs/guides/add-a-contract.md#rerun-the-proofs) |
+| **16 larger computations in Dafny**, a second language with its own prover, such as working out which results to rerun after a change. | `make verify-operations verify-components DAFNY=/path/to/dafny`, with Dafny 4.11.0. GitHub reruns these proofs on every pull request. |
+
+The proofs cover the Rattle and Dafny source. Other Python reads the files,
+prepares the inputs and uses the answers. It has tests and no proof, so no component
+is proved from start to finish.
+[What is proved and what is trusted](docs/guides/what-is-proved.md) gives the file or
+command behind each claim, and what the proofs depend on.
+
+This is a research prototype. You need Python and Git to try it, and no AI account.
+[Run the first example](#formally-checked-workflow-operations), below.
 
 <a id="formally-checked-workflow-operations"></a>
 
@@ -32,18 +79,13 @@ PYTHONPATH=src python3 examples/operations/evaluation.py --format text
 
 The program prints `8 reused, 3 rerun, 1 blocked`. It keeps eight earlier
 results, runs the three affected tasks again and blocks an action that cannot
-safely be repeated. It also rejects an old worker trying to overwrite a newer
-result. The example runs locally in a temporary directory, without calling an
-AI model. The [walkthrough](docs/guides/verification-study.md) explains the
+safely be repeated. It also refuses a late result that would overwrite a newer
+one. The example runs locally in a temporary directory, without calling an AI
+model. The [walkthrough](docs/guides/verification-study.md) explains the
 inputs, decisions and output.
 
-Some calculations in these programs have **formal proofs**: mathematical
-arguments checked by a tool called Dafny against precise specifications and
-stated assumptions. A proof covers the specified calculation; it does not establish
-that every part of the Python program, its database or an outside service is
-correct.
-
-You can also use the following functions in your own Python programs:
+The calculation that picks what to rerun is one of the sixteen proved in Dafny. You
+can use it, and three related functions, in your own Python programs:
 
 | Python module | What it does | Code and proof |
 |---|---|---|
@@ -53,9 +95,10 @@ You can also use the following functions in your own Python programs:
 | [`plectis.publish`](docs/guides/publish.md) | Checks whether a worker can still save its result as the current one. | [Tested database code](src/plectis/publish.py); no formal implementation proof. |
 
 Dafny translates the proved calculations into Python. The `repair`,
-`compatibility` and `views` modules call that generated code. The proofs cover the supplied task dependencies, descriptions
-of program behaviour and report-writing rules. They do not cover the Python
-code that prepares inputs, SQLite storage or external services. Each module
+`compatibility` and `views` modules call that generated code. The proofs cover the
+supplied task dependencies, descriptions of program behaviour and report-writing
+rules. They do not cover the Python code that prepares inputs, SQLite storage or
+external services. Each module
 can be imported separately; [copying and installation instructions](examples/operations/README.md)
 explain how.
 
@@ -63,7 +106,7 @@ An ordinary cache makes the same reuse decisions in this example. Whether the
 proved version is more useful in practice still needs evaluation.
 
 <details>
-<summary>Recheck the formal proofs</summary>
+<summary>Recheck the Dafny proofs</summary>
 
 With **Dafny 4.11.0**, run:
 
@@ -109,7 +152,7 @@ proofs, or Swift, a programming language and compiler. The catalogue explains
 each component’s requirements; it is not a ready-made system for automating
 all of a research project.
 
-The [overview](docs/overview.md#the-public-workflow) follows one command from
+The [overview](docs/overview.md#what-one-run-does) follows one command from
 input to output. The larger private research system is separate from this
 repository.
 
@@ -176,6 +219,8 @@ contains the papers and proofs.
 
 | You want to… | Start here |
 |---|---|
+| Understand one proof, line by line | [Read a Rattle contract](docs/guides/read-a-contract.md) |
+| Check the claims, or look for a mistake | [What is proved and what is trusted](docs/guides/what-is-proved.md) |
 | Find out what to rerun after a workflow change | [Run the verification study](docs/guides/verification-study.md) and [choose an operation](examples/operations/README.md) |
 | Understand the project | [Why these tools belong together](docs/overview.md) |
 | Run something locally | [Quickstart](QUICKSTART.md) |
@@ -239,15 +284,16 @@ files, and the runner reports unavailable requirements.
 | [Work and continuity](ORGANS.md#work-landing--continuity) | Checking that a work record names its changes, validation results and commits. |
 
 <a href="https://wcook04.github.io/practical-formal-verification/explorer/">
-  <img src="assets/system-map-dark.png" alt="Practical Formal Verification component explorer: proof dials at the centre and on component stems, with rings of recorded checks and the rules each component cites." width="100%">
+  <img src="assets/system-map-dark.png" alt="The component explorer's map: 88 Python programs in seven families, each drawn as a column as tall as its code is long, with the 828 lines that use a proved function lit. Below each program is a square for every contract it uses, drawn from that contract's own results." width="100%">
 </a>
 
 [**Explore the component map →**](https://wcook04.github.io/practical-formal-verification/explorer/)
 <br>
-<sub>Select a component, proof or rule to inspect its source, recorded checks and limits. The map does not execute components or recheck proofs.</sub>
+<sub>Choose a component, contract or computation to see its source, checks and limits. The map shows saved records and runs nothing.</sub>
 
-Browse the [component catalogue](https://wcook04.github.io/practical-formal-verification/explorer/catalogue.html)
-and [coverage table](https://wcook04.github.io/practical-formal-verification/explorer/coverage.html).
+You can also browse the [877 contracts](https://wcook04.github.io/practical-formal-verification/explorer/contracts),
+the [components](https://wcook04.github.io/practical-formal-verification/explorer/catalogue) and
+[which checks each one has](https://wcook04.github.io/practical-formal-verification/explorer/coverage).
 The [project home](https://wcook04.github.io/) links the videos and related projects;
 the [agent navigation guide](https://wcook04.github.io/practical-formal-verification/llms.txt)
 provides text indexes and source links. For mathematics, follow the separate
@@ -330,27 +376,27 @@ The older `microcosm` command remains an alias.
 
 ## Explore the components locally
 
-The [component explorer](frontend/README.md) shows the sixteen computations
-proved with Dafny, the components that call them and the recorded checks for
-each component. Select an item to read its description, source and limits.
-With Python 3.11+, run from this clone:
+The [component explorer](frontend/README.md) shows the 877 Rattle contracts, the
+sixteen Dafny computations, the Python that calls them and the other checks each
+component has. On a contract's page you can set the inputs, step through the function
+and change one symbol to see which inputs then break a rule. With Python 3.11+, run from this
+clone:
 
 ```sh
 python3 frontend/serve.py --start-backend
 ```
 
 Open <http://127.0.0.1:8767/>. `make explorer` starts the same servers. No
-installation or model API key is needed. The explorer reads a validated
-snapshot; it does not run components or recheck proofs. For a hosted copy,
-[open the public explorer](https://wcook04.github.io/practical-formal-verification/explorer/).
+installation or model API key is needed. The explorer shows saved records; it does
+not run components or recheck proofs. There is also a
+[public copy](https://wcook04.github.io/practical-formal-verification/explorer/).
 
 ### Build another client
 
 The local server also provides an API: addresses another program can request
 to read component descriptions and saved results or search the catalogue.
 Follow the [API reference](docs/reference/component-http-api.md) and
-[implementation guide](docs/guides/frontend-implementation.md). The server
-reads saved results; it does not run components or recheck proofs.
+[implementation guide](docs/guides/frontend-implementation.md).
 
 ## Repository layout
 
@@ -360,14 +406,22 @@ reads the descriptions; records under `core/` and `atlas/` supply the structure
 and claims. The [architecture guide](docs/maintainers/architecture.md) explains
 which record to edit.
 
-For the verified operations, start with `formal/`, `src/plectis/` and
+The 877 contracts are in [`formal/rattle/`](formal/rattle/README.md), whose guide has
+a table of the files. The [computed values](formal/rattle/values.rt) and
+[their records](formal/rattle/values.json) are a good place to start reading.
+Python calls a contract by name with `plectis.rattle.decide`.
+`plectis.rattle.coverage()` lists each component's contracts and what each leaves to
+Python. To change one, follow
+[Add a contract and rerun the proofs](docs/guides/add-a-contract.md).
+
+For the functions you can import, start with `formal/`, `src/plectis/` and
 `examples/operations/`. The broader component catalogue, generated indexes and
 recorded experiments remain available separately; they are not prerequisites
 for using these APIs.
 
 ```text
 practical-formal-verification/
-├── formal/               Proofs and deliberately broken examples used to test them
+├── formal/               Rattle contracts, Dafny proofs, and broken copies that must fail
 ├── src/
 │   ├── plectis/           Python functions and command-line tools
 │   └── microcosm_core/    Python implementation; components in organs/
@@ -424,8 +478,9 @@ of files. That is why the source, test and stated limits are published together.
 <details>
 <summary>Limits by kind of example</summary>
 
-- **Formal proof:** Lean can check the supplied formal statement and proof.
-  A successful toolkit example does not prove an unrelated theorem.
+- **Formal proof:** a prover checks that a function follows its written rule, or
+  that a proof matches its statement. Whether the rule asks the right question is for
+  a person to judge. A successful toolkit example does not prove an unrelated theorem.
 - **Agent safety:** a replay does not establish that a deployed agent is safe.
   Its prepared cases cover specific checks, not every possible attack.
 - **Research and forecasting:** synthetic examples do not establish scientific
@@ -456,16 +511,20 @@ contributions belong in the [companion repository](https://github.com/wcook04/pl
 From the clone root:
 
 ```bash
-make check   # fast registry and Lean-source checks; no installation
-make ci      # tests, command smoke tests and a fresh package installation
+make check   # run this first: hashes, generated Python and registry; no installation
+make ci      # the public test suite, command smoke tests and a fresh package installation
 ```
+
+The public test suite has thousands of tests. GitHub runs it on every pull request, so on
+your computer you can start with the tests for the code you changed.
 
 `make ci` creates temporary environments and installs build and test
 dependencies, so it may need network access. `make help` lists narrower checks.
 Maintainers can run every registered public example with `make component-replays`
 and recheck the task and saved-result calculations with
 `make verify-operations DAFNY=/path/to/dafny`. Run
-`make verify-components DAFNY=/path/to/dafny` for the twelve additional proved calculations.
+`make verify-components DAFNY=/path/to/dafny` for the twelve additional proved calculations,
+and `make verify-rattle` for the 877 contracts, on a Mac with an Apple chip.
 The [validation guide](docs/maintainers/validation.md) explains dependencies,
 release records and generated files. Edit their source and run the owning
 builder rather than changing generated maps or recorded results by hand.

@@ -38,11 +38,23 @@ export const CLASS_OF_BACKING = Object.fromEntries(Object.entries(BACKING_OF).ma
 // identifier in words; a value missing from a labelled facet is unrecognised.
 const LABELS = new Map();
 const LABELLED = new Set();
+// The index's descriptions of the five component kinds are policy notes
+// ("projection mechanics only, not domain correctness"); a reader gets one
+// plain sentence for each instead, saying what the component does and what
+// the check covers.
+const KIND_GLOSS = {
+  algorithmic_projection: 'It computes a result from its inputs. The checks cover that computation only; whether the result is right for the field is unchecked.',
+  bounded_runtime_computation: 'It runs a computation inside Python with fixed limits on time and size. The checks cover that computation only.',
+  external_subprocess_witness: 'It runs an outside program and keeps the program’s output as evidence. The checks cover what that program reported.',
+  semantic_validator: 'It checks that its input matches a declared public format.',
+  verified_macro_body_import: 'It copies in a published block of code and checks the copy against the recorded original. The checks cover the copy only.',
+};
 export function setLabels(filters) {
   for (const [facet, values] of Object.entries(filters || {})) {
     for (const v of Array.isArray(values) ? values : []) {
       if (!v || !v.value || !v.label) continue;
-      LABELS.set(`${facet}\u0000${v.value}`, { label: v.label, description: v.description || '' });
+      const gloss = facet === 'evidence_class' ? KIND_GLOSS[v.value] : '';
+      LABELS.set(`${facet}\u0000${v.value}`, { label: v.label, description: gloss || v.description || '' });
       LABELLED.add(facet);
     }
   }
@@ -63,7 +75,10 @@ export function classWords(facet, value) {
 export function classDescription(facet, value) {
   return LABELS.get(`${facet}\u0000${value}`)?.description || '';
 }
-export const familyName = (family) => classWords('family', family);
+/** A group's name as a phrase: its commas and initials kept, one capital. */
+export function phrase(name) { const s = String(name).replace(/ & /g, ' and ').replace(/\b[A-Z][a-z]+/g, (w) => w.toLowerCase()); return s.charAt(0).toUpperCase() + s.slice(1); }
+/** The one way the site writes a family's name. */
+export const familyName = (family) => phrase(classWords('family', family));
 
 export function unrecognised(value) {
   return `Unrecognised value: ${value == null ? 'none' : String(value)}`;
@@ -96,7 +111,7 @@ const STATES = {
     configured_not_run: ['A rerun is set up for it.', null],
   },
   requirements_review: {
-    unrecorded: ['Nobody has recorded a check that the written rules say the right thing.', null],
+    unrecorded: ['No one is recorded as having checked that the written rules say what the component should do.', null],
   },
   fresh_prover: {
     not_run_by_index: ['The prover has not been run for this page.', null],
@@ -107,10 +122,10 @@ const STATES = {
     not_recorded_by_index: ['Nothing has been rerun for this page.', null],
   },
   current_backend_binding: {
-    not_checked: ['This page did not compare today\'s code with the saved results.', 'So it cannot say the two still match.'],
+    not_checked: ['This page did not check whether today\'s code still matches the saved results.', null],
   },
   proof_binding: {
-    current_hash_binding_pass: ['The proof and the code made from it matched their saved fingerprints when this snapshot was made.', 'Checked then, not now.'],
+    current_hash_binding_pass: ['The proof and the code made from it matched their saved SHA-256 hashes when this snapshot was made.', null],
   },
 };
 
@@ -162,71 +177,90 @@ export function proofShortName(proof) {
 }
 
 /** Plural helper: count(3, 'component') -> "3 components". */
-export function count(n, noun, plural = `${noun}s`) {
-  return `${n.toLocaleString('en-GB')} ${n === 1 ? noun : plural}`;
+export const plural = (noun) => (/[^aeiou]y$/.test(noun) ? `${noun.slice(0, -1)}ies` : /(s|x|ch|sh)$/.test(noun) ? `${noun}es` : `${noun}s`);
+export function count(n, noun, plural_ = plural(noun)) {
+  return `${n.toLocaleString('en-GB')} ${n === 1 ? noun : plural_}`;
 }
 
 // The map's rings, from the component outward. Each ring is one kind of
 // check, named with what does the checking and when; a component's cell is
 // filled where the coverage view lists it under that measure
-// (component_assurance.py, component_presence). Inks keep their meaning:
-// red where a machine checked something and the result was kept, azure where
-// something is stated or configured, ember for saved historical runs, and a
-// hatch where nothing has been established.
+// (component_assurance.py, component_presence), or, for the Rattle
+// rings, where the component's own Rattle summary records it. Proofs come
+// first. Colour is kept for the contract kinds and the Dafny red: the other
+// rings share one quiet ink, filled or empty, and a hatch where nothing has
+// been established.
 export const TRACKS = [
   {
-    id: 'proof', measure: 'retained_proof_metadata', ink: 'ran', short: 'Proved', wedge: 'Proved',
-    lay: 'A small part of it is proved',
+    group: 'rattle', id: 'rattle', measure: 'rattle_contracts', ink: 'ran', name: 'Runs Rattle-proved contracts',
+    line: 'Its own code calls contracts proved in Rattle.',
+    checker: 'Rattle prover', when: 'saved result',
+    words: 'The component\'s Python calls functions whose contracts are proved in Rattle. Each contract states what one small function must return.',
+    means: 'Rattle is a program prover. Each contract is a small piece of the component\'s logic, written as a function over Boolean and unsigned 32-bit inputs, with a rule its result must follow. Rattle proved each rule for every value of those inputs. The component\'s Python then calls that function: by default a Python version generated from the proved source, which is tested against it.',
+    filled: 'The component calls at least one proved contract. Every component does; its stack of cells, just outside its mark, shows how many and of which kind.',
+    empty: 'No Rattle contract is recorded for this component in this snapshot.',
+    not: 'That the component is proved end to end. Python still reads the inputs, runs the loops and does the file and database work, and each contract covers only its own function.',
+    example: 'The benchmark integrity replay calls eight: two decisions, three compiled predicates, two outcome rules and one computed value.',
+  },
+  {
+    group: 'rattle', id: 'backends', measure: 'rattle_replay_both_backends', ink: 'ran', name: 'Rerun with both Rattle versions',
+    line: 'A saved rerun was accepted with the compiled library and with the Python version.',
+    checker: 'Replay checker', when: 'saved result',
+    words: 'A saved rerun of the component was accepted twice: once with the compiled Rattle library, once with the Python version of the same functions.',
+    means: 'Python can call the proved functions in two forms: a library compiled from the proved source, or a Python version generated from the same source. The component was rerun on its stored inputs with each form, and the replay checker accepted the result both times.',
+    filled: 'Both reruns were accepted. That result is saved; nothing is rerun when you open this page.',
+    empty: 'For this component the rerun covered only its recorded details or its build, so it is not counted here.',
+    not: 'That the compiled library or the generated Python is proved. The proof is about the Rattle functions; these two forms are compared with them by tests.',
+    example: '84 of the 88 components were accepted with both forms. The other four were limited to checks of recorded details or of a build.',
+  },
+  {
+    group: 'dafny', id: 'proof', measure: 'retained_proof_metadata', ink: 'ran', name: 'Has a Dafny-proved computation',
     line: 'One small computation inside it is proved in Dafny.',
-    title: 'Proved with Dafny', checker: 'Dafny prover', when: 'saved result',
+    checker: 'Dafny prover', when: 'saved result',
     words: 'A small computation inside the component is proved to follow its written rules.',
-    means: 'Inside the component, one small piece of code makes a decision. Someone wrote down the rules that decision must follow, in a precise language called Dafny, and a program called a prover checked mathematically that the code follows those rules for every possible input, not just for a few test cases.',
+    means: 'One computation inside the component is written in Dafny, a programming language with its own prover, together with the rules its result must follow. The prover checked that the code follows those rules for every input the rules allow. A test checks only the inputs it tries.',
     filled: 'The component contains a proved piece like this, and the proof passed when it was last run. That result is saved.',
     empty: 'No proof of this kind is recorded for the component in this snapshot. Other rings may still show other checks.',
-    not: 'That the whole component is correct. Only that one decision is proved, and only against the rules as written: if the rules are wrong, the proof cannot tell.',
+    not: 'That the whole component is correct. Only that one computation is proved, and only against the rules as written: code can meet a wrong rule.',
     example: 'In the ownership component, the rule that a live claim on a file always beats a stale one is proved.',
   },
   {
-    id: 'variants', measure: 'source_linked_mutation_controls', ink: 'ran', short: 'Broken versions caught', wedge: 'Broken caught',
-    lay: 'Broken copies failed the proof',
+    group: 'dafny', id: 'variants', measure: 'source_linked_mutation_controls', ink: 'ran', name: 'Broken Dafny copies rejected',
     line: 'Copies with one deliberate mistake were rejected by the prover.',
-    title: 'Broken versions caught', checker: 'Dafny prover', when: 'saved result',
-    words: 'Copies of that computation with one deliberate mistake were rejected by the prover, so the rules really do constrain the code.',
-    means: 'A proof is only useful if the rules are strict enough to catch mistakes. To test that, copies of the proved code were made, each with one deliberate mistake, and the prover was run on them.',
+    checker: 'Dafny prover', when: 'saved result',
+    words: 'Copies of that computation with one deliberate mistake were rejected by the prover, so the rules rule out those particular mistakes.',
+    means: 'A proof is only useful if the rules are strict enough to reject wrong code. To test that, copies of the proved code were made, each with one deliberate mistake, and the prover was run on them.',
     filled: 'Every broken copy tried was rejected by the prover, as it should be. That result is saved.',
     empty: 'No result from trying broken copies is recorded for this component in this snapshot.',
-    not: 'That the rules would catch every possible mistake, only the ones that were tried.',
+    not: 'That the prover would reject every possible mistake. Only the copies made for this test were tried.',
     example: 'For the ownership component, one broken copy went back to the old rule of picking the first claim; the prover rejected it.',
   },
   {
-    id: 'bound', measure: 'index_time_hash_bindings', ink: 'ran', short: 'Code matches proof', wedge: 'Matches proof',
-    lay: 'The code it runs is the proved code',
-    line: "The running code matched the proved code's fingerprint.",
-    title: 'Running code matches the proof', checker: 'SHA-256 fingerprints', when: 'when the snapshot was made',
-    words: 'The code that runs is the code the proof was about: their fingerprints matched.',
-    means: 'The prover checks Dafny code, but the system runs Python. Dafny turns the proved code into Python automatically. This check compares digital fingerprints (SHA-256 hashes) of the proof and of the Python made from it with the fingerprints saved when the proof passed, to confirm that the code that runs is exactly the code that was proved.',
-    filled: 'The fingerprints matched when this snapshot of the project was made.',
-    empty: 'No matching proof and running-code fingerprints are recorded for this component in this snapshot.',
-    not: 'That the code still matches now. It was checked when the snapshot was made, and an edit made afterwards would not show here.',
-    example: 'The ownership component\'s five generated Python files all matched their saved fingerprints.',
+    group: 'dafny', id: 'bound', measure: 'index_time_hash_bindings', ink: 'ran', name: 'Saved code matches the Dafny proof',
+    line: 'The Python generated from the proof matched its saved SHA-256 hash.',
+    checker: 'SHA-256 hashes', when: 'when the snapshot was made',
+    words: 'When this snapshot was made, the Dafny source and the Python generated from it matched the SHA-256 hashes saved with the proof.',
+    means: 'The prover checks Dafny code, but the system runs Python. Dafny\'s compiler turns the proved code into Python. A SHA-256 hash is a 64-digit fingerprint of a file: change one character and it changes. This check compares the hashes of the Dafny source and of the generated Python with those saved when the proof passed, so an edit to either would show.',
+    filled: 'The hashes matched when this snapshot of the project was made.',
+    empty: 'No matching pair of hashes is recorded for this component in this snapshot.',
+    not: 'That Dafny\'s compiler is proved, or that the files still match today. They were compared when the snapshot was made.',
+    example: 'The ownership component\'s five generated Python files all matched their saved hashes.',
   },
   {
-    id: 'caller', measure: 'generated_runtime_bindings', ink: 'stated', short: 'Calls proved code', wedge: 'Calls proved',
-    lay: 'Its own code calls proved code',
+    group: 'dafny', id: 'caller', measure: 'generated_runtime_bindings', ink: 'ran', name: 'Calls Dafny-proved code',
     line: 'Its own code calls the proved computation directly.',
-    title: 'Calls the proved code', checker: 'Link in the source', when: 'declared',
+    checker: 'The call written in the code', when: 'read from the source',
     words: "The component's own code calls the proved computation directly.",
     means: 'Proved code only helps if the component actually uses it. This ring shows that the component\'s own code calls the proved computation, rather than a hand-written copy of the same decision.',
     filled: 'The source code records a direct call from the component to the proved computation.',
     empty: 'No such call is recorded, usually because the component has no proved part.',
-    not: 'That the call has been seen happening. It is a link written in the code, not a record of a run.',
+    not: 'That the call has been seen happening. It is a link written in the code. No run is recorded.',
     example: 'The ownership component hands every claim to the proved computation and acts on its answer.',
   },
   {
-    id: 'lean', measure: 'historical_lean_receipt_observations', ink: 'ran', short: 'Lean run', wedge: 'Lean run',
-    lay: 'Lean checked an example proof',
+    group: 'runs', id: 'lean', measure: 'historical_lean_receipt_observations', ink: 'ran', name: 'Lean run saved',
     line: 'A past run saved Lean accepting an example proof.',
-    title: 'Lean proof run saved', checker: 'Lean', when: 'past run',
+    checker: 'Lean', when: 'past run',
     words: 'A past run saved the Lean proof checker accepting an example proof.',
     means: 'Lean is a different proof checker, used for mathematics. A few components exist to run Lean on example proofs and record what happened.',
     filled: 'A saved run shows Lean checking an example proof.',
@@ -235,22 +269,20 @@ export const TRACKS = [
     example: 'The Lean and Lake proof witness ran Lean on a small project and saved that a wrong proof was rejected.',
   },
   {
-    id: 'replay', measure: 'configured_replay_routes', ink: 'stated', short: 'Rerun set up', wedge: 'Rerun set up',
-    lay: 'A rerun of it is set up',
+    group: 'runs', id: 'replay', measure: 'configured_replay_routes', ink: 'stated', name: 'Rerun set up',
     line: 'A rerun is configured for it.',
-    title: 'Rerun set up', checker: 'Replay checker', when: 'set up',
-    words: 'Everything needed to rerun the component is declared, and the replay checker at the centre would judge the rerun.',
-    means: 'Any component can be run again from scratch to see whether it still gives the same result. Its inputs, the command and what to compare are written down. A separate proved computation, the replay checker at the centre of the map, decides whether a rerun of everything is accepted.',
+    checker: 'The rerun configuration', when: 'no run implied',
+    words: 'The inputs, the command and what to compare are written down, so the component can be rerun and the result checked.',
+    means: 'Any component can be run again from scratch to see whether it still gives the same result. Its inputs, the command and what to compare are written down. A proved function, the replay checker, then decides whether a rerun of all 88 components is accepted.',
     filled: 'A rerun is set up for this component. Every component has one.',
     empty: 'No rerun is set up.',
     not: 'That anything has been rerun. Set up is not the same as passed.',
-    example: 'Every spoke on the map is one component\'s rerun, leading to the replay checker.',
+    example: 'On the map, each spoke is one component\'s rerun, leading to the replay checker at the centre.',
   },
   {
-    id: 'saved', measure: 'available_authority_artifacts', ink: 'saved', short: 'Past runs', wedge: 'Past runs',
-    lay: 'Earlier test results are saved',
+    group: 'runs', id: 'saved', measure: 'available_authority_artifacts', ink: 'saved', name: 'Past runs saved',
     line: 'Results of its earlier test runs are available.',
-    title: 'Past runs saved', checker: 'Its own tests', when: 'earlier',
+    checker: 'Its own tests', when: 'earlier',
     words: 'Results from earlier runs are saved.',
     means: 'Each component has its own tests. When they ran in the past, their results were saved, usually with the date.',
     filled: 'At least one past result is saved; most components have four.',
@@ -259,10 +291,9 @@ export const TRACKS = [
     example: 'The MCP tool authority component has four saved passes, the latest from 27 May 2026.',
   },
   {
-    id: 'whole', measure: null, ink: 'unknown', short: 'Whole claim', wedge: 'Whole claim',
-    lay: 'How much of its claim is checked',
+    group: 'runs', id: 'whole', measure: null, ink: 'unknown', name: 'Whole claim checked',
     line: 'How much of its whole claim is covered: unknown for every component.',
-    title: 'How much of its claim is checked', checker: 'Nobody yet', when: '',
+    checker: 'Nobody yet', when: '',
     words: "Nobody has worked out how much of any component's whole claim is covered.",
     means: 'Each component makes a claim about what it does. Nobody has yet split those claims into parts and matched each part to a check, so how much of each claim the checks cover is not known.',
     filled: '',
@@ -271,6 +302,65 @@ export const TRACKS = [
     example: '',
   },
 ];
+
+// The four kinds of Rattle contract, in the order each component's stack is
+// drawn from its mark outward (the API's rule_names order). The labels and
+// descriptions come from the API (overview.rattle.kinds); these are the
+// words used until they arrive, or for an index whose rows carry no label.
+export const KIND_ORDER = ['decisions', 'predicates', 'outcomes', 'values'];
+export const CONTRACT_KIND_WORDS = {
+  decisions: { label: 'Decisions', one: 'decision', plain: 'One yes-or-no choice the component acts on, written by hand.' },
+  predicates: { label: 'Compiled predicates', one: 'compiled predicate', plain: 'A true-or-false test in the component\u2019s Python, translated into Rattle automatically and proved equal to its rule.' },
+  outcomes: { label: 'Outcome rules', one: 'outcome rule', plain: 'Whether a check passes, a source is accepted or a saved result is reused.' },
+  values: { label: 'Computed values', one: 'computed value', plain: 'A number, given by an exact formula and usually further proved facts.' },
+};
+/** The words for a contract kind: the API's label when it has one. */
+export function kindLabel(model, id) {
+  const row = model?.rattle?.kinds?.find((k) => k.id === id);
+  return row?.label || CONTRACT_KIND_WORDS[id]?.label || identifierWords(id);
+}
+export function kindPlain(model, id) {
+  const row = model?.rattle?.kinds?.find((k) => k.id === id);
+  return row?.description || CONTRACT_KIND_WORDS[id]?.plain || '';
+}
+/** "u32" -> "unsigned 32-bit", "bool" -> "Boolean". */
+export function inputTypeWords(t) {
+  return t === 'u32' ? 'unsigned 32-bit' : t === 'bool' ? 'Boolean' : String(t || '');
+}
+/** A contract's name in words: body_<component>_<helper> -> "helper". */
+// British spelling for text shown as prose (titles, summaries and contract
+// names read out from identifiers); code identifiers keep their own.
+const BRITISH = /\b(normal|serial|kernel|optim|organ|minim|maxim|recogn|summar|priorit|initial|standard|real|util|author|categor|central|visual|special|character|general|synchron|custom|final|stabil|tokeni|canonical|parameter|memo|sanit|emphas|apolog|digit|vector|local|global|capital|neutral|special|materi)iz(e|ed|es|er|ers|ing|ation|ations)\b/gi;
+export function british(text) {
+  if (typeof text !== 'string') return text;
+  return text.replace(BRITISH, (m, stem, end) => `${stem}is${end}`)
+    .replace(/\bbehavior(s?)\b/g, 'behaviour$1').replace(/\bBehavior(s?)\b/g, 'Behaviour$1')
+    .replace(/\bcolor(s|ed|ing)?\b/g, 'colour$1');
+}
+export function contractWords(name, componentId = '') {
+  let s = String(name || '');
+  if (componentId && s.startsWith(`body_${componentId}_`)) s = s.slice(componentId.length + 6);
+  else if (s.startsWith('body_')) s = s.slice(5);
+  return british(s.replace(/_/g, ' '));
+}
+export const PROVED_WORDS = {
+  domain: 'Proved for every combination of the contract’s Boolean and unsigned 32-bit inputs.',
+  limit: 'No component is proved end to end: Python still reads the inputs, runs the loops and does the file and database work.',
+};
+
+// The rings in three groups, named across the key wedge when the rings are
+// too thin to carry their own names.
+// One name per ring, used everywhere a ring is named: the panel, the ring
+// key, the Key dialog, the component card, the coverage page and the
+// component page's own list (short, lay, title and wedge are that name).
+for (const t of TRACKS) t.short = t.lay = t.title = t.wedge = t.name;
+
+export const TRACK_GROUPS = [
+  { id: 'rattle', name: 'Rattle contracts' },
+  { id: 'dafny', name: 'Dafny proofs' },
+  { id: 'runs', name: 'Runs and records' },
+];
+
 export const TRACK_BY_ID = Object.fromEntries(TRACKS.map((t) => [t.id, t]));
 
 /** "01".."08": a ring's place, counted from the component outward. */
@@ -336,7 +426,7 @@ export function callerWords(ref) {
 
 // The four computations at the centre, named for what they do.
 export const CORE_NAMES = {
-  replay_admission: ['Replay checker', 'judges reruns of every component'],
+  replay_admission: ['Replay checker', 'accepts or refuses reruns of every component'],
   repair: ['Repair planner', 'plans what to rerun after a change'],
   compatibility: ['Compatibility check', 'checks a replacement behaves the same'],
   views: ['Public views', 'makes reports without private data'],
@@ -346,7 +436,7 @@ export const CORE_NAMES = {
 export function flowerWords(p, usedBy) {
   const n = p.verifiedTasks || 0;
   const m = p.mutants.length;
-  return `This dial is one small computation proved correct against written rules. ${usedBy} `
+  return `This dial is one small computation proved in Dafny against written rules. ${usedBy} `
     + `Its ${n} ${n === 1 ? 'tick is the proof check' : 'ticks are the proof checks'} that passed, and its ${m} ${m === 1 ? 'cross is a broken copy' : 'crosses are broken copies'} the prover rejected.`;
 }
 
@@ -370,7 +460,7 @@ const KIND_WORDS = {
 };
 // What each kind of rule is, in a reader's words.
 const KIND_PLAIN = {
-  axiom: 'a basic assumption the whole design rests on',
+  axiom: 'a basic assumption the design is built on',
   principle: 'a working rule that follows from the axioms',
   anti_principle: 'a known way of breaking the axioms',
 };

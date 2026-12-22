@@ -26,6 +26,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -480,6 +482,11 @@ def _normalize_sha256(value: object) -> str:
     return digest if digest.startswith("sha256:") else f"sha256:{digest}"
 
 
+@verified
+def _source_row_excludes_receipt_bodies(row: dict[str, Any]) -> bool:
+    return row.get("body_in_receipt") is False and row.get("body_text_in_receipt") is False
+
+
 def _source_module_manifest_result(
     input_dir: Path,
     *,
@@ -622,7 +629,7 @@ def _source_module_manifest_result(
                     subject_kind="source_module",
                 )
             )
-        if row.get("body_in_receipt") is not False or row.get("body_text_in_receipt") is not False:
+        if not _source_row_excludes_receipt_bodies(row):
             findings.append(
                 _finding(
                     "CERTIFICATE_KERNEL_SOURCE_MODULE_BODY_TEXT_RECEIPT_FORBIDDEN",
@@ -1090,7 +1097,17 @@ def _analyze_lean_project(
         text = path.read_text(encoding="utf-8")
         declarations = sorted(DECLARATION_RE.findall(text))
         file_imports = _import_names(text)
-        declaration_count += len(declarations)
+        file_declaration_count = len(declarations)
+        if (
+            is_u32(declaration_count)
+            and is_u32(file_declaration_count)
+            and file_declaration_count <= 2**32 - 1 - declaration_count
+        ):
+            declaration_count = decide(
+                "certificate_analyzer_declaration_total", declaration_count, file_declaration_count
+            )
+        else:
+            declaration_count += file_declaration_count
         imports.update(file_imports)
         public_source_path = (
             source_project_dir / path.relative_to(project_dir)
@@ -1650,7 +1667,12 @@ def _validate_transition_contract(
             count_observed=negative,
         )
         codes.append(code)
-    if row.get("oracle_visible") is True or row.get("provider_visible") is True:
+    oracle_visible = row.get("oracle_visible") is True
+    if decide(
+        "certificate_visibility_finding",
+        oracle_visible,
+        not oracle_visible and row.get("provider_visible") is True,
+    ):
         code = "CERTIFICATE_KERNEL_EXECUTION_PROVIDER_OR_ORACLE_VISIBLE"
         _record(
             findings,
@@ -1664,7 +1686,7 @@ def _validate_transition_contract(
         )
         codes.append(code)
     action = str(row.get("action_class") or "")
-    if action and action not in ALLOWED_ACTION_CLASSES:
+    if decide("certificate_unknown_action", bool(action), action in ALLOWED_ACTION_CLASSES):
         code = "CERTIFICATE_KERNEL_EXECUTION_ACTION_CLASS_UNKNOWN"
         _record(
             findings,
@@ -2021,6 +2043,11 @@ def _translate_cp2(
     return translations
 
 
+@verified
+def _evolve_reports_source_mutation(row: dict[str, Any]) -> bool:
+    return row.get("arbitrary_code_mutation") is True or row.get("source_mutation_authorized") is True
+
+
 def _run_evolve(
     packet: dict[str, Any],
     *,
@@ -2041,8 +2068,7 @@ def _run_evolve(
         artifact = str(row.get("mutated_artifact") or "")
         forbidden = (
             artifact not in ALLOWED_EVOLVE_ARTIFACTS
-            or row.get("arbitrary_code_mutation") is True
-            or row.get("source_mutation_authorized") is True
+            or _evolve_reports_source_mutation(row)
         )
         codes: list[str] = []
         if forbidden:
@@ -2251,14 +2277,13 @@ def _build_result(
         public_root=public_root,
         require_manifest=input_mode == "exported_certificate_kernel_execution_lab_bundle",
     )
-    source_module_blocked = (
-        input_mode == "exported_certificate_kernel_execution_lab_bundle"
-        and source_modules.get("status") != PASS
+    exported_bundle = input_mode == "exported_certificate_kernel_execution_lab_bundle"
+    source_module_blocked = decide(
+        "certificate_export_rejects_unchecked_source",
+        exported_bundle,
+        exported_bundle and source_modules.get("status") != PASS,
     )
-    standalone_exported_certificate = (
-        input_mode == "exported_certificate_kernel_execution_lab_bundle"
-        and not source_module_blocked
-    )
+    standalone_exported_certificate = exported_bundle and not source_module_blocked
     tool_versions = (
         _standalone_exported_tool_versions()
         if standalone_exported_certificate
@@ -2348,28 +2373,36 @@ def _build_result(
     findings.extend(source_modules.get("findings", []))
     source_open_body_imports = _source_open_body_import_summary(source_modules)
     certificate_families = _certificate_family_rows(manifest)
-    status = (
-        PASS
-        if secret_scan["blocking_hit_count"] == 0
-        and tool_versions["lean_available"]
-        and tool_versions["lake_available"]
-        and lake_project_build is not None
-        and lake_project_build["return_code"] == 0
-        and analyzer_receipt.get("declaration_count", 0) >= 8
-        and not missing
-        and len(transitions) >= 5
-        and len(accepted_transitions) >= 3
-        and len(residuals) >= 2
-        and len(cp2_effects) >= 1
-        and len(evolve_mutations) >= 1
-        and len(evolve_accepted) >= 1
-        and all(row.proof_body_exported is False for row in transitions)
-        and (
-            input_mode != "exported_certificate_kernel_execution_lab_bundle"
-            or source_modules["status"] == PASS
-        )
-        else "blocked"
+    scan_clean = secret_scan["blocking_hit_count"] == 0
+    lean_ready = scan_clean and bool(tool_versions["lean_available"])
+    lake_ready = lean_ready and bool(tool_versions["lake_available"])
+    built = lake_ready and lake_project_build is not None and lake_project_build["return_code"] == 0
+    analyzer_covered = built and analyzer_receipt.get("declaration_count", 0) >= 8
+    execution_covered = decide(
+        "certificate_execution_witness_coverage",
+        len(transitions) >= 5,
+        len(accepted_transitions) >= 3,
+        len(residuals) >= 2,
+        bool(cp2_effects),
+        bool(evolve_mutations) and bool(evolve_accepted),
     )
+    execution_ready = analyzer_covered and not missing and execution_covered
+    proof_bodies_excluded = execution_ready and all(
+        row.proof_body_exported is False for row in transitions
+    )
+    accepted = decide(
+        "certificate_lab_outcome",
+        scan_clean,
+        lean_ready,
+        lake_ready,
+        built,
+        analyzer_covered,
+        not missing,
+        execution_covered,
+        proof_bodies_excluded,
+        proof_bodies_excluded and (not exported_bundle or source_modules["status"] == PASS),
+    )
+    status = PASS if accepted else "blocked"
     return {
         "schema_version": "certificate_kernel_execution_lab_result_v1",
         "created_at": utc_now(),
@@ -2749,6 +2782,23 @@ def _certificate_family_rows(manifest: dict[str, Any]) -> list[dict[str, Any]]:
     return [row for row in families if row["row_count"] > 0]
 
 
+@verified
+def _readout_has_no_forbidden_authority_counts(
+    oracle: object,
+    provider: object,
+    proof_body: object,
+    source_mutation: object,
+    private_body: object,
+) -> bool:
+    return (
+        oracle == 0
+        and provider == 0
+        and proof_body == 0
+        and source_mutation == 0
+        and private_body == 0
+    )
+
+
 def build_public_readout(
     public_root: str | Path,
     *,
@@ -2796,24 +2846,21 @@ def build_public_readout(
     transparency = result.get("receipt_transparency_contract", {})
     if not isinstance(transparency, dict):
         transparency = RECEIPT_TRANSPARENCY_CONTRACT
-    dangerous_payload_absent = all(
-        counters.get(key, 0) == 0
-        for key in (
-            "oracle_forward_success_increment_count",
-            "provider_results_counted",
-            "proof_body_export_count",
-            "source_mutation_count",
-            "macro_private_body_import_count",
-        )
+    dangerous_payload_absent = _readout_has_no_forbidden_authority_counts(
+        counters.get("oracle_forward_success_increment_count", 0),
+        counters.get("provider_results_counted", 0),
+        counters.get("proof_body_export_count", 0),
+        counters.get("source_mutation_count", 0),
+        counters.get("macro_private_body_import_count", 0),
     )
-    status = (
-        PASS
-        if result.get("status") == PASS
-        and validation.get("status") == PASS
-        and acceptance.get("status") == PASS
-        and dangerous_payload_absent
-        else "blocked"
+    readout_ready = decide(
+        "certificate_public_readout_outcome",
+        result.get("status") == PASS,
+        validation.get("status") == PASS,
+        acceptance.get("status") == PASS,
+        dangerous_payload_absent,
     )
+    status = PASS if readout_ready else "blocked"
     evidence_refs = [
         _display(path, public_root=root)
         for path in (

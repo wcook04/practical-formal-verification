@@ -1,0 +1,235 @@
+// json
+fn json_prefix_encoding(length: u32, first: u32, second: u32, third: u32, fourth: u32) -> u32
+    ensures exact {
+        result ≡ cond (leb 4 length && ((eqb first 0 && eqb second 0 && eqb third 254 && eqb fourth 255) || (eqb first 255 && eqb second 254 && eqb third 0 && eqb fourth 0))) 7
+            (cond (leb 2 length && ((eqb first 254 && eqb second 255) || (eqb first 255 && eqb second 254))) 4
+            (cond (leb 3 length && eqb first 239 && eqb second 187 && eqb third 191) 1
+            (cond (leb 4 length && eqb first 0 && eqb second 0) 6
+            (cond ((leb 4 length || eqb length 2) && eqb first 0) 3
+            (cond (leb 4 length && eqb second 0 && eqb third 0 && eqb fourth 0) 5
+            (cond ((leb 4 length || eqb length 2) && eqb second 0) 2 0))))))
+    }
+    ensures bounded { result ≤ 7 }
+{
+    if length >= 4 && ((first == 0 && second == 0 && third == 254 && fourth == 255) || (first == 255 && second == 254 && third == 0 && fourth == 0)) { return 7; }
+    if length >= 2 && ((first == 254 && second == 255) || (first == 255 && second == 254)) { return 4; }
+    if length >= 3 && first == 239 && second == 187 && third == 191 { return 1; }
+    if length >= 4 && first == 0 && second == 0 { return 6; }
+    if (length >= 4 || length == 2) && first == 0 { return 3; }
+    if length >= 4 && second == 0 && third == 0 && fourth == 0 { return 5; }
+    if (length >= 4 || length == 2) && second == 0 { return 2; }
+    0
+}
+
+// json
+fn jsonl_blank_codepoint(codepoint: u32) -> bool
+    ensures { result ≡ ((leb 9 codepoint && leb codepoint 13) || (leb 28 codepoint && leb codepoint 32) || eqb codepoint 133 || eqb codepoint 160 || eqb codepoint 5760 || (leb 8192 codepoint && leb codepoint 8202) || eqb codepoint 8232 || eqb codepoint 8233 || eqb codepoint 8239 || eqb codepoint 8287 || eqb codepoint 12288) }
+{
+    if codepoint >= 9 && codepoint <= 13 { return true; }
+    if codepoint >= 28 && codepoint <= 32 { return true; }
+    if codepoint == 133 || codepoint == 160 || codepoint == 5760 { return true; }
+    if codepoint >= 8192 && codepoint <= 8202 { return true; }
+    if codepoint == 8232 || codepoint == 8233 || codepoint == 8239 { return true; }
+    if codepoint == 8287 || codepoint == 12288 { return true; }
+    false
+}
+
+// queue
+fn metabolism_queue_write_effect(operation: u32, state: u32, claim_ready: bool, run_present: bool, finalize: bool, succeeded: bool) -> u32
+    ensures exact {
+        result ≡ cond (eqb operation 1)
+            (cond (claim_ready && (eqb state 1 || eqb state 4)) 2 0)
+            (cond (eqb operation 2)
+                (cond (leb 1 state && leb state 6) 3 0)
+                (cond (eqb operation 3 && run_present)
+                    (cond finalize (cond succeeded 5 6) 1)
+                    0))
+    }
+    ensures bounded { result ≤ 6 }
+{
+    if operation == 1 {
+        if !claim_ready { return 0; }
+        if state == 1 || state == 4 { return 2; }
+        return 0;
+    }
+    if operation == 2 {
+        if state >= 1 && state <= 6 { return 3; }
+        return 0;
+    }
+    if operation != 3 || !run_present { return 0; }
+    if !finalize { return 1; }
+    if succeeded { return 5; }
+    6
+}
+
+// trace
+fn classify_observed_trace_transfer(observed: u32, successor: u32, target: u32, shape: u32) -> u32
+    ensures exact {
+        result ≡ cond (eqb shape 1 && eqb observed successor) 1
+            (cond (eqb shape 2 && eqb observed target) 2
+            (cond (eqb shape 3 && eqb observed target) 3
+            (cond (eqb shape 3 && eqb observed successor) 4
+            (cond (eqb shape 4 && eqb observed target) 5
+            (cond (eqb shape 5 && eqb observed successor) 6
+            (cond (eqb shape 6 && eqb observed successor) 7 0)))))) }
+    ensures bounded { result ≤ 7 }
+{
+    if shape == 1 && observed == successor { return 1; }
+    if shape == 2 && observed == target { return 2; }
+    if shape == 3 && observed == target { return 3; }
+    if shape == 3 && observed == successor { return 4; }
+    if shape == 4 && observed == target { return 5; }
+    if shape == 5 && observed == successor { return 6; }
+    if shape == 6 && observed == successor { return 7; }
+    0
+}
+
+// trace
+fn classify_observed_trace_exit(observed: u32, expected: u32, returning: bool, yielding: bool, unwinding: bool, known_offset: bool) -> u32
+    ensures exact {
+        result ≡ cond known_offset
+            (cond returning (cond (eqb observed expected) 1 0)
+            (cond yielding (cond (eqb observed expected) 2 0)
+            (cond unwinding 3 0))) 0 }
+    ensures bounded { result ≤ 3 }
+{
+    if !known_offset { return 0; }
+    if returning {
+        if observed == expected { return 1; }
+        return 0;
+    }
+    if yielding {
+        if observed == expected { return 2; }
+        return 0;
+    }
+    if unwinding { return 3; }
+    0
+}
+
+// worker
+fn worker_capture_chunk_size(retained: u32, incoming: u32, limit: u32) -> u32
+    ensures exact { result ≡ cond (leb limit retained) 0 (cond (leb incoming (limit - retained)) incoming (limit - retained)) }
+    ensures bounded { result ≤ incoming }
+{
+    if retained >= limit { return 0; }
+    if incoming > limit - retained { return limit - retained; }
+    incoming
+}
+
+// worker
+fn worker_log_truncated(discarded_input: bool, rendered_bytes: u32, limit: u32) -> bool
+    ensures { result ≡ (discarded_input || ltb limit rendered_bytes) }
+{
+    if discarded_input { return true; }
+    rendered_bytes > limit
+}
+
+// worker
+fn worker_result_size_allowed(observed_bytes: u32, limit: u32) -> bool
+    ensures { result ≡ leb observed_bytes limit }
+{
+    if observed_bytes > limit { return false; }
+    true
+}
+
+// worker
+fn worker_admission_agrees(flag_is_bool: bool, reported_acceptance: bool, kernel_acceptance: bool, summary_passes: bool) -> bool
+    ensures { result ≡ (flag_is_bool && cond kernel_acceptance (reported_acceptance && summary_passes) ((not reported_acceptance) && (not summary_passes))) }
+{
+    if !flag_is_bool { return false; }
+    if kernel_acceptance { return reported_acceptance && summary_passes; }
+    !reported_acceptance && !summary_passes
+}
+
+// worker
+fn worker_pass_evidence_consistent(execution_passed: bool, no_failures: bool, row_passed: bool, receipt_written: bool, one_write: bool, same_source: bool) -> bool
+    ensures { result ≡ (execution_passed && (no_failures && (row_passed && (receipt_written && (one_write && same_source))))) }
+{
+    if !execution_passed || !no_failures { return false; }
+    if !row_passed || !receipt_written { return false; }
+    if !one_write { return false; }
+    same_source
+}
+
+// worker
+fn worker_replay_exit_code(replay_passes: bool) -> u32
+    ensures exact { result ≡ cond replay_passes 0 1 }
+    ensures bounded { result ≤ 1 }
+{
+    if replay_passes { return 0; }
+    1
+}
+
+// worker
+fn worker_limits_allow_launch(timeout_valid: bool, log_limit: u32) -> bool
+    ensures { result ≡ (timeout_valid && leb log_limit 1048576) }
+{
+    if !timeout_valid { return false; }
+    log_limit <= 1048576
+}
+
+// worker
+fn worker_capture_disposition(timed_out: bool, lingering: bool, reportable_exit: bool) -> u32
+    ensures exact { result ≡ cond timed_out 1 (cond lingering 2 (cond reportable_exit 0 3)) }
+    ensures bounded { result ≤ 3 }
+{
+    if timed_out { return 1; }
+    if lingering { return 2; }
+    if !reportable_exit { return 3; }
+    0
+}
+
+// worker
+fn worker_summary_envelope_valid(fields_match: bool, schema_matches: bool, replay_is_object: bool) -> bool
+    ensures { result ≡ (fields_match && (schema_matches && replay_is_object)) }
+{
+    if !fields_match || !schema_matches { return false; }
+    replay_is_object
+}
+
+// writes
+fn write_transition(phase: u32, succeeded: bool, has_observers: bool) -> u32
+    ensures exact {
+        result ≡ cond (eqb phase 0) (cond succeeded 1 8)
+            (cond (eqb phase 1) (cond succeeded 2 8)
+            (cond (eqb phase 2) (cond succeeded 3 5)
+            (cond (eqb phase 3) (cond succeeded (cond has_observers 4 7) 5)
+            (cond (eqb phase 4) (cond succeeded 7 6)
+            (cond (eqb phase 5) 8
+            (cond (eqb phase 6) 9
+            (cond (leb phase 10) phase 10)))))))
+    }
+    ensures bounded { result ≤ 10 }
+    ensures replace_after_closed_serialization {
+        eqb result 3 ≡ (eqb phase 2 && succeeded)
+    }
+    ensures notify_after_replacement {
+        eqb result 4 ≡ (eqb phase 3 && succeeded && has_observers)
+    }
+{
+    if phase == 0 {
+        if succeeded { return 1; }
+        return 8;
+    }
+    if phase == 1 {
+        if succeeded { return 2; }
+        return 8;
+    }
+    if phase == 2 {
+        if succeeded { return 3; }
+        return 5;
+    }
+    if phase == 3 {
+        if !succeeded { return 5; }
+        if has_observers { return 4; }
+        return 7;
+    }
+    if phase == 4 {
+        if succeeded { return 7; }
+        return 6;
+    }
+    if phase == 5 { return 8; }
+    if phase == 6 { return 9; }
+    if phase <= 10 { return phase; }
+    10
+}

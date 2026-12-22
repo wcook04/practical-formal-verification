@@ -12,6 +12,7 @@ effects live behind explicit calls.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import re
@@ -21,7 +22,9 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from typing import Any, BinaryIO, Callable, Iterator
+
+from plectis.rattle import decide, is_u32
 
 from microcosm_core.schemas import StrictJsonError, read_json_strict
 
@@ -441,6 +444,95 @@ def _payload_with_stable_created_at(
     return stable_payload
 
 
+(
+    _PREPARE_WRITE,
+    _CREATE_TEMPORARY,
+    _SERIALIZE_TEMPORARY,
+    _REPLACE_TARGET,
+    _NOTIFY_OBSERVERS,
+    _CLEANUP_BEFORE_REPLACE,
+    _CLEANUP_AFTER_REPLACE,
+    _WRITE_DONE,
+    _WRITE_FAILED_BEFORE_REPLACE,
+    _WRITE_FAILED_AFTER_REPLACE,
+    _INVALID_WRITE_PHASE,
+) = range(11)
+
+
+def _next_receipt_write_phase(phase: int, succeeded: bool, has_observers: bool) -> int:
+    return decide("write_transition", phase, succeeded, has_observers)
+
+
+def _discard_temporary_receipt(path: str, fd: int | None, identity: tuple[int, int] | None) -> None:
+    if fd is not None:
+        try:
+            if identity is None:
+                info = os.fstat(fd)
+                identity = info.st_dev, info.st_ino
+        except OSError:
+            pass
+        finally:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+    if identity is None:
+        return
+    try:
+        found = os.lstat(path)
+        if (found.st_dev, found.st_ino) == identity:
+            os.unlink(path)
+    except OSError:
+        pass
+
+
+_RECEIPT_CHUNK_BYTES = 64 * 1024
+
+
+def _write_verified_receipt_chunk(stream: BinaryIO, offset: int, intended: bytes) -> int:
+    written = stream.write(intended)
+    if not is_u32(written):
+        raise OSError("invalid write count while staging receipt")
+    stream.seek(offset)
+    observed = stream.read(len(intended))
+    verified = decide("receipt_verified_chunk_size", len(intended), written, observed == intended)
+    if not verified:
+        raise OSError("incomplete or corrupt write while staging receipt")
+    return verified
+
+
+class _ReceiptStage(io.RawIOBase):
+    """Check bounded chunks emitted by the buffered text encoder on the same descriptor."""
+
+    def __init__(self, stream: BinaryIO) -> None:
+        super().__init__()
+        self.stream = stream
+        self.verified_size = 0
+        self.failure: BaseException | None = None
+
+    def writable(self) -> bool:
+        return True
+
+    def write(self, data: bytes | memoryview) -> int:
+        if self.failure is not None:
+            # Buffered close may retry a write after an earlier failure.
+            raise self.failure
+        view = memoryview(data)
+        try:
+            for start in range(0, len(view), _RECEIPT_CHUNK_BYTES):
+                intended = bytes(view[start:start + _RECEIPT_CHUNK_BYTES])
+                self.verified_size += _write_verified_receipt_chunk(self.stream, self.verified_size, intended)
+        except BaseException as error:
+            self.failure = error
+            raise
+        return len(view)
+
+
+def _receipt_candidate_stamp(stat: os.stat_result) -> tuple[int, int, int]:
+    # Some filesystems update timestamps on close, after the descriptor check.
+    return stat.st_dev, stat.st_ino, stat.st_size
+
+
 def _write_json_atomic_unchecked(path: str | Path, payload: dict[str, Any]) -> None:
     """
     Write write JSON atomic unchecked for the receipts flow.
@@ -449,27 +541,84 @@ def _write_json_atomic_unchecked(path: str | Path, payload: dict[str, Any]) -> N
     performed in this function.
     """
     target = Path(path)
-    payload_to_write = _payload_with_stable_created_at(
-        target, normalize_public_receipt_paths(payload)
-    )
-    observers = _RECEIPT_WRITE_OBSERVERS.get()
-    # Compute before IO, but publish only after the intended replace succeeds.
-    observation = ReceiptWriteObservation(target.resolve(), receipt_payload_digest(payload_to_write)) if observers else None
-    target.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f"{target.name}.", dir=str(target.parent))
+    phase = _PREPARE_WRITE
+    fd: int | None = None
+    tmp_name: str | None = None
+    temporary_identity: tuple[int, int] | None = None
+    candidate_stamp: tuple[int, int, int] | None = None
+    observation: ReceiptWriteObservation | None = None
+    replaced = False
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(payload_to_write, fh, ensure_ascii=True, indent=2, sort_keys=True)
-            fh.write("\n")
-        os.replace(tmp_name, target)
-        if observation is not None:
-            for observer in observers:
-                observer(observation)
-    except Exception:
-        try:
-            os.unlink(tmp_name)
-        except OSError:
-            pass
+        while phase <= _NOTIFY_OBSERVERS:
+            try:
+                if phase == _PREPARE_WRITE:
+                    payload_to_write = _payload_with_stable_created_at(
+                        target, normalize_public_receipt_paths(payload)
+                    )
+                    observers = _RECEIPT_WRITE_OBSERVERS.get()
+                    if observers:
+                        observation = ReceiptWriteObservation(
+                            target.resolve(), receipt_payload_digest(payload_to_write)
+                        )
+                elif phase == _CREATE_TEMPORARY:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    fd, tmp_name = tempfile.mkstemp(prefix=f"{target.name}.", dir=str(target.parent))
+                    temporary = os.fstat(fd)
+                    temporary_identity = temporary.st_dev, temporary.st_ino
+                elif phase == _SERIALIZE_TEMPORARY:
+                    # Keep ownership of the raw descriptor through fdopen and
+                    # stream failures. Advance only after the stream and fd close.
+                    if fd is None:
+                        raise RuntimeError("receipt serialization has no temporary descriptor")
+                    serializing_fd, fd = fd, None
+                    try:
+                        with os.fdopen(serializing_fd, "w+b", buffering=0, closefd=False) as fh:
+                            staged = _ReceiptStage(fh)
+                            with io.TextIOWrapper(io.BufferedWriter(staged, _RECEIPT_CHUNK_BYTES),
+                                                  encoding="utf-8") as text:
+                                json.dump(payload_to_write, text, ensure_ascii=True, indent=2, sort_keys=True)
+                                text.write("\n")
+                            file_stat = os.fstat(serializing_fd)
+                            if file_stat.st_size != staged.verified_size:
+                                raise OSError("receipt candidate has an unexpected size")
+                            candidate_stamp = _receipt_candidate_stamp(file_stat)
+                    finally:
+                        os.close(serializing_fd)
+                elif phase == _REPLACE_TARGET:
+                    if tmp_name is None or fd is not None or candidate_stamp is None:
+                        raise RuntimeError("receipt replacement has no closed temporary file")
+                    if _receipt_candidate_stamp(os.lstat(tmp_name)) != candidate_stamp:
+                        raise OSError("receipt candidate changed before replacement")
+                    os.replace(tmp_name, target)
+                    replaced = True
+                elif phase == _NOTIFY_OBSERVERS:
+                    if observation is None or not replaced:
+                        raise RuntimeError("receipt notification requires a replaced target and captured observation")
+                    for observer in observers:
+                        observer(observation)
+            except Exception:
+                phase = _next_receipt_write_phase(phase, False, observation is not None)
+                if phase in (_CLEANUP_BEFORE_REPLACE, _CLEANUP_AFTER_REPLACE):
+                    if tmp_name is None:
+                        raise RuntimeError("receipt cleanup has no temporary file")
+                    cleanup_path, tmp_name = tmp_name, None
+                    cleanup_fd, fd = fd, None
+                    # A successful replace gives up ownership of the old
+                    # pathname. An observer might already have reused it.
+                    if not replaced:
+                        _discard_temporary_receipt(cleanup_path, cleanup_fd, temporary_identity)
+                    phase = _next_receipt_write_phase(phase, True, observation is not None)
+                if phase not in (_WRITE_FAILED_BEFORE_REPLACE, _WRITE_FAILED_AFTER_REPLACE):
+                    raise RuntimeError("receipt failure did not reach a failure state")
+                raise
+            phase = _next_receipt_write_phase(phase, True, observation is not None)
+        if phase != _WRITE_DONE:
+            raise RuntimeError("receipt write did not reach a completion state")
+    except BaseException:
+        # The ordinary failure path consumes its cleanup step above. Keep a
+        # best-effort fallback if the decision dispatcher itself raises.
+        if tmp_name is not None and not replaced:
+            _discard_temporary_receipt(tmp_name, fd, temporary_identity)
         raise
 
 

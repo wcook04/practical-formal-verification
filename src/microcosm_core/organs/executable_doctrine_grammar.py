@@ -26,6 +26,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import base_receipt, write_json_atomic
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "executable_doctrine_grammar"
@@ -413,31 +414,32 @@ def validate_standard_registry(payload: object) -> dict[str, Any]:
                 subject_kind="standard",
             )
 
-        if str(row.get("standard_kind") or "").strip() == "prose" and row.get(
-            "claims_executable_authority"
-        ):
-            _record(
-                findings,
-                observed,
-                "PROSE_STANDARD_NOT_EXECUTABLE_AUTHORITY",
-                "Prose-only standard attempted to claim executable authority.",
-                case_id=case_id or "prose_standard_claims_runtime_authority",
-                subject_id=standard_id,
-                subject_kind="standard",
-            )
+        prose = str(row.get("standard_kind") or "").strip() == "prose"
+        executable_claim = prose and bool(row.get("claims_executable_authority"))
+        complete_claim = bool(row.get("claims_doctrine_complete"))
+        if decide("flag_doctrine_overclaim", prose, executable_claim, complete_claim):
+            if executable_claim:
+                _record(
+                    findings,
+                    observed,
+                    "PROSE_STANDARD_NOT_EXECUTABLE_AUTHORITY",
+                    "Prose-only standard attempted to claim executable authority.",
+                    case_id=case_id or "prose_standard_claims_runtime_authority",
+                    subject_id=standard_id,
+                    subject_kind="standard",
+                )
+            if complete_claim:
+                _record(
+                    findings,
+                    observed,
+                    "GRAMMAR_PASS_OVERCLAIMS_DOCTRINE_COMPLETE",
+                    "Grammar fixture attempted to claim doctrine completeness.",
+                    case_id=case_id or "grammar_index_pass_overclaims_doctrine_complete",
+                    subject_id=standard_id,
+                    subject_kind="standard",
+                )
 
-        if row.get("claims_doctrine_complete"):
-            _record(
-                findings,
-                observed,
-                "GRAMMAR_PASS_OVERCLAIMS_DOCTRINE_COMPLETE",
-                "Grammar fixture attempted to claim doctrine completeness.",
-                case_id=case_id or "grammar_index_pass_overclaims_doctrine_complete",
-                subject_id=standard_id,
-                subject_kind="standard",
-            )
-
-        if len(findings) == row_error_count and not case_id:
+        if decide("admit_doctrine_standard", len(findings) == row_error_count, bool(case_id)):
             accepted_rows.append(row)
         else:
             rejected_ids.add(standard_id)
@@ -688,7 +690,13 @@ def _receipt_relative_path(path: Path, public_root: Path) -> str:
     `as_posix`, `index`, `Path`, and 1 more.
     """
     if "receipts" in path.parts:
-        receipts_index = len(path.parts) - 1 - list(reversed(path.parts)).index("receipts")
+        part_count = len(path.parts)
+        reverse_index = list(reversed(path.parts)).index("receipts")
+        receipts_index = (
+            decide("doctrine_receipt_suffix_index", part_count, reverse_index)
+            if is_u32(part_count)
+            else part_count - 1 - reverse_index
+        )
         return Path(*path.parts[receipts_index:]).as_posix()
     return public_relative_path(path, display_root=public_root)
 
@@ -923,7 +931,10 @@ def validate(
     result = base_receipt(ORGAN_ID, FIXTURE_ID, command=command)
     result.update(
         {
-            "status": PASS if not missing_cases and scan_result["status"] == PASS else "blocked",
+            "status": (
+                PASS if decide("accept_doctrine_fixture_result", not missing_cases, scan_result["status"] == PASS)
+                else "blocked"
+            ),
             "anti_claim": GRAMMAR_ANTI_CLAIM,
             "authority_ceiling": GRAMMAR_AUTHORITY_CEILING,
             "expected_negative_cases": EXPECTED_NEGATIVE_CASES,
@@ -998,7 +1009,13 @@ def validate_standards_bundle(
     bundle_id = str(manifest.get("bundle_id") or "executable_doctrine_grammar_exported_standards_bundle")
     status = (
         PASS
-        if scan_result["status"] == PASS and not all_findings and accepted_rows and paper_result["valid_module_slugs"]
+        if decide(
+            "accept_public_standards_bundle",
+            scan_result["status"] == PASS,
+            not all_findings,
+            bool(accepted_rows),
+            bool(paper_result["valid_module_slugs"]),
+        )
         else "blocked"
     )
 
@@ -1144,6 +1161,11 @@ def _source_artifact_paths(input_dir: str | Path, *, public_root: Path) -> list[
     return paths
 
 
+@verified
+def _source_copy_body_boundary(row: dict[str, Any]) -> bool:
+    return row.get("body_copied") is True and row.get("body_in_receipt") is False
+
+
 def validate_source_module_imports(input_dir: str | Path, *, public_root: Path) -> dict[str, Any]:
     """
     Serialize
@@ -1234,7 +1256,7 @@ def validate_source_module_imports(input_dir: str | Path, *, public_root: Path) 
                     subject_kind="source_module",
                 )
             )
-        if row.get("body_copied") is not True or row.get("body_in_receipt") is not False:
+        if not _source_copy_body_boundary(row):
             findings.append(
                 _finding(
                     "EXECUTABLE_GRAMMAR_SOURCE_MODULE_BODY_BOUNDARY_INVALID",
@@ -1478,18 +1500,23 @@ def _fresh_metabolism_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("card_schema_version") != CARD_SCHEMA_VERSION:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_executable_grammar_metabolism_bundle":
-        return None
-    if payload.get("freshness_digest") != freshness_digest:
+    if not decide(
+        "reuse_doctrine_metabolism_receipt",
+        payload.get("card_schema_version") == CARD_SCHEMA_VERSION,
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_executable_grammar_metabolism_bundle",
+        payload.get("freshness_digest") == freshness_digest,
+    ):
         return None
     result = dict(payload)
     result["receipt_reused"] = True
     result["freshness_status"] = "current"
     return result
+
+
+@verified
+def _has_source_capsule_provenance(board: dict[str, Any]) -> bool:
+    return isinstance(board.get("source_capsule_provenance"), dict) and bool(board.get("source_capsule_provenance"))
 
 
 def _metabolism_bundle_findings(
@@ -1535,8 +1562,7 @@ def _metabolism_bundle_findings(
         findings.append(_finding("METABOLISM_BOARD_CASES_MISSING", "Grammar board has no public fixture cases."))
     if not _string_list(board.get("provider_replay_bridge")):
         findings.append(_finding("METABOLISM_PROVIDER_REPLAY_BRIDGE_MISSING", "Provider replay bridge rows are absent."))
-    source_capsules = board.get("source_capsule_provenance")
-    if not isinstance(source_capsules, dict) or not source_capsules:
+    if not _has_source_capsule_provenance(board):
         findings.append(_finding("METABOLISM_SOURCE_CAPSULES_MISSING", "Source capsule provenance is absent."))
     if "not a public release" not in str(board.get("claim_boundary") or "").lower():
         findings.append(_finding("METABOLISM_CLAIM_BOUNDARY_WEAK", "Claim boundary must reject public-release authority."))
@@ -1660,15 +1686,13 @@ def validate_executable_grammar_metabolism_bundle(
     scan_result = _receipt_safe_scan_result(
         _scan_metabolism_bundle_inputs(input_path, public_root)
     )
-    findings = [
-        *_metabolism_bundle_findings(
-            manifest=manifest,
-            board=board,
-            receipt=receipt,
-            readme_text=readme_text,
-        ),
-        *source_imports["findings"],
-    ]
+    specimen_findings = _metabolism_bundle_findings(
+        manifest=manifest,
+        board=board,
+        receipt=receipt,
+        readme_text=readme_text,
+    )
+    findings = [*specimen_findings, *source_imports["findings"]]
     source_open_body_imports = _source_open_body_import_summary(source_imports)
     source_capsules = board.get("source_capsule_provenance")
     source_capsule_count = len(source_capsules) if isinstance(source_capsules, dict) else 0
@@ -1686,9 +1710,12 @@ def validate_executable_grammar_metabolism_bundle(
         {
             "status": (
                 PASS
-                if not findings
-                and scan_result["status"] == PASS
-                and source_imports["status"] == PASS
+                if decide(
+                    "accept_doctrine_metabolism_bundle",
+                    not specimen_findings,
+                    scan_result["status"] == PASS,
+                    source_imports["status"] == PASS and not source_imports["findings"],
+                )
                 else "blocked"
             ),
             "input_mode": "exported_executable_grammar_metabolism_bundle",

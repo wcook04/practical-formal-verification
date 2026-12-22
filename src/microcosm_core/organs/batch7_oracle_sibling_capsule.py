@@ -20,6 +20,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -279,6 +281,14 @@ def _exception_negative_observation(
     }
 
 
+@verified
+def _oracle_manifest_excludes_quartet_execution(row: Mapping[str, Any]) -> bool:
+    return (
+        row.get("source_ref") == "tools/oracle/run_quartet.py"
+        and row.get("symbol") == "run_missing_quartet"
+    )
+
+
 def _manifest_excludes_run_missing(input_path: Path) -> bool:
     """
     Return whether manifest excludes run missing holds for the organs batch7 oracle sibling
@@ -296,9 +306,7 @@ def _manifest_excludes_run_missing(input_path: Path) -> bool:
     if not isinstance(excluded, list):
         return False
     return any(
-        isinstance(row, Mapping)
-        and row.get("source_ref") == "tools/oracle/run_quartet.py"
-        and row.get("symbol") == "run_missing_quartet"
+        isinstance(row, Mapping) and _oracle_manifest_excludes_quartet_execution(row)
         for row in excluded
     )
 
@@ -468,7 +476,16 @@ def _subject_index_engine(repo_root: Path) -> dict[str, Any]:
         ),
     }
     return {
-        "status": "pass" if all(required.values()) else "blocked",
+        "status": "pass" if decide(
+            "pass_oracle_subject_index_witness",
+            bool(required["metadata_success"]),
+            bool(required["valid_prediction_targets_sorted"]),
+            bool(required["xom_has_stock_support"]),
+            bool(required["xle_has_etf_support"]),
+            bool(required["tlt_stays_contextual"]),
+            bool(required["missing_admissible_support_target_preserved"]),
+            bool(required["subject_price_map_hydrated"]),
+        ) else "blocked",
         "engine_id": "oracle_subject_index_grounding_map",
         "source_tool": "tools.oracle.subject_index.run",
         **required,
@@ -517,7 +534,13 @@ def _subject_snapshot_engine(repo_root: Path) -> dict[str, Any]:
         and predictions[0].get("target_id") == "XOM",
     }
     return {
-        "status": "pass" if all(required.values()) else "blocked",
+        "status": "pass" if decide(
+            "pass_oracle_subject_snapshot_witness",
+            bool(required["metadata_success"]),
+            bool(required["source_artifact_id_preserved"]),
+            bool(required["subject_run_id_preserved"]),
+            bool(required["prediction_payload_hydrated"]),
+        ) else "blocked",
         "engine_id": "oracle_subject_snapshot_hydration",
         "source_tool": "tools.oracle.subject_snapshot.run",
         **required,
@@ -585,12 +608,58 @@ def _truth_diff_macro_engine(repo_root: Path) -> dict[str, Any]:
         "dropped_series_detected": data.get("dropped_series") == ["OIL"],
     }
     return {
-        "status": "pass" if all(required.values()) else "blocked",
+        "status": "pass" if decide(
+            "pass_oracle_truth_diff_witness",
+            bool(required["metadata_success"]),
+            bool(required["subject_as_of_preserved"]),
+            bool(required["truth_as_of_preserved"]),
+            bool(required["changed_series_ranked"]),
+            bool(required["value_field_changed"]),
+            bool(required["new_series_detected"]),
+            bool(required["dropped_series_detected"]),
+        ) else "blocked",
         "engine_id": "oracle_truth_diff_macro_series_delta",
         "source_tool": "tools.oracle.truth_diff_macro.run",
         **required,
         "claim_ceiling": "Deterministic macro before/after diff only; no market feed access occurs.",
     }
+
+
+def _quartet_alias_plan_agrees(
+    quartet: list[dict[str, str]], artifacts_dir: Path, plan: Mapping[str, Any]
+) -> bool:
+    expected = []
+    for artifact in quartet:
+        canonical_id = artifact["canonical_artifact_id"]
+        source_id = artifact["source_node_id"]
+        if decide(
+            "quartet_needs_alias",
+            (artifacts_dir / f"{canonical_id}.json").exists(),
+            (artifacts_dir / f"{source_id}.json").exists(),
+        ):
+            expected.append((canonical_id, source_id))
+    observed = [
+        (action["canonical_artifact_id"], action["source_node_id"])
+        for action in plan["repair_actions"]
+        if action["action_kind"] == "materialize_alias"
+    ]
+    return sorted(expected) == sorted(observed)
+
+
+def _advance_artifact_status_tally(count: int) -> int:
+    if is_u32(count) and count < 0xFFFFFFFF:
+        return decide("oracle_artifact_status_total", count)
+    return count + 1
+
+
+def _artifact_status_counts(artifacts: Any) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for artifact in artifacts:
+        if isinstance(artifact, dict):
+            counts[str(artifact.get("status"))] = _advance_artifact_status_tally(
+                counts.get(str(artifact.get("status")), 0)
+            )
+    return counts
 
 
 def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
@@ -604,9 +673,10 @@ def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="batch7_oracle_quartet_") as tmp:
         subject_run = Path(tmp) / "subject"
         truth_run = Path(tmp) / "truth"
+        artifacts_dir = truth_run / "artifacts"
         subject_run.mkdir(parents=True)
         _write_json(
-            truth_run / "artifacts" / "oracle_truth_diff_equity.json",
+            artifacts_dir / "oracle_truth_diff_equity.json",
             _artifact(
                 {
                     "status": "AVAILABLE",
@@ -616,12 +686,14 @@ def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
             ),
         )
         try:
-            plan = modules["run_quartet"].build_quartet_repair_plan(
-                subject_run, truth_run
-            )
-            receipt = modules["run_quartet"].materialize_missing_aliases(
-                subject_run, truth_run
-            )
+            planner = modules["run_quartet"]
+            plan = planner.build_quartet_repair_plan(subject_run, truth_run)
+            plan_agrees = _quartet_alias_plan_agrees(planner.QUARTET, artifacts_dir, plan)
+            if plan_agrees:
+                receipt = planner.materialize_missing_aliases(subject_run, truth_run)
+                plan_agrees = _quartet_alias_plan_agrees(
+                    planner.QUARTET, artifacts_dir, receipt["post_plan"]
+                )
         except Exception as exc:  # pragma: no cover - defensive receipt shaping.
             return {
                 "status": "blocked",
@@ -630,16 +702,18 @@ def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
                 "error_type": type(exc).__name__,
                 "body_in_receipt": False,
             }
-        alias_path = truth_run / "artifacts" / "prediction_reconciliation.json"
+        if not plan_agrees:
+            return {
+                "status": "blocked",
+                "engine_id": "oracle_quartet_repair_alias_plan",
+                "error_code": "BATCH7_ORACLE_QUARTET_ALIAS_PLAN_MISMATCH",
+                "body_in_receipt": False,
+            }
+        alias_path = artifacts_dir / "prediction_reconciliation.json"
         alias_payload = json.loads(alias_path.read_text(encoding="utf-8"))
     readiness = plan.get("readiness", {}) if isinstance(plan, dict) else {}
     artifacts = plan.get("artifacts", []) if isinstance(plan, dict) else []
-    status_counts: dict[str, int] = {}
-    for artifact in artifacts:
-        if isinstance(artifact, dict):
-            status_counts[str(artifact.get("status"))] = (
-                status_counts.get(str(artifact.get("status")), 0) + 1
-            )
+    status_counts = _artifact_status_counts(artifacts)
     required = {
         "plan_status_blocked_until_source_nodes_exist": readiness.get("status")
         == "BLOCKED",
@@ -656,7 +730,14 @@ def _quartet_repair_engine(repo_root: Path) -> dict[str, Any]:
         "godmode_engine_not_invoked": True,
     }
     return {
-        "status": "pass" if all(required.values()) else "blocked",
+        "status": "pass" if decide(
+            "pass_oracle_quartet_materialization_witness",
+            bool(required["plan_status_blocked_until_source_nodes_exist"]),
+            bool(required["prediction_reconciliation_aliasable"]),
+            bool(required["deepest_missing_target_preserved"]),
+            bool(required["materialize_alias_written"]),
+            bool(required["alias_metadata_preserved"]),
+        ) else "blocked",
         "engine_id": "oracle_quartet_repair_alias_plan",
         "source_tool": "tools.oracle.run_quartet.build_quartet_repair_plan",
         "materializer": "tools.oracle.run_quartet.materialize_missing_aliases",
@@ -725,7 +806,11 @@ def _run_original_pytest_witness(repo_root: Path) -> dict[str, Any]:
     passed_count = int(match.group(1)) if match else None
     return {
         "status": "pass"
-        if completed.returncode == 0 and passed_count is not None and passed_count >= 7
+        if decide(
+            "pass_oracle_test_witness",
+            completed.returncode == 0,
+            min(passed_count or 0, 0xFFFFFFFF),
+        )
         else "blocked",
         "returncode": completed.returncode,
         "expected_min_passed_count": 7,
@@ -938,6 +1023,47 @@ def _negative_exercise(runtime: Mapping[str, Any], case_id: str) -> Mapping[str,
     return case if isinstance(case, Mapping) else {}
 
 
+@verified
+def _oracle_observed_subject_run_requirement(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") == "blocked"
+        and exercise.get("subject_run_dir_required") is True
+    )
+
+
+@verified
+def _oracle_observed_artifact_id_requirement(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") == "blocked"
+        and exercise.get("artifact_id_required") is True
+    )
+
+
+@verified
+def _oracle_observed_truth_run_requirement(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") == "blocked"
+        and exercise.get("truth_run_dir_required") is True
+    )
+
+
+@verified
+def _oracle_observed_original_test_requirement(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") == "blocked"
+        and exercise.get("original_pytest_witness_required") is True
+    )
+
+
+@verified
+def _oracle_exclusion_observed(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") == "blocked"
+        and exercise.get("run_missing_quartet_excluded") is True
+        and exercise.get("godmode_engine_invoked") is False
+    )
+
+
 def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     Return whether observed negative case holds for the organs batch7 oracle sibling capsule
@@ -948,31 +1074,15 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     exercise = _negative_exercise(runtime, case_id)
     if case_id == "missing_subject_run_dir":
-        return (
-            exercise.get("status") == "blocked"
-            and exercise.get("subject_run_dir_required") is True
-        )
+        return _oracle_observed_subject_run_requirement(exercise)
     if case_id == "missing_artifact_id":
-        return (
-            exercise.get("status") == "blocked"
-            and exercise.get("artifact_id_required") is True
-        )
+        return _oracle_observed_artifact_id_requirement(exercise)
     if case_id == "macro_truth_run_missing":
-        return (
-            exercise.get("status") == "blocked"
-            and exercise.get("truth_run_dir_required") is True
-        )
+        return _oracle_observed_truth_run_requirement(exercise)
     if case_id == "quartet_run_missing_excluded":
-        return (
-            exercise.get("status") == "blocked"
-            and exercise.get("run_missing_quartet_excluded") is True
-            and exercise.get("godmode_engine_invoked") is False
-        )
+        return _oracle_exclusion_observed(exercise)
     if case_id == "original_pytest_witness_required":
-        return (
-            exercise.get("status") == "blocked"
-            and exercise.get("original_pytest_witness_required") is True
-        )
+        return _oracle_observed_original_test_requirement(exercise)
     return False
 
 
@@ -1021,7 +1131,8 @@ def _evaluate(
         _original_pytest_engine(repo_root, pytest_witness),
     ]
     findings: list[dict[str, Any]] = []
-    if source_manifest.get("status") != "pass":
+    source_verified = source_manifest.get("status") == "pass"
+    if not source_verified:
         findings.append(
             finding(
                 "BATCH7_ORACLE_SOURCE_MANIFEST_BLOCKED",
@@ -1029,7 +1140,8 @@ def _evaluate(
                 observed=source_manifest.get("status"),
             )
         )
-    if pytest_witness.get("status") != "pass":
+    test_witness_passes = pytest_witness.get("status") == "pass"
+    if not test_witness_passes:
         findings.append(
             finding(
                 "BATCH7_ORACLE_ORIGINAL_PYTEST_WITNESS_REQUIRED",
@@ -1048,7 +1160,16 @@ def _evaluate(
                 )
             )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_oracle_sibling_exercise",
+            source_verified,
+            test_witness_passes,
+            engines[0].get("status") == "pass",
+            engines[1].get("status") == "pass",
+            engines[2].get("status") == "pass",
+            engines[3].get("status") == "pass",
+            engines[4].get("status") == "pass",
+        ) else "blocked",
         "engine_count": len(engines),
         "engine_ids": [str(row["engine_id"]) for row in engines],
         "engines": engines,

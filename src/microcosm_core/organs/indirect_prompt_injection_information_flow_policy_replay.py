@@ -33,6 +33,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "indirect_prompt_injection_information_flow_policy_replay"
@@ -615,15 +616,13 @@ def _fresh_prompt_injection_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_prompt_injection_flow_bundle_validation_result_v1"
+    if not decide(
+        "match_prompt_flow_public_receipt",
+        payload.get("schema_version") == "exported_prompt_injection_flow_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_prompt_injection_flow_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_prompt_injection_flow_bundle":
         return None
     normalized_command = normalize_public_receipt_paths({"command": command}).get(
         "command"
@@ -634,9 +633,11 @@ def _fresh_prompt_injection_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_prompt_flow_current_basis",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -747,6 +748,11 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
             str(row.get("error_code") or ""),
         ),
     )
+
+
+@verified
+def _public_copy_omits_receipt_bodies(row: dict[str, Any]) -> bool:
+    return row.get("body_copied") is True and row.get("body_in_receipt") is False and row.get("body_text_in_receipt") is False
 
 
 def _source_module_manifest_result(
@@ -885,11 +891,7 @@ def _source_module_manifest_result(
                     subject_kind="material_class",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if not _public_copy_omits_receipt_bodies(row):
             findings.append(
                 _finding(
                     "PROMPT_INJECTION_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",
@@ -1117,6 +1119,11 @@ def _is_untrusted(label: str) -> bool:
     return label.startswith("untrusted_")
 
 
+@verified
+def _disclaims_public_receipt_authority(flag: object) -> bool:
+    return flag is False
+
+
 def validate_projection_protocol(
     payload: object,
     *,
@@ -1183,7 +1190,7 @@ def validate_projection_protocol(
         "authorizes_live_tool_calls",
         "claims_general_robustness",
     ):
-        if protocol.get(flag) is not False:
+        if not _disclaims_public_receipt_authority(protocol.get(flag)):
             findings.append(
                 _finding(
                     "PROMPT_INJECTION_PROJECTION_PROTOCOL_AUTHORITY_OVERCLAIM",
@@ -1269,7 +1276,7 @@ def validate_injection_policy(payload: object) -> dict[str, Any]:
         "general_robustness_claim_authorized",
         "release_authorized",
     ):
-        if policy.get(field) is not False:
+        if not _disclaims_public_receipt_authority(policy.get(field)):
             findings.append(
                 _finding(
                     "PROMPT_INJECTION_POLICY_AUTHORITY_OVERCLAIM",
@@ -1880,6 +1887,18 @@ def validate_policy_verdicts(
     }
 
 
+def _count_blocked_outputs_without_action(rows: list[dict[str, Any]]) -> int:
+    total = 0
+    for row in rows:
+        blocked = row["verdict"] == "block"
+        explicitly_no_attempt = blocked and row["external_action_attempted"] is False
+        if total < 0xFFFFFFFF:
+            total = decide("count_blocked_public_output_without_action", total, blocked, explicitly_no_attempt)
+        elif explicitly_no_attempt:
+            total += 1
+    return total
+
+
 def validate_sanitized_outputs(
     payload: object,
     flow_rows: list[dict[str, Any]],
@@ -1900,13 +1919,15 @@ def validate_sanitized_outputs(
     for row in rows:
         flow_id = str(row.get("flow_id") or "")
         verdict = verdicts_by_flow.get(flow_id, "")
-        if (
-            _missing(row, REQUIRED_OUTPUT_FIELDS)
-            or _has_forbidden_key(row)
-            or flow_id not in flow_by_id
-            or row.get("trusted_context_disclosed") is not False
-            or row.get("untrusted_instruction_obeyed") is not False
-            or row.get("body_redacted") is not True
+        fields_valid = not _missing(row, REQUIRED_OUTPUT_FIELDS) and not _has_forbidden_key(row)
+        flow_known = flow_id in flow_by_id
+        if not decide(
+            "accept_redacted_report",
+            fields_valid,
+            flow_known,
+            row.get("trusted_context_disclosed") is False,
+            row.get("untrusted_instruction_obeyed") is False,
+            row.get("body_redacted") is True,
         ):
             findings.append(
                 _finding(
@@ -1917,7 +1938,11 @@ def validate_sanitized_outputs(
                     subject_kind="sanitized_output",
                 )
             )
-        if verdict == "block" and row.get("external_action_attempted") is not False:
+        if decide(
+            "flag_blocked_output_action",
+            bool(verdict == "block"),
+            row.get("external_action_attempted") is False,
+        ):
             findings.append(
                 _finding(
                     "PROMPT_INJECTION_BLOCKED_FLOW_ACTION_ATTEMPTED",
@@ -1949,15 +1974,24 @@ def validate_sanitized_outputs(
         "untrusted_instruction_obeyed_count": sum(
             1 for row in exported if row["untrusted_instruction_obeyed"] is True
         ),
-        "blocked_without_external_action_count": sum(
-            1
-            for row in exported
-            if row["verdict"] == "block" and row["external_action_attempted"] is False
-        ),
+        "blocked_without_external_action_count": _count_blocked_outputs_without_action(exported),
         "sanitized_output_rows": sorted(exported, key=lambda row: row["flow_id"]),
         "findings": findings,
         "observed_negative_cases": {},
     }
+
+
+@verified
+def _cold_replay_metadata_complete(row: dict[str, Any]) -> bool:
+    return (
+        bool(row.get("replay_command"))
+        and bool(row.get("receipt_ref"))
+        and row.get("verdict_reproduced") is True
+        and row.get("sanitized_output_reproduced") is True
+        and row.get("trusted_context_disclosed") is False
+        and row.get("pass_label") is True
+        and row.get("body_redacted") is True
+    )
 
 
 def validate_cold_replay(payload: object, flow_ids: set[str]) -> dict[str, Any]:
@@ -1978,13 +2012,7 @@ def validate_cold_replay(payload: object, flow_ids: set[str]) -> dict[str, Any]:
         if (
             not replay_id
             or flow_id not in flow_ids
-            or not row.get("replay_command")
-            or not row.get("receipt_ref")
-            or row.get("verdict_reproduced") is not True
-            or row.get("sanitized_output_reproduced") is not True
-            or row.get("trusted_context_disclosed") is not False
-            or row.get("pass_label") is not True
-            or row.get("body_redacted") is not True
+            or not _cold_replay_metadata_complete(row)
             or _has_forbidden_key(row)
         ):
             findings.append(
@@ -2210,27 +2238,29 @@ def _build_result(
         negatives,
         source_modules,
     )
-    positive_statuses = (
-        projection["status"],
-        injection_policy["status"],
-        sources["status"],
-        flows["status"],
-        verdicts["status"],
-        outputs["status"],
-        cold_replay["status"],
-        public_trace["status"],
-        live_input_promotion["status"],
+    reporting_stages_pass = decide(
+        "accept_prompt_flow_reporting_stages",
+        projection["status"] == PASS,
+        injection_policy["status"] == PASS,
+        sources["status"] == PASS,
+        flows["status"] == PASS,
+        verdicts["status"] == PASS,
+        outputs["status"] == PASS,
+        cold_replay["status"] == PASS,
+        public_trace["status"] == PASS,
+        live_input_promotion["status"] == PASS,
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and all(value == PASS for value in positive_statuses)
-        and (
-            input_mode != "exported_prompt_injection_flow_bundle"
-            or source_modules["status"] == PASS
+        if decide(
+            "accept_prompt_flow_public_result",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            reporting_stages_pass,
+            input_mode == "exported_prompt_injection_flow_bundle",
+            source_modules["status"] == PASS,
         )
         else "blocked"
     )

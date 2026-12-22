@@ -18,6 +18,8 @@ import subprocess
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide, verified
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -515,7 +517,13 @@ def _mechanism_status(
                 missing_anchors.append(f"{module_id}:{anchor}")
     return {
         "mechanism_id": mechanism_id,
-        "status": "pass" if not missing_modules and not missing_anchors else "blocked",
+        "status": "pass"
+        if decide(
+            "proof_mechanism_has_source_evidence",
+            min(len(missing_modules), 0xFFFFFFFF),
+            min(len(missing_anchors), 0xFFFFFFFF),
+        )
+        else "blocked",
         "source_module_ids": module_ids,
         "claim_ceiling": mechanism.get("claim_ceiling"),
         "public_exercise": mechanism.get("public_exercise"),
@@ -655,17 +663,33 @@ def _lean_lake_compile_boundary(status: Any, error_class: Any) -> dict[str, Any]
 
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
-    if status == "pass":
+    if type(status) is str:
+        evidence_kind = decide(
+            "proof_compile_boundary_kind",
+            status == "pass",
+            status == "blocked",
+            status == "unavailable",
+        )
+    elif status == "pass":
+        evidence_kind = 1
+    elif status == "blocked":
+        evidence_kind = 2
+    elif status == "unavailable":
+        evidence_kind = 3
+    else:
+        evidence_kind = 0
+
+    if evidence_kind == 1:
         boundary_status = "live_compile_pass"
         realness_level = "r3_live_compile_probe_boundary"
         load_bearing = True
         load_bearing_for = "copied_certificate_kernel_zero_exit_elaboration"
-    elif status == "blocked":
+    elif evidence_kind == 2:
         boundary_status = "live_compile_reject"
         realness_level = "r3_live_compile_failure_boundary"
         load_bearing = True
         load_bearing_for = "copied_certificate_kernel_nonzero_exit_blocks_acceptance"
-    elif status == "unavailable":
+    elif evidence_kind == 3:
         boundary_status = "recorded_probe_unavailable"
         realness_level = "r3_recorded_probe_dependency_boundary"
         load_bearing = False
@@ -841,7 +865,11 @@ def _copied_proof_source_pressure(row: Mapping[str, Any], text: str) -> dict[str
     static_scan = _erdos_static_scan(text)
     return {
         "status": "pass"
-        if static_scan["status"] == "pass" and not missing_anchors
+        if decide(
+            "pass_copied_proof_source_scan",
+            static_scan["status"] == "pass",
+            min(len(missing_anchors), 0xFFFFFFFF),
+        )
         else "blocked",
         "module_id": row.get("module_id"),
         "material_class": row.get("material_class"),
@@ -881,8 +909,11 @@ def _synthetic_runtime_exercises(modules: Mapping[str, Mapping[str, Any]], publi
     lean_lake_probe = _lean_lake_probe(erdos_row, public_root=public_root)
     proof_bundle_status = (
         "blocked"
-        if proof_source_pressure["status"] != "pass"
-        or lean_lake_probe.get("status") == "blocked"
+        if decide(
+            "block_proof_authority_bundle",
+            proof_source_pressure["status"] == "pass",
+            lean_lake_probe.get("status") == "blocked",
+        )
         else "pass"
     )
     context_yield_attribution_present = "_compute_context_yield_attribution" in context_text
@@ -944,7 +975,11 @@ def _synthetic_runtime_exercises(modules: Mapping[str, Mapping[str, Any]], publi
             "taskpolicy_unavailable_passthrough": "taskpolicy_unavailable" in taskpolicy_text,
             "context_yield_attribution_present": context_yield_attribution_present,
             "accepted_scoped_read_guard": (
-                context_yield_attribution_present and context_guard_anchors_present
+                decide(
+                    "proof_bundle_scoped_read_guard",
+                    context_yield_attribution_present,
+                    context_guard_anchors_present,
+                )
             ),
         },
     }
@@ -958,6 +993,7 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
     probe, findings = _load_manifest(input_path)
+    probe_input_clear = not findings
     modules = _module_rows(source_manifest, public_root=public_root)
     expected_module_missing = [
         module_id for module_id in EXPECTED_MODULE_IDS if module_id not in modules
@@ -994,8 +1030,10 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
         _mechanism_status(row, modules=modules, public_root=public_root)
         for row in mechanisms
     ]
+    mechanism_anchors_clear = True
     for row in mechanism_rows:
         if row["status"] != "pass":
+            mechanism_anchors_clear = False
             findings.append(
                 _finding(
                     "BATCH4_MECHANISM_SOURCE_ANCHOR_MISSING",
@@ -1009,9 +1047,13 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
         if not expected_module_missing
         else {}
     )
+    bundle_statuses_clear = True
+    static_scan_clear = True
+    compile_probe_clear = True
     if runtime_exercises:
         for bundle_id in ("proof_bundle", "authority_bundle", "runtime_bundle"):
             if runtime_exercises.get(bundle_id, {}).get("status") != "pass":
+                bundle_statuses_clear = False
                 findings.append(
                     _finding(
                         "BATCH4_BUNDLE_EXERCISE_FAILED",
@@ -1021,6 +1063,7 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
                 )
         erdos = runtime_exercises["proof_bundle"]["erdos_static_scan"]
         if erdos.get("status") != "pass":
+            static_scan_clear = False
             findings.append(
                 _finding(
                     "BATCH4_ERDOS_STATIC_TOKEN_SCAN_FAILED",
@@ -1030,6 +1073,7 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
             )
         lean_lake_probe = runtime_exercises["proof_bundle"].get("lean_lake_probe", {})
         if isinstance(lean_lake_probe, Mapping) and lean_lake_probe.get("status") == "blocked":
+            compile_probe_clear = False
             findings.append(
                 _finding(
                     "BATCH4_LEAN_LAKE_PROBE_FAILED",
@@ -1039,7 +1083,18 @@ def _evaluate(input_path: Path, public_root: Path, source_manifest: dict[str, An
             )
 
     exercise_status = (
-        "pass" if not findings and source_manifest.get("status") == "pass" else "blocked"
+        "pass" if decide(
+            "pass_batch4_proof_authority_exercise",
+            probe_input_clear,
+            not expected_module_missing,
+            not missing_mechanisms,
+            not extra_mechanisms,
+            mechanism_anchors_clear,
+            bundle_statuses_clear,
+            static_scan_clear,
+            compile_probe_clear,
+            source_manifest.get("status") == "pass",
+        ) else "blocked"
     )
     semantic_negative_case_proofs = _semantic_negative_case_proofs(
         {
@@ -1241,6 +1296,32 @@ def _mechanism_by_negative_case(
     return {}
 
 
+@verified
+def _proof_grant_denial_observed(authority: Mapping[str, Any]) -> bool:
+    return (
+        authority.get("grant_forbidden_context_denies") is True
+        and authority.get("launch_authorized") is False
+        and authority.get("model_dispatch") is False
+        and authority.get("runtime_execution") is False
+    )
+
+
+@verified
+def _proof_bitemporal_supersession_observed(runtime_bundle: Mapping[str, Any]) -> bool:
+    return (
+        runtime_bundle.get("bitemporal_claim_events_present") is True
+        and runtime_bundle.get("bitemporal_supersession_present") is True
+    )
+
+
+@verified
+def _proof_scoped_read_witness_observed(runtime_bundle: Mapping[str, Any]) -> bool:
+    return (
+        runtime_bundle.get("context_yield_attribution_present") is True
+        and runtime_bundle.get("accepted_scoped_read_guard") is True
+    )
+
+
 def _runtime_case_observed(
     exercise: Mapping[str, Any],
     case_id: str,
@@ -1342,10 +1423,7 @@ def _runtime_case_observed(
         },
         "grant_forbidden_context": {
             "observer_id": "grant_denial_no_dispatch",
-            "computed": authority.get("grant_forbidden_context_denies") is True
-            and authority.get("launch_authorized") is False
-            and authority.get("model_dispatch") is False
-            and authority.get("runtime_execution") is False,
+            "computed": _proof_grant_denial_observed(authority),
             "observed": {
                 "grant_forbidden_context_denies": authority.get(
                     "grant_forbidden_context_denies"
@@ -1375,8 +1453,7 @@ def _runtime_case_observed(
         },
         "bitemporal_expired_claim": {
             "observer_id": "bitemporal_claim_event_supersession_anchors",
-            "computed": runtime_bundle.get("bitemporal_claim_events_present") is True
-            and runtime_bundle.get("bitemporal_supersession_present") is True,
+            "computed": _proof_bitemporal_supersession_observed(runtime_bundle),
             "observed": {
                 "bitemporal_claim_events_present": runtime_bundle.get(
                     "bitemporal_claim_events_present"
@@ -1397,8 +1474,7 @@ def _runtime_case_observed(
         },
         "context_accepted_read_guard": {
             "observer_id": "context_yield_scoped_read_guard_anchors",
-            "computed": runtime_bundle.get("context_yield_attribution_present") is True
-            and runtime_bundle.get("accepted_scoped_read_guard") is True,
+            "computed": _proof_scoped_read_witness_observed(runtime_bundle),
             "observed": {
                 "context_yield_attribution_present": runtime_bundle.get(
                     "context_yield_attribution_present"
@@ -1568,11 +1644,14 @@ def _computed_negative_case_verdict(
         public_root=public_root,
     )
     computed = (
-        exercise.get("status") == "pass"
-        and mechanism.get("status") == "pass"
-        and runtime_case.get("computed") is True
-        and overclaim_shape.get("status") == "pass"
-        and fixture_runtime_probe.get("status") == "pass"
+        decide(
+            "proof_authority_negative_witness_computed",
+            exercise.get("status") == "pass",
+            mechanism.get("status") == "pass",
+            runtime_case.get("computed") is True,
+            overclaim_shape.get("status") == "pass",
+            fixture_runtime_probe.get("status") == "pass",
+        )
     )
     evidence = {
         "mechanism": mechanism,

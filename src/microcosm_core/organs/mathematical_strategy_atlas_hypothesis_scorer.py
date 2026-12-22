@@ -18,6 +18,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -1298,6 +1300,33 @@ def _feature_overlap_count(problem_features: set[str], strategy: dict[str, Any])
     return len(problem_features & match_features)
 
 
+def _strategy_retrieval_bonus(hits: int) -> int:
+    uncapped = hits * RETRIEVAL_TERM_BONUS
+    if is_u32(uncapped) and is_u32(RETRIEVAL_BONUS_CAP):
+        return decide("atlas_bounded_retrieval_bonus", uncapped, RETRIEVAL_BONUS_CAP)
+    return min(uncapped, RETRIEVAL_BONUS_CAP)
+
+
+def _weighted_strategy_score(trigger_hits: int, negative_hits: int, bonus: int) -> int:
+    offset = 1 << 31
+    if (
+        TRIGGER_FEATURE_WEIGHT == 4
+        and NEGATIVE_TRIGGER_PENALTY == 3
+        and is_u32(trigger_hits)
+        and is_u32(negative_hits)
+        and is_u32(bonus)
+        and bonus < offset
+        and negative_hits <= offset // 3
+        and trigger_hits <= (offset - 1 - bonus) // 4
+    ):
+        return decide("atlas_offset_weighted_score", trigger_hits, negative_hits, bonus) - offset
+    return (
+        trigger_hits * TRIGGER_FEATURE_WEIGHT
+        - negative_hits * NEGATIVE_TRIGGER_PENALTY
+        + bonus
+    )
+
+
 def _score_strategy(
     *,
     strategy_id: str,
@@ -1324,11 +1353,11 @@ def _score_strategy(
         for term in retrieval_query_terms
         if term.lower() in retrieval_text
     ]
-    retrieval_bonus = min(len(retrieval_hits) * RETRIEVAL_TERM_BONUS, RETRIEVAL_BONUS_CAP)
-    score = (
-        len(trigger_hits) * TRIGGER_FEATURE_WEIGHT
-        - len(negative_hits) * NEGATIVE_TRIGGER_PENALTY
-        + retrieval_bonus
+    retrieval_bonus = _strategy_retrieval_bonus(len(retrieval_hits))
+    score = _weighted_strategy_score(
+        len(trigger_hits),
+        len(negative_hits),
+        retrieval_bonus,
     )
     return {
         "strategy_id": strategy_id,
@@ -1377,6 +1406,11 @@ def _normalized_candidate_scores(payload: object) -> list[dict[str, Any]]:
     return rows
 
 
+@verified
+def _declared_value_is_integer(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _verify_declared_case_outcomes(
     case: dict[str, Any],
     derived_case: dict[str, Any],
@@ -1400,7 +1434,7 @@ def _verify_declared_case_outcomes(
             )
         elif field in {"score", "retrieval_bonus"}:
             declared_raw = case.get(field)
-            if isinstance(declared_raw, int) and not isinstance(declared_raw, bool):
+            if _declared_value_is_integer(declared_raw):
                 declared_value = declared_raw
             else:
                 # Lossy coercion (int(14.9) == 14, True == 1) must not
@@ -1424,8 +1458,8 @@ def _verify_declared_case_outcomes(
         "declared_outcome_fields_present": declared_fields_present,
         "declared_outcome_mismatches": mismatches,
         "declared_selection_label_only": declared_selection_label_only,
-        "declared_outcome_verification_pass": (
-            not mismatches and not declared_selection_label_only
+        "declared_outcome_verification_pass": decide(
+            "atlas_declaration_verifies", bool(mismatches), declared_selection_label_only
         ),
         "declared_outcome_status": (
             "declared_selection_label_only_forbidden"
@@ -1465,6 +1499,11 @@ def _record_declared_selection_label_only(
         subject_id=f"{case_id}:selected_strategy_id",
         subject_kind="strategy_id",
     )
+
+
+@verified
+def _strategy_enters_positive_ranking(score) -> bool:
+    return score > 0
 
 
 def _score_case(
@@ -1513,16 +1552,24 @@ def _score_case(
     negative_trigger_hits: list[str] = []
     retrieval_term_hits: list[str] = []
     retrieval_bonus = 0
-    positive_scored = [row for row in scored if row["score"] > 0]
+    positive_scored = [row for row in scored if _strategy_enters_positive_ranking(row["score"])]
     if positive_scored:
-        selected_score_row = sorted(
-            positive_scored,
-            key=lambda item: (
-                -int(item["score"]),
-                int(item["strategy_order"]),
-                str(item["strategy_id"]),
-            ),
-        )[0]
+        candidates = iter(positive_scored)
+        selected_score_row = next(candidates)
+        for candidate in candidates:
+            left_score, right_score = int(candidate["score"]), int(selected_score_row["score"])
+            left_order = int(candidate["strategy_order"])
+            right_order = int(selected_score_row["strategy_order"])
+            left_id, right_id = str(candidate["strategy_id"]), str(selected_score_row["strategy_id"])
+            if all(is_u32(value) for value in (left_score, right_score, left_order, right_order)):
+                precedes = decide(
+                    "atlas_candidate_before",
+                    left_score, right_score, left_order, right_order, left_id < right_id,
+                )
+            else:
+                precedes = (-left_score, left_order, left_id) < (-right_score, right_order, right_id)
+            if precedes:
+                selected_score_row = candidate
         selected_strategy_id = str(selected_score_row["strategy_id"])
         selected_score = int(selected_score_row["score"])
         feature_overlap_count = int(selected_score_row["feature_overlap_count"])
@@ -2114,20 +2161,20 @@ def _build_result(
     missing = sorted(case_id for case_id in expected if case_id not in observed)
     findings = _merge_findings(scoring, source_imports, source_artifacts)
     error_codes = sorted({finding["error_code"] for finding in findings})
-    status = (
-        PASS
-        if not missing
-        and not private_scan["blocking_hit_count"]
-        and scoring["all_expectations_met"]
-        and scoring["input_strategy_card_validation_pass"]
-        and scoring["declared_outcome_verification_pass"]
-        and scoring["pre_oracle_lane_pass"]
-        and scoring["known_candidate_ids_pass"]
-        and scoring["hypothesis_case_count"] > 0
-        and source_imports["source_modules_pass"]
-        and source_artifacts["source_artifact_consistency_pass"]
-        else "blocked"
+    atlas_passes = decide(
+        "strategy_atlas_validation_verdict",
+        not missing,
+        not private_scan["blocking_hit_count"],
+        bool(scoring["all_expectations_met"]),
+        bool(scoring["input_strategy_card_validation_pass"]),
+        bool(scoring["declared_outcome_verification_pass"]),
+        bool(scoring["pre_oracle_lane_pass"]),
+        bool(scoring["known_candidate_ids_pass"]),
+        scoring["hypothesis_case_count"] > 0,
+        bool(source_imports["source_modules_pass"]),
+        bool(source_artifacts["source_artifact_consistency_pass"]),
     )
+    status = PASS if atlas_passes else "blocked"
     bundle_manifest = (
         read_json_strict(input_dir / "bundle_manifest.json")
         if (input_dir / "bundle_manifest.json").is_file()

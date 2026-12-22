@@ -19,6 +19,7 @@ from typing import Any, Mapping, Sequence
 
 from microcosm_core.engine_room.lean_proof_search_lab import evaluate_fixture_dir
 from microcosm_core.receipts import utc_now, write_json_atomic
+from plectis.rattle import decide, verified
 
 ORGAN_ID = "lean_proof_search_lab_runtime"
 FIXTURE_ID = f"first_wave.{ORGAN_ID}"
@@ -162,6 +163,16 @@ def _locked_result(command: str | None) -> dict[str, Any]:
     return result
 
 
+@verified
+def _expects_passing_lab_fixture(expected_status: str) -> bool:
+    return expected_status == "pass"
+
+
+@verified
+def _reports_failed_lab_fixture(observed_status: str) -> bool:
+    return observed_status == "fail"
+
+
 def _classify_case(case: Mapping[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.lean_proof_search_lab_runtime._classify_case` into the
@@ -174,15 +185,19 @@ def _classify_case(case: Mapping[str, Any]) -> dict[str, Any]:
     observed_status = str(case.get("observed_status") or "")
     observed_failure_kind = case.get("observed_failure_kind")
     expectation_met = bool(case.get("expectation_met"))
-    case_type = "positive" if expected_status == "pass" else "negative"
+    case_type = "positive" if _expects_passing_lab_fixture(expected_status) else "negative"
     if case_type == "positive":
-        observed_ok = expectation_met and observed_status == "pass"
+        observed_ok = decide("accept_lean_positive_fixture", expectation_met, observed_status == "pass")
     else:
         expected_failure_kind = EXPECTED_NEGATIVE_CASES.get(case_id)
-        observed_ok = (
-            expectation_met
-            and observed_status == "fail"
-            and (expected_failure_kind is None or observed_failure_kind == expected_failure_kind)
+        observed_fail = _reports_failed_lab_fixture(observed_status)
+        kind_required = expected_failure_kind is not None
+        kind_matches = (
+            expectation_met and observed_fail and kind_required
+            and bool(observed_failure_kind == expected_failure_kind)
+        )
+        observed_ok = decide(
+            "accept_lab_failure", expectation_met, observed_fail, kind_required, kind_matches
         )
     return {
         "case_id": case_id,
@@ -193,6 +208,17 @@ def _classify_case(case: Mapping[str, Any]) -> dict[str, Any]:
         "expectation_met": expectation_met,
         "observed_ok": observed_ok,
     }
+
+
+def _count_successful_lab_cases(rows: list[dict[str, Any]]) -> int:
+    total = 0
+    for row in rows:
+        met = bool(row["observed_ok"])
+        if total < 0xFFFFFFFF:
+            total = decide("fold_lean_lab_fixture_success", total, met)
+        elif met:
+            total += 1
+    return total
 
 
 def build_result(input_path: str | Path, command: str | None = None) -> dict[str, Any]:
@@ -209,16 +235,19 @@ def build_result(input_path: str | Path, command: str | None = None) -> dict[str
     rows = [_classify_case(case) for case in receipt.get("cases", [])]
     positive_rows = [row for row in rows if row["case_type"] == "positive"]
     negative_rows = [row for row in rows if row["case_type"] == "negative"]
-    positive_pass = all(row["observed_ok"] for row in positive_rows)
-    negative_pass = all(row["observed_ok"] for row in negative_rows)
+    passed_positive_count = _count_successful_lab_cases(positive_rows)
+    observed_negative_count = _count_successful_lab_cases(negative_rows)
+    positive_pass = passed_positive_count == len(positive_rows)
+    negative_pass = observed_negative_count == len(negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
-    verified = bool(
-        positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_pass
-        and expected_negatives_present
+    verified = decide(
+        "accept_lean_lab_suite",
+        bool(positive_rows),
+        bool(negative_rows),
+        positive_pass,
+        negative_pass,
+        expected_negatives_present,
     )
     status = "pass" if verified else "fail"
     tool_state = TOOL_PRESENT_AND_VERIFIED if verified else TOOL_PRESENT_BUT_FAILED
@@ -240,8 +269,8 @@ def build_result(input_path: str | Path, command: str | None = None) -> dict[str
         "case_count": len(rows),
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
-        "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "passed_positive_case_count": passed_positive_count,
+        "observed_negative_case_count": observed_negative_count,
         "expected_negative_cases": dict(EXPECTED_NEGATIVE_CASES),
         "cases": rows,
         "verification_performed": True,
@@ -370,7 +399,13 @@ def run_lean_proof_search_lab_runtime_bundle(
     required = ["bundle_manifest.json", "source_module_manifest.json", "docs/README.md"]
     missing = [name for name in required if not (bundle / name).is_file()]
     fixture_count = len(sorted(bundle.glob("*.json")))
-    status = "pass" if not missing else "fail"
+    required_present = decide(
+        "accept_lean_standalone_bundle",
+        "bundle_manifest.json" not in missing,
+        "source_module_manifest.json" not in missing,
+        "docs/README.md" not in missing,
+    )
+    status = "pass" if required_present else "fail"
     result = {
         "schema_version": f"{ORGAN_ID}_bundle_contract_v1",
         "organ_id": ORGAN_ID,
@@ -380,7 +415,7 @@ def run_lean_proof_search_lab_runtime_bundle(
         "lean_executed": False,
         "verification_performed": False,
         "input_mode": f"exported_{ORGAN_ID}_bundle",
-        "declared_required_files_present": not missing,
+        "declared_required_files_present": required_present,
         "missing_required_files": missing,
         "fixture_case_file_count": fixture_count,
         "claim_ceiling": CLAIM_CEILING,

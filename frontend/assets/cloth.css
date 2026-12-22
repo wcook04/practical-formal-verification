@@ -1,0 +1,48 @@
+/* One contract, close, on the map (src/map/cloth-contract.js): the words
+   beside its picture. The picture and its axes are drawn on the canvas.
+   --cv is how much larger than usual the words stand, --cv-row and --cv-line
+   the room added to each input and each line of the function. */
+.cloth-view { --cv: 1; --cv-row: 0px; --cv-line: 0px; position: absolute; overflow: auto; display: grid; gap: calc(14px * var(--cv)); align-content: start; box-sizing: border-box; padding: 0 2px 4px 0; color: var(--ink); overscroll-behavior: contain; }
+.cloth-view[hidden] { display: none; }
+.cloth-view p, .cloth-view dl, .cloth-view dd { margin: 0; }
+.cloth-view__claim { max-width: 68ch; font-size: calc(1rem * var(--cv)); line-height: 1.5; color: var(--ink-soft); text-wrap: pretty; }
+.cloth-view__question { margin: 0; font-family: var(--font-serif); font-size: calc(1.375rem * var(--cv)); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+:is(.cloth-view, .cloth-view__rule) .tok-o { white-space: nowrap; }
+.cloth-view__claim:empty { min-height: 3em; }
+.cloth-view__run, .cloth-view__code { display: grid; gap: 6px; min-width: 0; }
+.cloth-view__inputs { display: grid; border-top: 1px solid var(--rule); }
+.cloth-view__inputs > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: calc(4px + var(--cv-row)) 2px; border-bottom: 1px solid var(--rule); }
+.cloth-view__inputs dt { display: flex; flex-wrap: wrap; gap: 0 12px; min-width: 0; font-size: calc(0.875rem * var(--cv)); }
+.cloth-view__inputs code, .cloth-view__inputs small { font-size: calc(0.8125rem * var(--cv)); overflow-wrap: anywhere; }
+.cloth-view__inputs small { color: var(--muted); }
+.cloth-view__inputs dd { flex: none; font-family: var(--font-mono); font-size: calc(0.875rem * var(--cv)); font-variant-numeric: tabular-nums; }
+.cloth-view__inputs b { font-weight: 600; }
+.cloth-view__inputs.is-many { grid-template-columns: 1fr 1fr; column-gap: 32px; }
+.cloth-view__answer { display: flex; align-items: center; gap: 12px; min-height: 44px; padding-left: 2px; font-size: calc(1rem * var(--cv)); font-weight: 650; }
+.cloth-view__result { font-family: var(--font-mono); font-size: calc(1.5rem * var(--cv)); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.cloth-view__answer a { display: inline-flex; align-items: center; min-height: 36px; margin-left: auto; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: var(--r-md); color: var(--ink); font-size: 0.9375rem; font-weight: 600; text-decoration: none; }
+.cloth-view__answer a:hover { border-color: var(--ink); background: var(--select-bg); }
+.cloth-view__answer a:active { transform: translateY(1px); }
+.cloth-view__answer a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cloth-view__note { max-width: 90ch; font-size: 0.8125rem; line-height: 1.45; color: var(--muted); }
+.cloth-view .dafny { max-width: 100%; font-size: calc(0.8125rem * var(--cv)); line-height: calc(1.5em + var(--cv-line)); }
+/* A rule is never cut: a long line goes on under itself, in from where it began. */
+.cloth-view .dafny code { min-width: 0; }
+.cloth-view .dafny .dafny__line { grid-template-columns: 6ch minmax(0, 1fr); }
+.cloth-view .dafny .dafny__text { display: block; min-width: 0; padding: 0 12px 0 calc(var(--in, 0ch) + 2ch); text-indent: calc(-1 * var(--in, 0ch) - 2ch); white-space: pre-wrap; overflow-wrap: break-word; }
+.cloth-view .dafny__line.is-ran { background: color-mix(in oklab, var(--select-bg) 65%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.cloth-view__rule { position: absolute; display: grid; gap: 4px; pointer-events: none; color: var(--ink); }
+.cloth-view__rule p { margin: 0; }
+.cloth-view__rule code { display: block; padding-left: 2ch; text-indent: -2ch; font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: break-word; }
+.cloth-view__rule .cloth-view__note { font-size: 0.8125rem; color: var(--muted); }
+.cloth-view__examples { display: grid; }
+.cloth-view__examples[hidden] { display: none; }
+.cloth-view__names, .cloth-view__examples button { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; padding: calc(4px + var(--cv-row)) 8px; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); font: calc(0.8125rem * var(--cv)) / 1.5 var(--font-mono); font-variant-numeric: tabular-nums; text-align: left; overflow-wrap: anywhere; }
+.cloth-view__names { margin-top: 6px; color: var(--muted); font-size: 0.8125rem; }
+.cloth-view__names b { font-weight: 400; }
+.cloth-view__names b, .cloth-view__examples button b { text-align: right; }
+.cloth-view__examples button { min-height: 32px; cursor: pointer; }
+.cloth-view__examples button:hover { background: color-mix(in oklab, var(--select-bg) 50%, transparent); }
+.cloth-view__examples button[data-here] { background: var(--select-bg); }
+.cloth-view__examples button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 699.9px) { .cloth-view .dafny { font-size: 0.78rem; } .cloth-view .dafny .dafny__line { grid-template-columns: 5ch minmax(0, 1fr); } .cloth-view__inputs.is-many { grid-template-columns: 1fr; } .cloth-view a { pointer-events: auto; } .cloth-view__answer a { min-height: 44px; } }

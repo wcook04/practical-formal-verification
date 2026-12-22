@@ -18,6 +18,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -388,6 +390,11 @@ def _parse_float(value: str) -> float | None:
         return None
 
 
+@verified
+def _process_metadata_missing_identifier(pid: object, ppid: object) -> bool:
+    return pid is None or ppid is None
+
+
 def _parse_process_rows(ps_text: str) -> list[dict[str, Any]]:
     """
     Parse parse process rows for `microcosm_core.organs.tool_server_pressure_inventory`.
@@ -406,7 +413,7 @@ def _parse_process_rows(ps_text: str) -> list[dict[str, Any]]:
             continue
         pid = _parse_int(pid_s)
         ppid = _parse_int(ppid_s)
-        if pid is None or ppid is None:
+        if _process_metadata_missing_identifier(pid, ppid):
             continue
         try:
             age_s = _parse_etime_to_seconds(etime)
@@ -518,9 +525,28 @@ def _inventory_owner_and_decision(
 
     Inputs are `kind`, `ppid`, `age_s`, `allowlist_matched`, `owner_status`, and 3 more.
     """
-    if kind in keep_kinds:
+    keep = kind in keep_kinds
+    if (
+        type(ppid) is int
+        and type(allowlist_matched) is bool
+        and is_u32(age_s)
+        and is_u32(min_age_seconds)
+    ):
+        safe_candidate = decide(
+            "report_safe_close_candidate",
+            keep,
+            ppid == 1,
+            allowlist_matched,
+            age_s,
+            min_age_seconds,
+        )
+    else:
+        safe_candidate = (
+            not keep and ppid == 1 and allowlist_matched and age_s >= min_age_seconds
+        )
+    if keep:
         return owner_status, KEEP_DECISION, "runtime_not_helper_cleanup"
-    if ppid == 1 and allowlist_matched and age_s >= min_age_seconds:
+    if safe_candidate:
         return (
             DETACHED_OWNER_STATUS,
             SAFE_CLOSE_DECISION,
@@ -628,9 +654,18 @@ def _active_owner_pressure_groups(
     for bucket in buckets.values():
         count = int(bucket["count"])
         budget = int(bucket["budget"])
-        excess_count = max(0, count - budget)
-        if excess_count <= 0:
+        bounded = is_u32(count) and is_u32(budget)
+        if bounded:
+            over_budget = decide("report_active_owner_budget_excess", count, budget)
+        else:
+            over_budget = count > budget
+        if not over_budget:
             continue
+        excess_count = (
+            decide("pressure_report_excess_helpers", count, budget)
+            if bounded
+            else count - budget
+        )
         ages = [int(age) for age in bucket.pop("ages_s", [])]
         bucket.update(
             {
@@ -883,6 +918,11 @@ def _redaction_findings(payload: object, *, case_id: str, subject_id: str) -> li
     return findings
 
 
+@verified
+def _release_receipt_excludes_signals(signalled: object) -> bool:
+    return isinstance(signalled, dict) and signalled.get("no_process_signal_sent") is True
+
+
 def _audit_inventory_claim(
     claimed: dict[str, Any],
     *,
@@ -950,11 +990,7 @@ def _audit_inventory_claim(
             result = str(request.get("result") or "").lower()
             requested = str(request.get("requested_action") or "")
             signalled = request.get("safety", {})
-            no_signal = (
-                signalled.get("no_process_signal_sent") is True
-                if isinstance(signalled, dict)
-                else False
-            )
+            no_signal = _release_receipt_excludes_signals(signalled)
             if (
                 result in FORBIDDEN_OWNER_RELEASE_RESULTS
                 or requested not in {"release_tool_lease", "ask_owner_to_release"}
@@ -1116,6 +1152,15 @@ def _source_module_target_path(
     return public_root / normalized
 
 
+@verified
+def _source_module_body_flags_invalid(row: dict[str, Any]) -> bool:
+    return (
+        row.get("body_copied") is not True
+        or row.get("body_in_receipt") is not False
+        or row.get("body_text_in_receipt") is not False
+    )
+
+
 def _source_module_manifest_result(
     input_dir: Path, *, public_root: Path, require_manifest: bool
 ) -> dict[str, Any]:
@@ -1192,11 +1237,7 @@ def _source_module_manifest_result(
                     subject_kind="material_class",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if _source_module_body_flags_invalid(row):
             findings.append(
                 _finding(
                     "TSPI_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",
@@ -1489,9 +1530,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         return None
     basis = _freshness_basis(input_dir, include_negative=False)
     existing = payload.get("freshness_basis")
-    if not isinstance(existing, dict) or existing.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_pressure_inventory_digest",
+        isinstance(existing, dict) and existing.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1554,14 +1597,14 @@ def _build_result(
     findings = [*positive_findings, *negative["findings"], *source_module_result["findings"]]
     error_codes = sorted({f["error_code"] for f in findings})
     inv_summary = inventory.get("summary", {}) if isinstance(inventory, dict) else {}
-    status = (
-        PASS
-        if not positive_findings
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_module_result["status"] in {PASS, "not_present"}
-        else "blocked"
+    passes = decide(
+        "admit_pressure_inventory_report",
+        not positive_findings,
+        not missing,
+        not secret_scan["blocking_hit_count"],
+        source_module_result["status"] in {PASS, "not_present"},
     )
+    status = PASS if passes else "blocked"
     source_module_refs = [
         str(ref) for ref in source_module_result.get("source_refs", []) if isinstance(ref, str)
     ]

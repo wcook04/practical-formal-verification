@@ -21,6 +21,8 @@ from typing import Any
 from plectis.components.mcp_authority import evaluate as evaluate_mcp_authority
 from plectis.components._bridge import kernel_identity
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.validators.source_module_boundary import (
     _export_digest_inventory,
     export_identity_input_paths,
@@ -637,9 +639,9 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    basis_matches = not (existing_basis.get("basis_digest") != basis["basis_digest"])
+    missing_paths = basis_matches and bool(basis["missing_path_count"])
+    if not decide("tool_cached_report_fresh", basis_matches, missing_paths):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1007,7 +1009,19 @@ def _source_module_manifest_result(
                 }
             )
         source_refs.append(_display(target, public_root=public_root))
-        if len(findings) == module_findings_start:
+        module_findings_end = len(findings)
+        if (
+            is_u32(module_findings_start)
+            and is_u32(module_findings_end)
+            and verified_count < 0xFFFFFFFF
+        ):
+            verified_count = decide(
+                "mcp_count_verified_source_module",
+                verified_count,
+                module_findings_start,
+                module_findings_end,
+            )
+        elif module_findings_end == module_findings_start:
             verified_count += 1
 
     status = PASS if modules and not findings else "blocked"
@@ -1113,6 +1127,14 @@ def _negative_rows(payloads: dict[str, object], key: str) -> list[dict[str, Any]
     return rows
 
 
+@verified
+def _missing_public_trace_refactor_provenance(protocol, verification_mode) -> bool:
+    return (
+        protocol.get("body_import_status") != "extension_of_existing_public_refactor_landed"
+        or verification_mode != "extension_of_existing_public_refactor"
+    )
+
+
 def validate_projection_protocol(
     payload: object,
     *,
@@ -1172,9 +1194,7 @@ def validate_projection_protocol(
         len(source_refs) < 5
         or "mcp_tool_authority_replay_compound" not in source_pattern_ids
         or len(projection_receipts) < 2
-        or protocol.get("body_import_status")
-        != "extension_of_existing_public_refactor_landed"
-        or verification_mode != "extension_of_existing_public_refactor"
+        or _missing_public_trace_refactor_provenance(protocol, verification_mode)
         or len(target_refs) < 2
         or len(target_symbols) < 2
         or len(public_runtime_refs) < 2
@@ -1219,6 +1239,11 @@ def validate_projection_protocol(
     }
 
 
+@verified
+def _tool_policy_denies_authority(declaration) -> bool:
+    return declaration is False
+
+
 def validate_tool_policy(payload: object) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.mcp_tool_authority_replay.validate_tool_policy` into
@@ -1258,7 +1283,7 @@ def validate_tool_policy(payload: object) -> dict[str, Any]:
         "provider_calls_authorized",
         "release_authorized",
     ):
-        if policy.get(field) is not False:
+        if not _tool_policy_denies_authority(policy.get(field)):
             findings.append(
                 _finding(
                     "MCP_TOOL_POLICY_AUTHORITY_OVERCLAIM",
@@ -1276,6 +1301,11 @@ def validate_tool_policy(payload: object) -> dict[str, Any]:
         "findings": findings,
         "observed_negative_cases": {},
     }
+
+
+@verified
+def _manifest_has_exact_tool_count(tools) -> bool:
+    return len(tools) == 3
 
 
 def validate_tool_manifest(payload: object) -> dict[str, Any]:
@@ -1314,7 +1344,11 @@ def validate_tool_manifest(payload: object) -> dict[str, Any]:
             }
         )
     positive_findings = [row for row in manifest_rows if row["reason_codes"]]
-    if len(tools) != 3 or not set(REQUIRED_TOOL_CLASSES).issubset(classes) or positive_findings:
+    if (
+        not _manifest_has_exact_tool_count(tools)
+        or not set(REQUIRED_TOOL_CLASSES).issubset(classes)
+        or positive_findings
+    ):
         findings.append(
             _finding(
                 "MCP_TOOL_MANIFEST_FLOOR_MISSING",
@@ -2235,26 +2269,30 @@ def _build_result(
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
-    source_module_ok = (
-        source_modules["status"] == PASS
-        if input_mode == "exported_mcp_tool_authority_bundle"
-        else source_modules["status"] in {PASS, "not_present"}
+    exported = input_mode == "exported_mcp_tool_authority_bundle"
+    source_status = source_modules["status"]
+    source_module_ok = decide(
+        "tool_report_source_status", exported, source_status == PASS, source_status == "not_present"
     )
-    status = (
-        PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and tool_policy["status"] == PASS
-        and manifest["status"] == PASS
-        and calls["status"] == PASS
-        and results["status"] == PASS
-        and side_effects["status"] == PASS
-        and cold_replay["status"] == PASS
-        and public_trace["status"] == PASS
-        and source_module_ok
-        else "blocked"
+    tool_reports_ok = decide(
+        "mcp_public_replay_evidence_passes",
+        calls["status"] == PASS,
+        results["status"] == PASS,
+        side_effects["status"] == PASS,
+        cold_replay["status"] == PASS,
+        public_trace["status"] == PASS,
     )
+    receipt_ok = decide(
+        "mcp_public_tool_receipt_passes",
+        not missing,
+        secret_scan["blocking_hit_count"] == 0,
+        projection["status"] == PASS,
+        tool_policy["status"] == PASS,
+        manifest["status"] == PASS,
+        tool_reports_ok,
+        source_module_ok,
+    )
+    status = PASS if receipt_ok else "blocked"
     copied_body_landed = source_open_body_imports["status"] == PASS
     realness_evidence = _runtime_authority_evidence(
         status=status,

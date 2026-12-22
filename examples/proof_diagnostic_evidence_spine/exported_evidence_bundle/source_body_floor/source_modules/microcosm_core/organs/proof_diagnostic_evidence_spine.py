@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -749,13 +751,13 @@ def _fresh_evidence_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("card_schema_version") != CARD_SCHEMA_VERSION:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_evidence_bundle":
-        return None
-    if payload.get("freshness_digest") != freshness_digest:
+    if not decide(
+        "diagnostic_bundle_receipt_current",
+        payload.get("card_schema_version") == CARD_SCHEMA_VERSION,
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_evidence_bundle",
+        payload.get("freshness_digest") == freshness_digest,
+    ):
         return None
     result = dict(payload)
     result["receipt_reused"] = True
@@ -1041,16 +1043,29 @@ def _check_semantic_floor(
     """
     required_sources: set[str] = set()
     required_receipts: set[str] = set()
-    if "failure_taxonomy" in check_id:
+    taxonomy_check = "failure_taxonomy" in check_id
+    if taxonomy_check:
         required_sources.update(
             {"failure_taxonomy_report", "failure_taxonomy_representative_failures"}
         )
         required_receipts.add("failure_mode_ledger")
-    if "graph_update" in check_id:
+    graph_check = "graph_update" in check_id
+    if graph_check:
         required_sources.update({"graph_update_candidates", "graph_update_candidate_ids"})
         required_receipts.add("graph_update_anchor")
-    missing_sources = sorted(required_sources - source_semantics)
-    missing_receipts = sorted(required_receipts - receipt_semantics)
+    taxonomy_met = decide(
+        "meets_taxonomy_floor",
+        taxonomy_check,
+        "failure_taxonomy_report" in source_semantics,
+        "failure_taxonomy_representative_failures" in source_semantics,
+        "failure_mode_ledger" in receipt_semantics,
+    )
+    if taxonomy_met and not graph_check:
+        missing_sources = []
+        missing_receipts = []
+    else:
+        missing_sources = sorted(required_sources - source_semantics)
+        missing_receipts = sorted(required_receipts - receipt_semantics)
     return {
         "required_source_semantics": sorted(required_sources),
         "required_receipt_semantics": sorted(required_receipts),
@@ -1195,20 +1210,18 @@ def _classify_evidence_check(row: dict[str, Any], *, public_root: Path) -> dict[
     evidence_anchor_status = (
         EVIDENCE_ANCHOR_STATUS if has_real_anchor_material else "blocked_evidence_anchors"
     )
-    accepted = (
-        bool(source_refs)
-        and bool(receipt_anchor_refs)
-        and bool(source_digest_refs)
-        and not missing_source_refs
-        and not missing_receipt_anchor_refs
-        and not missing_receipt_anchor_markers
-        and not digest_mismatches
-        and not actual_source_digest_mismatches
-        and not source_refs_not_backed_by_receipts
-        and not source_digest_refs_not_backed_by_receipts
-        and not semantic_floor["rejection_reasons"]
-        and has_real_anchor_material
-        and not expected_error_code
+    accepted = decide(
+        "admits_proof_evidence_check",
+        bool(source_refs and receipt_anchor_refs and source_digest_refs),
+        not (missing_source_refs or missing_receipt_anchor_refs or missing_receipt_anchor_markers),
+        not (
+            digest_mismatches
+            or actual_source_digest_mismatches
+            or source_refs_not_backed_by_receipts
+            or source_digest_refs_not_backed_by_receipts
+        ),
+        has_real_anchor_material,
+        bool(expected_error_code),
     )
     return {
         "accepted": accepted,
@@ -2084,6 +2097,16 @@ def validate_required_receipt_fields(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _diagnostic_board_overclaims_authority(kind, payload) -> bool:
+    return kind == "diagnostic_board" and bool(payload.get("claims_source_authority"))
+
+
+@verified
+def _runtime_receipt_overclaims_correctness(kind, payload) -> bool:
+    return kind == "runtime_overclaim" and bool(payload.get("claims_runtime_correctness"))
+
+
 def validate_authority_ceiling(payload: object, *, kind: str) -> dict[str, Any]:
     """
     Serialize
@@ -2104,7 +2127,7 @@ def validate_authority_ceiling(payload: object, *, kind: str) -> dict[str, Any]:
 
     subject_id = str(payload.get("receipt_id") or payload.get("board_id") or payload.get("check_id") or kind)
     case_id = str(payload.get("expected_negative_case_id") or "")
-    if kind == "diagnostic_board" and payload.get("claims_source_authority"):
+    if _diagnostic_board_overclaims_authority(kind, payload):
         case_id = case_id or "diagnostic_board_claims_source_authority"
         _record(
             findings,
@@ -2115,7 +2138,7 @@ def validate_authority_ceiling(payload: object, *, kind: str) -> dict[str, Any]:
             subject_id=subject_id,
             subject_kind="diagnostic_board",
         )
-    if kind == "runtime_overclaim" and payload.get("claims_runtime_correctness"):
+    if _runtime_receipt_overclaims_correctness(kind, payload):
         case_id = case_id or "passing_check_overclaims_runtime_correctness"
         _record(
             findings,
@@ -2223,11 +2246,12 @@ def _authority_rejection_count(result: dict[str, Any]) -> int:
 
     Inputs are `result`.
     """
-    return (
-        len(result["provider_policy_rejection_ids"])
-        + int(bool(result["diagnostic_board_source_authority_rejected"]))
-        + int(bool(result["runtime_correctness_claim_rejected"]))
-    )
+    provider_count = len(result["provider_policy_rejection_ids"])
+    board_rejected = bool(result["diagnostic_board_source_authority_rejected"])
+    runtime_rejected = bool(result["runtime_correctness_claim_rejected"])
+    if provider_count <= 0xFFFFFFFF - int(board_rejected) - int(runtime_rejected):
+        return decide("diagnostic_authority_rejection_total", provider_count, board_rejected, runtime_rejected)
+    return provider_count + int(board_rejected) + int(runtime_rejected)
 
 
 def _first_screen_proof_rows(proof_receipts: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -2773,9 +2797,12 @@ def run(
         {
             "status": (
                 PASS
-                if not missing_cases
-                and scan_result["status"] == PASS
-                and diagnostic_rows_result["status"] == PASS
+                if decide(
+                    "diagnostic_fixture_ready",
+                    not missing_cases,
+                    scan_result["status"] == PASS,
+                    diagnostic_rows_result["status"] == PASS,
+                )
                 else "blocked"
             ),
             "validator_id": VALIDATOR_ID,
@@ -2929,14 +2956,17 @@ def run_evidence_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and artifact_result["status"] == PASS
-        and source_body_result["status"] == PASS
-        and not all_findings
-        and proof_result["accepted_check_ids"]
-        and not proof_result["rejected_check_ids"]
-        and diagnostic_rows_result["status"] == PASS
-        and provider_calls == 0
+        if decide(
+            "diagnostic_evidence_bundle_ready",
+            scan_result["status"] == PASS,
+            artifact_result["status"] == PASS,
+            source_body_result["status"] == PASS,
+            not all_findings,
+            bool(proof_result["accepted_check_ids"]),
+            not proof_result["rejected_check_ids"],
+            diagnostic_rows_result["status"] == PASS,
+            bool(provider_calls == 0),
+        )
         else "blocked"
     )
 
@@ -3031,6 +3061,11 @@ def run_evidence_bundle(
     return result
 
 
+@verified
+def _is_first_screen_accepted_evidence(row) -> bool:
+    return isinstance(row, dict) and row.get("evaluator_signal") is True
+
+
 def _first_screen_card(result: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.proof_diagnostic_evidence_spine._first_screen_card`
@@ -3044,7 +3079,7 @@ def _first_screen_card(result: dict[str, Any]) -> dict[str, Any]:
     accepted_row_ids = sorted(
         str(row.get("row_id"))
         for row in proof_rows
-        if isinstance(row, dict) and row.get("evaluator_signal") is True
+        if _is_first_screen_accepted_evidence(row)
     )
     rejected_row_ids = sorted(
         str(row.get("row_id"))

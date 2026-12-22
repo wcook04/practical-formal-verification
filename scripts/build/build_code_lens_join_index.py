@@ -89,6 +89,8 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=Path("receipts/code_lens/code_lens_join_index_v0.json"),
     )
+    parser.add_argument("--refresh-rattle", action="store_true",
+                        help="rebuild only the retained Rattle section of the saved index from formal/rattle")
     parser.add_argument("--refresh-navigation", action="store_true",
                         help="refresh only owner navigation in the saved index; no lens evidence rebuild")
     parser.add_argument("--capsules", type=Path, default=Path("core/paper_module_capsules.json"),
@@ -100,6 +102,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo-root", type=Path, default=Path("."),
                         help="source root for bounded assurance validation")
     args = parser.parse_args(argv)
+    if args.refresh_rattle:
+        if args.claim_assurance or args.refresh_navigation or args.lens or args.base_index:
+            parser.error("--refresh-rattle takes no other build mode")
+        from microcosm_core.component_index import validate_index
+        from microcosm_core.projections.component_rattle_index import build_rattle_section
+        root = args.repo_root.resolve()
+        out = args.out if args.out.is_absolute() else root / args.out
+        index = _load_json(out, "saved join index")
+        index["rattle"] = build_rattle_section(root)
+        validate_index(index)
+        write_index(out, index)
+        totals = index["rattle"]["totals"]
+        print(f"refreshed Rattle section: {totals['contracts']} contracts across {totals['components']} components")
+        return 0
     if args.base_index and not args.claim_assurance:
         parser.error("--base-index requires --claim-assurance")
     if args.registered_runners and not args.claim_assurance:
@@ -126,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
             lens = registered_runner_lens(root, registry) if args.registered_runners else _load_json(args.lens, "lens snapshot")
             routes = _load_json(source_path(args.routes), "task routes")
             index = build_join_index(lens, registry, atlas=atlas, routes=routes, assurance=assurance)
+        from microcosm_core.projections.component_rattle_index import build_rattle_section
+        index["rattle"] = build_rattle_section(root)
         write_index(args.out, index)
         print(f"wrote {args.out}: {len(index['nodes']['claim'])} component claims with explicit v3 assurance")
         return 0

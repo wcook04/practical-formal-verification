@@ -18,6 +18,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -457,6 +459,12 @@ def _record(
     observed[case_id].add(code)
 
 
+def _increment_route_cluster_count(row_count: int) -> int:
+    if is_u32(row_count) and row_count < 0xFFFFFFFF:
+        return decide("route_cluster_add_member", row_count)
+    return row_count + 1
+
+
 def build_toy_option_surface(rows_payload: object, standard_payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -479,7 +487,7 @@ def build_toy_option_surface(rows_payload: object, standard_payload: object) -> 
                 "drilldown_command": f"microcosm option-surface toy --cluster {cluster_id}",
             },
         )
-        clusters[cluster_id]["row_count"] += 1
+        clusters[cluster_id]["row_count"] = _increment_route_cluster_count(clusters[cluster_id]["row_count"])
         clusters[cluster_id]["row_ids"].append(str(row.get("row_id") or "row"))
 
     selected = next(
@@ -511,6 +519,11 @@ def build_toy_option_surface(rows_payload: object, standard_payload: object) -> 
         "card": card,
         "selected_row_ids": [card["row_id"]],
     }
+
+
+@verified
+def _route_row_overclaims_control_entry(row) -> bool:
+    return bool(row.get("claims_control_entry")) and row.get("surface_role") != "CONTROL_ENTRY"
 
 
 def validate_exported_route_rows(
@@ -593,7 +606,7 @@ def validate_exported_route_rows(
                 "drilldown_command": f"microcosm option-surface route-plane --cluster {cluster_id}",
             },
         )
-        clusters[cluster_id]["row_count"] += 1
+        clusters[cluster_id]["row_count"] = _increment_route_cluster_count(clusters[cluster_id]["row_count"])
         clusters[cluster_id]["row_ids"].append(row_id)
         body_material_status = row.get("body_material_status")
         omission_receipt = row.get("omission_receipt")
@@ -617,7 +630,7 @@ def validate_exported_route_rows(
                     "body_redacted": True,
                 }
             )
-        if row.get("claims_control_entry") and row.get("surface_role") != "CONTROL_ENTRY":
+        if _route_row_overclaims_control_entry(row):
             findings.append(
                 {
                     "error_code": "ROUTE_PLANE_BUNDLE_CONTROL_ENTRY_ROLE_MISMATCH",
@@ -1075,7 +1088,7 @@ def validate_atlas_projection_authority(payload: object) -> dict[str, Any]:
     subject_id = "atlas_projection_as_control_entry"
     if isinstance(payload, dict):
         subject_id = str(payload.get("route_id") or subject_id)
-        if payload.get("claims_control_entry") and payload.get("surface_role") != "CONTROL_ENTRY":
+        if _route_row_overclaims_control_entry(payload):
             _record(
                 findings,
                 observed,
@@ -1091,6 +1104,14 @@ def validate_atlas_projection_authority(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _route_card_reports_private_content(row) -> bool:
+    return (
+        bool(row.get("forbidden_content_value_present"))
+        or bool(row.get("forbidden_content_class"))
+    )
+
+
 def validate_route_card_boundary(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1104,7 +1125,7 @@ def validate_route_card_boundary(payload: object) -> dict[str, Any]:
     subject_id = "route_card_with_private_boundary_marker"
     if isinstance(payload, dict):
         subject_id = str(payload.get("route_id") or subject_id)
-        if payload.get("forbidden_content_value_present") or payload.get("forbidden_content_class"):
+        if _route_card_reports_private_content(payload):
             _record(
                 findings,
                 observed,
@@ -1133,8 +1154,13 @@ def validate_summary_freshness(payload: object) -> dict[str, Any]:
     subject_id = "stale_summary_claims_current"
     if isinstance(payload, dict):
         subject_id = str(payload.get("summary_id") or subject_id)
-        is_stale = payload.get("source_coupling_status") not in ("pass", "current")
-        if payload.get("claims_current_source_authority") and is_stale:
+        coupling_status = payload.get("source_coupling_status")
+        coupling_passed = bool("pass" == coupling_status)
+        coupling_current = not coupling_passed and bool("current" == coupling_status)
+        if decide(
+            "route_summary_claim_is_stale",
+            bool(payload.get("claims_current_source_authority")), coupling_passed, coupling_current,
+        ):
             _record(
                 findings,
                 observed,
@@ -1288,6 +1314,16 @@ def _has_dotted(payload: dict[str, Any], dotted: str) -> bool:
     return True
 
 
+@verified
+def _has_selectable_fixture_passport(passport) -> bool:
+    return passport.get("compatibility") == "compatible" and bool(passport.get("safe_drilldown"))
+
+
+@verified
+def _fixture_passport_demotes_route(passport) -> bool:
+    return isinstance(passport, dict) and bool(passport.get("anti_trigger_hit"))
+
+
 def validate_affordance_passport_selection(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1309,7 +1345,7 @@ def validate_affordance_passport_selection(payload: object) -> dict[str, Any]:
         row_id = str(row.get("row_id") or "row")
         passport = row.get("affordance_passport")
         passport_coverage[row_id] = isinstance(passport, dict)
-        if isinstance(passport, dict) and passport.get("anti_trigger_hit"):
+        if _fixture_passport_demotes_route(passport):
             anti_trigger_hits.append({"row_id": row_id, "body_redacted": True})
             demoted_rows.append(
                 {
@@ -1337,7 +1373,7 @@ def validate_affordance_passport_selection(payload: object) -> dict[str, Any]:
                 }
             )
             continue
-        if passport.get("compatibility") == "compatible" and passport.get("safe_drilldown"):
+        if _has_selectable_fixture_passport(passport):
             if not selected_row_id:
                 selected_row_id = row_id
                 safe_drilldown = str(passport["safe_drilldown"])
@@ -1390,8 +1426,21 @@ def validate_exported_affordance_passports(payload: object) -> dict[str, Any]:
     for row in rows:
         row_id = str(row.get("row_id") or "row")
         passport = row.get("affordance_passport")
-        passport_coverage[row_id] = isinstance(passport, dict)
-        if isinstance(passport, dict) and passport.get("anti_trigger_hit"):
+        has_passport = isinstance(passport, dict)
+        passport_coverage[row_id] = has_passport
+        anti_trigger_hit = has_passport and bool(passport.get("anti_trigger_hit"))
+        compatible = has_passport and not anti_trigger_hit and bool(
+            passport.get("compatibility") == "compatible"
+        )
+        safe_drilldown_value = passport.get("safe_drilldown") if compatible else None
+        if decide(
+            "select_route_passport", has_passport, anti_trigger_hit, compatible,
+            bool(safe_drilldown_value), bool(selected_row_id),
+        ):
+            selected_row_id = row_id
+            safe_drilldown = str(safe_drilldown_value)
+            continue
+        if anti_trigger_hit:
             anti_trigger_hits.append({"row_id": row_id, "body_in_receipt": False})
             demoted_rows.append(
                 {
@@ -1401,12 +1450,6 @@ def validate_exported_affordance_passports(payload: object) -> dict[str, Any]:
                 }
             )
             continue
-        if isinstance(passport, dict) and passport.get("compatibility") == "compatible":
-            safe_drilldown_value = passport.get("safe_drilldown")
-            if safe_drilldown_value and not selected_row_id:
-                selected_row_id = row_id
-                safe_drilldown = str(safe_drilldown_value)
-                continue
         demoted_rows.append(
             {
                 "row_id": row_id,
@@ -2046,18 +2089,18 @@ def run_route_plane_bundle(
             str(item.get("error_code") or ""),
         ),
     )
-    status = (
-        PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and route_result["selected_row_ids"]
-        and source_module_result["status"] == PASS
-        and lease_result["status"] == PASS
-        and entry_result["status"] == PASS
-        and affordance_result["status"] == PASS
-        and code_arch_result["renderer_schema_match_status"] == PASS
-        else "blocked"
+    bundle_passes = decide(
+        "navigation_route_plane_bundle_verdict",
+        scan_result["status"] == PASS,
+        not all_findings,
+        bool(route_result["selected_row_ids"]),
+        source_module_result["status"] == PASS,
+        lease_result["status"] == PASS,
+        entry_result["status"] == PASS,
+        affordance_result["status"] == PASS,
+        code_arch_result["renderer_schema_match_status"] == PASS,
     )
+    status = PASS if bundle_passes else "blocked"
     bundle_id = str(
         manifest.get("bundle_id")
         or "navigation_hologram_route_plane_exported_route_plane_bundle"
@@ -2228,7 +2271,15 @@ def run(input_dir: str | Path, out_dir: str | Path, command: str | None = None) 
     result = base_receipt(ORGAN_ID, FIXTURE_ID, command=command)
     result.update(
         {
-            "status": PASS if not missing_cases and scan_result["status"] == PASS else "blocked",
+            "status": (
+                PASS
+                if decide(
+                    "navigation_route_plane_fixture_verdict",
+                    not missing_cases,
+                    scan_result["status"] == PASS,
+                )
+                else "blocked"
+            ),
             "validator_id": VALIDATOR_ID,
             "anti_claim": NAV_ANTI_CLAIM,
             "authority_ceiling": NAV_AUTHORITY_CEILING,

@@ -6,7 +6,9 @@ The index owner still validates the complete evidence records at startup.
 """
 from __future__ import annotations
 
-CONTRACT_VERSION = "1.6.0"
+import copy
+
+CONTRACT_VERSION = "1.10.0"
 API_SCHEMA = "plectis_component_http_v1"
 API_PREFIX = "/api/v1"
 MAX_PAGE_SIZE = 100
@@ -125,10 +127,11 @@ def openapi_document():
     schemas["SourceExcerpt"]["required"].extend(["source_sha256", "text_sha256"])
     schemas["NegativeControl"]["properties"].update(description=text,
         changed_lines=_array(_ref("ChangedLine")), source_sha256=text,
-        description_basis=text, changed_lines_sha256=text)
+        description_basis=text, changed_lines_sha256=text, changed_from_ref={
+            **text, "description": "Workflow computations only: the source the altered copy was compared with."})
     schemas["FilterValue"]["properties"].update(label=text, description=text, label_basis=text)
     schemas["Core"]["properties"].update(artifact_bindings=_array(_ref("ArtifactBinding")),
-        negative_controls=_array(_ref("NegativeControl")))
+        negative_controls=_array(_ref("NegativeControl")), excerpts=_array(_ref("SourceExcerpt")))
     proof_record = {"type": "object", "properties": {
         "component_ids": _array(text), "claim_ids": _array(text),
         "guide": _ref("Guide"),
@@ -238,6 +241,180 @@ def openapi_document():
     schemas["Explorer"]["properties"]["doctrine"] = _object(schema_version={"const": "plectis_explorer_doctrine_v2"},
         sources=_array(_ref("DoctrineSource")), nodes=_array(_ref("DoctrineNode")), edges=_array(_ref("DoctrineEdge")))
     schemas["Metadata"]["properties"]["doctrine_count"] = {"type": "integer", "minimum": 0}
+    count = {"type": "integer", "minimum": 0}
+    kind_row = _object(id=text, label=text, description=text, count=count)
+    replay_mode = {"enum": ["admitted_both_backends", "metadata_or_build_witness_only"]}
+    case = _object(arguments={"type": "array"}, result={"type": ["boolean", "integer"]})
+    schemas["RattleRule"] = _object(name=text, kind=text, symbol={"type": ["string", "null"]}, source=text,
+        line={"type": ["integer", "null"], "minimum": 1, "description": "Line on which the call that names the contract "
+              "begins, or the def line of the helper from which a predicate was compiled."},
+        inputs={"type": "object", "additionalProperties": {"enum": ["bool", "u32"]}}, input_order=texts,
+        result={"enum": ["bool", "u32"]}, claim=text, outside=text, proof_source=text, examples=count,
+        in_ordinary_replay={"type": ["boolean", "null"]})
+    schemas["RattleRule"]["properties"].update(expression=text, parameters=texts, postconditions=texts,
+        shared_implementation={"type": ["string", "null"]}, arguments=texts,
+        value_names={"type": "object", "additionalProperties": {"type": "object", "additionalProperties": text},
+                     "description": "Names that the caller's Python module gives to the numbers of an input, or of "
+                     "\"result\", as {input or \"result\": {number: name}}. Present only where the source has them."})
+    inventoried = {**count, "description": "Number of Python functions in the static inventory. An inventoried "
+                   "function has no proof of its own semantics."}
+    calling = {**count, "description": "Number of inventoried Python functions that call at least one proved Rattle "
+               "contract. The contract is proved; the Python function that calls it is not."}
+    helper_count = {**count, "description": "Number of inventoried functions with the plectis.rattle.verified "
+                    "decorator. Each is a Boolean helper whose return expression was compiled to a Rattle predicate."}
+    function_counts = dict(function_bodies=inventoried, bodies_with_contract=calling,
+                           functions_inventoried=inventoried, functions_calling_a_contract=calling)
+    rattle_summary = dict(contracts=count, by_kind={"type": "object", "additionalProperties": count},
+        postconditions=count, **function_counts, replay=replay_mode,
+        proved_end_to_end={"const": False}, rule_names=texts, rule_kinds=texts)
+    schemas["RattleComponentSummary"] = _object(**rattle_summary)
+    schemas["RattleComponentSummary"]["properties"]["verified_helpers"] = helper_count
+    schemas["RattleComponentDetail"] = _object(**rattle_summary, entry=text, flow=texts, open=texts,
+                                               rules=_array(_ref("RattleRule")))
+    schemas["RattleComponentDetail"]["properties"]["runner"] = text
+    site_counts = {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}}
+    schemas["RattleFunction"] = _object(
+        name={**text, "description": "Function name; a nested function is written outer.inner."},
+        line={"type": "integer", "minimum": 1, "description": "Line of the def statement in the component's file."},
+        contracts={**texts, "description": "Names of the Rattle contracts the function calls, in name order."},
+        verified_helper={"type": "boolean", "description": "The function has the plectis.rattle.verified decorator."},
+        loops={**count, "description": "Number of for, while and comprehension clauses."},
+        conditionals={**count, "description": "Number of if statements, conditional expressions, assertions, "
+                      "match cases, additional and/or operands and comprehension conditions."},
+        reads={**site_counts, "description": "Number of places that read input, by category: field_read, "
+               "index_read, attribute_read and decode."},
+        effects={**site_counts, "description": "Number of places that look like an effect, by category, identified "
+                 "from API names and literal operations; the inventory does not confirm that an effect happens."},
+        entry={"type": "boolean", "description": "The function is the component's entry function."})
+    schemas["RattleComponentDetail"]["properties"].update(
+        functions={**_array(_ref("RattleFunction")), "description": "The inventoried Python functions in line order."},
+        functions_scope={**text, "description": "What the function inventory covers."})
+    schemas["RattleComponentDetail"]["required"].extend(["functions", "functions_scope"])
+    host = dict(host_id=text, label=text, contracts=count, values=count, flow=texts, open=texts, rule_names=texts)
+    schemas["RattleSharedHost"] = _object(**host)
+    schemas["RattleSharedHost"]["properties"].update(by_kind={"type": "object", "additionalProperties": count},
+                                                     sources=texts)
+    schemas["RattleSharedHostDetail"] = _object(**host, rules=_array(_ref("RattleRule")))
+    rattle_top = dict(schema={"const": "plectis.rattle.decisions.v5"}, status=text,
+        totals=_object(**{key: count for key in (
+            "components", "contracts", "component_contracts", "shared_contracts", "values", "value_postconditions",
+            "arithmetic_helpers",
+            "components_proved_end_to_end", "examples", "tests_per_backend", "replays_admitted", "replays_total")},
+            **function_counts, verified_helpers=helper_count),
+        kinds=_array(kind_row), authority_ceiling=text, anti_claim=text, open=texts, replay_limited=texts,
+        hashes=_object(**{key: sha for key in ("scope_sha256", "predicate_sha256", "linux_theorem",
+                                               "macos_theorem", "library_theorem")}),
+        source_refs=texts)
+    schemas["RattleOverview"] = _object(**rattle_top, shared=_array(_ref("RattleSharedHost")))
+    schemas["Rattle"] = _object(**rattle_top, shared=_array(_ref("RattleSharedHostDetail")))
+    schemas["Rattle"]["properties"]["rule_index"] = _array(_object(
+        name=text, kind=text, owner_type={"enum": ["component", "shared"]}, owner_id=text,
+        symbol={"type": ["string", "null"]}, claim=text, in_ordinary_replay={"type": ["boolean", "null"]}))
+    schemas["RattleCheck"] = _object(
+        id=text, statement={**text, "description": "One or two sentences; every number is read from the sources."},
+        facts={**record, "description": "The recorded values. The keys depend on the check."},
+        sources=_array(_object(ref=text, where={**texts, "description": "Keys of a record, or names of functions, "
+                                                "constants or columns in the file; empty means the whole file."})))
+    schemas["Rattle"]["properties"]["checks"] = {**_array(_ref("RattleCheck")), "description": "What the proof run "
+        "and the coverage run recorded about the contracts. The server runs none of these checks."}
+    schemas["Rattle"]["required"].append("checks")
+    for name in ("RattleOverview", "Rattle"):
+        schemas[name]["properties"].update(shared_kinds=_array(kind_row), proof_domain=text, evidence=record)
+    source_text = dict(source=text, line_start={"type": "integer", "minimum": 1},
+                       line_end={"type": "integer", "minimum": 1}, text=text, source_sha256=sha, sha256=sha)
+    schemas["RattleRuleDetail"] = {"allOf": [_ref("RattleRule"), _object(
+        owner=_object(type={"enum": ["component", "shared"]}, id=text),
+        contract_text=_object(**source_text),
+        helpers={**_array(_object(name=text, **source_text)), "description": "The exact source text of every other "
+                 "Rattle function the contract's body calls, in name order; empty when it calls none."},
+        cases=_array(case), case_count=count,
+        cases_origin={"enum": ["authored_examples", "projected_python_examples", "exhaustive", "checker_examples"]},
+        cases_note=text)]}
+    # A Python example taken from a negative fixture names the fixture and gives
+    # each argument as Python source text (repr), to be printed as code.
+    python_case = copy.deepcopy(case)
+    python_case["properties"]["fixture"] = _object(name=text, source=text, select={"type": "array", "items": {
+        "type": ["string", "integer"]}}, field=text, value_python=text)
+    schemas["RattleRuleDetail"]["allOf"][1]["properties"].update(python_cases=_array(python_case),
+                                                                     python_case_count=count, python_cases_note=text,
+        input_plan={**_array(_object(
+            input={**text, "description": "Name of the contract's input."},
+            argument={**text, "description": "The Python parameter that is read; the function's own name for it."},
+            field={"type": ["string", "null"], "description": "The dictionary field that is read, or null for the value itself."},
+            operation={"enum": ["tag", "length", "number", "number_floor", "number_ceil", "number_exact"]},
+            constants={"type": "object", "additionalProperties": count, "description": "For tag: the code of each text "
+                       "that the Python expression compares with. Empty for the other operations."})),
+            "description": "How the Python arguments of a compiled predicate become its inputs, in input order. Only "
+            "compiled predicates have it."})
+    schemas["RattleListRow"] = _object(contracts=count, by_kind={"type": "object", "additionalProperties": count},
+                                       replay=replay_mode)
+    schemas["ComponentSummary"]["properties"]["rattle"] = _ref("RattleListRow")
+    schemas["RattleTexts"] = _object(
+        contracts={"type": "object", "additionalProperties": _object(
+            text={**text, "description": "The contract's exact source text."},
+            helpers={**texts, "description": "Names of the Rattle functions the contract's body calls."},
+            input_order=texts, inputs=schemas["RattleRule"]["properties"]["inputs"],
+            result=schemas["RattleRule"]["properties"]["result"], kind=text,
+            owner=_object(type={"enum": ["component", "shared"]}, id=text),
+            cases={**_array(case), "maxItems": 12, "description": "The first 12 examples of the rule detail."})},
+        helpers={"type": "object", "additionalProperties": text,
+                 "description": "The exact source text of every called Rattle function, by name."})
+    question = {**text, "maxLength": 90, "description": "The question the contract answers, written for readers. It is "
+                "no part of the proof; claim and the ensures clauses state what was checked."}
+    schemas["RattleRule"]["properties"]["question"] = question
+    schemas["Rattle"]["properties"]["rule_index"]["items"]["properties"]["question"] = question
+    schemas["RattleTexts"]["properties"]["contracts"]["additionalProperties"]["properties"]["question"] = question
+    for name in ("ComponentSummary", "OverviewComponent", "MapOverviewComponent", "Component"):
+        schemas[name]["properties"]["does"] = {**text, "maxLength": 110, "description":
+            "One sentence, written for readers, that says what the component does. It is no part of any proof."}
+    for name in ("Proof", "Core"):
+        schemas[name]["properties"]["question"] = {**question, "description": "The question the computation answers, "
+            "written for readers. It is no part of the proof; the recorded statement and the Dafny source state what was proved."}
+    for name in ("OverviewComponent", "MapOverviewComponent"):
+        schemas[name]["properties"]["proof_questions"] = {**texts, "description": "The question of each proof in proof_ids, in that order."}
+    for name in ("Overview", "MapOverview"):
+        schemas[name]["properties"]["rattle"] = _ref("RattleOverview")
+    for name in ("OverviewComponent", "MapOverviewComponent"):
+        schemas[name]["properties"]["rattle"] = _ref("RattleComponentSummary")
+    schemas["Component"]["properties"]["rattle"] = _ref("RattleComponentDetail")
+    nullable, null_count = {"type": ["string", "null"]}, {"type": ["integer", "null"], "minimum": 1}
+    availability = {"enum": ["available", "unavailable"], "description": "Unavailable when the file was not read, is "
+                    "missing, differs from its recorded SHA-256 or holds text that must not be served."}
+    reason = {"enum": [None, "not_loaded", "missing", "sha256_differs", "text_not_public"]}
+    source_file = {"module": {**text, "description": "Dotted module name; the ID used by /programs/source/{module}."},
+                   "path": text, "sha256": sha, "lines": {**count, "description": "Number of lines in the recorded file."}}
+    schemas["SourceFile"] = _object(**source_file)
+    schemas["Component"]["properties"]["source_files"] = {**_array(_ref("SourceFile")), "description":
+        "The runner first, then each other file its contracts or its proved computation name."}
+    position = {**count, "description": "Position in files."}
+    use = {"type": "array", "prefixItems": [position, {**null_count, "description": "Line of the contract's call, or of "
+           "the def for a compiled predicate or a proved computation."}, text], "minItems": 3, "maxItems": 3}
+    group = {"files": _array(position), "uses": {**_array(use), "description": "[file, line, contract name]; line equals the line of the contract's record."},
+             "computations": {**_array(use), "description": "[file, line of the def, proof ID]."}}
+    schemas["Programs"] = _object(
+        files=_array(_object(**source_file, reason=reason, shape={**nullable, "description":
+            "Base64 of two bytes per line: the column of the first non-blank character and the column after the last "
+            "one, each at most 119; the second has 128 added when the line is wholly comment or docstring. A blank "
+            "line is 0, 0."})),
+        programs=_array(_object(component_id=text, **group)), shared=_object(**group))
+    schemas["ProofSource"] = _object(ref=text, sha256=sha, lines={"type": ["integer", "null"], "minimum": 0},
+        availability=availability, reason=reason,
+        text={**nullable, "description": "The Dafny file's exact text, or null when it is unavailable."})
+    for owner in (schemas["Core"], schemas["Proof"]["properties"]["proof"]):
+        owner["properties"]["source_files"] = {**_array(_ref("ProofSource")), "description":
+            "The Dafny files that were proved, whole. Served by the detail route only."}
+    schemas["ProgramSource"] = _object(**source_file, availability=availability, reason=reason,
+        text={**nullable, "description": "The file's exact text, or null when it is unavailable."},
+        functions={"type": "array", "description": "[def line, last line, name, whether the component's inventory lists it].",
+                   "items": {"type": "array", "prefixItems": [count, count, text, {"type": "boolean"}],
+                             "minItems": 4, "maxItems": 4}})
+    schemas["RattleRuleDetail"]["allOf"][1]["properties"]["generated_python"] = {
+        **_object(availability=availability, reason=reason, source=text, source_sha256=sha, line_start=null_count,
+                  line_end=null_count, text=nullable, sha256={"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}),
+        "description": "The generated Python function that the portable implementation runs for this contract."}
+    for name in ("Rattle", "RattleTexts", "RattleRuleDetail", "Programs", "ProgramSource"):
+        schemas[name + "Response"] = _object(schema_version={"const": API_SCHEMA},
+                                              snapshot_revision=_ref("SnapshotRevision"), data=_ref(name))
     for name in ("Doctrine", "DoctrineRuleDetail"):
         schemas[name + "Response"] = _object(schema_version={"const": API_SCHEMA},
                                               snapshot_revision=_ref("SnapshotRevision"), data=_ref(name))
@@ -266,7 +443,8 @@ def openapi_document():
         ("/overview", "overview", "OverviewSelectionResponse", [parameter("view", {"enum": ["map"]},
             "Omit for the complete overview. map removes duplicated collections and limits receipt summaries to map fields.")]),
         ("/components", "listComponents", "ComponentSummaryPageResponse", [
-            *filter_parameters, parameter("q", {"type": "string", "minLength": 1, "maxLength": MAX_SEARCH_LENGTH},
+            *filter_parameters, parameter("rattle_kind", {"enum": ["decisions", "predicates", "outcomes", "values"]},
+                "Select components that call at least one contract of this kind."), parameter("q", {"type": "string", "minLength": 1, "maxLength": MAX_SEARCH_LENGTH},
                 "Trimmed, case-insensitive literal substring of ID, title or summary. No regex or ranking."), *pagination]),
         ("/components/{organ_id}", "getComponent", "ComponentResponse", [
             parameter("organ_id", {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, required=True, location="path")]),
@@ -285,6 +463,14 @@ def openapi_document():
         ("/doctrine", "listDoctrine", "DoctrineResponse", []),
         ("/doctrine/{rule_id}", "getDoctrineRule", "DoctrineRuleDetailResponse", [
             parameter("rule_id", {"type": "string", "pattern": "^(AX|P|AP)-[0-9]{1,3}$"}, required=True, location="path")]),
+        ("/rattle", "rattle", "RattleResponse", []),
+        ("/rattle/texts", "rattleTexts", "RattleTextsResponse", []),
+        ("/programs", "programs", "ProgramsResponse", []),
+        ("/programs/source/{module}", "getProgramSource", "ProgramSourceResponse", [
+            parameter("module", {"type": "string", "maxLength": 160,
+                                 "pattern": r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*){0,7}$"}, required=True, location="path")]),
+        ("/rattle/rules/{name}", "getRattleRule", "RattleRuleDetailResponse", [
+            parameter("name", {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,159}$"}, required=True, location="path")]),
         ("/graph", "graph", "GraphResponse", [
             parameter("type", text, "Use a node type declared in metadata.graph.", required=True),
             parameter("id", {"type": "string", "maxLength": 1000}, required=True),

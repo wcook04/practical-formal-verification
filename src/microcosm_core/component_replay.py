@@ -15,12 +15,14 @@ import os
 from pathlib import Path
 import secrets
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 from typing import Any, Callable, Sequence
 
+from plectis.rattle import decide, is_u32
 from microcosm_core.receipts import normalize_public_receipt_paths, observe_receipt_writes, receipt_payload_digest
 from microcosm_core.schemas import loads_json_strict, read_json_strict
 
@@ -56,8 +58,8 @@ def _validate_replay_selection(organ_id: str, declared_steps: Sequence[Any],
             ids = [row[field] if kind == "registry" else getattr(row, field) for row in rows]
         except (KeyError, AttributeError, TypeError) as exc:
             raise ReplaySelectionError("invalid_universe", f"invalid {kind} universe") from exc
-        if (not ids or any(not isinstance(value, str) or not value for value in ids)
-                or len(ids) != len(set(ids))):
+        labels = all(isinstance(value, str) and value for value in ids)
+        if not decide("replay_universe", bool(ids), labels, labels and len(ids) == len(set(ids))):
             raise ReplaySelectionError("invalid_universe", f"{kind} universe must be nonempty and unique")
         return ids
 
@@ -109,27 +111,30 @@ def _component_replay_output(root: Path, out: Path) -> tuple[Path, Path]:
     return root, out.resolve()
 
 
+_EXECUTION_STATES = (
+    "pass", "source_changed", "input_changed", "receipt_changed", "missing_input",
+    "tool_unavailable", "missing_native_witness", "admission_rejected", "unknown", "blocked",
+)
+
+
 def _component_execution_state(summary: dict[str, Any]) -> str:
     """Classify existing host evidence without strengthening its verdict."""
     row = summary["results"][0]
     status = row.get("status")
-    if summary["status"] == "pass" and summary["admission"]["accepted"] is True:
-        return "pass"
-    if status in {"source_changed", "input_changed", "receipt_changed"}:
-        return status
-    if row.get("input_error") == "FileNotFoundError":
-        return "missing_input"
-    if row.get("tool_state") == "tool_missing":
-        return "tool_unavailable"
-    if any(value is False for value in row.get("required_tool_availability", {}).values()):
-        return "tool_unavailable"
-    if status in {"missing_native_lean_witness", "missing_native_lean_lake_witness"}:
-        return "missing_native_witness"
-    if row.get("error_code") or row.get("receipt_written") or status == "pass":
-        return "admission_rejected"
-    # A runner exception or an unclassified nonpass result is not evidence of
-    # a missing tool or a component's semantic failure.
-    return "unknown" if row.get("error") else "blocked"
+    code = decide(
+        "replay_state",
+        summary["status"] == "pass" and summary["admission"]["accepted"] is True,
+        status == "source_changed",
+        status == "input_changed",
+        status == "receipt_changed",
+        row.get("input_error") == "FileNotFoundError",
+        row.get("tool_state") == "tool_missing"
+        or any(value is False for value in row.get("required_tool_availability", {}).values()),
+        status in {"missing_native_lean_witness", "missing_native_lean_lake_witness"},
+        bool(row.get("error_code") or row.get("receipt_written") or status == "pass"),
+        bool(row.get("error")),
+    )
+    return _EXECUTION_STATES[code]
 
 
 def replay_component(root: Path, out: Path, organ_id: str, *,
@@ -192,6 +197,26 @@ def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+_RECEIPT_DIGEST_WORDS = 8
+_RECEIPT_DIGEST_LAYOUT = struct.Struct(f">{_RECEIPT_DIGEST_WORDS}I")
+
+
+def _matching_receipt_digest_words(captured: str, readback: str) -> int:
+    """Count the common prefix of the two independently observed receipt digests."""
+    before = _RECEIPT_DIGEST_LAYOUT.unpack(bytes.fromhex(captured))
+    after = _RECEIPT_DIGEST_LAYOUT.unpack(bytes.fromhex(readback))
+    matched = 0
+    for index in range(0, len(before), 2):
+        paired = decide(
+            "replay_matching_digest_word_pair",
+            before[index], after[index], before[index + 1], after[index + 1],
+        )
+        matched += paired
+        if paired != 2:
+            break
+    return matched
+
+
 def _json_digest(value: Any) -> str:
     return _digest(json.dumps(value, sort_keys=True, separators=(",", ":"),
                               ensure_ascii=False, allow_nan=False).encode())
@@ -238,14 +263,33 @@ def _confined(path: Path, parent: Path) -> None:
         raise ValueError("path is outside its declared parent")
 
 
-def _receipt_bytes(path: Path, parent: Path) -> bytes:
+def _receipt_bytes(path: Path, parent: Path, *, max_bytes: int | None = None) -> bytes:
+    """Read a confined file, optionally stopping one byte past the size limit."""
+    if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 0):
+        raise ValueError("receipt byte limit must be a nonnegative integer")
     _confined(path, parent)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     descriptor = os.open(path, flags)
-    with os.fdopen(descriptor, "rb") as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-            raise ValueError("receipt must be a regular file")
-        captured = stream.read()
+    try:
+        # Keep the descriptor owned here even if stream construction fails.
+        buffering = -1 if max_bytes is None else 0
+        with os.fdopen(descriptor, "rb", buffering=buffering, closefd=False) as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError("receipt must be a regular file")
+            if max_bytes is None:
+                captured = stream.read()
+            else:
+                chunks = []
+                remaining = max_bytes + 1
+                while remaining:
+                    chunk = stream.read(min(remaining, 64 * 1024))
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    remaining -= len(chunk)
+                captured = b"".join(chunks)
+    finally:
+        os.close(descriptor)
     _confined(path, parent)
     return captured
 
@@ -279,42 +323,49 @@ def native_replay_step(step: Any) -> Any:
 def replay_verdict(step: Any, result: dict[str, Any]) -> str:
     """Check declared execution evidence, without proving the runner truthful."""
     status = result.get("status")
-    if not isinstance(status, str) or not status:
-        return "missing_verdict"
-    if status != "pass":
-        return status
-    for field in ("exercise", "secret_exclusion_scan", "authority_ceiling"):
-        nested = result.get(field)
-        if isinstance(nested, dict) and nested.get("status") in {
-            "blocked", "fail", "failed", "error", "exception", "locked",
-        }:
-            return "inconsistent_execution_verdict"
-    if result.get("execution_status") in {"blocked", "fail", "failed", "error", "exception"}:
-        return "inconsistent_execution_verdict"
-    if step.organ_id == "lean_proof_search_lab_runtime":
-        from microcosm_core.organs import lean_proof_search_lab_runtime as lab
-        if (result.get("execution_witness_mode") != lab.EXECUTION_LIVE
-                or result.get("verification_performed") is not True
-                or result.get("tool_state") != lab.TOOL_PRESENT_AND_VERIFIED):
-            return "missing_native_lean_witness"
-    if step.organ_id == "formal_math_lean_proof_witness":
-        from microcosm_core.organs import formal_math_lean_proof_witness as witness
-        tools, build = result.get("tool_versions"), result.get("lake_build")
-        observed, declarations = result.get("observed_negative_cases"), result.get("compiled_declaration_count")
-        if (result.get("execution_witness_mode") != "live_lean_lake_execution"
-                or result.get("synthetic_contract") is True
-                or result.get("not_a_live_run") is True
-                or result.get("real_runtime_receipt") is False
-                or not isinstance(tools, dict)
-                or tools.get("lean_available") is not True or tools.get("lake_available") is not True
-                or not isinstance(build, dict) or type(build.get("return_code")) is not int
-                or build.get("return_code") != 0 or build.get("timed_out") is not False
-                or build.get("skipped") or type(declarations) is not int or declarations < 1
-                or not isinstance(observed, dict)
-                or not set(witness.EXPECTED_NEGATIVE_CASES).issubset(observed)
-                or result.get("missing_negative_cases") != []):
-            return "missing_native_lean_lake_witness"
-    return status
+    present = isinstance(status, str) and bool(status)
+    passing = present and status == "pass"
+    inconsistent = missing_lab = missing_lake = False
+    if passing:
+        bad = {"blocked", "fail", "failed", "error", "exception"}
+        inconsistent = any(
+            isinstance(section, dict) and section.get("status") in (bad | {"locked"})
+            for section in (result.get(key) for key in ("exercise", "secret_exclusion_scan", "authority_ceiling"))
+        ) or result.get("execution_status") in bad
+        if not inconsistent and step.organ_id == "lean_proof_search_lab_runtime":
+            from microcosm_core.organs import lean_proof_search_lab_runtime as lab
+            missing_lab = not decide(
+                "replay_lab_witness", result.get("execution_witness_mode") == lab.EXECUTION_LIVE,
+                result.get("verification_performed") is True,
+                result.get("tool_state") == lab.TOOL_PRESENT_AND_VERIFIED,
+            )
+        if not inconsistent and step.organ_id == "formal_math_lean_proof_witness":
+            missing_lake = not _lake_witness(result)
+    code = decide("replay_report", not present, not passing, inconsistent, missing_lab, missing_lake)
+    return ("missing_verdict", status, "inconsistent_execution_verdict", "missing_native_lean_witness",
+            "missing_native_lean_lake_witness", "pass")[code]
+
+
+def _lake_witness(result: dict[str, Any]) -> bool:
+    from microcosm_core.organs import formal_math_lean_proof_witness as witness
+
+    tools, build = result.get("tool_versions"), result.get("lake_build")
+    observed, declarations = result.get("observed_negative_cases"), result.get("compiled_declaration_count")
+    tools = tools if isinstance(tools, dict) else {}
+    build = build if isinstance(build, dict) else {}
+    live = decide(
+        "replay_lake_execution", result.get("execution_witness_mode") == "live_lean_lake_execution",
+        result.get("synthetic_contract") is not True, result.get("not_a_live_run") is not True,
+        result.get("real_runtime_receipt") is not False, tools.get("lean_available") is True,
+        tools.get("lake_available") is True,
+    )
+    return decide(
+        "replay_lake_witness", live, type(build.get("return_code")) is int and build["return_code"] == 0,
+        build.get("timed_out") is False, not build.get("skipped"),
+        type(declarations) is int and declarations > 0,
+        isinstance(observed, dict) and set(witness.EXPECTED_NEGATIVE_CASES).issubset(observed),
+        result.get("missing_negative_cases") == [],
+    )
 
 
 def _native_kind(step: Any, payload: dict[str, Any]) -> int:
@@ -387,6 +438,50 @@ def _source_snapshot(root: Path, routes: Sequence[Any], policies: list[dict[str,
             "git_head": head.stdout.strip() if head.returncode == 0 else None,
             "route_contract_sha256": _json_digest([_route_policy(step, {}) for step in routes]),
             "selected_policy_sha256": _json_digest(policies), "runner_sources": sources}
+
+
+def _replay_row(spec: dict, source: str, row: dict) -> bool:
+    """Check normalized observations independently of the admission worker."""
+    identity = decide(
+        "replay_identity", bool(spec["component_id"]), bool(spec["input_ref"]),
+        bool(spec["evidence_class"]), bool(spec["claim_digest"]),
+        row["component_id"] == spec["component_id"], row["runner_component_id"] == spec["component_id"],
+        row["receipt_component_id"] == spec["component_id"], row["input_ref"] == spec["input_ref"],
+        row["evidence_class"] == spec["evidence_class"], row["claim_digest"] == spec["claim_digest"],
+    )
+    snapshots = decide(
+        "replay_snapshots", bool(source), row["source_before"] == source, row["source_after"] == source,
+        bool(row["input_before"]), row["input_before"] == row["input_after"],
+        bool(row["runner_payload_digest"]), row["runner_payload_digest"] == row["receipt_payload_digest"],
+        bool(row["receipt_digest"]), row["receipt_present"],
+    )
+    return decide(
+        "replay_row", identity, snapshots, row["runner_status"] == "pass", row["receipt_status"] == "pass",
+        row["runner_verdict"] == "pass", row["receipt_verdict"] == "pass", spec["native_kind"] in (0, 1, 2),
+        row["runner_native_kind"] == spec["native_kind"], row["receipt_native_kind"] == spec["native_kind"],
+    )
+
+
+def _replay_batch(specs: list[dict], source: str, rows: list[dict], admitted: bool) -> bool:
+    # Rows are produced in spec order in this host. The independent worker
+    # checks the general unordered sequence contract, including token encoding.
+    unique = len({spec["component_id"] for spec in specs}) == len(specs)
+    pair_count = min(len(specs), len(rows))
+    bounded = is_u32(pair_count)
+    accepted_prefix = 0
+    for spec, row in zip(specs, rows):
+        accepted = _replay_row(spec, source, row)
+        if bounded:
+            next_prefix = decide("replay_advance_accepted_prefix", accepted_prefix, pair_count, accepted)
+        else:
+            next_prefix = accepted_prefix + int(accepted)
+        if next_prefix == accepted_prefix:
+            break
+        accepted_prefix = next_prefix
+    return decide(
+        "replay_batch", admitted, bool(specs), len(specs) == len(rows),
+        unique, accepted_prefix == pair_count,
+    )
 
 
 def replay_components(root: Path, out: Path, declared_steps: Sequence[Any], *,
@@ -486,17 +581,24 @@ def replay_components(root: Path, out: Path, declared_steps: Sequence[Any], *,
             row.update(receipt_written=True, receipt_status=recorded.get("status"), receipt_sha256=digest,
                        input_tree_sha256=before[index])
             receipts[index] = (receipt, digest, component_out)
-            if len(writes) != 1:
-                row["error_code"] = "missing_producer_write" if not writes else "duplicate_primary_receipt_write"
+            issue = decide(
+                "replay_producer", not writes, len(writes) > 1,
+                observation["runner_component_id"] != step.organ_id,
+                observation["receipt_component_id"] != step.organ_id,
+                observation["runner_status"] != observation["receipt_status"],
+                observation["runner_payload_digest"] != observation["receipt_payload_digest"],
+                row["status"] == "pass" and observation["receipt_verdict"] != "pass",
+            )
+            if issue < 2:
+                row["error_code"] = ("missing_producer_write", "duplicate_primary_receipt_write")[issue]
                 raise ValueError("exactly one primary producer write required")
-            if (observation["runner_component_id"] != step.organ_id or observation["receipt_component_id"] != step.organ_id
-                    or observation["runner_status"] != observation["receipt_status"]):
+            if issue < 5:
                 row["error_code"] = "runner_receipt_identity_or_status_mismatch"
                 raise ValueError("runner and receipt identity or status mismatch")
-            if observation["runner_payload_digest"] != observation["receipt_payload_digest"]:
+            if issue == 5:
                 row["error_code"] = "producer_public_payload_mismatch"
                 raise ValueError("producer intent and saved receipt differ")
-            if row["status"] == "pass" and observation["receipt_verdict"] != "pass":
+            if issue == 6:
                 raise ValueError("receipt execution verdict differs")
         except Exception as exc:
             if row["status"] == "pass" or row["status"] == "error":
@@ -524,20 +626,22 @@ def replay_components(root: Path, out: Path, declared_steps: Sequence[Any], *,
                     observation["runner_payload_digest"] = ""
             _confined(root / step.example_rel, root)
             observation["input_after"] = input_tree_hash(root / step.example_rel)
-            if observation["input_before"] != observation["input_after"]:
-                row.update(status="input_changed", error="InputMutation")
+            receipt_changed = False
             if index in receipts:
                 path, digest, parent = receipts[index]
-                if _digest(_receipt_bytes(path, parent)) != digest:
-                    row.update(status="receipt_changed", error="ReceiptMutation")
-            if source_identity != after_identity:
-                row.update(status="source_changed", error="SourceMutation")
+                readback = _digest(_receipt_bytes(path, parent))
+                receipt_changed = _matching_receipt_digest_words(digest, readback) != _RECEIPT_DIGEST_WORDS
+            change = decide("replay_drift", source_identity != after_identity, receipt_changed,
+                            observation["input_before"] != observation["input_after"])
+            if change < 3:
+                row.update(status=("source_changed", "receipt_changed", "input_changed")[change],
+                           error=("SourceMutation", "ReceiptMutation", "InputMutation")[change])
         except Exception as exc:
             row.update(status="error", error=type(exc).__name__)
         if row["status"] != "pass":
             observation["runner_verdict"] = row["status"]
     # No Python fallback to counts: the generated admission decision governs pass.
-    admitted = accept(specs, source_identity, observations)
+    admitted = _replay_batch(specs, source_identity, observations, accept(specs, source_identity, observations))
     failures = [r["organ_id"] for r in results if r["status"] != "pass"]
     return {"schema_version": "plectis_component_replay_gate_v2", "status": "pass" if admitted else "blocked",
             "component_count": len(results), "failed_components": failures, "results": results,

@@ -1,0 +1,10 @@
+// One step of the ordered packing loop. The host may supply any u32 state.
+// Over-budget states stay unchanged. An in-budget state stays in budget.
+fn packed_total(used: u32, item: u32, budget: u32) -> u32
+    ensures exact { result ≡ cond (leb (used + item) budget) (used + item) used }
+    ensures monotone { used ≤ result }
+    ensures bounded { used ≤ budget → result ≤ budget }
+{
+    if fits_recipe_section(used, item, budget) { return used + item; }
+    used
+}

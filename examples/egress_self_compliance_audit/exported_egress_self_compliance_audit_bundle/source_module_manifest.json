@@ -10,9 +10,9 @@
     {
       "body_copied": true,
       "body_in_receipt": false,
-      "byte_count": 14983,
+      "byte_count": 16217,
       "classification": "public_package_body",
-      "line_count": 377,
+      "line_count": 409,
       "material_class": "public_microcosm_runtime_body",
       "module_id": "egress_self_compliance_audit_organ_public_package_body",
       "path": "microcosm-substrate/src/microcosm_core/organs/egress_self_compliance_audit.py",
@@ -21,14 +21,17 @@
         "def run"
       ],
       "required_anchors_present": true,
-      "sha256": "sha256:d335a08db9a2c57531fd8892f6e472c7a3b1b43e3aa54db7c0c48bbe0ce90796",
+      "sha256": "sha256:5c60dcd3dc6e86df42b10c757bddf0c84d9059e2b270d8ca5172862b32e40396",
+      "sha256_match": true,
       "source_import_class": "public_safe_refactored_body",
       "source_ref": "microcosm-substrate/src/microcosm_core/organs/egress_self_compliance_audit.py",
       "source_role": "Surfaces the egress_self_compliance_gate capsule as a first-class agent-reliability organ. Adds the standard organ contract over the capsule's evaluate_text entrypoint: loads bounded JSON fixture cases, classifies positive vs negative by case_type/expected_ok, recomputes each verdict via the live capsule, asserts planted negatives are flagged red with the exact expected violating diagnostic_id (EXPECTED_NEGATIVE_CASES), aggregates a pass/fail status, projects a body-free result_card, and writes body-free result/board/validation (and optional acceptance) receipts via microcosm_core.receipts. Pass requires both positives clean (green), both negatives rejected with their expected marker, and the expected negative case_ids present.",
-      "source_sha256": "d335a08db9a2c57531fd8892f6e472c7a3b1b43e3aa54db7c0c48bbe0ce90796",
+      "source_sha256": "5c60dcd3dc6e86df42b10c757bddf0c84d9059e2b270d8ca5172862b32e40396",
+      "source_target_sha256_match": true,
       "source_to_target_relation": "public_package_body_exercised_directly",
+      "target_expected_digest_match": true,
       "target_ref": "microcosm-substrate/src/microcosm_core/organs/egress_self_compliance_audit.py",
-      "target_sha256": "d335a08db9a2c57531fd8892f6e472c7a3b1b43e3aa54db7c0c48bbe0ce90796",
+      "target_sha256": "5c60dcd3dc6e86df42b10c757bddf0c84d9059e2b270d8ca5172862b32e40396",
       "validation_refs": [
         "microcosm_core.organs.egress_self_compliance_audit.run",
         "tests/test_egress_self_compliance_audit.py"

@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from plectis.components.budget_packing import pack as _pack_budget
+from plectis.rattle import decide, is_u32, verified
 
 from microcosm_core.private_state_scan import (
     PASS,
@@ -971,15 +972,23 @@ def _recipe_projection(
             real_section_bodies=real_section_bodies,
         )
         sections.append((section_id, section, accounting))
-    packed = _pack_budget({
-        "sizes": [int(accounting["accounted_byte_size"]) for _, _, accounting in sections],
-        "budget": budget,
-    })
+    sizes = [int(accounting["accounted_byte_size"]) for _, _, accounting in sections]
+    packed = _pack_budget({"sizes": sizes, "budget": budget})
+    # Preserve the signed, arbitrary-precision API. For u32 recipes, require
+    # agreement with the independent Dafny loop at each choice and at the end.
+    bounded = is_u32(budget) and all(is_u32(size) for size in sizes)
+    total = 0
     included: list[dict[str, Any]] = []
     omitted: list[dict[str, Any]] = []
-    for (section_id, section, accounting), fits in zip(
-        sections, packed["decisions"], strict=True
+    for (section_id, section, accounting), size, dafny_fits in zip(
+        sections, sizes, packed["decisions"], strict=True
     ):
+        fits = dafny_fits
+        if bounded:
+            fits = decide("fits_recipe_section", total, size, budget)
+            if fits is not dafny_fits:
+                raise RuntimeError("Rattle and Dafny disagree on section inclusion")
+            total = decide("packed_total", total, size, budget)
         target = included if fits else omitted
         target.append(
             {
@@ -990,11 +999,22 @@ def _recipe_projection(
                 "body_redacted": True,
             }
         )
-    total = packed["total"]
+    if not bounded:
+        total = packed["total"]
+    elif total != packed["total"]:
+        raise RuntimeError("Rattle and Dafny disagree on packed bytes")
+    if is_u32(total):
+        approximate_tokens = decide("recipe_round_up_token_groups", total)
+    else:
+        approximate_tokens = (total + 3) // 4
+    if is_u32(budget):
+        kib_budget = decide("recipe_kib_budget", budget)
+    else:
+        kib_budget = budget // 1024
     return {
         "recipe_id": recipe_id,
         "byte_budget": budget,
-        "kib_budget": budget // 1024 if budget else 0,
+        "kib_budget": kib_budget,
         "graph_role": recipe.get("graph_role"),
         "deliverable_type": recipe.get("deliverable_type"),
         "included_sections": included,
@@ -1002,12 +1022,22 @@ def _recipe_projection(
         "included_section_ids": [row["section_id"] for row in included],
         "omitted_section_ids": [row["section_id"] for row in omitted],
         "included_byte_count": total,
-        "approximate_tokens": (total + 3) // 4,
+        "approximate_tokens": approximate_tokens,
         "omitted_sections_manifest_emitted": bool(recipe.get("emit_omitted_sections_manifest", True)),
         "provider_calls_authorized": recipe.get("provider_calls_authorized") is True,
         "proof_bodies_allowed": recipe.get("proof_bodies_allowed") is True,
         "body_redacted": True,
     }
+
+
+@verified
+def _recipe_claims_provider_calls(recipe) -> bool:
+    return recipe.get("provider_calls_authorized") is True
+
+
+@verified
+def _recipe_allows_proof_body(recipe) -> bool:
+    return recipe.get("proof_bodies_allowed") is True
 
 
 def _recipe_findings(
@@ -1030,7 +1060,12 @@ def _recipe_findings(
         recipe_id = str(recipe.get("recipe_id") or "recipe")
         budget = int(recipe.get("byte_budget") or 0)
         expected_budget = EXPECTED_RECIPE_BUDGETS.get(recipe_id)
-        if budget > 65536 or (expected_budget is not None and budget != expected_budget):
+        matches_recipe = expected_budget is None or budget == expected_budget
+        if is_u32(budget):
+            budget_allowed = decide("allows_recipe_byte_budget", budget, matches_recipe)
+        else:
+            budget_allowed = budget <= 65536 and matches_recipe
+        if not budget_allowed:
             _record(
                 findings,
                 local_observed,
@@ -1051,7 +1086,7 @@ def _recipe_findings(
                 subject_id=",".join(forbidden_sections),
                 subject_kind="section_id",
             )
-        if recipe.get("proof_bodies_allowed") is True or _forbidden_body_keys(recipe):
+        if _recipe_allows_proof_body(recipe) or _forbidden_body_keys(recipe):
             _record(
                 findings,
                 local_observed,
@@ -1061,7 +1096,7 @@ def _recipe_findings(
                 subject_id=recipe_id,
                 subject_kind="provider_context_recipe",
             )
-        if recipe.get("provider_calls_authorized") is True:
+        if _recipe_claims_provider_calls(recipe):
             _record(
                 findings,
                 local_observed,
@@ -1645,11 +1680,15 @@ def _build_result(
     all_expectations_met = recipe_ids == sorted(EXPECTED_RECIPE_BUDGETS)
     status = (
         PASS
-        if not missing
-        and not floor_findings
-        and source_modules["status"] == PASS
-        and all_expectations_met
-        and not private_scan["blocking_hit_count"]
+        if decide(
+            "recipe_budget_report_ready",
+            not missing,
+            not recipe_floor_findings,
+            not section_floor_findings,
+            source_modules["status"] == PASS,
+            all_expectations_met,
+            not private_scan["blocking_hit_count"],
+        )
         else "blocked"
     )
     bundle_manifest = (

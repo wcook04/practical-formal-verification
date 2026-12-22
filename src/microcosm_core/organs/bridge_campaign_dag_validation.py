@@ -19,6 +19,8 @@ from typing import Any, Mapping, Sequence
 from microcosm_core.engine_room.bridge_campaign_dag import validate_campaign
 from microcosm_core.receipts import utc_now, write_json_atomic
 
+from plectis.rattle import decide, is_u32, verified
+
 
 ORGAN_ID = "bridge_campaign_dag_validation"
 FIXTURE_ID = f"first_wave.{ORGAN_ID}"
@@ -110,6 +112,11 @@ def _fixture_cases(input_path: str | Path) -> list[tuple[Path, Mapping[str, Any]
     return rows
 
 
+@verified
+def _reports_rejected_rule(decision: Mapping[str, Any]) -> bool:
+    return decision.get("outcome") == "reject"
+
+
 def _reject_codes(result_dict: Mapping[str, Any]) -> list[str]:
     """
     Return reject codes for the organs bridge campaign DAG validation flow.
@@ -120,7 +127,7 @@ def _reject_codes(result_dict: Mapping[str, Any]) -> list[str]:
     return [
         str(decision.get("rule_id"))
         for decision in decisions
-        if isinstance(decision, Mapping) and decision.get("outcome") == "reject"
+        if isinstance(decision, Mapping) and _reports_rejected_rule(decision)
     ]
 
 
@@ -145,9 +152,18 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     if case_type == "negative":
         expected_codes = EXPECTED_NEGATIVE_CASES.get(case_id, ())
         codes_present = all(code in reject_codes for code in expected_codes)
-        observed_ok = (not observed_valid) and expectation_met and codes_present
+        observed_ok = decide(
+            "observe_bridge_dag_negative_case",
+            not observed_valid,
+            expectation_met,
+            codes_present,
+        )
     else:
-        observed_ok = observed_valid and expectation_met
+        observed_ok = decide(
+            "observe_bridge_dag_positive_case",
+            observed_valid,
+            expectation_met,
+        )
 
     return {
         "case_id": case_id,
@@ -162,6 +178,25 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+@verified
+def _belongs_to_positive_lane(case_type: str) -> bool:
+    return case_type == "positive"
+
+
+@verified
+def _belongs_to_negative_lane(case_type: str) -> bool:
+    return case_type == "negative"
+
+
+def _count_observed_bridge_fixtures(rows: list[dict[str, Any]]) -> int:
+    if not is_u32(len(rows)):
+        return sum(bool(row["observed_ok"]) for row in rows)
+    observed = 0
+    for row in rows:
+        observed = int(decide("accumulate_bridge_observed_fixtures", observed, bool(row["observed_ok"])))
+    return observed
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.bridge_campaign_dag_validation.build_result` into the
@@ -172,19 +207,24 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     cases = [case for _path, case in _fixture_cases(input_path)]
     rows = [_evaluate_case(case) for case in cases]
 
-    positive_rows = [row for row in rows if row["case_type"] == "positive"]
-    negative_rows = [row for row in rows if row["case_type"] == "negative"]
-    positive_pass = all(row["observed_ok"] for row in positive_rows)
-    negative_observed = all(row["observed_ok"] for row in negative_rows)
+    positive_rows = [row for row in rows if _belongs_to_positive_lane(row["case_type"])]
+    negative_rows = [row for row in rows if _belongs_to_negative_lane(row["case_type"])]
+    positive_count = _count_observed_bridge_fixtures(positive_rows)
+    negative_count = _count_observed_bridge_fixtures(negative_rows)
+    positive_pass = positive_count == len(positive_rows)
+    negative_observed = negative_count == len(negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
     status = (
         "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
+        if decide(
+            "pass_bridge_dag_fixture_matrix",
+            bool(positive_rows),
+            bool(negative_rows),
+            positive_pass,
+            negative_observed,
+            expected_negatives_present,
+        )
         else "fail"
     )
     return {
@@ -201,8 +241,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         "case_count": len(rows),
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
-        "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "passed_positive_case_count": positive_count,
+        "observed_negative_case_count": negative_count,
         "expected_negative_cases": {k: list(v) for k, v in EXPECTED_NEGATIVE_CASES.items()},
         "cases": rows,
         "body_in_receipt": False,

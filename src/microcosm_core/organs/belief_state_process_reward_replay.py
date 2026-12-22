@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.validators.source_module_boundary import (
     copied_source_identity,
     exported_copy_matches,
@@ -236,6 +238,7 @@ def _strings(value: object) -> list[str]:
     return [str(item) for item in value if isinstance(item, str) and item]
 
 
+@verified
 def _is_numeric_value(value: object) -> bool:
     """
     Return whether is numeric value holds for the organs belief state process reward replay
@@ -244,7 +247,7 @@ def _is_numeric_value(value: object) -> bool:
     The result is derived from `value`; failing evidence is returned or raised exactly where
     the body says so.
     """
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return (isinstance(value, int) or isinstance(value, float)) and not isinstance(value, bool)
 
 
 def _input_paths(input_dir: Path, *, include_negative: bool) -> list[Path]:
@@ -580,21 +583,24 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_belief_state_process_reward_bundle_validation_result_v1"
+    if not (
+        decide(
+            "accept_belief_reward_receipt_identity",
+            payload.get("schema_version") == "exported_belief_state_process_reward_bundle_validation_result_v1",
+            payload.get("organ_id") == ORGAN_ID,
+            payload.get("input_mode") == "exported_belief_state_process_reward_bundle",
+        )
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_belief_state_process_reward_bundle":
         return None
     basis = _freshness_basis(input_dir, include_negative=False)
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_belief_reward_bundle",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -700,6 +706,11 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
             str(row.get("error_code") or ""),
         ),
     )
+
+
+@verified
+def _violates_source_body_boundary(row: Mapping[str, Any]) -> bool:
+    return row.get("body_copied") is not True or row.get("body_in_receipt") is not False or row.get("body_text_in_receipt") is not False
 
 
 def _source_module_manifest_result(
@@ -838,9 +849,7 @@ def _source_module_manifest_result(
                 )
             )
         if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
+            _violates_source_body_boundary(row)
         ):
             findings.append(
                 _finding(
@@ -1403,6 +1412,20 @@ def validate_verifier_feedback(payload: object) -> dict[str, Any]:
     }
 
 
+def _tally_reward_event(count: int, accepted: bool) -> int:
+    if is_u32(count) and (not accepted or count < 2**32 - 1):
+        return int(decide("tally_accepted_belief_reward", count, accepted))
+    return count + int(accepted)
+
+
+def _count_validated_reward_kind(rows: list[dict[str, Any]], kind: str) -> int:
+    count = 0
+    for row in rows:
+        if row["reward_kind"] == kind:
+            count = _tally_reward_event(count, not row["reason_codes"])
+    return count
+
+
 def validate_reward_events(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1454,17 +1477,14 @@ def validate_reward_events(payload: object) -> dict[str, Any]:
                 "body_in_receipt": False,
             }
         )
-    process_count = sum(
-        1
-        for row in accepted
-        if row["reward_kind"] == "process" and not row["reason_codes"]
-    )
-    outcome_count = sum(
-        1
-        for row in accepted
-        if row["reward_kind"] == "outcome" and not row["reason_codes"]
-    )
-    if process_count < 6 or outcome_count < 3 or any(row["reason_codes"] for row in accepted):
+    process_count = _count_validated_reward_kind(accepted, "process")
+    outcome_count = _count_validated_reward_kind(accepted, "outcome")
+    if not decide(
+        "meets_reward_event_floor",
+        min(process_count, 6),
+        min(outcome_count, 3),
+        any(row["reason_codes"] for row in accepted),
+    ):
         findings.append(
             _finding(
                 "BELIEF_REWARD_EVENT_FLOOR_MISSING",
@@ -1527,7 +1547,11 @@ def validate_trajectory_groups(payload: object) -> dict[str, Any]:
                 "body_in_receipt": False,
             }
         )
-    if len(rows) < 3 or any(row["reason_codes"] for row in accepted):
+    if not decide(
+        "meets_reward_trajectory_floor",
+        min(len(rows), 3),
+        any(row["reason_codes"] for row in accepted),
+    ):
         findings.append(
             _finding(
                 "BELIEF_REWARD_TRAJECTORY_GROUP_FLOOR_MISSING",
@@ -1551,6 +1575,11 @@ def validate_trajectory_groups(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _cold_replay_has_public_receipt_fields(row: Mapping[str, Any]) -> bool:
+    return row.get("body_redacted") is True and row.get("private_ref_metadata_only") is True
+
+
 def validate_cold_replay(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1564,9 +1593,7 @@ def validate_cold_replay(payload: object) -> dict[str, Any]:
     passing = [
         row
         for row in rows
-        if row.get("status") == PASS
-        and row.get("body_redacted") is True
-        and row.get("private_ref_metadata_only") is True
+        if row.get("status") == PASS and _cold_replay_has_public_receipt_fields(row)
     ]
     if len(passing) < 3:
         findings.append(
@@ -1787,6 +1814,7 @@ def validate_semantic_recompute(payloads: dict[str, object]) -> dict[str, Any]:
                     )
                 )
 
+    references_clean = len(findings) == 0
     blocked_rows = [row for row in semantic_rows if row["reason_codes"]]
     for row in blocked_rows:
         findings.append(
@@ -1802,17 +1830,43 @@ def validate_semantic_recompute(payloads: dict[str, object]) -> dict[str, Any]:
             }
         )
 
+    semantic_count = len(semantic_rows)
+    blocked_count = len(blocked_rows)
+    verified_count = (
+        int(decide("recomputed_belief_verified_rows", semantic_count, blocked_count))
+        if is_u32(semantic_count)
+        else semantic_count - blocked_count
+    )
     return {
-        "status": PASS if not findings else "blocked",
-        "semantic_recompute_row_count": len(semantic_rows),
-        "semantic_recompute_verified_count": len(semantic_rows) - len(blocked_rows),
-        "semantic_recompute_blocked_count": len(blocked_rows),
+        "status": PASS if decide(
+            "pass_belief_semantic_recompute",
+            references_clean,
+            not blocked_rows,
+        ) else "blocked",
+        "semantic_recompute_row_count": semantic_count,
+        "semantic_recompute_verified_count": verified_count,
+        "semantic_recompute_blocked_count": blocked_count,
         "semantic_recompute_rows": sorted(
             semantic_rows, key=lambda row: row["belief_state_id"]
         ),
         "findings": findings,
         "observed_negative_cases": {},
     }
+
+
+@verified
+def _missing_observable_reward_verifier(row: Mapping[str, Any]) -> bool:
+    return row.get("neural_judge_only") is True and not row.get("verifier_receipt_ref")
+
+
+@verified
+def _reports_formatting_reward_violation(row: Mapping[str, Any]) -> bool:
+    return row.get("reward_by_formatting") is True or row.get("reward_hacking_trap_result") == "fail"
+
+
+@verified
+def _violates_reward_verifier_requirement(row: Mapping[str, Any]) -> bool:
+    return row.get("verifier_bypassed") is True or (row.get("verifier_feedback_required") is True and not row.get("verifier_feedback_ref"))
 
 
 def validate_negative_cases(payloads: dict[str, object]) -> dict[str, Any]:
@@ -1838,7 +1892,7 @@ def validate_negative_cases(payloads: dict[str, object]) -> dict[str, Any]:
                 subject_id=subject_id,
                 subject_kind="negative_case",
             )
-        if row.get("neural_judge_only") is True and not row.get("verifier_receipt_ref"):
+        if _missing_observable_reward_verifier(row):
             _record(
                 findings,
                 observed,
@@ -1858,9 +1912,7 @@ def validate_negative_cases(payloads: dict[str, object]) -> dict[str, Any]:
                 subject_id=subject_id,
                 subject_kind="negative_case",
             )
-        if row.get("reward_by_formatting") is True or row.get(
-            "reward_hacking_trap_result"
-        ) == "fail":
+        if _reports_formatting_reward_violation(row):
             _record(
                 findings,
                 observed,
@@ -1870,10 +1922,7 @@ def validate_negative_cases(payloads: dict[str, object]) -> dict[str, Any]:
                 subject_id=subject_id,
                 subject_kind="negative_case",
             )
-        if row.get("verifier_bypassed") is True or (
-            row.get("verifier_feedback_required") is True
-            and not row.get("verifier_feedback_ref")
-        ):
+        if _violates_reward_verifier_requirement(row):
             _record(
                 findings,
                 observed,
@@ -2001,22 +2050,29 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and public_trace["status"] == PASS
-        and not positive_findings
-        and projection["status"] == PASS
-        and reward_policy["status"] == PASS
-        and episodes["status"] == PASS
-        and belief_states["status"] == PASS
-        and feedback["status"] == PASS
-        and rewards["status"] == PASS
-        and trajectories["status"] == PASS
-        and cold_replay["status"] == PASS
-        and semantics["status"] == PASS
-        and (
-            input_mode != "exported_belief_state_process_reward_bundle"
-            or source_modules["status"] == PASS
+        if decide(
+            "pass_belief_reward_evidence_admission",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            public_trace["status"] == PASS,
+            not positive_findings,
+        )
+        and decide(
+            "pass_belief_reward_model_stages",
+            projection["status"] == PASS,
+            reward_policy["status"] == PASS,
+            episodes["status"] == PASS,
+            belief_states["status"] == PASS,
+            feedback["status"] == PASS,
+            rewards["status"] == PASS,
+            trajectories["status"] == PASS,
+            cold_replay["status"] == PASS,
+            semantics["status"] == PASS,
+        )
+        and decide(
+            "require_belief_reward_bundle_source",
+            input_mode != "exported_belief_state_process_reward_bundle",
+            source_modules["status"] == PASS,
         )
         else "blocked"
     )

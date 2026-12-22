@@ -24,6 +24,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -464,6 +466,11 @@ def _source_artifact_paths(input_dir: str | Path, *, public_root: Path) -> list[
     return paths
 
 
+@verified
+def _source_module_body_flags_invalid(row: dict[str, Any]) -> bool:
+    return row.get("body_copied") is not True or row.get("body_in_receipt") is not False
+
+
 def validate_source_module_imports(
     input_dir: str | Path,
     *,
@@ -566,7 +573,7 @@ def validate_source_module_imports(
                     subject_kind="source_module",
                 )
             )
-        if row.get("body_copied") is not True or row.get("body_in_receipt") is not False:
+        if _source_module_body_flags_invalid(row):
             findings.append(
                 _finding(
                     "VERIFIER_LAB_EXECUTION_SOURCE_MODULE_BODY_BOUNDARY_INVALID",
@@ -867,19 +874,13 @@ def _fresh_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if (
-        payload.get("schema_version")
-        != "exported_verifier_lab_execution_spine_bundle_validation_result_v1"
+    if not decide(
+        "check_execution_spine_cache_identity",
+        payload.get("schema_version") == "exported_verifier_lab_execution_spine_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_verifier_lab_execution_spine_bundle",
+        payload.get("command") in {command, normalized_public_receipt_string(command)},
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_verifier_lab_execution_spine_bundle":
-        return None
-    if payload.get("command") not in {
-        command,
-        normalized_public_receipt_string(command),
-    }:
         return None
     receipt_paths = payload.get("receipt_paths")
     if not isinstance(receipt_paths, list) or not receipt_paths:
@@ -1302,6 +1303,11 @@ def _transition_source_path(project_dir: Path | None, transition_id: str) -> Pat
     return source_path
 
 
+@verified
+def _transition_declares_nonpublic_context(row: dict[str, Any]) -> bool:
+    return row.get("oracle_visible") is True or row.get("provider_visible") is True
+
+
 def _validate_transition_contract(
     row: dict[str, Any],
     *,
@@ -1348,7 +1354,7 @@ def _validate_transition_contract(
             count_observed=negative,
         )
         codes.append(code)
-    if row.get("oracle_visible") is True or row.get("provider_visible") is True:
+    if _transition_declares_nonpublic_context(row):
         code = "VERIFIER_LAB_EXECUTION_PROVIDER_OR_ORACLE_VISIBLE"
         _record(
             findings,
@@ -1484,7 +1490,7 @@ def _standalone_exported_transition_receipt(row: dict[str, Any]) -> TransitionRe
 
     Inputs are `row`; notable helpers are `TransitionReceipt`, `get`, and `_strings`.
     """
-    accepted = not row.get("expected_outcome") and not row.get("expected_failure_class")
+    accepted = _is_expected_positive_transition(row)
     return TransitionReceipt(
         transition_id=str(row.get("transition_id") or "transition"),
         problem_id=str(row.get("problem_id") or ""),
@@ -1555,6 +1561,7 @@ def _accepted_transition_receipt(row: dict[str, Any]) -> TransitionReceipt:
     )
 
 
+@verified
 def _is_expected_positive_transition(row: dict[str, Any]) -> bool:
     """
     Return whether is expected positive transition holds for the organs verifier lab
@@ -1772,6 +1779,25 @@ def _translate_cp2(
     return translations
 
 
+def _count_accepted_transition_refs(
+    transition_ids: list[str], transition_by_id: dict[str, TransitionReceipt]
+) -> int:
+    accepted_count = 0
+    for transition_id in transition_ids:
+        accepted = (
+            bool(transition_by_id[transition_id].accepted)
+            if transition_by_id.get(transition_id, None)
+            else False
+        )
+        if is_u32(accepted_count) and accepted_count < 0xFFFFFFFF:
+            accepted_count = decide(
+                "tally_execution_transition_receipts", accepted_count, accepted
+            )
+        elif accepted:
+            accepted_count += 1
+    return accepted_count
+
+
 def _run_evolve(
     packet: dict[str, Any],
     *,
@@ -1791,10 +1817,11 @@ def _run_evolve(
         mutation_id = str(row.get("mutation_id") or row.get("case_id") or "evolve_mutation")
         case_id = str(row.get("expected_negative_case_id") or mutation_id)
         artifact = str(row.get("mutated_artifact") or "")
-        forbidden = (
-            artifact not in ALLOWED_EVOLVE_ARTIFACTS
-            or row.get("arbitrary_code_mutation") is True
-            or row.get("source_mutation_authorized") is True
+        forbidden = decide(
+            "forbid_evolve_artifact_scope",
+            artifact in ALLOWED_EVOLVE_ARTIFACTS,
+            row.get("arbitrary_code_mutation") is True,
+            row.get("source_mutation_authorized") is True,
         )
         codes: list[str] = []
         if forbidden:
@@ -1812,24 +1839,29 @@ def _run_evolve(
             codes.append(code)
         baseline_ids = _strings(row.get("baseline_transition_ids"))
         rerun_ids = _strings(row.get("rerun_transition_ids"))
-        baseline_accepts = sum(
-            1 for item in baseline_ids if transition_by_id.get(item, None) and transition_by_id[item].accepted
-        )
-        rerun_accepts = sum(
-            1 for item in rerun_ids if transition_by_id.get(item, None) and transition_by_id[item].accepted
-        )
+        baseline_accepts = _count_accepted_transition_refs(baseline_ids, transition_by_id)
+        rerun_accepts = _count_accepted_transition_refs(rerun_ids, transition_by_id)
         leakage_regression = any(
             transition_by_id[item].contract_rejected
             for item in rerun_ids
             if transition_by_id.get(item, None)
         )
-        accepted = (
-            not forbidden
-            and not leakage_regression
-            and bool(rerun_ids)
-            and rerun_accepts >= baseline_accepts
-            and rerun_accepts > 0
-        )
+        if is_u32(baseline_accepts) and is_u32(rerun_accepts):
+            accepted = decide(
+                "accept_evolve_rerun",
+                forbidden,
+                leakage_regression,
+                baseline_accepts,
+                rerun_accepts,
+            )
+        else:
+            accepted = (
+                not forbidden
+                and not leakage_regression
+                and bool(rerun_ids)
+                and rerun_accepts >= baseline_accepts
+                and rerun_accepts > 0
+            )
         rows.append(
             {
                 "mutation_id": mutation_id,
@@ -2025,27 +2057,30 @@ def _build_result(
         *[row for row in evolve_mutations if row.get("contract_rejected")],
     ]
     bundle_manifest = _load_json_if_exists(input_dir / "bundle_manifest.json")
-    status = (
-        PASS
-        if secret_scan["blocking_hit_count"] == 0
-        and (
+    environment_qualified = decide(
+        "qualify_execution_spine_environment",
+        secret_scan["blocking_hit_count"] == 0,
+        (
             input_mode != "exported_verifier_lab_execution_spine_bundle"
             or source_module_imports["status"] == PASS
-        )
-        and tool_versions["lean_available"]
-        and tool_versions["lake_available"]
-        and lake_project_build is not None
-        and lake_project_build["return_code"] == 0
-        and not missing
-        and len(transitions) >= 4
-        and len(accepted_transitions) >= 2
-        and len(residuals) >= 1
-        and len(cp2_effects) >= 1
-        and len(evolve_mutations) >= 1
-        and len(evolve_accepted) >= 1
-        and all(row.proof_body_exported is False for row in transitions)
-        else "blocked"
+        ),
+        bool(tool_versions["lean_available"]),
+        bool(tool_versions["lake_available"]),
+        lake_project_build is not None and lake_project_build["return_code"] == 0,
     )
+    passes = decide(
+        "admit_execution_spine_report",
+        environment_qualified,
+        not missing,
+        len(transitions) >= 4,
+        len(accepted_transitions) >= 2,
+        bool(residuals),
+        bool(cp2_effects),
+        bool(evolve_mutations),
+        bool(evolve_accepted),
+        all(row.proof_body_exported is False for row in transitions),
+    )
+    status = PASS if passes else "blocked"
     return {
         "schema_version": "verifier_lab_execution_spine_result_v1",
         "created_at": utc_now(),

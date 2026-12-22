@@ -30,6 +30,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import normalize_public_receipt_paths, utc_now, write_json_atomic
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "formal_math_lean_proof_witness"
@@ -283,24 +284,22 @@ def _fresh_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if (
-        payload.get("schema_version")
-        != "exported_lean_proof_witness_bundle_validation_result_v1"
-    ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_lean_proof_witness_bundle":
-        return None
-    expected_command = normalize_public_receipt_paths({"command": command}).get("command")
-    if payload.get("command") != expected_command:
-        return None
-    if payload.get("validator_cache_version") != VALIDATOR_CACHE_VERSION:
-        return None
+    schema_matches = payload.get("schema_version") == "exported_lean_proof_witness_bundle_validation_result_v1"
+    organ_matches = payload.get("organ_id") == ORGAN_ID
+    mode_matches = payload.get("input_mode") == "exported_lean_proof_witness_bundle"
+    identity_matches = schema_matches and organ_matches and mode_matches
+    command_matches = identity_matches and (
+        payload.get("command") == normalize_public_receipt_paths({"command": command}).get("command")
+    )
     source_open_body_imports = payload.get("source_open_body_imports")
-    if (
-        not isinstance(source_open_body_imports, dict)
-        or source_open_body_imports.get("status") != PASS
+    if not decide(
+        "reuse_lean_witness_receipt",
+        schema_matches,
+        organ_matches,
+        mode_matches,
+        command_matches,
+        payload.get("validator_cache_version") == VALIDATOR_CACHE_VERSION,
+        isinstance(source_open_body_imports, dict) and source_open_body_imports.get("status") == PASS,
     ):
         return None
     receipt_paths = payload.get("receipt_paths")
@@ -476,6 +475,11 @@ def _dedupe_paths(paths: list[Path]) -> list[Path]:
     return deduped
 
 
+@verified
+def _valid_witness_body_boundary(row: dict[str, Any]) -> bool:
+    return row.get("body_copied") is True and row.get("body_in_receipt") is False
+
+
 def validate_source_module_imports(
     input_dir: str | Path,
     *,
@@ -599,7 +603,7 @@ def validate_source_module_imports(
                     subject_kind="source_module",
                 )
             )
-        if row.get("body_copied") is not True or row.get("body_in_receipt") is not False:
+        if not _valid_witness_body_boundary(row):
             findings.append(
                 _finding(
                     "LEAN_WITNESS_SOURCE_MODULE_BODY_BOUNDARY_INVALID",
@@ -676,11 +680,12 @@ def validate_source_module_imports(
             )
         declared_match = row.get("sha256_match")
         if relation == "exact_copy":
-            exact_copy_valid = (
-                declared_match is True
-                and expected_source_digest == expected_target_digest
-                and bool(actual_source_digest)
-                and actual_source_digest == actual_target_digest
+            exact_copy_valid = decide(
+                "accept_witness_exact_copy",
+                declared_match is True,
+                expected_source_digest == expected_target_digest,
+                bool(actual_source_digest),
+                actual_source_digest == actual_target_digest,
             )
             if not exact_copy_valid:
                 findings.append(
@@ -1170,6 +1175,11 @@ def _standalone_exported_lake_build(manifest_result: dict[str, Any]) -> dict[str
     }
 
 
+@verified
+def _has_declared_lean_file(row: dict[str, Any]) -> bool:
+    return isinstance(row.get("lean_file"), str)
+
+
 def _validate_manifest(payload: dict[str, Any], *, public_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.formal_math_lean_proof_witness._validate_manifest` into
@@ -1206,7 +1216,7 @@ def _validate_manifest(payload: dict[str, Any], *, public_root: Path) -> dict[st
         {
             str(row.get("lean_file"))
             for row in positive_rows
-            if isinstance(row.get("lean_file"), str)
+            if _has_declared_lean_file(row)
         }
     )
     source_refs = _strings(payload.get("source_refs"))
@@ -1215,14 +1225,14 @@ def _validate_manifest(payload: dict[str, Any], *, public_root: Path) -> dict[st
     source_pattern_ids = _strings(payload.get("source_pattern_ids"))
     status = (
         PASS
-        if positive_rows
-        and declared_files
-        and source_refs
-        and public_replacements
-        and projection_receipts
-        and source_pattern_ids
-        and not forbidden_keys
-        and not private_refs
+        if decide(
+            "admit_public_lean_manifest",
+            bool(positive_rows and declared_files),
+            bool(source_refs and public_replacements),
+            bool(projection_receipts and source_pattern_ids),
+            bool(forbidden_keys),
+            bool(private_refs),
+        )
         else "blocked"
     )
     return {
@@ -1316,6 +1326,17 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
             str(row.get("error_code") or ""),
         ),
     )
+
+
+def _count_witness_declarations(source_metadata: list[dict[str, Any]]) -> int:
+    total = 0
+    for row in source_metadata:
+        file_declarations = len(row.get("declarations", []))
+        if file_declarations <= 0xFFFFFFFF - total:
+            total = decide("add_lean_witness_declarations", total, file_declarations)
+        else:
+            total += file_declarations
+    return total
 
 
 def _build_result(
@@ -1507,22 +1528,20 @@ def _build_result(
         if (input_dir / "bundle_manifest.json").is_file()
         else {}
     )
-    declaration_count = sum(
-        len(row.get("declarations", [])) for row in source_metadata
-    )
+    declaration_count = _count_witness_declarations(source_metadata)
     status = (
         PASS
-        if tool_versions["lean_available"]
-        and tool_versions["lake_available"]
-        and lake_build["return_code"] == 0
-        and manifest_result["status"] == PASS
-        and (
-            input_mode != "exported_lean_proof_witness_bundle"
-            or source_module_imports["status"] == PASS
+        if decide(
+            "accept_lean_witness_result",
+            bool(tool_versions["lean_available"]),
+            bool(tool_versions["lake_available"]),
+            lake_build["return_code"] == 0,
+            manifest_result["status"] == PASS,
+            not source_module_blocked,
+            not forbidden_positive_imports,
+            not missing,
+            private_scan["blocking_hit_count"] == 0,
         )
-        and not forbidden_positive_imports
-        and not missing
-        and private_scan["blocking_hit_count"] == 0
         else "blocked"
     )
     return {

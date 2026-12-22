@@ -16,6 +16,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.engine_room.egress_self_compliance_gate import evaluate_text
 from microcosm_core.receipts import utc_now, write_json_atomic
 
@@ -127,11 +129,14 @@ def _violating_diagnostic_ids(receipt: Mapping[str, Any]) -> list[str]:
     Inputs are `receipt`; notable helpers are `get`.
     """
     rows = receipt.get("rows", [])
-    return [
-        str(row.get("diagnostic_id"))
-        for row in rows
-        if isinstance(row, Mapping) and bool(row.get("violation"))
-    ]
+    diagnostics = []
+    for row in rows:
+        is_mapping = isinstance(row, Mapping)
+        if decide(
+            "egress_reports_violating_diagnostic", is_mapping, is_mapping and bool(row.get("violation"))
+        ):
+            diagnostics.append(str(row.get("diagnostic_id")))
+    return diagnostics
 
 
 def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
@@ -158,9 +163,11 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     if case_type == "negative":
         expected_ids = EXPECTED_NEGATIVE_CASES.get(case_id, ())
         ids_present = all(diag in violating_ids for diag in expected_ids)
-        observed_ok = (not observed_clean) and expectation_met and ids_present
+        observed_ok = decide(
+            "egress_negative_replay_passes", expected_ok, observed_clean, ids_present
+        )
     else:
-        observed_ok = observed_clean and expectation_met
+        observed_ok = decide("egress_positive_case_outcome", expected_ok, observed_clean)
 
     return {
         "case_id": case_id,
@@ -175,6 +182,30 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+@verified
+def _positive_case_counts_as_passed(row: dict[str, Any]) -> bool:
+    return row.get("case_type") == "positive" and bool(row.get("observed_ok"))
+
+
+@verified
+def _negative_case_counts_as_observed(row: dict[str, Any]) -> bool:
+    return row.get("case_type") == "negative" and bool(row.get("observed_ok"))
+
+
+def _count_replay_observations(rows: list[dict[str, Any]], *, negative: bool) -> int:
+    counts_as_observed = (
+        _negative_case_counts_as_observed if negative else _positive_case_counts_as_passed
+    )
+    count = 0
+    for row in rows:
+        observed = counts_as_observed(row)
+        if is_u32(count) and count < 2**32 - 1:
+            count = decide("egress_fixture_observation_step", count, observed)
+        elif observed:
+            count += 1
+    return count
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.egress_self_compliance_audit.build_result` into the
@@ -187,19 +218,20 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
 
     positive_rows = [row for row in rows if row["case_type"] == "positive"]
     negative_rows = [row for row in rows if row["case_type"] == "negative"]
-    positive_pass = all(row["observed_ok"] for row in positive_rows)
-    negative_observed = all(row["observed_ok"] for row in negative_rows)
+    passed_positive_count = _count_replay_observations(rows, negative=False)
+    observed_negative_count = _count_replay_observations(rows, negative=True)
+    positive_pass = passed_positive_count == len(positive_rows)
+    negative_observed = observed_negative_count == len(negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
-    status = (
-        "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
-        else "fail"
+    audit_passed = decide(
+        "egress_replay_inventory_passes",
+        bool(positive_rows),
+        positive_pass,
+        bool(negative_rows) and expected_negatives_present,
+        negative_observed,
     )
+    status = "pass" if audit_passed else "fail"
     return {
         "schema_version": SCHEMA_VERSION,
         "organ_id": ORGAN_ID,
@@ -214,8 +246,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         "case_count": len(rows),
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
-        "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "passed_positive_case_count": passed_positive_count,
+        "observed_negative_case_count": observed_negative_count,
         "expected_negative_cases": {k: list(v) for k, v in EXPECTED_NEGATIVE_CASES.items()},
         "cases": rows,
         "body_in_receipt": False,

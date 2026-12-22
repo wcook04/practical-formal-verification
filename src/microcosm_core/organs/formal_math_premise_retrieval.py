@@ -29,6 +29,7 @@ from microcosm_core.private_state_scan import (
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import StrictJsonError, read_json_strict
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "formal_math_premise_retrieval"
@@ -320,13 +321,13 @@ def _fresh_retrieval_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("card_schema_version") != CARD_SCHEMA_VERSION:
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_premise_retrieval_bundle":
-        return None
-    if payload.get("freshness_digest") != freshness_digest:
+    if not decide(
+        "reuse_premise_retrieval_receipt",
+        payload.get("card_schema_version") == CARD_SCHEMA_VERSION,
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_premise_retrieval_bundle",
+        payload.get("freshness_digest") == freshness_digest,
+    ):
         return None
     result = dict(payload)
     result["receipt_reused"] = True
@@ -643,27 +644,19 @@ def _validate_source_artifact(
     for public_row in public_rows:
         premise_id = str(public_row.get("premise_id") or "")
         source_row = source_by_id.get(premise_id)
-        if source_row is None:
+        signatures_agree = source_row is not None and not (
+            _public_premise_signature(public_row)
+            != _source_premise_signature(source_row, source_root=source_root)
+        )
+        if not decide("accept_premise_source_binding", source_row is not None, signatures_agree):
             findings.append(
                 _finding(
                     "FORMAL_RETRIEVAL_SOURCE_ARTIFACT_ROW_MISMATCH",
-                    "Public premise row must derive from an opened macro source row with the same premise_id.",
+                    "Public premise row must derive from an opened macro source row with the same premise_id."
+                    if source_row is None
+                    else "Public premise row must match the opened macro source artifact after public source-ref normalization.",
                     case_id="source_artifact",
-                    subject_id=premise_id or "missing_premise_id",
-                    subject_kind="source_artifact",
-                )
-            )
-            continue
-        if _public_premise_signature(public_row) != _source_premise_signature(
-            source_row,
-            source_root=source_root,
-        ):
-            findings.append(
-                _finding(
-                    "FORMAL_RETRIEVAL_SOURCE_ARTIFACT_ROW_MISMATCH",
-                    "Public premise row must match the opened macro source artifact after public source-ref normalization.",
-                    case_id="source_artifact",
-                    subject_id=premise_id,
+                    subject_id=(premise_id or "missing_premise_id") if source_row is None else premise_id,
                     subject_kind="source_artifact",
                 )
             )
@@ -1139,6 +1132,11 @@ def validate_premise_index(
     }
 
 
+@verified
+def _blocks_retrieval_context_recipe(byte_budget: int, row: dict[str, Any]) -> bool:
+    return byte_budget > 32768 or row.get("proof_bodies_allowed") is True
+
+
 def validate_context_recipes(
     payload: object,
     negative_payload: object | None = None,
@@ -1155,7 +1153,7 @@ def validate_context_recipes(
     for row in _rows(payload, "recipes"):
         recipe_id = str(row.get("recipe_id") or "")
         byte_budget = int(row.get("byte_budget") or 0)
-        if byte_budget > 32768 or row.get("proof_bodies_allowed") is True:
+        if _blocks_retrieval_context_recipe(byte_budget, row):
             findings.append(
                 _finding(
                     "FORMAL_RETRIEVAL_CONTEXT_RECIPE_BLOCKED",
@@ -1322,6 +1320,11 @@ def _score_query(
     return result
 
 
+@verified
+def _uses_held_out_oracle(row: dict[str, Any]) -> bool:
+    return row.get("uses_test_oracle_for_tuning") is True
+
+
 def validate_retrieval_queries(
     payload: object,
     *,
@@ -1364,7 +1367,7 @@ def validate_retrieval_queries(
                 subject_id=query_id,
                 subject_kind="negative_case" if negative else "retrieval_query",
             )
-        if row.get("uses_test_oracle_for_tuning") is True:
+        if _uses_held_out_oracle(row):
             _record(
                 findings,
                 observed,
@@ -1390,15 +1393,31 @@ def validate_retrieval_queries(
         query_id = str(query.get("query_id") or "query")
         inspect_query(query)
         ranked = _score_query(query, premises)
-        retrieval_candidates_considered += len(ranked)
-        top_k = max(1, int(query.get("top_k") or 3))
-        top = ranked[:top_k]
+        candidate_count = len(ranked)
+        retrieval_candidates_considered += candidate_count
+        supplied_limit = query.get("top_k")
+        use_default_limit = not supplied_limit
+        requested_top_k = 0 if use_default_limit else int(supplied_limit)
+        top_k = 3 if use_default_limit else max(1, requested_top_k)
+        slice_length = top_k
+        if type(ranked) is list and is_u32(requested_top_k) and is_u32(candidate_count):
+            slice_length = decide(
+                "premise_retrieval_slice_length", use_default_limit, requested_top_k, candidate_count,
+            )
+        top = ranked[:slice_length]
         expected = set(_strings(query.get("expected_public_premise_ids")))
         retrieved = {str(row["premise_id"]) for row in top}
-        recall = len(expected & retrieved) / len(expected) if expected else None
+        expected_count = len(expected)
+        found_count = len(expected & retrieved)
+        recall = found_count / expected_count if expected_count else None
         if recall is not None:
             recall_scores.append(recall)
-        if expected and recall != 1.0:
+        missed = (
+            decide("report_premise_miss", expected_count, found_count)
+            if is_u32(expected_count)
+            else bool(expected) and recall != 1.0
+        )
+        if missed:
             findings.append(
                 _finding(
                     "FORMAL_RETRIEVAL_EXPECTED_PUBLIC_PREMISE_MISSED",
@@ -1555,15 +1574,18 @@ def _build_result(
     )
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and source_module_manifest["status"] in {PASS, "not_present"}
-        and source_artifact["status"] in {PASS, "not_present"}
-        and projection["status"] == PASS
-        and premise_index["status"] == PASS
-        and recipes["status"] == PASS
-        and strategies["status"] == PASS
-        and retrieval["status"] == PASS
+        if decide(
+            "accept_premise_retrieval_result",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            source_module_manifest["status"] in {PASS, "not_present"},
+            source_artifact["status"] in {PASS, "not_present"},
+            projection["status"] == PASS,
+            premise_index["status"] == PASS,
+            recipes["status"] == PASS,
+            strategies["status"] == PASS,
+            retrieval["status"] == PASS,
+        )
         else "blocked"
     )
     return {

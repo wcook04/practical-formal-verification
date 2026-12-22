@@ -1,0 +1,191 @@
+// batch10_governance_compilers_capsule
+fn ready_for_operator_review(toggle_no_go: bool, operational_blockers: u32) -> bool
+    ensures { result ≡ ((not toggle_no_go) && eqb operational_blockers 0) }
+{
+    if operational_blockers != 0 { return false; }
+    !toggle_no_go
+}
+
+// batch10_live_source_drift_capsule
+fn current_drift_digest_matches(current_present: bool, copied_matches: bool, target_matches: bool, manifest_attests: bool) -> bool
+    ensures { result ≡ (current_present && (copied_matches && (target_matches && manifest_attests))) }
+{
+    if !current_present || !copied_matches { return false; }
+    if !target_matches { return false; }
+    manifest_attests
+}
+
+// batch11_saturation_engines_capsule
+fn enforcement_regressed(before_clean: bool, after_clean: bool, new_gaps: bool) -> bool
+    ensures { result ≡ ((before_clean && (not after_clean)) || ((before_clean || (not after_clean)) && new_gaps)) }
+{
+    if before_clean && !after_clean { return true; }
+    if !before_clean && after_clean { return false; }
+    new_gaps
+}
+
+// batch12_release_claim_language_gate
+fn accept_release_boundary_witness(reports_boundary_only: bool, boundary_hits: u32, active_blockers: u32) -> bool
+    ensures { result ≡ (reports_boundary_only && (ltb 0 boundary_hits && eqb active_blockers 0)) }
+{
+    if !reports_boundary_only || boundary_hits == 0 { return false; }
+    active_blockers == 0
+}
+
+// batch5_authority_systems_capsule
+fn accept_provider_grant_receipt(provider_matches: bool, context_allowed: bool, artifact_matches: bool, runtime_granted: bool) -> bool
+    ensures { result ≡ (provider_matches && (context_allowed && (artifact_matches && runtime_granted))) }
+{
+    if !runtime_granted { return false; }
+    if !provider_matches || !artifact_matches { return false; }
+    context_allowed
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn scoped_paths_overlap(paths_equal: bool, left_below_right: bool, right_below_left: bool) -> bool
+    ensures { result ≡ (paths_equal || (left_below_right || right_below_left)) }
+{
+    if paths_equal { return true; }
+    if left_below_right { return true; }
+    right_below_left
+}
+
+// batch7_demo_take_console_capsule
+fn pass_recorder_source_witness(start_gate: bool, start_path: bool, pause_resume: bool, stop_review: bool, screen_prompt: bool) -> bool
+    ensures { result ≡ (start_gate && (start_path && (pause_resume && (stop_review && screen_prompt)))) }
+{
+    if !start_gate || !start_path { return false; }
+    if !pause_resume || !stop_review { return false; }
+    screen_prompt
+}
+
+// batch7_macro_engines_capsule
+fn impact_selector_matches_change(path_present: bool, kind_match: bool, glob_match: bool) -> bool
+    ensures { result ≡ (path_present && (kind_match || glob_match)) }
+{
+    if !path_present { return false; }
+    if kind_match { return true; }
+    glob_match
+}
+
+// batch7_oracle_sibling_capsule
+fn quartet_needs_alias(canonical_exists: bool, source_exists: bool) -> bool
+    ensures { result ≡ ((not canonical_exists) && source_exists) }
+{
+    if canonical_exists { return false; }
+    source_exists
+}
+
+// batch7_secondary_runtime_capsule
+fn replace_best_bid(price_available: bool, best_exists: bool, price: u32, best_price: u32) -> bool
+    ensures { result ≡ (price_available && ((not best_exists) || ltb best_price price)) }
+{
+    if !price_available { return false; }
+    if !best_exists { return true; }
+    price > best_price
+}
+
+// batch8_audio_level_rms_port
+fn accept_wav_payload(channels: u32, sample_width: u32, uncompressed: bool, observed_bytes: u32, expected_bytes: u32) -> bool
+    ensures { result ≡ (eqb channels 1 && eqb sample_width 2 && uncompressed && eqb observed_bytes expected_bytes) }
+{
+    if channels != 1 { return false; }
+    if sample_width != 2 { return false; }
+    if !uncompressed { return false; }
+    observed_bytes == expected_bytes
+}
+
+// batch8_compliance_pipeline_capsule
+fn select_diverse_shard(id_present: bool, id_selected: bool, chosen: u32, limit: u32, group_count: u32) -> bool
+    ensures { result ≡ (id_present && (not id_selected) && ltb chosen limit && ltb group_count 2) }
+{
+    if chosen >= limit { return false; }
+    if !id_present || id_selected { return false; }
+    group_count < 2
+}
+
+// batch8_policy_engines_capsule
+fn flag_annotation_collapse(phase_two: bool, first_present: bool, second_present: bool, similarity_at_floor: bool) -> bool
+    ensures { result ≡ (phase_two && first_present && second_present && similarity_at_floor) }
+{
+    if !phase_two { return false; }
+    if !first_present || !second_present { return false; }
+    similarity_at_floor
+}
+
+// batch8_structural_theses_capsule
+fn flag_forward_review_breach(in_review: bool, refuted_or_control: bool, confirmed: bool) -> bool
+    ensures { result ≡ (in_review && (refuted_or_control || (not confirmed))) }
+{
+    if !in_review { return false; }
+    if refuted_or_control { return true; }
+    !confirmed
+}
+
+// batch8_tools_tail_primitives_capsule
+fn accept_root_patch(is_merge: bool, payload_is_object: bool) -> bool
+    ensures { result ≡ (is_merge && payload_is_object) }
+{
+    if !is_merge { return false; }
+    payload_is_object
+}
+
+// batch9_macro_engines_capsule
+fn block_host_pressure_action(automatic: bool, attach_allowed: bool, evidence_available: bool, block_flag: bool, blocking_trigger: bool) -> bool
+    ensures { result ≡ (automatic && (not attach_allowed) && evidence_available && block_flag && blocking_trigger) }
+{
+    if !automatic { return false; }
+    if attach_allowed || !evidence_available { return false; }
+    if !block_flag { return false; }
+    blocking_trigger
+}
+
+// engine_room_demo
+fn engine_room_staged_coverage_passes(missing_targets: bool, unexpected_targets: bool, missing_surfaces: bool, has_exercise_receipt: bool, exercise_passed: bool) -> bool
+    ensures { result ≡ ((not missing_targets) && ((not unexpected_targets) && ((not missing_surfaces) && ((not has_exercise_receipt) || exercise_passed)))) }
+{
+    if missing_targets { return false; }
+    if unexpected_targets { return false; }
+    if missing_surfaces { return false; }
+    if !has_exercise_receipt { return true; }
+    exercise_passed
+}
+
+// generated_projection_drift_runtime
+fn accept_drift_case(negative: bool, clean: bool, expectation_met: bool, markers_present: bool) -> bool
+    ensures { result ≡ (expectation_met && (((not negative) && clean) || (negative && (not clean) && markers_present))) }
+{
+    if !expectation_met { return false; }
+    if !negative { return clean; }
+    if clean { return false; }
+    markers_present
+}
+
+// macro_projection_import_protocol
+fn projection_cache_current(input_exists: bool, newer_inputs: u32, newer_source: bool, source_manifest_stale: bool) -> bool
+    ensures { result ≡ (input_exists && eqb newer_inputs 0 && (not newer_source) && (not source_manifest_stale)) }
+{
+    if !input_exists { return false; }
+    if newer_inputs > 0 { return false; }
+    if newer_source { return false; }
+    !source_manifest_stale
+}
+
+// tool_server_pressure_inventory
+fn report_safe_close_candidate(keep: bool, orphan: bool, matched: bool, age: u32, minimum: u32) -> bool
+    ensures { result ≡ ((not keep) && orphan && matched && leb minimum age) }
+{
+    if keep { return false; }
+    if !orphan { return false; }
+    if !matched { return false; }
+    age >= minimum
+}
+
+// world_model_projection_drift_control_room
+fn accept_fact_authority_guard(guard: bool, validation: bool, matched: bool) -> bool
+    ensures { result ≡ (guard && ((not validation) || matched)) }
+{
+    if !guard { return false; }
+    if !validation { return true; }
+    matched
+}

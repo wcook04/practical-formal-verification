@@ -66,3 +66,26 @@ test('page paths map onto the mount point and back', () => {
   assert.equal(routePath(at('/')), '/');
   assert.equal(at('#main'), '#main');
 });
+
+test('Rattle records and each contract answer from the export', async () => {
+  const rule = { name: 'held_total', kind: 'values', owner: { type: 'component', id: 'a1' } };
+  const withRattle = createStaticApi(async (rel) => structuredClone({
+    ...files,
+    'api/v1/rattle.json': env({ totals: { contracts: 1 }, shared: [] }),
+    'api/v1/rattle/rules/held_total.json': env(rule),
+  }[rel] ?? null));
+  assert.equal((await getEnvelope('/api/v1/rattle', { fetchImpl: withRattle })).data.totals.contracts, 1);
+  assert.equal((await getEnvelope('/api/v1/rattle/rules/held_total', { fetchImpl: withRattle })).data.kind, 'values');
+  await assert.rejects(getEnvelope('/api/v1/rattle/rules/no_such', { fetchImpl: withRattle }), { kind: 'not_found', code: 'unknown_id' });
+  await assert.rejects(getEnvelope('/api/v1/rattle/rules/Bad-Name', { fetchImpl: withRattle }), { kind: 'request', code: 'invalid_parameters' });
+  await assert.rejects(getEnvelope(`/api/v1/rattle/rules/${'a'.repeat(161)}`, { fetchImpl: withRattle }), { kind: 'request' });
+  await assert.rejects(getEnvelope('/api/v1/rattle/rules/a%2Fb', { fetchImpl: withRattle }), { kind: 'request' });
+  await assert.rejects(getEnvelope('/api/v1/rattle/rules/held_total?x=1', { fetchImpl: withRattle }), { kind: 'request' });
+  // An export of an index without Rattle records says so, as the server does.
+  await assert.rejects(getEnvelope('/api/v1/rattle', { fetchImpl }), { kind: 'not_found', message: 'no Rattle records in this snapshot' });
+});
+
+test('contract pages map to their own files', () => {
+  assert.equal(routePath(at('/contracts/held_total.html')), '/contracts/held_total');
+  assert.equal(routePath(at('/contracts.html')), '/contracts');
+});

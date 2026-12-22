@@ -16,6 +16,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.engine_room.navigation_fitness_benchmark import evaluate_case
 from microcosm_core.receipts import utc_now, write_json_atomic
 
@@ -116,6 +118,11 @@ def _fixture_cases(input_path: str | Path) -> list[tuple[Path, Mapping[str, Any]
     return rows
 
 
+@verified
+def _navigation_latency_is_failure(status) -> bool:
+    return status in ("fail", "timeout")
+
+
 def _observed_failure_kinds(receipt: Mapping[str, Any]) -> list[str]:
     """
     Produce the observed failure kinds value used by
@@ -130,7 +137,14 @@ def _observed_failure_kinds(receipt: Mapping[str, Any]) -> list[str]:
         failure_kind = row.get("sufficiency_failure_kind")
         if failure_kind and failure_kind not in kinds:
             kinds.append(str(failure_kind))
-        if row.get("latency_status") in {"fail", "timeout"} and "latency_fail" not in kinds:
+        latency_status = row.get("latency_status")
+        if decide(
+            "navigation_collect_latency_failure",
+            _navigation_latency_is_failure(latency_status)
+            if type(latency_status) is str
+            else latency_status in {"fail", "timeout"},
+            "latency_fail" in kinds,
+        ):
             kinds.append("latency_fail")
     return kinds
 
@@ -154,12 +168,13 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     accepted = expectation_met
     expectation_aligned = accepted == expected_ok
 
-    if case_type == "negative":
-        expected_markers = EXPECTED_NEGATIVE_CASES.get(case_id, ())
-        markers_present = all(marker in observed_failure_kinds for marker in expected_markers)
-        observed_ok = (not accepted) and expectation_aligned and bool(expected_markers) and markers_present
-    else:
-        observed_ok = accepted and expectation_aligned
+    negative = case_type == "negative"
+    expected_markers = EXPECTED_NEGATIVE_CASES.get(case_id, ()) if negative else ()
+    markers_present = all(marker in observed_failure_kinds for marker in expected_markers)
+    observed_ok = decide(
+        "navigation_case_observed", negative, accepted, expected_ok,
+        bool(expected_markers), markers_present,
+    )
 
     return {
         "case_id": case_id,
@@ -174,6 +189,25 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+@verified
+def _positive_navigation_case(case_type) -> bool:
+    return case_type == "positive"
+
+
+@verified
+def _negative_navigation_case(case_type) -> bool:
+    return case_type == "negative"
+
+
+def _count_observed_navigation_cases(rows: list[dict[str, Any]]) -> int:
+    if not is_u32(len(rows)):
+        return sum(1 for row in rows if row["observed_ok"])
+    observed = 0
+    for row in rows:
+        observed = decide("navigation_case_observation_tally", observed, bool(row["observed_ok"]))
+    return observed
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.navigation_fitness_benchmark.build_result` into the
@@ -184,21 +218,18 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     cases = [case for _path, case in _fixture_cases(input_path)]
     rows = [_evaluate_case(case) for case in cases]
 
-    positive_rows = [row for row in rows if row["case_type"] == "positive"]
-    negative_rows = [row for row in rows if row["case_type"] == "negative"]
+    positive_rows = [row for row in rows if _positive_navigation_case(row["case_type"])]
+    negative_rows = [row for row in rows if _negative_navigation_case(row["case_type"])]
     positive_pass = all(row["observed_ok"] for row in positive_rows)
     negative_observed = all(row["observed_ok"] for row in negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
-    status = (
-        "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
-        else "fail"
+    suite_passed = decide(
+        "navigation_fixture_suite_passes",
+        bool(positive_rows), bool(negative_rows), positive_pass,
+        negative_observed, expected_negatives_present,
     )
+    status = "pass" if suite_passed else "fail"
     return {
         "schema_version": SCHEMA_VERSION,
         "organ_id": ORGAN_ID,
@@ -213,8 +244,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         "case_count": len(rows),
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
-        "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "passed_positive_case_count": _count_observed_navigation_cases(positive_rows),
+        "observed_negative_case_count": _count_observed_navigation_cases(negative_rows),
         "expected_negative_cases": {k: list(v) for k, v in EXPECTED_NEGATIVE_CASES.items()},
         "cases": rows,
         "body_in_receipt": False,

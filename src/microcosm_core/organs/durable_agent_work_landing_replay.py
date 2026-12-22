@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -647,22 +649,23 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         return None
     if not isinstance(payload, dict):
         return None
-    if (
-        payload.get("schema_version")
-        != "exported_work_landing_replay_bundle_validation_result_v1"
+    if not decide(
+        "landing_cache_identity_matches",
+        payload.get("schema_version") == "exported_work_landing_replay_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("input_mode") == "exported_work_landing_replay_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("input_mode") != "exported_work_landing_replay_bundle":
         return None
     basis = _freshness_basis(input_dir, include_negative=False)
     existing_basis = payload.get("freshness_basis")
-    if not isinstance(existing_basis, dict):
-        return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    has_basis = isinstance(existing_basis, dict)
+    digest_matches = has_basis and existing_basis.get("basis_digest") == basis["basis_digest"]
+    if not decide(
+        "landing_cache_basis_current",
+        has_basis,
+        digest_matches,
+        digest_matches and not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -810,6 +813,13 @@ def _walk_strings(payload: object) -> list[str]:
     return []
 
 
+@verified
+def _projection_references_meet_floor(
+    source_refs: list[str], projection_receipts: list[str], runtime_refs: list[str],
+) -> bool:
+    return len(source_refs) >= 3 and len(projection_receipts) >= 2 and len(runtime_refs) >= 3
+
+
 def validate_projection_protocol(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -826,9 +836,9 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
     findings: list[dict[str, Any]] = []
     if (
         "durable_agent_work_landing_replay_compound" not in source_pattern_ids
-        or len(source_refs) < 3
-        or len(projection_receipts) < 2
-        or len(public_runtime_refs) < 3
+        or not _projection_references_meet_floor(
+            source_refs, projection_receipts, public_runtime_refs
+        )
     ):
         findings.append(
             _finding(
@@ -849,6 +859,11 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
         "findings": findings,
         "observed_negative_cases": {},
     }
+
+
+@verified
+def _broad_checkpoint_lacks_authority_guard(lane_id: str, row: dict[str, Any]) -> bool:
+    return lane_id == "broad_checkpoint" and row.get("allowed_without_operator_authorization") is not False
 
 
 def validate_landing_policy(payload: object) -> dict[str, Any]:
@@ -875,7 +890,7 @@ def validate_landing_policy(payload: object) -> dict[str, Any]:
         )
     for row in lanes:
         lane_id = str(row.get("lane_id") or "")
-        if lane_id == "broad_checkpoint" and row.get("allowed_without_operator_authorization") is not False:
+        if _broad_checkpoint_lacks_authority_guard(lane_id, row):
             findings.append(
                 _finding(
                     "WORK_LANDING_BROAD_CHECKPOINT_AUTHORITY_MISSING",
@@ -907,6 +922,11 @@ def validate_landing_policy(payload: object) -> dict[str, Any]:
         if any(row.get("release_authorized") is not False for row in lanes)
         else {},
     }
+
+
+@verified
+def _metadata_blocker_reference_missing(landing_status: str, blocker_ref: str) -> bool:
+    return landing_status == "metadata_blocked_patch_bundle" and not blocker_ref
 
 
 def _validate_run_row(
@@ -960,7 +980,12 @@ def _validate_run_row(
             subject_id=run_id,
             subject_kind="work_landing_run",
         )
-    if row.get("commit_claimed_landed") is True and row.get("head_before") == row.get("head_after"):
+    commit_claimed = row.get("commit_claimed_landed") is True
+    if decide(
+        "landing_missing_head_advance",
+        commit_claimed,
+        commit_claimed and bool(row.get("head_before") == row.get("head_after")),
+    ):
         _record(
             findings,
             observed,
@@ -970,9 +995,11 @@ def _validate_run_row(
             subject_id=run_id,
             subject_kind="work_landing_run",
         )
-    if (
-        landing_status in COMMIT_ATTEMPT_STATUSES
-        and row.get("validation_precedes_commit_attempt") is not True
+    commit_attempt = landing_status in COMMIT_ATTEMPT_STATUSES
+    if decide(
+        "landing_validation_order_missing",
+        commit_attempt,
+        commit_attempt and row.get("validation_precedes_commit_attempt") is True,
     ):
         _record(
             findings,
@@ -1003,7 +1030,7 @@ def _validate_run_row(
             subject_id=run_id,
             subject_kind="work_landing_run",
         )
-    if landing_status == "metadata_blocked_patch_bundle" and not blocker_ref:
+    if _metadata_blocker_reference_missing(landing_status, blocker_ref):
         _record(
             findings,
             observed,
@@ -1035,6 +1062,18 @@ def _validate_run_row(
             subject_id=run_id,
             subject_kind="work_landing_run",
         )
+
+
+def _validation_order_pass_count(rows: list[dict[str, Any]]) -> int:
+    count = 0
+    for row in rows:
+        commit_attempt = row.get("landing_status") in COMMIT_ATTEMPT_STATUSES
+        validated_first = commit_attempt and row.get("validation_precedes_commit_attempt") is True
+        if is_u32(count) and count < 2**32 - 1:
+            count = decide("landing_validation_order_pass_step", count, commit_attempt, validated_first)
+        elif validated_first:
+            count += 1
+    return count
 
 
 def validate_work_landing_runs(
@@ -1070,12 +1109,7 @@ def validate_work_landing_runs(
         "validation_order_required_count": sum(
             1 for row in rows if row.get("landing_status") in COMMIT_ATTEMPT_STATUSES
         ),
-        "validation_order_pass_count": sum(
-            1
-            for row in rows
-            if row.get("landing_status") in COMMIT_ATTEMPT_STATUSES
-            and row.get("validation_precedes_commit_attempt") is True
-        ),
+        "validation_order_pass_count": _validation_order_pass_count(rows),
         "work_landing_runs": rows,
         "findings": [*positive_findings, *findings],
         "observed_negative_cases": {key: sorted(value) for key, value in observed.items()},
@@ -1143,19 +1177,19 @@ def _build_result(
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
-    status = (
-        PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and (
-            input_mode != "exported_work_landing_replay_bundle"
-            or source_module_imports["status"] == PASS
-        )
-        and projection["status"] == PASS
-        and landing_policy["status"] == PASS
-        and landing_runs["status"] == PASS
-        else "blocked"
+    source_admissible = (
+        input_mode != "exported_work_landing_replay_bundle" or source_module_imports["status"] == PASS
     )
+    accepted = decide(
+        "landing_replay_outcome",
+        not missing,
+        secret_scan["blocking_hit_count"] == 0,
+        source_admissible,
+        projection["status"] == PASS,
+        landing_policy["status"] == PASS,
+        landing_runs["status"] == PASS,
+    )
+    status = PASS if accepted else "blocked"
     return {
         "schema_version": "durable_agent_work_landing_replay_result_v1",
         "created_at": utc_now(),

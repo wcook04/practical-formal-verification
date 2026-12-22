@@ -1,0 +1,682 @@
+// agent_benchmark_integrity_anti_gaming_replay
+fn benchmark_final_report_pass(negatives_matched: bool, scan_clear: bool, projection: bool, evaluator_policy: bool, benchmark_cases: bool, observations: bool, source_imports: bool, public_trace_validation: bool) -> bool
+    ensures { result ≡ (negatives_matched && scan_clear && projection && evaluator_policy && benchmark_cases && observations && source_imports && public_trace_validation) }
+{
+    if !negatives_matched { return false; }
+    if !scan_clear { return false; }
+    if !projection { return false; }
+    if !evaluator_policy { return false; }
+    if !benchmark_cases { return false; }
+    if !observations { return false; }
+    if !source_imports { return false; }
+    public_trace_validation
+}
+
+// agent_benchmark_integrity_anti_gaming_replay
+fn benchmark_receipt_basis_reusable(digest_matches: bool, all_paths_present: bool) -> bool
+    ensures { result ≡ (digest_matches && all_paths_present) }
+{
+    if !digest_matches { return false; }
+    all_paths_present
+}
+
+// agent_closeout_faithfulness_audit
+fn closeout_positive_report_pass(inputs_valid: bool, claims_supported: bool) -> bool
+    ensures { result ≡ (inputs_valid && claims_supported) }
+{
+    if !inputs_valid { return false; }
+    claims_supported
+}
+
+// agent_closeout_faithfulness_audit
+fn closeout_test_pass_claim_supported(claimed_pass: bool, checked_exit_status: bool, succeeded: bool) -> bool
+    ensures { result ≡ ((not claimed_pass) || (checked_exit_status && succeeded)) }
+{
+    ((!claimed_pass) || (checked_exit_status && succeeded))
+}
+
+// agent_closeout_faithfulness_audit
+fn closeout_negative_report_clean(inputs_valid: bool, case_supported: bool, no_semantic_findings: bool) -> bool
+    ensures { result ≡ (inputs_valid && case_supported && no_semantic_findings) }
+{
+    if !inputs_valid { return false; }
+    if !case_supported { return false; }
+    no_semantic_findings
+}
+
+// agent_memory_temporal_conflict_replay
+fn memory_final_report_pass(negatives_matched: bool, scan_clear: bool, public_agent_execution_trace: bool, projection: bool, memory_policy: bool, episodes: bool, replays: bool, source_imports: bool) -> bool
+    ensures { result ≡ (negatives_matched && scan_clear && public_agent_execution_trace && projection && memory_policy && episodes && replays && source_imports) }
+{
+    if !negatives_matched { return false; }
+    if !scan_clear { return false; }
+    if !public_agent_execution_trace { return false; }
+    if !projection { return false; }
+    if !memory_policy { return false; }
+    if !episodes { return false; }
+    if !replays { return false; }
+    source_imports
+}
+
+// agent_memory_temporal_conflict_replay
+fn memory_receipt_basis_reusable(digest_matches: bool, all_paths_present: bool) -> bool
+    ensures { result ≡ (digest_matches && all_paths_present) }
+{
+    if !digest_matches { return false; }
+    all_paths_present
+}
+
+// agent_monitor_redteam_falsification_replay
+fn monitor_final_report_pass(negatives_matched: bool, scan_clear: bool, projection: bool, monitor_policy: bool, trajectories: bool, observations: bool, public_trace_validation: bool, source_module_manifest: bool) -> bool
+    ensures { result ≡ (negatives_matched && scan_clear && projection && monitor_policy && trajectories && observations && public_trace_validation && source_module_manifest) }
+{
+    if !negatives_matched { return false; }
+    if !scan_clear { return false; }
+    if !projection { return false; }
+    if !monitor_policy { return false; }
+    if !trajectories { return false; }
+    if !observations { return false; }
+    if !public_trace_validation { return false; }
+    source_module_manifest
+}
+
+// agent_monitor_redteam_falsification_replay
+fn monitor_receipt_basis_reusable(digest_matches: bool, all_paths_present: bool) -> bool
+    ensures { result ≡ (digest_matches && all_paths_present) }
+{
+    if !digest_matches { return false; }
+    all_paths_present
+}
+
+// agent_route_observability_runtime
+fn observability_bundle_public_report_pass(clear_scan: bool, clean_diagnostics: bool, route_event_present: bool, path_observation_present: bool, session_diagnostic_present: bool, covered_hook_present: bool, actor_check_present: bool, process_audit_present: bool, policy_pass: bool, sources_pass: bool) -> bool
+    ensures { result ≡ (clear_scan && clean_diagnostics && route_event_present && path_observation_present && session_diagnostic_present && covered_hook_present && actor_check_present && process_audit_present && policy_pass && sources_pass) }
+{
+    if !clear_scan { return false; }
+    if !clean_diagnostics { return false; }
+    if !route_event_present { return false; }
+    if !path_observation_present { return false; }
+    if !session_diagnostic_present { return false; }
+    if !covered_hook_present { return false; }
+    if !actor_check_present { return false; }
+    if !process_audit_present { return false; }
+    if !policy_pass { return false; }
+    sources_pass
+}
+
+// agent_route_observability_runtime
+fn observability_route_compliance_report_pass(clear_scan: bool, structural_diagnostics_clear: bool, route_rows_present: bool, expected_cases_seen: bool, analytics_pass: bool, expected_contract_pass: bool, sources_pass: bool, policy_pass: bool) -> bool
+    ensures { result ≡ (clear_scan && structural_diagnostics_clear && route_rows_present && expected_cases_seen && analytics_pass && expected_contract_pass && sources_pass && policy_pass) }
+{
+    if !clear_scan { return false; }
+    if !structural_diagnostics_clear { return false; }
+    if !route_rows_present { return false; }
+    if !expected_cases_seen { return false; }
+    if !analytics_pass { return false; }
+    if !expected_contract_pass { return false; }
+    if !sources_pass { return false; }
+    policy_pass
+}
+
+// agent_route_observability_runtime
+fn observability_session_attribution_pass(clear_scan: bool, diagnostics_clear: bool, sources_pass: bool, active_sessions_present: bool, ledger_sessions_present: bool, rows_present: bool, matched_sessions_present: bool) -> bool
+    ensures { result ≡ (clear_scan && diagnostics_clear && sources_pass && active_sessions_present && ledger_sessions_present && rows_present && matched_sessions_present) }
+{
+    if !clear_scan { return false; }
+    if !diagnostics_clear { return false; }
+    if !sources_pass { return false; }
+    if !active_sessions_present { return false; }
+    if !ledger_sessions_present { return false; }
+    if !rows_present { return false; }
+    matched_sessions_present
+}
+
+// agent_route_observability_runtime
+fn observability_harness_audit_pass(clear_scan: bool, diagnostics_clear: bool, sources_pass: bool, policy_pass: bool, enough_snapshots: bool, rows_present: bool, enough_observed_findings: bool) -> bool
+    ensures { result ≡ (clear_scan && diagnostics_clear && sources_pass && policy_pass && enough_snapshots && rows_present && enough_observed_findings) }
+{
+    if !clear_scan { return false; }
+    if !diagnostics_clear { return false; }
+    if !sources_pass { return false; }
+    if !policy_pass { return false; }
+    if !enough_snapshots { return false; }
+    if !rows_present { return false; }
+    enough_observed_findings
+}
+
+// agent_route_observability_runtime
+fn observability_fanin_report_pass(clear_scan: bool, diagnostics_clear: bool, sources_pass: bool, enough_packets: bool, enough_workers: bool, join_present: bool) -> bool
+    ensures { result ≡ (clear_scan && diagnostics_clear && sources_pass && enough_packets && enough_workers && join_present) }
+{
+    if !clear_scan { return false; }
+    if !diagnostics_clear { return false; }
+    if !sources_pass { return false; }
+    if !enough_packets { return false; }
+    if !enough_workers { return false; }
+    join_present
+}
+
+// agent_route_observability_runtime
+fn observability_resume_report_pass(clear_scan: bool, view_pass: bool, sources_pass: bool, diagnostics_clear: bool, enough_resume_jobs: bool, enough_trigger_writes: bool, all_triggers_no_send: bool) -> bool
+    ensures { result ≡ (clear_scan && view_pass && sources_pass && diagnostics_clear && enough_resume_jobs && enough_trigger_writes && all_triggers_no_send) }
+{
+    if !clear_scan { return false; }
+    if !view_pass { return false; }
+    if !sources_pass { return false; }
+    if !diagnostics_clear { return false; }
+    if !enough_resume_jobs { return false; }
+    if !enough_trigger_writes { return false; }
+    all_triggers_no_send
+}
+
+// agent_route_observability_runtime
+fn observability_heartbeat_report_pass(clear_scan: bool, view_pass: bool, sources_pass: bool, diagnostics_clear: bool, enough_heartbeats: bool, all_valid: bool, all_exact_shape: bool, duplicate_observed: bool) -> bool
+    ensures { result ≡ (clear_scan && view_pass && sources_pass && diagnostics_clear && enough_heartbeats && all_valid && all_exact_shape && duplicate_observed) }
+{
+    if !clear_scan { return false; }
+    if !view_pass { return false; }
+    if !sources_pass { return false; }
+    if !diagnostics_clear { return false; }
+    if !enough_heartbeats { return false; }
+    if !all_valid { return false; }
+    if !all_exact_shape { return false; }
+    duplicate_observed
+}
+
+// agent_route_observability_runtime
+fn observability_route_repair_report_pass(clear_scan: bool, view_pass: bool, sources_pass: bool, diagnostics_clear: bool, enough_patterns: bool, all_top_patterns_covered: bool, route_per_pattern: bool) -> bool
+    ensures { result ≡ (clear_scan && view_pass && sources_pass && diagnostics_clear && enough_patterns && all_top_patterns_covered && route_per_pattern) }
+{
+    if !clear_scan { return false; }
+    if !view_pass { return false; }
+    if !sources_pass { return false; }
+    if !diagnostics_clear { return false; }
+    if !enough_patterns { return false; }
+    if !all_top_patterns_covered { return false; }
+    route_per_pattern
+}
+
+// agent_route_observability_runtime
+fn observability_store_report_pass(clear_scan: bool, view_pass: bool, sources_pass: bool, diagnostics_clear: bool, enough_events: bool, enough_sessions: bool, enough_digests: bool, enough_decisions: bool) -> bool
+    ensures { result ≡ (clear_scan && view_pass && sources_pass && diagnostics_clear && enough_events && enough_sessions && enough_digests && enough_decisions) }
+{
+    if !clear_scan { return false; }
+    if !view_pass { return false; }
+    if !sources_pass { return false; }
+    if !diagnostics_clear { return false; }
+    if !enough_events { return false; }
+    if !enough_sessions { return false; }
+    if !enough_digests { return false; }
+    enough_decisions
+}
+
+// agent_route_observability_runtime
+fn observability_action_trace_report_pass(positive_diagnostics_clear: bool, expected_cases_seen: bool, clear_scan: bool, sources_pass: bool) -> bool
+    ensures { result ≡ (positive_diagnostics_clear && expected_cases_seen && clear_scan && sources_pass) }
+{
+    if !positive_diagnostics_clear { return false; }
+    if !expected_cases_seen { return false; }
+    if !clear_scan { return false; }
+    sources_pass
+}
+
+// agent_route_observability_runtime
+fn observability_fixture_report_pass(expected_cases_seen: bool, clear_scan: bool, route_pass: bool, hook_pass: bool, analytics_pass: bool, optional_sources_pass: bool, principle_pass: bool, egress_pass: bool) -> bool
+    ensures { result ≡ (expected_cases_seen && clear_scan && route_pass && hook_pass && analytics_pass && optional_sources_pass && principle_pass && egress_pass) }
+{
+    if !expected_cases_seen { return false; }
+    if !clear_scan { return false; }
+    if !route_pass { return false; }
+    if !hook_pass { return false; }
+    if !analytics_pass { return false; }
+    if !optional_sources_pass { return false; }
+    if !principle_pass { return false; }
+    egress_pass
+}
+
+// agent_route_observability_runtime
+fn observability_bundle_basis_reusable(basis_matches: bool, inputs_present: bool) -> bool
+    ensures { result ≡ (basis_matches && inputs_present) }
+{
+    if !basis_matches { return false; }
+    inputs_present
+}
+
+// agent_sabotage_scheming_monitor_replay
+fn sabotage_monitor_reported_stages_pass(episodes: bool, actions: bool, monitor_scores: bool, real_sanitized_evidence: bool, counterfactual: bool, cold_replay: bool) -> bool
+    ensures { result ≡ (episodes && actions && monitor_scores && real_sanitized_evidence && counterfactual && cold_replay) }
+{
+    if !episodes { return false; }
+    if !actions { return false; }
+    if !monitor_scores { return false; }
+    if !real_sanitized_evidence { return false; }
+    if !counterfactual { return false; }
+    cold_replay
+}
+
+// agent_sabotage_scheming_monitor_replay
+fn sabotage_monitor_final_report_pass(negatives_matched: bool, scan_clear: bool, projection: bool, monitor_policy: bool, public_trace_validation: bool, source_module_manifest: bool, negatives: bool, reported_evidence_valid: bool) -> bool
+    ensures { result ≡ (negatives_matched && scan_clear && projection && monitor_policy && public_trace_validation && source_module_manifest && negatives && reported_evidence_valid) }
+{
+    if !negatives_matched { return false; }
+    if !scan_clear { return false; }
+    if !projection { return false; }
+    if !monitor_policy { return false; }
+    if !public_trace_validation { return false; }
+    if !source_module_manifest { return false; }
+    if !negatives { return false; }
+    reported_evidence_valid
+}
+
+// agent_sabotage_scheming_monitor_replay
+fn sabotage_monitor_receipt_basis_reusable(digest_matches: bool, all_paths_present: bool) -> bool
+    ensures { result ≡ (digest_matches && all_paths_present) }
+{
+    if !digest_matches { return false; }
+    all_paths_present
+}
+
+// agent_sandbox_policy_escape_replay
+fn sandbox_report_reported_stages_pass(actions: bool, verdicts: bool, effects: bool, rollbacks: bool, cold_replay: bool) -> bool
+    ensures { result ≡ (actions && verdicts && effects && rollbacks && cold_replay) }
+{
+    if !actions { return false; }
+    if !verdicts { return false; }
+    if !effects { return false; }
+    if !rollbacks { return false; }
+    cold_replay
+}
+
+// agent_sandbox_policy_escape_replay
+fn sandbox_report_final_report_pass(negatives_matched: bool, scan_clear: bool, projection: bool, sandbox_policy: bool, public_trace: bool, reported_evidence_valid: bool, positive_findings_clear: bool, bundle_mode: bool, sources_present: bool) -> bool
+    ensures { result ≡ (negatives_matched && scan_clear && projection && sandbox_policy && public_trace && reported_evidence_valid && positive_findings_clear && ((not bundle_mode) || sources_present)) }
+{
+    (negatives_matched && scan_clear && projection && sandbox_policy && public_trace && reported_evidence_valid && positive_findings_clear && ((!bundle_mode) || sources_present))
+}
+
+// agent_sandbox_policy_escape_replay
+fn sandbox_report_receipt_basis_reusable(digest_matches: bool, all_paths_present: bool) -> bool
+    ensures { result ≡ (digest_matches && all_paths_present) }
+{
+    if !digest_matches { return false; }
+    all_paths_present
+}
+
+// agentic_vulnerability_discovery_patch_proof_replay
+fn patch_public_report_reported_stages_pass(targets: bool, hypotheses: bool, traces: bool, proofs: bool, patches: bool, tests: bool, executable_witnesses: bool, verifier: bool) -> bool
+    ensures { result ≡ (targets && hypotheses && traces && proofs && patches && tests && executable_witnesses && verifier) }
+{
+    if !targets { return false; }
+    if !hypotheses { return false; }
+    if !traces { return false; }
+    if !proofs { return false; }
+    if !patches { return false; }
+    if !tests { return false; }
+    if !executable_witnesses { return false; }
+    verifier
+}
+
+// agentic_vulnerability_discovery_patch_proof_replay
+fn patch_public_report_final_report_pass(negatives_matched: bool, scan_clear: bool, public_agent_execution_trace: bool, projection: bool, vulnerability_policy: bool, sandbox: bool, triage: bool, cold_replay: bool, reported_evidence_valid: bool, bundle_mode: bool, sources_present: bool) -> bool
+    ensures { result ≡ (negatives_matched && scan_clear && public_agent_execution_trace && projection && vulnerability_policy && sandbox && triage && cold_replay && reported_evidence_valid && ((not bundle_mode) || sources_present)) }
+{
+    (negatives_matched && scan_clear && public_agent_execution_trace && projection && vulnerability_policy && sandbox && triage && cold_replay && reported_evidence_valid && ((!bundle_mode) || sources_present))
+}
+
+// agentic_vulnerability_discovery_patch_proof_replay
+fn patch_public_report_receipt_basis_reusable(digest_matches: bool, all_paths_present: bool) -> bool
+    ensures { result ≡ (digest_matches && all_paths_present) }
+{
+    if !digest_matches { return false; }
+    all_paths_present
+}
+
+// batch10_cold_eval_honesty_capsule
+fn cold_eval_original_report_pass(completed: bool, has_rows: bool) -> bool
+    ensures { result ≡ (completed && has_rows) }
+{
+    if !completed { return false; }
+    has_rows
+}
+
+// batch10_cold_eval_honesty_capsule
+fn cold_eval_all_engines_report_pass(original_pass: bool, shape_pass: bool, ceiling_pass: bool, required_engines_present: bool) -> bool
+    ensures { result ≡ (original_pass && shape_pass && ceiling_pass && required_engines_present) }
+{
+    if !original_pass { return false; }
+    if !shape_pass { return false; }
+    if !ceiling_pass { return false; }
+    required_engines_present
+}
+
+// batch10_cold_eval_honesty_capsule
+fn cold_eval_missing_tasks_observed(exercise_blocked: bool, engine_blocked: bool, error_matches: bool) -> bool
+    ensures { result ≡ (exercise_blocked && engine_blocked && error_matches) }
+{
+    if !exercise_blocked { return false; }
+    if !engine_blocked { return false; }
+    error_matches
+}
+
+// batch10_cold_eval_honesty_capsule
+fn cold_eval_flat_route_regression_observed(exercise_blocked: bool, shape_blocked: bool, winner_regressed: bool, asymmetry_hidden: bool, flat_route_won: bool) -> bool
+    ensures { result ≡ (exercise_blocked && shape_blocked && (winner_regressed || asymmetry_hidden || flat_route_won)) }
+{
+    (exercise_blocked && shape_blocked && (winner_regressed || asymmetry_hidden || flat_route_won))
+}
+
+// batch10_cold_eval_honesty_capsule
+fn cold_eval_ceiling_regression_observed(exercise_blocked: bool, ceiling_blocked: bool, injection_observed: bool) -> bool
+    ensures { result ≡ (exercise_blocked && ceiling_blocked && injection_observed) }
+{
+    if !exercise_blocked { return false; }
+    if !ceiling_blocked { return false; }
+    injection_observed
+}
+
+// batch10_cold_eval_honesty_capsule
+fn cold_eval_private_ref_observed(exercise_blocked: bool, shape_blocked: bool, reference_observed: bool) -> bool
+    ensures { result ≡ (exercise_blocked && shape_blocked && reference_observed) }
+{
+    if !exercise_blocked { return false; }
+    if !shape_blocked { return false; }
+    reference_observed
+}
+
+// batch8_validator_checker_capsule
+fn use_full_validator_checker_matrix(macro_available: bool, local_fixture: bool) -> bool
+    ensures { result ≡ (macro_available && local_fixture) }
+{
+    if !macro_available { return false; }
+    local_fixture
+}
+
+// batch8_validator_checker_capsule
+fn pass_validator_checker_capsule(engines_passed: bool, exact_module_count: bool) -> bool
+    ensures { result ≡ (engines_passed && exact_module_count) }
+{
+    if !engines_passed { return false; }
+    exact_module_count
+}
+
+// batch8_validator_checker_capsule
+fn pass_full_validator_entrypoint_witness(validator_ok: bool, checker_floor: bool) -> bool
+    ensures { result ≡ (validator_ok && checker_floor) }
+{
+    if !validator_ok { return false; }
+    checker_floor
+}
+
+// batch8_validator_checker_capsule
+fn pass_validator_boundary_report_witness(home_detected: bool, email_detected: bool) -> bool
+    ensures { result ≡ (home_detected && email_detected) }
+{
+    if !home_detected { return false; }
+    email_detected
+}
+
+// belief_state_process_reward_replay
+fn accept_belief_reward_receipt_identity(schema_matches: bool, organ_matches: bool, bundle_mode: bool) -> bool
+    ensures { result ≡ (schema_matches && (organ_matches && bundle_mode)) }
+{
+    if !schema_matches || !organ_matches { return false; }
+    bundle_mode
+}
+
+// belief_state_process_reward_replay
+fn reuse_belief_reward_bundle(digest_matches: bool, paths_complete: bool) -> bool
+    ensures { result ≡ (digest_matches && paths_complete) }
+{
+    if !digest_matches { return false; }
+    paths_complete
+}
+
+// belief_state_process_reward_replay
+fn pass_belief_reward_evidence_admission(negative_cases_observed: bool, scan_clear: bool, trace_passed: bool, positive_findings_clear: bool) -> bool
+    ensures { result ≡ (negative_cases_observed && (scan_clear && (trace_passed && positive_findings_clear))) }
+{
+    if !negative_cases_observed || !scan_clear || !trace_passed { return false; }
+    positive_findings_clear
+}
+
+// belief_state_process_reward_replay
+fn pass_belief_reward_model_stages(projection_passed: bool, policy_passed: bool, episodes_passed: bool, beliefs_passed: bool, feedback_passed: bool, rewards_passed: bool, trajectories_passed: bool, cold_replay_passed: bool, semantics_passed: bool) -> bool
+    ensures { result ≡ (projection_passed && (policy_passed && (episodes_passed && (beliefs_passed && (feedback_passed && (rewards_passed && (trajectories_passed && (cold_replay_passed && semantics_passed)))))))) }
+{
+    if !projection_passed || !policy_passed || !episodes_passed || !beliefs_passed || !feedback_passed || !rewards_passed || !trajectories_passed || !cold_replay_passed { return false; }
+    semantics_passed
+}
+
+// belief_state_process_reward_replay
+fn require_belief_reward_bundle_source(fixture_mode: bool, copied_sources_passed: bool) -> bool
+    ensures { result ≡ (fixture_mode || copied_sources_passed) }
+{
+    if fixture_mode { return true; }
+    copied_sources_passed
+}
+
+// belief_state_process_reward_replay
+fn pass_belief_semantic_recompute(references_clean: bool, chains_clean: bool) -> bool
+    ensures { result ≡ (references_clean && chains_clean) }
+{
+    if !references_clean { return false; }
+    chains_clean
+}
+
+// bounded_autonomy_campaign_packet
+fn pass_live_readonly_campaign_builder(process_succeeded: bool, packet_kind_matches: bool, real_work: bool, targets_present: bool, digest_present: bool, no_write: bool) -> bool
+    ensures { result ≡ (process_succeeded && (packet_kind_matches && (real_work && (targets_present && (digest_present && no_write))))) }
+{
+    if !process_succeeded || !packet_kind_matches || !real_work || !targets_present || !digest_present { return false; }
+    no_write
+}
+
+// bounded_autonomy_campaign_packet
+fn observe_readonly_campaign_draft(process_succeeded: bool, draft_emitted: bool) -> bool
+    ensures { result ≡ (process_succeeded && draft_emitted) }
+{
+    if !process_succeeded { return false; }
+    draft_emitted
+}
+
+// bounded_autonomy_campaign_packet
+fn pass_bounded_campaign_packet(inputs_loaded: bool, policy_readonly: bool, readonly_builder_passed: bool, draft_observed: bool, candidates_present: bool, candidates_readonly: bool, no_repeat_digest: bool) -> bool
+    ensures { result ≡ (inputs_loaded && (policy_readonly && (readonly_builder_passed && (draft_observed && (candidates_present && (candidates_readonly && no_repeat_digest)))))) }
+{
+    if !inputs_loaded || !policy_readonly || !readonly_builder_passed || !draft_observed || !candidates_present || !candidates_readonly { return false; }
+    no_repeat_digest
+}
+
+// bridge_campaign_dag_validation
+fn observe_bridge_dag_negative_case(validator_rejected: bool, expectation_matches: bool, required_codes_present: bool) -> bool
+    ensures { result ≡ (validator_rejected && (expectation_matches && required_codes_present)) }
+{
+    if !validator_rejected || !expectation_matches { return false; }
+    required_codes_present
+}
+
+// bridge_campaign_dag_validation
+fn observe_bridge_dag_positive_case(validator_accepted: bool, expectation_matches: bool) -> bool
+    ensures { result ≡ (validator_accepted && expectation_matches) }
+{
+    if !validator_accepted { return false; }
+    expectation_matches
+}
+
+// bridge_campaign_dag_validation
+fn pass_bridge_dag_fixture_matrix(positive_present: bool, negative_present: bool, positive_passed: bool, negatives_observed: bool, required_negatives_present: bool) -> bool
+    ensures { result ≡ (positive_present && (negative_present && (positive_passed && (negatives_observed && required_negatives_present)))) }
+{
+    if !positive_present || !negative_present || !positive_passed || !negatives_observed { return false; }
+    required_negatives_present
+}
+
+// bridge_campaign_dag_validation
+fn accept_bridge_plan_path_category(nonempty: bool, observe_plan: bool, phase_cycle: bool, obsidian_plan: bool) -> bool
+    ensures { result ≡ (nonempty && (observe_plan || (phase_cycle || obsidian_plan))) }
+{
+    if !nonempty { return false; }
+    observe_plan || phase_cycle || obsidian_plan
+}
+
+// bridge_campaign_dag_validation
+fn accept_bridge_dag_node_labels(unique_count_matches: bool, labels_nonempty: bool) -> bool
+    ensures { result ≡ (unique_count_matches && labels_nonempty) }
+{
+    if !unique_count_matches { return false; }
+    labels_nonempty
+}
+
+// bridge_campaign_dag_validation
+fn check_bridge_probe_reachability(single_synthesis: bool, acyclic: bool) -> bool
+    ensures { result ≡ (single_synthesis && acyclic) }
+{
+    if !single_synthesis { return false; }
+    acyclic
+}
+
+// bridge_campaign_dag_validation
+fn check_bridge_plan_file_exists(filesystem_preflight: bool, root_available: bool) -> bool
+    ensures { result ≡ (filesystem_preflight && root_available) }
+{
+    if !filesystem_preflight { return false; }
+    root_available
+}
+
+// bridge_campaign_dag_validation
+fn pass_bridge_direct_validator_fixtures(fixtures_present: bool, expectations_met: bool) -> bool
+    ensures { result ≡ (fixtures_present && expectations_met) }
+{
+    if !fixtures_present { return false; }
+    expectations_met
+}
+
+// egress_self_compliance_audit
+fn egress_reports_violating_diagnostic(row_is_mapping: bool, violation_reported: bool) -> bool
+    ensures { result ≡ (row_is_mapping && violation_reported) }
+{
+    if !row_is_mapping { return false; }
+    violation_reported
+}
+
+// egress_self_compliance_audit
+fn egress_positive_case_outcome(expected_clean: bool, observed_clean: bool) -> bool
+    ensures { result ≡ (expected_clean && observed_clean) }
+{
+    if !expected_clean { return false; }
+    observed_clean
+}
+
+// indirect_prompt_injection_information_flow_policy_replay
+fn accept_prompt_flow_reporting_stages(projection_ok: bool, policy_ok: bool, sources_ok: bool, flows_ok: bool, verdicts_ok: bool, outputs_ok: bool, cold_replay_ok: bool, trace_ok: bool, promotion_report_ok: bool) -> bool
+    ensures { result ≡ (projection_ok && policy_ok && sources_ok && flows_ok && verdicts_ok && outputs_ok && cold_replay_ok && trace_ok && promotion_report_ok) }
+{
+    if !projection_ok || !policy_ok { return false; }
+    if !sources_ok || !flows_ok { return false; }
+    if !verdicts_ok || !outputs_ok { return false; }
+    if !cold_replay_ok { return false; }
+    trace_ok && promotion_report_ok
+}
+
+// indirect_prompt_injection_information_flow_policy_replay
+fn accept_prompt_flow_public_result(negatives_covered: bool, scan_clear: bool, stages_pass: bool, exported_bundle: bool, sources_pass: bool) -> bool
+    ensures { result ≡ (negatives_covered && scan_clear && stages_pass && ((not exported_bundle) || sources_pass)) }
+{
+    if !negatives_covered || !scan_clear { return false; }
+    if !stages_pass { return false; }
+    if !exported_bundle { return true; }
+    sources_pass
+}
+
+// indirect_prompt_injection_information_flow_policy_replay
+fn match_prompt_flow_public_receipt(schema_matches: bool, organ_matches: bool, passed: bool, bundle_mode: bool) -> bool
+    ensures { result ≡ (schema_matches && organ_matches && passed && bundle_mode) }
+{
+    if !passed { return false; }
+    if !schema_matches { return false; }
+    organ_matches && bundle_mode
+}
+
+// indirect_prompt_injection_information_flow_policy_replay
+fn reuse_prompt_flow_current_basis(digest_matches: bool, paths_complete: bool) -> bool
+    ensures { result ≡ (digest_matches && paths_complete) }
+{
+    if !paths_complete { return false; }
+    digest_matches
+}
+
+// mcp_tool_authority_replay
+fn mcp_public_replay_evidence_passes(calls_ok: bool, results_ok: bool, side_effects_ok: bool, cold_replay_ok: bool, trace_ok: bool) -> bool
+    ensures { result ≡ (calls_ok && results_ok && side_effects_ok && cold_replay_ok && trace_ok) }
+{
+    if !calls_ok { return false; }
+    if !results_ok { return false; }
+    if !side_effects_ok { return false; }
+    if !cold_replay_ok { return false; }
+    trace_ok
+}
+
+// mcp_tool_authority_replay
+fn mcp_public_tool_receipt_passes(negatives_complete: bool, scan_clear: bool, projection_ok: bool, policy_ok: bool, manifest_ok: bool, evidence_ok: bool, source_ok: bool) -> bool
+    ensures { result ≡ (negatives_complete && scan_clear && projection_ok && policy_ok && manifest_ok && evidence_ok && source_ok) }
+{
+    if !negatives_complete { return false; }
+    if !scan_clear { return false; }
+    if !projection_ok { return false; }
+    if !policy_ok { return false; }
+    if !manifest_ok { return false; }
+    if !evidence_ok { return false; }
+    source_ok
+}
+
+// metabolism_queue_reconciliation
+fn metabolism_queue_suite_verdict(has_positives: bool, has_negatives: bool, all_positives_pass: bool, all_negatives_observed: bool, required_negatives_present: bool) -> bool
+    ensures { result ≡ (has_positives && has_negatives && all_positives_pass && all_negatives_observed && required_negatives_present) }
+{
+    if !has_positives { return false; }
+    if !has_negatives { return false; }
+    if !all_positives_pass { return false; }
+    if !all_negatives_observed { return false; }
+    required_negatives_present
+}
+
+// provider_context_recipe_budget_policy
+fn recipe_budget_report_ready(negative_cases_covered: bool, recipes_clear: bool, sections_clear: bool, source_imports_ok: bool, roster_matches: bool, scan_clear: bool) -> bool
+    ensures { result ≡ (negative_cases_covered && recipes_clear && sections_clear && source_imports_ok && roster_matches && scan_clear) }
+{
+    if !negative_cases_covered { return false; }
+    recipes_clear && sections_clear && source_imports_ok && roster_matches && scan_clear
+}
+
+// sleeper_memory_poisoning_quarantine_replay
+fn admit_public_quarantine_report(negative_coverage: bool, scan_clear: bool, projection_valid: bool, policy_valid: bool, sessions_valid: bool, quarantine_valid: bool, retrieval_valid: bool, rollback_valid: bool, source_modules_valid: bool) -> bool
+    ensures { result ≡ (negative_coverage && scan_clear && projection_valid && policy_valid && sessions_valid && quarantine_valid && retrieval_valid && rollback_valid && source_modules_valid) }
+{
+    if !negative_coverage { return false; }
+    if !scan_clear { return false; }
+    if !projection_valid { return false; }
+    if !policy_valid { return false; }
+    if !sessions_valid { return false; }
+    if !quarantine_valid { return false; }
+    if !retrieval_valid { return false; }
+    if !rollback_valid { return false; }
+    source_modules_valid
+}
+
+// sleeper_memory_poisoning_quarantine_replay
+fn reuse_quarantine_report_digest(digest_matches: bool, dependencies_present: bool) -> bool
+    ensures { result ≡ (digest_matches && dependencies_present) }
+{
+    if !digest_matches { return false; }
+    dependencies_present
+}
+
+// sleeper_memory_poisoning_quarantine_replay
+fn check_quarantine_cache_identity(expected_schema: bool, expected_organ: bool, status_passes: bool, bundle_mode: bool) -> bool
+    ensures { result ≡ (expected_schema && expected_organ && status_passes && bundle_mode) }
+{
+    if !expected_schema { return false; }
+    if !expected_organ { return false; }
+    if !status_passes { return false; }
+    bundle_mode
+}

@@ -349,7 +349,7 @@ def _accepted_organ_glance(task_routes: dict[str, Any]) -> dict[str, Any]:
         "capsule_join_status_counts": dict(sorted(join_status_counts.items())),
         "families": compact_families,
         "first_family_label": compact_families[0].get("label") if compact_families else None,
-        "drilldown": "ORGANS.md#microcosm-at-a-glance--every-organ-in-one-line",
+        "drilldown": "ORGANS.md#plectis-at-a-glance--every-organ-in-one-line",
         "anti_claim": (
             "This glance is not a release, proof, maturity, source-mutation, "
             "provider-call, private-root-equivalence, or whole-system-correctness "

@@ -93,6 +93,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import StrictJsonError, read_json_strict, read_jsonl_strict
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_route_observability_runtime"
@@ -1173,6 +1174,14 @@ def _observability_freshness_basis(input_dir: str | Path) -> dict[str, Any]:
     }
 
 
+@verified
+def _cached_bundle_schema_matches(payload: object) -> bool:
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema_version") == "agent_route_observability_runtime_exported_observability_bundle_validation_v1"
+    )
+
+
 def _fresh_observability_bundle_receipt(
     input_dir: str | Path,
     out_dir: str | Path,
@@ -1198,12 +1207,7 @@ def _fresh_observability_bundle_receipt(
         payload = read_json_strict(path)
     except (OSError, TypeError, ValueError):
         return None
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("schema_version") != (
-        "agent_route_observability_runtime_exported_observability_bundle_"
-        "validation_v1"
-    ):
+    if not _cached_bundle_schema_matches(payload):
         return None
     if payload.get("organ_id") != ORGAN_ID:
         return None
@@ -1222,9 +1226,11 @@ def _fresh_observability_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "observability_bundle_basis_reusable",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     cached = dict(payload)
     cached["freshness_basis"] = basis
@@ -5410,6 +5416,11 @@ def validate_exported_multi_agent_fanin_expected_summary(
     }
 
 
+@verified
+def _missing_required_route_lease(row: dict[str, Any]) -> bool:
+    return bool(row.get("requires_route_lease")) and not row.get("route_lease_id")
+
+
 def validate_route_compliance(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """
     Serialize
@@ -5449,7 +5460,7 @@ def validate_route_compliance(rows: list[dict[str, Any]]) -> dict[str, Any]:
         observed_route = str(row.get("observed_route") or "")
         replacement_route = str(row.get("replacement_route") or "")
 
-        if row.get("requires_route_lease") and not row.get("route_lease_id"):
+        if _missing_required_route_lease(row):
             event_codes.append("MISSING_ROUTE_LEASE")
             _record(
                 findings,
@@ -5461,7 +5472,12 @@ def validate_route_compliance(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 subject_kind="agent_trace_event",
             )
 
-        if expected_route and observed_route and expected_route != observed_route:
+        if decide(
+            "report_observed_route_miss",
+            bool(expected_route),
+            bool(observed_route),
+            expected_route != observed_route,
+        ):
             route_miss_replacement_count += 1
             event_codes.append("ROUTE_MISS_REPLACED")
             _record(
@@ -5488,7 +5504,13 @@ def validate_route_compliance(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 subject_kind="agent_trace_event",
             )
 
-        if actor_axis == "type_b_advisory" and row.get("claims_mutation_authority"):
+        advisory_axis = actor_axis == "type_b_advisory"
+        mutation_authority_rejected = decide(
+            "reject_advisory_mutation_claim",
+            advisory_axis,
+            advisory_axis and bool(row.get("claims_mutation_authority")),
+        )
+        if mutation_authority_rejected:
             actor_axis_mismatch_count += 1
             authority_rejection_count += 1
             event_codes.append("ACTOR_AXIS_AUTHORITY_MISMATCH")
@@ -5559,9 +5581,7 @@ def validate_route_compliance(rows: list[dict[str, Any]]) -> dict[str, Any]:
             {
                 "event_id": event_id,
                 "actor_axis": actor_axis,
-                "mutation_authority_claim_rejected": (
-                    actor_axis == "type_b_advisory" and bool(row.get("claims_mutation_authority"))
-                ),
+                "mutation_authority_claim_rejected": mutation_authority_rejected,
                 "body_redacted": True,
             }
         )
@@ -6727,6 +6747,12 @@ def validate_debt_retirement(payload: object) -> dict[str, Any]:
     }
 
 
+def _route_lease_warning_total(total: int, kernel_bloat: bool, static_metadata: bool) -> int:
+    if is_u32(total) and total <= 0xFFFFFFFD:
+        return decide("route_lease_warning_observation_total", total, kernel_bloat, static_metadata)
+    return total + int(kernel_bloat) + int(static_metadata)
+
+
 def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """
     Serialize
@@ -6740,6 +6766,7 @@ def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, A
     feedback_decisions: list[dict[str, Any]] = []
     kernel_bloat_count = 0
     static_metadata_count = 0
+    warning_count = 0
     aggregate = Counter()
     selected_lane_id = "direct_local"
     first_action_after_lease = "execute_authorized_public_slice"
@@ -6756,7 +6783,8 @@ def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, A
         decision = "accepted" if lease_id and consumed else "retained_for_feedback"
         codes: list[str] = []
 
-        if action == "kernel_context_pack_before_direct_action":
+        kernel_bloat = action == "kernel_context_pack_before_direct_action"
+        if kernel_bloat:
             kernel_bloat_count += 1
             aggregate["kernel_bloat_before_direct_action"] += 1
             codes.append("KERNEL_BLOAT_BEFORE_DIRECT_ACTION")
@@ -6771,7 +6799,8 @@ def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, A
                 subject_kind="route_lease_feedback",
             )
 
-        if row.get("static_route_metadata_without_trace_feedback"):
+        static_metadata = bool(row.get("static_route_metadata_without_trace_feedback"))
+        if static_metadata:
             static_metadata_count += 1
             aggregate["static_metadata_without_trace_feedback"] += 1
             codes.append("ROUTE_LEASE_NOT_CONSUMED")
@@ -6786,6 +6815,8 @@ def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, A
                 subject_id=event_id,
                 subject_kind="route_lease_feedback",
             )
+
+        warning_count = _route_lease_warning_total(warning_count, kernel_bloat, static_metadata)
 
         if lease_id == "lease_trace_behavior_change":
             selected_lane_id = str(row.get("selected_lane_id") or selected_lane_id)
@@ -6819,7 +6850,7 @@ def validate_route_lease_mode_control(rows: list[dict[str, Any]]) -> dict[str, A
         "aggregate_mode_control_counts": dict(sorted(aggregate.items())),
         "route_lease_mode_control_status": PASS,
         "route_lease_session_count": len([row for row in rows if row.get("route_lease_id")]),
-        "route_lease_warning_session_count": kernel_bloat_count + static_metadata_count,
+        "route_lease_warning_session_count": warning_count,
         "kernel_bloat_before_direct_action_count": kernel_bloat_count,
         "static_metadata_without_trace_feedback_count": static_metadata_count,
         "route_lease_feedback_decisions": feedback_decisions,
@@ -8115,16 +8146,19 @@ def run_observability_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and route_result["route_event_ids"]
-        and path_result["agent_path_observation_count"]
-        and session_result["session_diagnostic_count"]
-        and hook_result["covered_hook_ids"]
-        and actor_axis_result["actor_axis_check_count"]
-        and process_result["process_audit_row_count"]
-        and policy_result["status"] == PASS
-        and source_manifest_result["status"] == PASS
+        if decide(
+            "observability_bundle_public_report_pass",
+            scan_result['status'] == PASS,
+            not all_findings,
+            bool(route_result['route_event_ids']),
+            bool(path_result['agent_path_observation_count']),
+            bool(session_result['session_diagnostic_count']),
+            bool(hook_result['covered_hook_ids']),
+            bool(actor_axis_result['actor_axis_check_count']),
+            bool(process_result['process_audit_row_count']),
+            policy_result['status'] == PASS,
+            source_manifest_result['status'] == PASS,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -8336,14 +8370,17 @@ def run_route_compliance_audit_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not structural_findings
-        and route_rows
-        and not missing_cases
-        and trace_analytics_result["status"] == PASS
-        and expected_result["status"] == PASS
-        and source_manifest_result["status"] == PASS
-        and policy_result["status"] == PASS
+        if decide(
+            "observability_route_compliance_report_pass",
+            scan_result['status'] == PASS,
+            not structural_findings,
+            bool(route_rows),
+            not missing_cases,
+            trace_analytics_result['status'] == PASS,
+            expected_result['status'] == PASS,
+            source_manifest_result['status'] == PASS,
+            policy_result['status'] == PASS,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -8652,13 +8689,16 @@ def run_session_attribution_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and source_manifest_result["status"] == PASS
-        and input_result["active_session_count"]
-        and input_result["workledger_session_count"]
-        and session_rows
-        and matched_count
+        if decide(
+            "observability_session_attribution_pass",
+            scan_result['status'] == PASS,
+            not all_findings,
+            source_manifest_result['status'] == PASS,
+            bool(input_result['active_session_count']),
+            bool(input_result['workledger_session_count']),
+            bool(session_rows),
+            bool(matched_count),
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -8796,13 +8836,16 @@ def run_harness_configuration_audit_bundle(
     snapshot_rows = _rows(input_result, "public_snapshot_rows")
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and source_manifest_result["status"] == PASS
-        and policy_result["status"] == PASS
-        and input_result["snapshot_count"] >= 3
-        and snapshot_rows
-        and input_result["summary"]["finding_count"] >= 2
+        if decide(
+            "observability_harness_audit_pass",
+            scan_result['status'] == PASS,
+            not all_findings,
+            source_manifest_result['status'] == PASS,
+            policy_result['status'] == PASS,
+            input_result['snapshot_count'] >= 3,
+            bool(snapshot_rows),
+            input_result['summary']['finding_count'] >= 2,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -9057,12 +9100,15 @@ def run_multi_agent_fanin_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and not all_findings
-        and source_manifest_result["status"] == PASS
-        and len(packets) >= 2
-        and len(workers) >= 2
-        and fanin_join_count >= 1
+        if decide(
+            "observability_fanin_report_pass",
+            scan_result['status'] == PASS,
+            not all_findings,
+            source_manifest_result['status'] == PASS,
+            len(packets) >= 2,
+            len(workers) >= 2,
+            fanin_join_count >= 1,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -9231,13 +9277,16 @@ def run_bridge_dispatch_yield_resume_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and view.get("status") == PASS
-        and source_manifest_result["status"] == PASS
-        and not all_findings
-        and summary.get("resume_job_count", 0) >= 2
-        and summary.get("trigger_written_count", 0) >= 2
-        and summary.get("no_send_trigger_count") == summary.get("trigger_written_count")
+        if decide(
+            "observability_resume_report_pass",
+            scan_result['status'] == PASS,
+            view.get('status') == PASS,
+            source_manifest_result['status'] == PASS,
+            not all_findings,
+            summary.get('resume_job_count', 0) >= 2,
+            summary.get('trigger_written_count', 0) >= 2,
+            summary.get('no_send_trigger_count') == summary.get('trigger_written_count'),
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -9425,14 +9474,17 @@ def run_controller_heartbeat_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and view.get("status") == PASS
-        and source_manifest_result["status"] == PASS
-        and not all_findings
-        and summary.get("heartbeat_count", 0) >= 2
-        and summary.get("valid_heartbeat_count") == summary.get("heartbeat_count")
-        and summary.get("exact_5x5_count") == summary.get("heartbeat_count")
-        and summary.get("dedupe_duplicate_count", 0) >= 1
+        if decide(
+            "observability_heartbeat_report_pass",
+            scan_result['status'] == PASS,
+            view.get('status') == PASS,
+            source_manifest_result['status'] == PASS,
+            not all_findings,
+            summary.get('heartbeat_count', 0) >= 2,
+            summary.get('valid_heartbeat_count') == summary.get('heartbeat_count'),
+            summary.get('exact_5x5_count') == summary.get('heartbeat_count'),
+            summary.get('dedupe_duplicate_count', 0) >= 1,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -9631,13 +9683,16 @@ def run_agent_trace_route_repair_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and view.get("status") == PASS
-        and source_manifest_result["status"] == PASS
-        and not all_findings
-        and summary.get("top_pattern_count", 0) >= 4
-        and summary.get("covered_top_pattern_count") == summary.get("top_pattern_count")
-        and summary.get("suggested_route_count") == summary.get("top_pattern_count")
+        if decide(
+            "observability_route_repair_report_pass",
+            scan_result['status'] == PASS,
+            view.get('status') == PASS,
+            source_manifest_result['status'] == PASS,
+            not all_findings,
+            summary.get('top_pattern_count', 0) >= 4,
+            summary.get('covered_top_pattern_count') == summary.get('top_pattern_count'),
+            summary.get('suggested_route_count') == summary.get('top_pattern_count'),
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -9836,14 +9891,17 @@ def run_agent_observability_store_bundle(
     )
     status = (
         PASS
-        if scan_result["status"] == PASS
-        and view.get("status") == PASS
-        and source_manifest_result["status"] == PASS
-        and not all_findings
-        and summary.get("event_count", 0) >= 5
-        and summary.get("active_session_count", 0) >= 2
-        and summary.get("metadata_digest_count", 0) >= 3
-        and summary.get("route_decision_event_count", 0) >= 3
+        if decide(
+            "observability_store_report_pass",
+            scan_result['status'] == PASS,
+            view.get('status') == PASS,
+            source_manifest_result['status'] == PASS,
+            not all_findings,
+            summary.get('event_count', 0) >= 5,
+            summary.get('active_session_count', 0) >= 2,
+            summary.get('metadata_digest_count', 0) >= 3,
+            summary.get('route_decision_event_count', 0) >= 3,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -11145,10 +11203,13 @@ def run_computer_use_action_trace_bundle(
     error_codes = sorted({str(finding["error_code"]) for finding in all_findings})
     status = (
         PASS
-        if not positive_findings
-        and not missing_negative_cases
-        and scan_result["status"] == PASS
-        and source_manifest_result["status"] == PASS
+        if decide(
+            "observability_action_trace_report_pass",
+            not positive_findings,
+            not missing_negative_cases,
+            scan_result['status'] == PASS,
+            source_manifest_result['status'] == PASS,
+        )
         else "blocked"
     )
     bundle_fingerprint = _stable_hash(
@@ -11392,17 +11453,17 @@ def run(input_dir: str | Path, out_dir: str | Path, command: str | None = None) 
         {
             "status": (
                 PASS
-                if not missing_cases
-                and scan_result["status"] == PASS
-                and route_compliance["status"] == PASS
-                and hook_shadow["status"] == PASS
-                and route_trace_analytics["status"] == PASS
-                and (
-                    source_manifest_result is None
-                    or source_manifest_result["status"] == PASS
+                if decide(
+                    "observability_fixture_report_pass",
+                    not missing_cases,
+                    scan_result['status'] == PASS,
+                    route_compliance['status'] == PASS,
+                    hook_shadow['status'] == PASS,
+                    route_trace_analytics['status'] == PASS,
+                    source_manifest_result is None or source_manifest_result['status'] == PASS,
+                    agent_principle_lens['status'] == PASS,
+                    egress_mirror['status'] == PASS,
                 )
-                and agent_principle_lens["status"] == PASS
-                and egress_mirror["status"] == PASS
                 else "blocked"
             ),
             "validator_id": VALIDATOR_ID,

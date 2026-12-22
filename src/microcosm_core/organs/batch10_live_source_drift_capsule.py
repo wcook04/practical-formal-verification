@@ -16,7 +16,9 @@ import py_compile
 import shutil
 import tempfile
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
+
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -237,6 +239,21 @@ def _as_records(value: Any) -> list[dict[str, Any]]:
     return [dict(row) for row in value if isinstance(row, Mapping)]
 
 
+@verified
+def _manifest_declares_digest_match(module: Mapping[str, Any]) -> bool:
+    return module.get("sha256_match") is True or module.get("digest_status") == "match"
+
+
+def _count_confirmed_drift_rows(observations: Iterable[bool]) -> int:
+    count = 0
+    for confirmed in observations:
+        if count < 0xFFFFFFFF:
+            count = decide("drift_confirmed_row_total", count, confirmed)
+        elif confirmed:
+            count += 1
+    return count
+
+
 def _digest_refresh_matrix(
     probe_manifest: Mapping[str, Any],
     source_manifest: Mapping[str, Any],
@@ -261,17 +278,15 @@ def _digest_refresh_matrix(
         stale_sha = str(row.get("stale_recorded_sha256") or "")
         copied_sha = str(module.get("sha256") or "")
         target_sha = str(module.get("target_sha256") or module.get("expected_sha256") or "")
-        target_digest_matches = (
-            module.get("sha256_match") is True
-            or module.get("digest_status") == "match"
+        target_digest_matches = _manifest_declares_digest_match(module)
+        current_matches_copy = decide(
+            "current_drift_digest_matches",
+            bool(current_sha),
+            copied_sha == current_sha,
+            target_sha == current_sha,
+            bool(target_digest_matches),
         )
-        current_matches_copy = bool(
-            current_sha
-            and copied_sha == current_sha
-            and target_sha == current_sha
-            and target_digest_matches
-        )
-        stale_differs_from_current = bool(stale_sha and stale_sha != current_sha)
+        stale_differs_from_current = decide("drift_stale_digest_observed", bool(stale_sha), stale_sha != current_sha)
         matrix_rows.append(
             {
                 "material_id": row.get("material_id"),
@@ -346,11 +361,19 @@ def _digest_refresh_matrix(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_drift_digest_matrix",
+            all(row["current_matches_copy"] for row in matrix_rows),
+            all(row["stale_differs_from_current"] for row in matrix_rows),
+            len(seen_source_refs) == len(matrix_rows),
+            not missing,
+            not unexpected,
+            len(matrix_rows) == len(expected_refs),
+        ) else "blocked",
         "engine_id": "live_source_drift_digest_refresh_matrix",
         "row_count": len(matrix_rows),
-        "stale_digest_count": sum(
-            1 for row in matrix_rows if row["stale_differs_from_current"]
+        "stale_digest_count": _count_confirmed_drift_rows(
+            row["stale_differs_from_current"] for row in matrix_rows
         ),
         "all_current_digests_match": all(
             row["current_matches_copy"] for row in matrix_rows
@@ -428,8 +451,8 @@ def _compile_gate(input_path: Path, public_root: Path) -> dict[str, Any]:
         "status": "pass" if not findings else "blocked",
         "engine_id": "copied_python_source_compile_gate",
         "module_count": len(rows),
-        "compiled_module_count": sum(
-            1 for row in compiled if row["compiled_without_import"]
+        "compiled_module_count": _count_confirmed_drift_rows(
+            row["compiled_without_import"] for row in compiled
         ),
         "compiled_modules": compiled,
         "import_executed": False,
@@ -552,7 +575,14 @@ def _claim_ceiling_gate(probe_manifest: Mapping[str, Any]) -> dict[str, Any]:
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass"
+        if decide(
+            "pass_live_drift_claim_ceiling",
+            all(checks[f"{flag}_is_false"] for flag in forbidden_flags),
+            checks["body_in_receipt_false"],
+            bool(checks["exact_copy_only"]),
+        )
+        else "blocked",
         "engine_id": "claim_ceiling_gate",
         "checks": checks,
         "forbidden_authority_flags": forbidden_flags,
@@ -581,9 +611,14 @@ def _evaluate(
         _claim_ceiling_gate(probe_manifest),
     ]
     findings: list[dict[str, Any]] = []
+    engine_findings_clear = True
+    engine_statuses_clear = True
     for engine in engines:
-        findings.extend(engine.get("findings", []))
+        engine_findings = engine.get("findings", [])
+        findings.extend(engine_findings)
+        engine_findings_clear = engine_findings_clear and not engine_findings
         if engine.get("status") != "pass":
+            engine_statuses_clear = False
             findings.append(
                 finding(
                     "BATCH10_LIVE_SOURCE_DRIFT_ENGINE_BLOCKED",
@@ -603,7 +638,8 @@ def _evaluate(
                 observed=sorted(observed),
             )
         )
-    if source_manifest.get("module_count") != len(SOURCE_REQUIRED_ANCHORS):
+    module_count_matches = source_manifest.get("module_count") == len(SOURCE_REQUIRED_ANCHORS)
+    if not module_count_matches:
         findings.append(
             finding(
                 "BATCH10_LIVE_SOURCE_DRIFT_SOURCE_MODULE_COUNT_MISMATCH",
@@ -613,7 +649,13 @@ def _evaluate(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_live_drift_exercise",
+            engine_findings_clear,
+            engine_statuses_clear,
+            not missing,
+            bool(module_count_matches),
+        ) else "blocked",
         "engine_count": len(engines),
         "engine_ids": sorted(observed),
         "copied_macro_source_module_count": source_manifest.get("module_count", 0),
@@ -762,6 +804,15 @@ def _evaluate_bundle_negative_case(bundle: Path, public_root: Path) -> dict[str,
     return _evaluate(bundle, public_root, source_manifest)
 
 
+@verified
+def _drift_authority_perturbation_rejected(checks: Mapping[str, Any]) -> bool:
+    return (
+        checks.get("work_ledger_mutation_authorized_is_false") is False
+        and checks.get("macro_source_mutation_authorized_is_false") is False
+        and checks.get("mission_transaction_execution_authorized_is_false") is False
+    )
+
+
 def evaluate_negative_case(
     case_id: str,
     input_dir: Path,
@@ -861,14 +912,7 @@ def evaluate_negative_case(
                 exercise = _evaluate_bundle_negative_case(bundle, public_root)
                 claim_engine = _engine_by_id(exercise, "claim_ceiling_gate")
                 checks = claim_engine.get("checks", {})
-                if (
-                    checks.get("work_ledger_mutation_authorized_is_false") is False
-                    and checks.get("macro_source_mutation_authorized_is_false") is False
-                    and checks.get(
-                        "mission_transaction_execution_authorized_is_false"
-                    )
-                    is False
-                ):
+                if _drift_authority_perturbation_rejected(checks):
                     return _semantic_negative_result(case_id, expected_codes)
                 return _semantic_negative_not_rejected(case_id, claim_engine)
     except Exception as exc:  # pragma: no cover - receipt carries exact class.

@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -379,6 +381,15 @@ def _scan_paths_for_input(input_dir: Path, *, include_negative: bool) -> list[Pa
     ]
 
 
+@verified
+def _source_row_declares_copy_boundary(row: dict[str, Any]) -> bool:
+    return (
+        row.get("body_copied") is True
+        and row.get("body_in_receipt") is False
+        and row.get("body_text_in_receipt") is False
+    )
+
+
 def _source_module_manifest_result(
     input_dir: Path,
     *,
@@ -500,11 +511,7 @@ def _source_module_manifest_result(
                     subject_kind="material_class",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if not _source_row_declares_copy_boundary(row):
             findings.append(
                 _finding(
                     "COGOP_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",
@@ -715,11 +722,14 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         return None
     basis = _freshness_basis(input_dir, include_negative=False)
     existing_basis = payload.get("freshness_basis")
-    if not isinstance(existing_basis, dict):
-        return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    has_basis = isinstance(existing_basis, dict)
+    digest_matches = has_basis and existing_basis.get("basis_digest") == basis["basis_digest"]
+    if not decide(
+        "operator_registry_cache_reusable",
+        has_basis,
+        digest_matches,
+        digest_matches and not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -996,7 +1006,12 @@ def _dogfood_receipt_ref_resolves(
     expected_ref = f"{source_dogfood_root.rstrip('/')}/{receipt_id}.json"
     for ref in refs:
         normalized = ref.strip().removeprefix("./")
-        if normalized == expected_ref or Path(normalized).stem == receipt_id:
+        exact_ref = normalized == expected_ref
+        if decide(
+            "dogfood_receipt_reference_matches",
+            exact_ref,
+            not exact_ref and Path(normalized).stem == receipt_id,
+        ):
             if _public_ref_exists(normalized, public_root=public_root):
                 return True
             # The public fixture/bundle already carries the copied receipt row; an
@@ -1160,6 +1175,11 @@ def _normalized_claim(value: object) -> str:
     return " ".join(str(value or "").lower().split())
 
 
+@verified
+def _dogfood_reference_list_present(refs: object) -> bool:
+    return isinstance(refs, list) and bool(refs)
+
+
 def _positive_findings(
     *,
     operator_rows: list[dict[str, Any]],
@@ -1208,10 +1228,16 @@ def _positive_findings(
                 subject_id=operator_id,
                 subject_kind="status",
             )
-        if status == "active":
+        active = status == "active"
+        if active:
             receipt_refs = row.get("dogfood_receipt_refs", [])
             receipt = dogfood_by_id.get(operator_id)
-            if not isinstance(receipt_refs, list) or not receipt_refs or receipt is None:
+            if decide(
+                "active_operator_missing_dogfood",
+                active,
+                _dogfood_reference_list_present(receipt_refs),
+                receipt is not None,
+            ):
                 _record(
                     findings,
                     observed,
@@ -1651,17 +1677,21 @@ def _build_result(
         if isinstance(standard_payload, dict)
         else 0
     ) or len(OPERATOR_REQUIRED_FIELDS)
-    active_operator_count = sum(
-        1 for row in operator_rows if str(row.get("status") or "") == "active"
+    active_operator_count = 0
+    for row in operator_rows:
+        is_active = str(row.get("status") or "") == "active"
+        if is_u32(active_operator_count) and active_operator_count < 2**32 - 1:
+            active_operator_count = decide("registry_active_operator_step", active_operator_count, is_active)
+        elif is_active:
+            active_operator_count += 1
+    registry_accepted = decide(
+        "operator_registry_outcome",
+        not positive_findings,
+        not missing,
+        not secret_scan["blocking_hit_count"],
+        source_module_result["status"] in {PASS, "not_present"},
     )
-    status = (
-        PASS
-        if not positive_findings
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_module_result["status"] in {PASS, "not_present"}
-        else "blocked"
-    )
+    status = PASS if registry_accepted else "blocked"
     source_module_refs = [
         str(ref)
         for ref in source_module_result.get("source_refs", [])

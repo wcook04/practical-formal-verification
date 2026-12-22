@@ -4,7 +4,7 @@ The explorer normally reads ``plectis serve-components`` through ``serve.py``.
 This script starts both from this checkout on free loopback ports, requests
 every response the explorer can ask for (metadata, the overview, coverage,
 every component, proof and core, the full component list, the doctrine and every
-rule, and the typed graph), and writes them under ``api/v1/`` beside a copy
+rule, the Rattle records and every Rattle contract, and the typed graph), and writes them under ``api/v1/`` beside a copy
 of the frontend. Write-ups travel inside the component, core and proof records. In the copy, ``src/static-api.js`` answers the same API
 URLs from those files; it computes component search, filters and paging, and
 graph neighbourhoods, from the exported data.
@@ -49,6 +49,9 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "src"))
 
+import page_heads  # noqa: E402  (each page's own title, description and picture)
+import page_scripts  # noqa: E402  (the script files each page needs, fetched together)
+import page_text  # noqa: E402  (each page's words for a reader without JavaScript)
 import serve  # noqa: E402  (the explorer's own server and backend launcher)
 
 SCHEMA = "plectis_component_explorer_static_export_v1"
@@ -81,7 +84,7 @@ class Explorer:
 
     def get(self, path: str):
         try:
-            with urllib.request.urlopen(self.base + path, timeout=30) as response:
+            with urllib.request.urlopen(self.base + path, timeout=120) as response:
                 return response.status, response.read(), response.headers
         except urllib.error.HTTPError as error:
             return error.code, error.read(), error.headers
@@ -127,6 +130,50 @@ def collect(explorer: Explorer, out: Path) -> dict:
     revision = meta["snapshot_revision"]
     write_json(out, "api/v1/index.json", meta)
     overview = explorer.json(api("overview"))
+    # The Rattle records: the overview object with each shared host's rules,
+    # and one answer per contract. An index built before them has neither.
+    rattle_names = []
+    status, body, _ = explorer.get(api("rattle"))
+    if status == 200:
+        rattle = json.loads(body)
+        if rattle["snapshot_revision"] != revision:
+            raise SystemExit("export: the snapshot changed during the export")
+        write_json(out, "api/v1/rattle.json", rattle)
+        texts = explorer.json(api("rattle", "texts"))
+        if texts["snapshot_revision"] != revision:
+            raise SystemExit("export: the snapshot changed during the export")
+        write_json(out, "api/v1/rattle/texts.json", texts)
+        for row in overview["data"]["components"]:
+            rattle_names += (row.get("rattle") or {}).get("rule_names", [])
+        for host in rattle["data"].get("shared", []):
+            rattle_names += [rule["name"] for rule in host.get("rules", [])]
+        if len(set(rattle_names)) != len(rattle_names):
+            raise SystemExit("export: two Rattle contracts share a name")
+        if "totals" in rattle["data"] and len(rattle_names) != rattle["data"]["totals"].get("contracts"):
+            raise SystemExit("export: the Rattle contract names do not match the stated total")
+        for name in rattle_names:
+            rule = explorer.json(api("rattle", "rules", name))
+            if rule["snapshot_revision"] != revision:
+                raise SystemExit("export: the snapshot changed during the export")
+            write_json(out, f"api/v1/rattle/rules/{file_id(name)}.json", rule)
+    elif status != 404:
+        raise SystemExit(f"export: /api/v1/rattle answered {status}")
+    # Every program source file, by module name; the export needs the exact text of each.
+    modules = []
+    status, body, _ = explorer.get(api("programs"))
+    if status == 200:
+        programs = json.loads(body)
+        if programs["snapshot_revision"] != revision:
+            raise SystemExit("export: the snapshot changed during the export")
+        write_json(out, "api/v1/programs.json", programs)
+        for row in programs["data"]["files"]:
+            if row["reason"] is not None:
+                raise SystemExit(f"export: {row['path']} is not served ({row['reason']}); rebuild the index from this checkout")
+            modules.append(row["module"])
+            write_json(out, f"api/v1/programs/source/{file_id(row['module'])}.json",
+                       explorer.json(api("programs", "source", row["module"])))
+    elif status != 404:
+        raise SystemExit(f"export: /api/v1/programs answered {status}")
     for name in ("overview", "overview-map", "coverage", "local-runs", "doctrine"):
         body = (overview if name == "overview" else explorer.json(api("overview", view="map")) if name == "overview-map"
                 else explorer.json(api(name)))
@@ -178,7 +225,7 @@ def collect(explorer: Explorer, out: Path) -> dict:
     return {"meta": meta, "revision": revision, "components": component_ids, "proofs": proof_ids,
             "cores": core_ids, "rules": rule_ids, "core_proofs": [c["proof_id"] for c in data.get("cores", []) if c.get("proof_id")],
             "nodes": [(kind, identity) for kind, identity, _ in graph["nodes"]], "edge_kinds": graph["edge_kinds"],
-            "guides": guides}
+            "guides": guides, "rattle_rules": rattle_names, "modules": modules}
 
 
 def parity_cases(explorer: Explorer, facts: dict) -> list:
@@ -208,6 +255,10 @@ def parity_cases(explorer: Explorer, facts: dict) -> list:
     for field in FILTER_FIELDS:
         queries += [{field: str(row["value"])} for row in facts["meta"]["data"]["component_filters"].get(field, [])]
     queries += [{"q": q} for q in SEARCHES]
+    queries += [{"rattle_kind": kind} for kind in ("decisions", "predicates", "outcomes", "values")]
+    queries.append({"rattle_kind": "values", "q": "replay"})
+    # Words of the plain sentence, with a straight and with a typographic apostrophe.
+    queries += [{"q": "project's quickstart"}, {"q": "project\u2019s quickstart"}]
     first = facts["meta"]["data"]["component_filters"]
     queries.append({"q": "a", **{f: str(first[f][0]["value"]) for f in FILTER_FIELDS[:2] if first.get(f)}})
     for query in queries:
@@ -224,6 +275,7 @@ def parity_cases(explorer: Explorer, facts: dict) -> list:
                     break
             cases.append({"list": api("components", limit=limit, **query), "pages": pages})
     case(api("components", family="no_such_family"))
+    case(api("components", rattle_kind="no_such_kind"))
     case(api("components", q=" "))
     case(api("components", unknown="x"))
     case(api("components", facts["components"][0]))
@@ -241,6 +293,22 @@ def parity_cases(explorer: Explorer, facts: dict) -> list:
     case(api("doctrine", "AX-999"))
     case(api("doctrine", "bad"))
     case(api("coverage"))
+    case(api("rattle"))
+    case(api("rattle", "texts"))
+    case(api("rattle", "texts", x="1"))
+    for name in facts["rattle_rules"]:
+        case(api("rattle", "rules", name))
+    case(api("rattle", "rules", "no_such_contract"))
+    case(api("rattle", "rules", "Bad-Name"))
+    case(api("rattle", "rules", "a" * 161))
+    case(api("rattle", "rules", facts["rattle_rules"][0] if facts["rattle_rules"] else "x", x="1"))
+    case(api("programs"))
+    case(api("programs", x="1"))
+    for module in facts["modules"]:
+        case(api("programs", "source", module))
+    case(api("programs", "source", "no.such.module"))
+    case(api("programs", "source", "Bad-Name"))
+    case(api("programs", "source", facts["modules"][0] if facts["modules"] else "x", x="1"))
     case(api())
     return cases
 
@@ -265,22 +333,29 @@ def page_html(shell: str, route: str, stamp: str) -> str:
     text = re.sub(r'(href|src)="/(?!/)', lambda m: f'{m.group(1)}="{up}', text)
     if '="/' in text.replace('="//', ''):
         raise SystemExit("export: index.html has a root-relative path the export does not rewrite")
-    text = text.replace("to read the local component API", "to draw the map")
     meta = f'  <meta name="plectis-static-export" content="{html.escape(stamp, quote=True)}">\n'
     return text.replace("  <meta name=\"viewport\"", meta + "  <meta name=\"viewport\"", 1)
 
 
 def write_pages(out: Path, facts: dict, stamp: str) -> int:
     shell = (HERE / "index.html").read_text(encoding="utf-8")
-    routes = ["", "catalogue", "coverage", "graph"]
+    routes = ["", "guide", "break", "catalogue", "coverage", "graph", "contracts"]
+    routes += [f"contracts/{name}" for name in facts["rattle_rules"]]
     routes += [f"components/{i}" for i in facts["components"]]
     # Proof pages are addressed by kernel proof IDs, core IDs and core proof IDs.
     # A host decodes the URL before looking for the file, so the file keeps the ID.
     routes += [f"proofs/{i}" for i in sorted({*facts["proofs"], *facts["cores"], *facts["core_proofs"]})]
+    heads = page_heads.Heads(out, file_id)
+    scripts = page_scripts.Scripts(out / "src")
+    words = page_text.Texts(heads, facts, file_id, json.loads(stamp)["source_commit"])
     for route in routes:
         target = out / (f"{route}.html" if route else "index.html")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(page_html(shell, route, stamp), encoding="utf-8")
+        text = heads.write(page_html(shell, route, stamp), route)
+        target.write_text(words.write(scripts.write(text, route, file_id=file_id), route), encoding="utf-8")
+    date = json.loads(stamp)["exported_at"][:10]
+    (out / "llms.txt").write_text(page_text.llms_txt(facts, heads.site_url), encoding="utf-8")
+    (out / "sitemap.xml").write_text(page_text.sitemap(routes, heads.site_url, date), encoding="utf-8")
     return len(routes)
 
 
@@ -301,6 +376,11 @@ def main(argv=None) -> int:
         for name in COPIED:
             shutil.copytree(HERE / name, staging / name, ignore=shutil.ignore_patterns(".DS_Store"))
         check_parity(staging, cases)
+        # A picture for each contract and component, to stand in a message that links to it (share_pictures.mjs).
+        drawn = subprocess.run(["node", str(HERE / "share_pictures.mjs"), str(staging)], capture_output=True, text=True)
+        if drawn.returncode != 0:
+            sys.stderr.write(drawn.stderr)
+            raise SystemExit("export: the pictures for shared links were not drawn; nothing was published")
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
         raise

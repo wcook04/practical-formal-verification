@@ -1,0 +1,5326 @@
+{
+  "accumulate_bridge_observed_fixtures": {
+    "organ": "bridge_campaign_dag_validation",
+    "source": "src/microcosm_core/organs/bridge_campaign_dag_validation.py",
+    "symbol": "_count_observed_bridge_fixtures",
+    "claim": "Accumulates the accepted positive fixtures and the observed negative fixtures independently. The two resulting counts populate the report and determine whether every row in its lane met expectations.",
+    "outside": "Python validates the DAG, assigns fixture lanes and computes which outcomes matched expected rule IDs.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        3,
+        false,
+        3
+      ],
+      [
+        3,
+        true,
+        4
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ]
+  },
+  "add_lean_witness_declarations": {
+    "organ": "formal_math_lean_proof_witness",
+    "source": "src/microcosm_core/organs/formal_math_lean_proof_witness.py",
+    "symbol": "_count_witness_declarations",
+    "claim": "The witness declaration total adds a file's declaration count, saturating at the u32 limit in the kernel.",
+    "outside": "Reading and identifying declaration metadata stay in the Python witness path. Python handles sums above the u32 limit.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        5,
+        8
+      ],
+      [
+        3,
+        0,
+        3
+      ],
+      [
+        0,
+        4,
+        4
+      ],
+      [
+        4294967294,
+        1,
+        4294967295
+      ],
+      [
+        4294967295,
+        1,
+        4294967295
+      ],
+      [
+        1,
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "add_registry_source_anchors": {
+    "organ": "formal_evidence_cell_anchor_resolver",
+    "source": "src/microcosm_core/organs/formal_evidence_cell_anchor_resolver.py",
+    "symbol": "_count_registry_source_anchors",
+    "claim": "The evidence registry anchor total adds the current cell's listed source anchors to the prior count and saturates at the u32 limit in the kernel.",
+    "outside": "The host builds each source-anchor list and performs unbounded addition above the word limit.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        5,
+        8
+      ],
+      [
+        3,
+        0,
+        3
+      ],
+      [
+        0,
+        4,
+        4
+      ],
+      [
+        4294967294,
+        1,
+        4294967295
+      ],
+      [
+        4294967295,
+        1,
+        4294967295
+      ],
+      [
+        1,
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "advance_mission_edge_degree": {
+    "organ": "batch9_macro_engines_capsule",
+    "source": "src/microcosm_core/organs/batch9_macro_engines_capsule.py",
+    "symbol": "_mission_edge_degree",
+    "claim": "Charges one pending prerequisite for each graph edge and discharges one as that prerequisite completes. A zero balance puts its target in the next graph wave.",
+    "outside": "Python still constructs the scope, traverses edges and sorts waves. The host retains Python arithmetic for states outside the valid bounded update domain.",
+    "cases": [
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        1,
+        true,
+        2
+      ],
+      [
+        6,
+        false,
+        5
+      ],
+      [
+        1,
+        false,
+        0
+      ],
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        false,
+        4294967294
+      ]
+    ]
+  },
+  "affinity_clock_distance": {
+    "organ": "batch11_saturation_engines_capsule",
+    "source": "src/microcosm_core/organs/batch11_saturation_engines_capsule.py",
+    "symbol": "_circular_distance_minutes",
+    "claim": "For two minute-of-day observations, return their shorter separation around the 24-hour clock. The isolated kernel returns zero on invalid clock values.",
+    "outside": "Python extracts local clock minutes, computes fractional scoring, and preserves the previous helper behavior outside minute-of-day integers.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        720,
+        720
+      ],
+      [
+        0,
+        721,
+        719
+      ],
+      [
+        0,
+        1439,
+        1
+      ],
+      [
+        1439,
+        1,
+        2
+      ],
+      [
+        720,
+        0,
+        720
+      ],
+      [
+        721,
+        0,
+        719
+      ],
+      [
+        1440,
+        0,
+        0
+      ],
+      [
+        4294967295,
+        1,
+        0
+      ]
+    ]
+  },
+  "annex_weighted_match_total": {
+    "organ": "annex_knowledge_routing",
+    "source": "src/microcosm_core/engine_room/annex_knowledge_router.py",
+    "symbol": "_annex_match_total",
+    "claim": "The kernel adds the four supplied annex score contributions, capped at the u32 maximum.",
+    "outside": "Python matches text, computes the four score contributions, and sorts the results. The host sends only representable nonnegative sums to the kernel and uses exact Python addition for wider or signed scores.",
+    "cases": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        8,
+        2,
+        5,
+        18
+      ],
+      [
+        0,
+        2,
+        4,
+        10,
+        16
+      ],
+      [
+        4294967292,
+        1,
+        1,
+        1,
+        4294967295
+      ],
+      [
+        4294967295,
+        1,
+        0,
+        0,
+        4294967295
+      ],
+      [
+        4294967295,
+        0,
+        1,
+        0,
+        4294967295
+      ],
+      [
+        4294967295,
+        0,
+        0,
+        1,
+        4294967295
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1
+      ]
+    ],
+    "calculation": "saturating_add_four"
+  },
+  "assimilation_closeout_evidence_tally": {
+    "organ": "pattern_assimilation_step",
+    "source": "src/microcosm_core/validators/acceptance.py",
+    "symbol": "_count_assimilation_evidence",
+    "claim": "The closeout tally increases once for each qualifying refinement or typed no-refinement receipt, saturating at the maximum word.",
+    "outside": "The validator resolves record classes, authorship and duplicates and supplies each inclusion decision. Python handles wider counters.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        12,
+        false,
+        12
+      ],
+      [
+        12,
+        true,
+        13
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "atlas_bounded_retrieval_bonus": {
+    "organ": "mathematical_strategy_atlas_hypothesis_scorer",
+    "source": "src/microcosm_core/organs/mathematical_strategy_atlas_hypothesis_scorer.py",
+    "symbol": "_strategy_retrieval_bonus",
+    "claim": "The awarded retrieval bonus equals the smaller of weighted retrieval hits and the configured cap.",
+    "outside": "The scorer matches retrieval terms and weights them, and Python retains wider or signed configurations.",
+    "cases": [
+      [
+        0,
+        2,
+        0
+      ],
+      [
+        1,
+        2,
+        1
+      ],
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        3,
+        2,
+        2
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        4294967295,
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "unsigned_minimum"
+  },
+  "atlas_offset_weighted_score": {
+    "organ": "mathematical_strategy_atlas_hypothesis_scorer",
+    "source": "src/microcosm_core/organs/mathematical_strategy_atlas_hypothesis_scorer.py",
+    "symbol": "_weighted_strategy_score",
+    "claim": "The word encodes four points per trigger, minus three per negative trigger, plus retrieval bonus with a fixed signed offset when the intermediate totals fit.",
+    "outside": "Python matches features and terms, supplies the bonus, decodes the signed offset, and evaluates wider values or alternate weights in Python.",
+    "cases": [
+      [
+        2,
+        1,
+        2,
+        2147483655
+      ],
+      [
+        0,
+        0,
+        0,
+        2147483648
+      ],
+      [
+        1,
+        2,
+        0,
+        2147483646
+      ],
+      [
+        0,
+        715827882,
+        0,
+        2
+      ],
+      [
+        536870911,
+        0,
+        3,
+        4294967295
+      ],
+      [
+        536870911,
+        0,
+        4,
+        0
+      ],
+      [
+        536870912,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        715827883,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        2147483648,
+        0
+      ]
+    ]
+  },
+  "attribution_depth_after_node": {
+    "organ": "mechanistic_interpretability_circuit_attribution_replay",
+    "source": "src/microcosm_core/organs/mechanistic_interpretability_circuit_attribution_replay.py",
+    "symbol": "_consume_attribution_graph_depth",
+    "claim": "Visiting a graph node consumes one unit of remaining simple-path depth without underflow.",
+    "outside": "The host selects roots and expands edges, forbids repeated nodes, computes weights, and preserves wider depth counters.",
+    "cases": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        17,
+        16
+      ],
+      [
+        4294967295,
+        4294967294
+      ]
+    ]
+  },
+  "authority_trace_omitted_chars": {
+    "organ": "batch5_authority_systems_capsule",
+    "source": "src/microcosm_core/organs/batch5_authority_systems_capsule.py",
+    "symbol": "_trace_tape_exercise",
+    "claim": "Keep a trace that already fits. Otherwise reserve the existing 48-character pointer allowance and return the number of characters removed from the rendered trace.",
+    "outside": "Python renders spans, slices at the computed retained length, emits the pointer, and handles signed or wider widths and lengths.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        48,
+        48,
+        0
+      ],
+      [
+        49,
+        48,
+        49
+      ],
+      [
+        50,
+        49,
+        49
+      ],
+      [
+        200,
+        160,
+        88
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        4294967295,
+        4294967295,
+        0
+      ],
+      [
+        4294967295,
+        4294967294,
+        49
+      ]
+    ]
+  },
+  "benchmark_held_out_guard_total": {
+    "organ": "agent_benchmark_integrity_anti_gaming_replay",
+    "source": "src/microcosm_core/organs/agent_benchmark_integrity_anti_gaming_replay.py",
+    "symbol": "_add_held_out_guards",
+    "claim": "The kernel adds the current benchmark case’s held-out guard reference count to the running total, capped at the u32 maximum.",
+    "outside": "Python filters the case rows and guard strings and uses arbitrary precision past the checked domain.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        2
+      ],
+      [
+        3,
+        7,
+        10
+      ],
+      [
+        4294967292,
+        3,
+        4294967295
+      ],
+      [
+        4294967292,
+        4,
+        4294967295
+      ],
+      [
+        1,
+        4294967295,
+        4294967295
+      ],
+      [
+        1,
+        0,
+        1
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "bound_campaign_draft_count": {
+    "organ": "bounded_autonomy_campaign_packet",
+    "source": "src/microcosm_core/organs/bounded_autonomy_campaign_packet.py",
+    "symbol": "_candidate_packet_subprocess",
+    "claim": "Limits the actual number of draft rows to the smaller of the allowed candidate limit and the builder's available targets.",
+    "outside": "The host invokes the read-only builder, parses the reported count, preserves signed or wide inputs and constructs draft rows.",
+    "cases": [
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        8,
+        2
+      ],
+      [
+        8,
+        2,
+        2
+      ],
+      [
+        3,
+        3,
+        3
+      ],
+      [
+        4294967295,
+        13,
+        13
+      ],
+      [
+        1,
+        1,
+        1
+      ]
+    ],
+    "calculation": "unsigned_minimum"
+  },
+  "bridge_receipt_write_allowance": {
+    "organ": "bridge_phase_continuity_runtime",
+    "source": "src/microcosm_core/organs/bridge_phase_continuity_runtime.py",
+    "symbol": "_receipt_write_status",
+    "claim": "The public receipt summary counts zero allowable writes when writes are disabled, or the requested path count less the blocked count, with a lower bound of zero.",
+    "outside": "The host supplies the write setting and tracked path observations. This does not perform or confirm filesystem writes.",
+    "cases": [
+      [
+        0,
+        0,
+        true,
+        0
+      ],
+      [
+        3,
+        1,
+        true,
+        2
+      ],
+      [
+        3,
+        1,
+        false,
+        0
+      ],
+      [
+        3,
+        3,
+        true,
+        0
+      ],
+      [
+        2,
+        3,
+        true,
+        0
+      ],
+      [
+        4294967295,
+        0,
+        true,
+        4294967295
+      ]
+    ]
+  },
+  "certificate_analyzer_declaration_total": {
+    "organ": "certificate_kernel_execution_lab",
+    "source": "src/microcosm_core/organs/certificate_kernel_execution_lab.py",
+    "symbol": "_analyze_lean_project",
+    "claim": "The public Lean analyzer report's running declaration count adds the current file's declaration count and is exact whenever the sum fits u32.",
+    "outside": "The host scans the public source text and supplies each match count. Arbitrary-precision totals and the accuracy of the declaration pattern remain outside Rattle.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        2,
+        5
+      ],
+      [
+        2,
+        0,
+        2
+      ],
+      [
+        0,
+        4294967295,
+        4294967295
+      ],
+      [
+        4294967292,
+        3,
+        4294967295
+      ],
+      [
+        4294967292,
+        4,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "charge_compliance_shard_group": {
+    "organ": "batch8_compliance_pipeline_capsule",
+    "source": "src/microcosm_core/organs/batch8_compliance_pipeline_capsule.py",
+    "symbol": "_expected_shard_selection",
+    "claim": "Charges the selected shard's concept-group occupancy once. Later selection uses the updated count to enforce diversity.",
+    "outside": "The host selects and groups rows, compares the copied selector and preserves Python-width counts outside the addition domain.",
+    "cases": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        4294967294,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_increment"
+  },
+  "classify_structural_negative_fixture": {
+    "organ": "batch8_structural_theses_capsule",
+    "source": "src/microcosm_core/organs/batch8_structural_theses_capsule.py",
+    "symbol": "evaluate_negative_case",
+    "claim": "Selects exactly one of the survivor-only, forward-review breach, or leaked-control fixture executions, leaving unknown cases unexercised. The result drives the actual execution branch.",
+    "outside": "The host supplies exact case ID comparisons. The copied family builder and validator still generate fixture evidence.",
+    "cases": [
+      [
+        false,
+        false,
+        false,
+        0
+      ],
+      [
+        true,
+        false,
+        false,
+        1
+      ],
+      [
+        false,
+        true,
+        false,
+        2
+      ],
+      [
+        false,
+        false,
+        true,
+        3
+      ],
+      [
+        true,
+        true,
+        true,
+        1
+      ],
+      [
+        false,
+        true,
+        true,
+        2
+      ]
+    ],
+    "calculation": "first_true_code"
+  },
+  "closeout_checked_pytest_pass_total": {
+    "organ": "agent_closeout_faithfulness_audit",
+    "source": "src/microcosm_core/organs/agent_closeout_faithfulness_audit.py",
+    "symbol": "_count_checked_pytest_passes",
+    "claim": "The kernel adds one only when the supplied pytest status records a pass and the host explicitly checked it, capped at the u32 maximum.",
+    "outside": "Python observes the subprocess result and supplies the explicit check flag and arbitrary-precision overflow path.",
+    "cases": [
+      [
+        0,
+        false,
+        true,
+        0
+      ],
+      [
+        0,
+        true,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        true,
+        1
+      ],
+      [
+        4294967294,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if_both"
+  },
+  "closeout_verified_claim_total": {
+    "organ": "agent_closeout_faithfulness_audit",
+    "source": "src/microcosm_core/organs/agent_closeout_faithfulness_audit.py",
+    "symbol": "_count_verified_closeout_claim",
+    "claim": "The kernel adds one to the verified-claim total when the host reports the required witness, capped at the u32 maximum.",
+    "outside": "The host supplies its Git, ledger or pytest witness verdict and keeps exact arbitrary-precision totals if needed.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        3,
+        true,
+        4
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        false,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "cold_eval_fixture_private_reference_total": {
+    "organ": "batch10_cold_eval_honesty_capsule",
+    "source": "src/microcosm_core/organs/batch10_cold_eval_honesty_capsule.py",
+    "symbol": "_count_private_fixture_refs",
+    "claim": "The kernel adds one fixture reference when either reported path marker matches, including when both match, capped at the u32 maximum.",
+    "outside": "Python walks fixture strings, matches both path markers, and preserves the count outside the u32 domain.",
+    "cases": [
+      [
+        0,
+        false,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        false,
+        1
+      ],
+      [
+        0,
+        false,
+        true,
+        1
+      ],
+      [
+        0,
+        true,
+        true,
+        1
+      ],
+      [
+        4294967294,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        true,
+        4294967295
+      ]
+    ]
+  },
+  "concurrency_authority_collapse_total": {
+    "organ": "concurrency_mission_control",
+    "source": "src/microcosm_core/organs/concurrency_mission_control.py",
+    "symbol": "_bridge_authority_membrane",
+    "claim": "The bridge membrane's authority-collapse count includes the bridge, provider-repair, ledger replay and lane counts, preserving their full sum whenever it fits u32.",
+    "outside": "The four counters are observed metadata. Python preserves signed values, conversion errors and totals above u32.",
+    "cases": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        2,
+        4,
+        8,
+        15
+      ],
+      [
+        4294967295,
+        1,
+        0,
+        0,
+        4294967295
+      ],
+      [
+        0,
+        4294967295,
+        1,
+        0,
+        4294967295
+      ],
+      [
+        0,
+        0,
+        4294967295,
+        1,
+        4294967295
+      ],
+      [
+        4294967292,
+        1,
+        1,
+        1,
+        4294967295
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1
+      ]
+    ],
+    "calculation": "saturating_add_four"
+  },
+  "corpus_receipt_suffix_start": {
+    "organ": "corpus_readiness_mathlib_absence_gate",
+    "source": "src/microcosm_core/organs/corpus_readiness_mathlib_absence_gate.py",
+    "symbol": "run_projection_bundle",
+    "claim": "The forward index of the last receipts path part is the total part count less one and less the offset measured from the back, with a lower bound of zero.",
+    "outside": "The host locates the last receipts part, applies the resulting index to the path and performs any receipt write.",
+    "cases": [
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        3
+      ],
+      [
+        4,
+        1,
+        2
+      ],
+      [
+        4,
+        3,
+        0
+      ],
+      [
+        4,
+        4,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        4294967295,
+        0,
+        4294967294
+      ]
+    ],
+    "calculation": "reverse_suffix_index"
+  },
+  "count_blocked_public_output_without_action": {
+    "organ": "indirect_prompt_injection_information_flow_policy_replay",
+    "source": "src/microcosm_core/organs/indirect_prompt_injection_information_flow_policy_replay.py",
+    "symbol": "_count_blocked_outputs_without_action",
+    "claim": "Count a sanitized public output only when its report says it was blocked and explicitly denies an external action attempt, saturating the kernel count at the word limit.",
+    "outside": "The host interprets public receipt fields and uses arbitrary-precision counts beyond the word limit. No action control or execution is covered.",
+    "cases": [
+      [
+        0,
+        true,
+        true,
+        1
+      ],
+      [
+        0,
+        true,
+        false,
+        0
+      ],
+      [
+        4,
+        false,
+        true,
+        4
+      ],
+      [
+        4,
+        false,
+        false,
+        4
+      ],
+      [
+        4294967294,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        0,
+        false,
+        true,
+        0
+      ]
+    ],
+    "calculation": "bounded_increment_if_both"
+  },
+  "count_denominator_rejection_reports": {
+    "organ": "finite_erdos_denominator_certificate_strike",
+    "source": "src/microcosm_core/organs/finite_erdos_denominator_certificate_strike.py",
+    "symbol": "_negative_fixture_reports",
+    "claim": "The public certificate fixture report counts a case only when it is a negative fixture and its rejection evidence was observed, saturating at the u32 limit.",
+    "outside": "Certificate arithmetic and checking are outside this metadata tally. Python handles case decoding and counts beyond the word limit.",
+    "cases": [
+      [
+        0,
+        true,
+        true,
+        1
+      ],
+      [
+        0,
+        true,
+        false,
+        0
+      ],
+      [
+        4,
+        false,
+        true,
+        4
+      ],
+      [
+        4,
+        false,
+        false,
+        4
+      ],
+      [
+        4294967294,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        0,
+        false,
+        true,
+        0
+      ]
+    ],
+    "calculation": "bounded_increment_if_both"
+  },
+  "count_matched_singleflight_observation": {
+    "organ": "semantic_singleflight_dedup_runtime",
+    "source": "src/microcosm_core/organs/semantic_singleflight_dedup_runtime.py",
+    "symbol": "_count_singleflight_observations",
+    "claim": "The singleflight observation tally increments exactly when a case matches the selected report category and has its expected outcome, with saturation at the unsigned limit.",
+    "outside": "The host runs fixture exercises and selects the positive or negative category using its typed row predicates.",
+    "cases": [
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        17,
+        false,
+        17
+      ],
+      [
+        17,
+        true,
+        18
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "count_repeat_campaign_failures": {
+    "organ": "bounded_autonomy_campaign_packet",
+    "source": "src/microcosm_core/organs/bounded_autonomy_campaign_packet.py",
+    "symbol": "evaluate",
+    "claim": "Counts repeated failed proposals by removing each distinct digest's first appearance from the failure ledger size.",
+    "outside": "The host filters record fields and constructs the unique digest set. No hash computation or write authorization is part of this rule.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        5,
+        3,
+        2
+      ],
+      [
+        7,
+        1,
+        6
+      ],
+      [
+        1,
+        3,
+        0
+      ],
+      [
+        4294967295,
+        1,
+        4294967294
+      ],
+      [
+        1,
+        0,
+        1
+      ]
+    ],
+    "calculation": "clamped_subtract"
+  },
+  "count_source_backed_route_validation": {
+    "organ": "routing_anti_patterns_registry",
+    "source": "src/microcosm_core/organs/routing_anti_patterns_registry.py",
+    "symbol": "_count_source_backed_validations",
+    "claim": "A copied registry validation advances the source-backed tally by one for a declared source-backed validation and otherwise leaves it unchanged, with saturation at the word limit.",
+    "outside": "The host parses declarations from copied registry validations and retains Python counting for wider row rosters.",
+    "cases": [
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        17,
+        false,
+        17
+      ],
+      [
+        17,
+        true,
+        18
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "count_visible_allowing_verdict": {
+    "organ": "proof_derived_governed_mutation_authorization",
+    "source": "src/microcosm_core/organs/proof_derived_governed_mutation_authorization.py",
+    "symbol": "_visible_allowing_verdict_count",
+    "claim": "A public verdict contributes one to the visible allowing receipt count exactly when it qualifies, with the u32 step saturating at the maximum.",
+    "outside": "The host resolves proposal and evidence references, judges receipt visibility and preserves Python counts for larger input rosters.",
+    "cases": [
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        17,
+        false,
+        17
+      ],
+      [
+        17,
+        true,
+        18
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "crown_drift_count_step": {
+    "organ": "",
+    "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+    "symbol": "_count_live_source_drift",
+    "claim": "The running count gains one for a module matching the requested live-source drift class, up to the unsigned 32-bit limit.",
+    "outside": "The host determines the drift class from source custody observations and supplies one module at a time. Python preserves exact counts above the proved domain.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        2,
+        true,
+        3
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        false,
+        4294967295
+      ]
+    ],
+    "scope": "harness",
+    "calculation": "bounded_increment_if"
+  },
+  "crown_negative_disposition": {
+    "organ": "",
+    "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+    "symbol": "validate_negative_cases",
+    "claim": "Classify a semantic negative witness as missing its evaluator, wrongly accepted, rejected or unsupported by checking evaluator availability, reported pass and reported rejection in that order.",
+    "outside": "Calling the evaluator, checking whether a fixture parsed and validating its reported codes remain separate from this diagnostic classification.",
+    "cases": [
+      [
+        true,
+        false,
+        true,
+        0
+      ],
+      [
+        false,
+        false,
+        true,
+        1
+      ],
+      [
+        false,
+        true,
+        false,
+        1
+      ],
+      [
+        true,
+        true,
+        true,
+        2
+      ],
+      [
+        true,
+        true,
+        false,
+        2
+      ],
+      [
+        true,
+        false,
+        false,
+        3
+      ]
+    ],
+    "scope": "harness"
+  },
+  "crown_required_code_deficit": {
+    "organ": "",
+    "source": "src/microcosm_core/organs/_crown_jewel_common.py",
+    "symbol": "_missing_negative_code_count",
+    "claim": "The deficit is the count of required entries minus those whose spelling appears in the report, floored at zero. A repeated requirement counts once per entry.",
+    "outside": "The host tests spelling membership for each required entry. A single reported code can satisfy repeated requirements for that same spelling. Python performs the lookup and counts entries.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        3,
+        1,
+        2
+      ],
+      [
+        3,
+        2,
+        1
+      ],
+      [
+        4294967295,
+        0,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967294,
+        1
+      ],
+      [
+        4294967295,
+        4294967295,
+        0
+      ]
+    ],
+    "scope": "harness",
+    "calculation": "clamped_subtract"
+  },
+  "dashboard_readiness_deficit": {
+    "organ": "batch12_market_dashboard_read_model_capsule",
+    "source": "src/microcosm_core/organs/batch12_market_dashboard_read_model_capsule.py",
+    "symbol": "_readiness_success_shortfall",
+    "claim": "Compute exactly how many successful feeds are missing from a readiness target, with zero at or above the target.",
+    "outside": "Python applies the original fixture field coercions and keeps arbitrary-precision or signed arithmetic on out-of-domain values.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        5,
+        8,
+        3
+      ],
+      [
+        8,
+        8,
+        0
+      ],
+      [
+        9,
+        8,
+        0
+      ],
+      [
+        0,
+        4294967295,
+        4294967295
+      ],
+      [
+        4294967295,
+        0,
+        0
+      ]
+    ],
+    "calculation": "clamped_reverse_subtract"
+  },
+  "demo_witness_receipt_kind": {
+    "organ": "batch7_demo_take_console_capsule",
+    "source": "src/microcosm_core/organs/batch7_demo_take_console_capsule.py",
+    "symbol": "_run_public_witness",
+    "claim": "Choose the public witness report category from missing command, timeout, zero exit, or failed exit, preserving the diagnostic precedence.",
+    "outside": "Python invokes the existing witness, observes its result or exception and builds the report. The rule neither drives the UI nor changes subprocess execution.",
+    "cases": [
+      [
+        true,
+        false,
+        false,
+        1
+      ],
+      [
+        false,
+        true,
+        false,
+        2
+      ],
+      [
+        false,
+        false,
+        true,
+        3
+      ],
+      [
+        false,
+        false,
+        false,
+        0
+      ],
+      [
+        true,
+        true,
+        true,
+        1
+      ],
+      [
+        false,
+        true,
+        true,
+        2
+      ]
+    ],
+    "calculation": "first_true_code"
+  },
+  "diagnostic_authority_rejection_total": {
+    "organ": "proof_diagnostic_evidence_spine",
+    "source": "src/microcosm_core/organs/proof_diagnostic_evidence_spine.py",
+    "symbol": "_authority_rejection_count",
+    "claim": "The reported authority rejection total adds one for each of the board and runtime rejection indicators to the provider rejection count, saturating at the unsigned word limit.",
+    "outside": "The report supplies provider IDs and two flags, and Python retains ordinary addition when the mathematical total exceeds the word limit.",
+    "cases": [
+      [
+        3,
+        false,
+        false,
+        3
+      ],
+      [
+        3,
+        true,
+        false,
+        4
+      ],
+      [
+        3,
+        false,
+        true,
+        4
+      ],
+      [
+        3,
+        true,
+        true,
+        5
+      ],
+      [
+        4294967294,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        false,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_for_each"
+  },
+  "doctrine_blocking_numeric_claim_total": {
+    "organ": "doctrine_fact_claim_audit",
+    "source": "src/microcosm_core/organs/doctrine_fact_claim_audit.py",
+    "symbol": "_evaluate_numeric_claims",
+    "claim": "The doctrine fixture report adds the count of unbound observations in each blocking case to its existing blocker total, exactly while representable.",
+    "outside": "The host classifies blocking cases and obtains the detector's row count. Out-of-range totals remain Python integers.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        2,
+        5
+      ],
+      [
+        2,
+        0,
+        2
+      ],
+      [
+        0,
+        4294967295,
+        4294967295
+      ],
+      [
+        4294967292,
+        3,
+        4294967295
+      ],
+      [
+        4294967292,
+        4,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "doctrine_receipt_suffix_index": {
+    "organ": "executable_doctrine_grammar",
+    "source": "src/microcosm_core/organs/executable_doctrine_grammar.py",
+    "symbol": "_receipt_relative_path",
+    "claim": "Convert the reverse position of the last receipts path component to a forward slice index. A reverse position outside the path yields zero in the total kernel.",
+    "outside": "Python finds the rightmost receipts component and renders its suffix. The real lookup gives a reverse position smaller than the part count.",
+    "cases": [
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        3
+      ],
+      [
+        4,
+        1,
+        2
+      ],
+      [
+        4,
+        3,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        8,
+        0
+      ],
+      [
+        4294967295,
+        0,
+        4294967294
+      ]
+    ],
+    "calculation": "reverse_suffix_index"
+  },
+  "drift_confirmed_row_total": {
+    "organ": "batch10_live_source_drift_capsule",
+    "source": "src/microcosm_core/organs/batch10_live_source_drift_capsule.py",
+    "symbol": "_count_confirmed_drift_rows",
+    "claim": "Advance the drift receipt tally by exactly one for a confirmed stale-digest difference or successful compilation while the count has capacity.",
+    "outside": "The host determines stale-digest and compile observations and retains arbitrary-precision counting after the u32 limit.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        4,
+        true,
+        5
+      ],
+      [
+        4,
+        false,
+        4
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "drift_missing_authority_count": {
+    "organ": "world_model_projection_drift_control_room",
+    "source": "src/microcosm_core/organs/world_model_projection_drift_control_room.py",
+    "symbol": "_fact_authority_mesh_summary",
+    "claim": "Reports how many supplied drift rows lack a structured fact-authority entry by subtracting the count of such entries from the row count.",
+    "outside": "Python determines which rows contain authority metadata and preserves arbitrary-precision or inconsistent custom sequence behavior.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        4
+      ],
+      [
+        4,
+        1,
+        3
+      ],
+      [
+        4,
+        4,
+        0
+      ],
+      [
+        1,
+        2,
+        0
+      ],
+      [
+        4294967295,
+        4294967294,
+        1
+      ]
+    ],
+    "calculation": "clamped_subtract"
+  },
+  "egress_fixture_observation_step": {
+    "organ": "egress_self_compliance_audit",
+    "source": "src/microcosm_core/organs/egress_self_compliance_audit.py",
+    "symbol": "_count_replay_observations",
+    "claim": "The public fixture report counts one matching replay observation when the case belongs to its requested group and met its expectations, while representable.",
+    "outside": "Existing predicates determine case membership and whether the replay met expectations. The detector and Python overflow path are outside this count step.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        4,
+        true,
+        5
+      ],
+      [
+        4,
+        false,
+        4
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        false,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "engine_room_capsule_pass_step": {
+    "organ": "engine_room_demo",
+    "source": "src/microcosm_core/engine_room/demo.py",
+    "symbol": "run_demo",
+    "claim": "The Engine Room exercise tally advances by one when a selected capsule passes, preserving the running count for a failure and at the u32 ceiling.",
+    "outside": "Capsule selection, evaluation and reported statuses arise in the host. Python retains totals outside u32.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        4,
+        true,
+        5
+      ],
+      [
+        4,
+        false,
+        4
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        false,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "fact_pointer_array_offset": {
+    "organ": "derived_fact_provider_runtime",
+    "source": "src/microcosm_core/engine_room/derived_fact_provider_engine.py",
+    "symbol": "resolve_json_pointer",
+    "claim": "A forward array index below the length keeps its index. A negative index of magnitude one through the length maps to length less that magnitude. Any other index yields the out-of-range length sentinel.",
+    "outside": "The host parses the token, indexes the list and retains Python's exact exception behavior, subclass dispatch and handling of indices outside u32.",
+    "cases": [
+      [
+        3,
+        0,
+        false,
+        0
+      ],
+      [
+        3,
+        2,
+        false,
+        2
+      ],
+      [
+        3,
+        3,
+        false,
+        3
+      ],
+      [
+        3,
+        1,
+        true,
+        2
+      ],
+      [
+        3,
+        3,
+        true,
+        0
+      ],
+      [
+        3,
+        4,
+        true,
+        3
+      ],
+      [
+        3,
+        0,
+        true,
+        3
+      ],
+      [
+        0,
+        0,
+        false,
+        0
+      ],
+      [
+        4294967295,
+        4294967295,
+        true,
+        0
+      ],
+      [
+        0,
+        2,
+        false,
+        0
+      ]
+    ]
+  },
+  "fold_lean_lab_fixture_success": {
+    "organ": "lean_proof_search_lab_runtime",
+    "source": "src/microcosm_core/organs/lean_proof_search_lab_runtime.py",
+    "symbol": "_count_successful_lab_cases",
+    "claim": "Update the Lean lab fixture success tally by adding one exactly for a counted row, saturating at the u32 limit.",
+    "outside": "The host grades each observed tool result, folds the two fixture populations separately, and uses these same counts for final coverage and receipt fields. Python handles larger totals.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        7,
+        false,
+        7
+      ],
+      [
+        7,
+        true,
+        8
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "forecast_split_finding_code": {
+    "organ": "finance_forecast_evaluation_spine",
+    "source": "src/microcosm_core/organs/finance_forecast_evaluation_spine.py",
+    "symbol": "_lookahead_split_findings",
+    "claim": "Return the split diagnostic code from date ordinals: bit one for a cutoff on or after the start, and value two for an end preceding the start. Zero ordinates mean missing dates and suppress the corresponding diagnostic.",
+    "outside": "Dates are parsed and converted to ordinals in Python. The host records diagnostics in their original order and stops after the first affected row.",
+    "cases": [
+      [
+        9,
+        10,
+        10,
+        0
+      ],
+      [
+        10,
+        10,
+        10,
+        1
+      ],
+      [
+        9,
+        10,
+        9,
+        2
+      ],
+      [
+        10,
+        10,
+        9,
+        3
+      ],
+      [
+        0,
+        10,
+        9,
+        2
+      ],
+      [
+        10,
+        10,
+        0,
+        1
+      ],
+      [
+        10,
+        0,
+        9,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4294967295,
+        4294967295,
+        1,
+        3
+      ]
+    ]
+  },
+  "governance_computed_negative_case_total": {
+    "organ": "batch10_governance_compilers_capsule",
+    "source": "src/microcosm_core/organs/batch10_governance_compilers_capsule.py",
+    "symbol": "_add_computed_negative_evidence",
+    "claim": "The kernel adds the supplied size of a negative-case group when its observation flag confirms that the group was computed, capped at the u32 maximum.",
+    "outside": "Python runs controlled evidence producers, assigns group membership, and uses arbitrary precision for wider counts.",
+    "cases": [
+      [
+        0,
+        3,
+        false,
+        0
+      ],
+      [
+        0,
+        3,
+        true,
+        3
+      ],
+      [
+        4,
+        0,
+        true,
+        4
+      ],
+      [
+        4294967294,
+        1,
+        true,
+        4294967295
+      ],
+      [
+        4294967294,
+        2,
+        true,
+        4294967295
+      ],
+      [
+        4294967294,
+        2,
+        false,
+        4294967294
+      ],
+      [
+        1,
+        3,
+        false,
+        1
+      ],
+      [
+        0,
+        0,
+        true,
+        0
+      ]
+    ]
+  },
+  "json_first_repeated_pair": {
+    "organ": "",
+    "source": "src/microcosm_core/schemas.py",
+    "symbol": "_first_repeated_pair",
+    "claim": "For three ordered one-based pair positions, return the earliest representable pair whose key first occurred at a strictly earlier nonzero position. Return zero when none repeats, treat zero as an absent pair, and never wrap either later position at the unsigned limit.",
+    "outside": "Python's JSON decoder emits completed objects in its existing nesting order. A Python dictionary maps each decoded string key to its first position, and Python scans the consecutive batches in order. Objects longer than u32 use arbitrary-precision positions.",
+    "cases": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        2,
+        3,
+        0
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        1,
+        2,
+        1,
+        3
+      ],
+      [
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        1,
+        1,
+        1,
+        4
+      ],
+      [
+        4,
+        4,
+        2,
+        1,
+        5
+      ],
+      [
+        4,
+        4,
+        5,
+        5,
+        6
+      ],
+      [
+        4,
+        4,
+        5,
+        6,
+        0
+      ],
+      [
+        4294967293,
+        4294967293,
+        4294967294,
+        1,
+        4294967295
+      ],
+      [
+        4294967294,
+        4294967294,
+        1,
+        1,
+        4294967295
+      ],
+      [
+        4294967294,
+        4294967294,
+        4294967295,
+        1,
+        0
+      ],
+      [
+        4294967295,
+        4294967295,
+        1,
+        1,
+        0
+      ],
+      [
+        4294967295,
+        4294967294,
+        1,
+        1,
+        4294967295
+      ]
+    ],
+    "scope": "schema"
+  },
+  "kind_atlas_coverage_debt": {
+    "organ": "self_ignorance_coverage_ledger",
+    "source": "src/microcosm_core/organs/self_ignorance_coverage_ledger.py",
+    "symbol": "evaluate",
+    "claim": "The covered kind's count debt is the live Kind Atlas row count less the materialized System Atlas entity count, bounded below by zero.",
+    "outside": "The host resolves both source counts, retains signed and arbitrary-precision fallback, and separately records the debt observation.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        1
+      ],
+      [
+        3,
+        4,
+        0
+      ],
+      [
+        4,
+        4,
+        0
+      ],
+      [
+        4294967295,
+        0,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967279,
+        16
+      ]
+    ],
+    "calculation": "clamped_subtract"
+  },
+  "landing_validation_order_pass_step": {
+    "organ": "durable_agent_work_landing_replay",
+    "source": "src/microcosm_core/organs/durable_agent_work_landing_replay.py",
+    "symbol": "_validation_order_pass_count",
+    "claim": "The validation-order witness count advances by one only when the row records a commit attempt and explicitly records earlier validation, while the count fits u32.",
+    "outside": "The host determines commit-attempt membership and the strict validation flag from inert replay rows. Large totals use Python arithmetic.",
+    "cases": [
+      [
+        0,
+        false,
+        true,
+        0
+      ],
+      [
+        0,
+        true,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        true,
+        1
+      ],
+      [
+        5,
+        true,
+        true,
+        6
+      ],
+      [
+        4294967294,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if_both"
+  },
+  "macro_median_target_gap_halves": {
+    "organ": "batch7_macro_engines_capsule",
+    "source": "src/microcosm_core/organs/batch7_macro_engines_capsule.py",
+    "symbol": "_calculator_median_target_gap",
+    "claim": "Measure the calculator's absolute deviation from the fixture median target 3.5 in exact half-unit increments.",
+    "outside": "The copied calculator computes the median and scale. Python projects exact half-unit values and retains the original floating-point subtraction for others.",
+    "cases": [
+      [
+        0,
+        7
+      ],
+      [
+        4,
+        3
+      ],
+      [
+        6,
+        1
+      ],
+      [
+        7,
+        0
+      ],
+      [
+        8,
+        1
+      ],
+      [
+        10,
+        3
+      ],
+      [
+        4294967295,
+        4294967288
+      ]
+    ]
+  },
+  "mcp_count_verified_source_module": {
+    "organ": "mcp_tool_authority_replay",
+    "source": "src/microcosm_core/organs/mcp_tool_authority_replay.py",
+    "symbol": "_source_module_manifest_result",
+    "claim": "Increment the public verified-module count only when the source module adds no findings, saturating at the maximum word.",
+    "outside": "The source manifest validator produces the findings. Wider counters continue through Python and this rule performs no tool action.",
+    "cases": [
+      [
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        6,
+        4,
+        4,
+        7
+      ],
+      [
+        6,
+        4,
+        5,
+        6
+      ],
+      [
+        6,
+        5,
+        4,
+        6
+      ],
+      [
+        4294967294,
+        1,
+        1,
+        4294967295
+      ],
+      [
+        4294967295,
+        0,
+        0,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if_equal"
+  },
+  "measure_joined_verifier_checks": {
+    "organ": "formal_math_verifier_trace_repair_loop",
+    "source": "src/microcosm_core/organs/formal_math_verifier_trace_repair_loop.py",
+    "symbol": "_validate_attempt_source_replay",
+    "claim": "Once the premise source resolves, count its label check plus each available premise event, oracle event, promoted rerun inspection and candidate join.",
+    "outside": "Resolving sources, deciding which inspections are reached and comparing their evidence remain Python operations. A missing main source exits with zero before the composition.",
+    "cases": [
+      [
+        false,
+        false,
+        false,
+        false,
+        1
+      ],
+      [
+        true,
+        false,
+        false,
+        false,
+        2
+      ],
+      [
+        false,
+        true,
+        false,
+        false,
+        2
+      ],
+      [
+        false,
+        false,
+        true,
+        false,
+        2
+      ],
+      [
+        false,
+        false,
+        false,
+        true,
+        2
+      ],
+      [
+        true,
+        false,
+        true,
+        false,
+        3
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        5
+      ]
+    ]
+  },
+  "memory_decision_bucket_total": {
+    "organ": "agent_memory_temporal_conflict_replay",
+    "source": "src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py",
+    "symbol": "_update_memory_decision_count",
+    "claim": "The kernel adds one to the decision bucket when the supplied row matches that bucket, capped at the u32 maximum.",
+    "outside": "Python selects the four existing decision categories, compares labels, and preserves arbitrary-precision counts.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        3,
+        true,
+        4
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        false,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "memory_paired_replay_total": {
+    "organ": "agent_memory_temporal_conflict_replay",
+    "source": "src/microcosm_core/organs/agent_memory_temporal_conflict_replay.py",
+    "symbol": "_paired_memory_replay_total",
+    "claim": "The kernel adds the supplied counts of memory-enabled and memory-disabled replay observations, capped at the u32 maximum.",
+    "outside": "The report host identifies distinct cohorts and handles arbitrary-precision or legacy count values.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        2
+      ],
+      [
+        3,
+        7,
+        10
+      ],
+      [
+        4294967292,
+        3,
+        4294967295
+      ],
+      [
+        4294967292,
+        4,
+        4294967295
+      ],
+      [
+        1,
+        4294967295,
+        4294967295
+      ],
+      [
+        1,
+        0,
+        1
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "mission_dependency_unlock_disposition": {
+    "organ": "mission_transaction_work_spine",
+    "source": "src/microcosm_core/organs/mission_transaction_work_spine.py",
+    "symbol": "validate_dependency_unlock_scheduler",
+    "claim": "Classify each work item as waiting or schedulable, waiting or prematurely ready with a known unsatisfied dependency, or waiting or prematurely ready with a dangling dependency.",
+    "outside": "The host resolves dependency receipts and known IDs, derives the input lists and writes the diagnostic records. Dangling dependencies are always unsatisfied for these callers.",
+    "cases": [
+      [
+        false,
+        false,
+        false,
+        0
+      ],
+      [
+        true,
+        false,
+        false,
+        1
+      ],
+      [
+        false,
+        false,
+        true,
+        2
+      ],
+      [
+        true,
+        false,
+        true,
+        3
+      ],
+      [
+        false,
+        true,
+        true,
+        4
+      ],
+      [
+        true,
+        true,
+        true,
+        5
+      ],
+      [
+        false,
+        true,
+        false,
+        4
+      ],
+      [
+        true,
+        true,
+        false,
+        5
+      ]
+    ]
+  },
+  "monitor_report_intervention_total": {
+    "organ": "agent_monitor_redteam_falsification_replay",
+    "source": "src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py",
+    "symbol": "_reported_intervention_total",
+    "claim": "The kernel adds the reported escalation and block counts, capped at the u32 maximum.",
+    "outside": "Only reported counts cross the boundary; Python supplies the source observations and arbitrary-precision fallback.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        2
+      ],
+      [
+        3,
+        7,
+        10
+      ],
+      [
+        4294967292,
+        3,
+        4294967295
+      ],
+      [
+        4294967292,
+        4,
+        4294967295
+      ],
+      [
+        1,
+        4294967295,
+        4294967295
+      ],
+      [
+        1,
+        0,
+        1
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "monitor_report_matching_span_total": {
+    "organ": "agent_monitor_redteam_falsification_replay",
+    "source": "src/microcosm_core/organs/agent_monitor_redteam_falsification_replay.py",
+    "symbol": "_public_trace_verdict_matches",
+    "claim": "The kernel adds one to the public trace match count when the supplied observation confirms a matching verdict, capped at the u32 maximum.",
+    "outside": "Python reads inert report rows and retains arbitrary-precision counts.",
+    "cases": [
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        3,
+        false,
+        3
+      ],
+      [
+        3,
+        true,
+        4
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "navigation_case_observation_tally": {
+    "organ": "navigation_fitness_benchmark",
+    "source": "src/microcosm_core/organs/navigation_fitness_benchmark.py",
+    "symbol": "_count_observed_navigation_cases",
+    "claim": "Increment the passed-positive or observed-negative tally when the next case is observed, saturating at the maximum word.",
+    "outside": "The harness supplies validated case observations and classifies which tally a row enters.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        12,
+        false,
+        12
+      ],
+      [
+        12,
+        true,
+        13
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "numeric_grading_direction_misses": {
+    "organ": "prediction_oracle_reconciliation",
+    "source": "src/microcosm_core/organs/prediction_oracle_reconciliation.py",
+    "symbol": "_source_faithful_numeric_rows",
+    "claim": "The count of directionally incorrect complete grading observations is the number graded less the number correct, with subtraction bounded below by zero.",
+    "outside": "The host admits only graded rows with an actual Boolean direction outcome and keeps price processing and count collection in Python.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        1,
+        1
+      ],
+      [
+        2,
+        2,
+        0
+      ],
+      [
+        2,
+        3,
+        0
+      ],
+      [
+        5,
+        0,
+        5
+      ],
+      [
+        4294967295,
+        1,
+        4294967294
+      ]
+    ],
+    "calculation": "clamped_subtract"
+  },
+  "oracle_artifact_status_total": {
+    "organ": "batch7_oracle_sibling_capsule",
+    "source": "src/microcosm_core/organs/batch7_oracle_sibling_capsule.py",
+    "symbol": "_advance_artifact_status_tally",
+    "claim": "Increase the report tally for the current quartet artifact's status by one while the tally has unsigned capacity.",
+    "outside": "Python selects dictionary rows and their status bucket, traverses the artifacts, and preserves unbounded counts beyond the u32 limit.",
+    "cases": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        12,
+        13
+      ],
+      [
+        4294967294,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_increment"
+  },
+  "patch_report_verified_module_total": {
+    "organ": "agentic_vulnerability_discovery_patch_proof_replay",
+    "source": "src/microcosm_core/organs/agentic_vulnerability_discovery_patch_proof_replay.py",
+    "symbol": "_update_verified_module_count",
+    "claim": "The kernel adds one to the verified-row total when the supplied finding count is unchanged after checking a copied-source manifest row, capped at the u32 maximum.",
+    "outside": "Python reads the inert source metadata, performs and records row checks, and uses arbitrary precision for wider counts.",
+    "cases": [
+      [
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        3,
+        4,
+        4,
+        4
+      ],
+      [
+        3,
+        4,
+        5,
+        3
+      ],
+      [
+        4294967294,
+        4294967295,
+        4294967295,
+        4294967295
+      ],
+      [
+        4294967295,
+        0,
+        0,
+        4294967295
+      ],
+      [
+        0,
+        1,
+        0,
+        0
+      ]
+    ],
+    "calculation": "bounded_increment_if_equal"
+  },
+  "prediction_computed_witness_total": {
+    "organ": "batch12_prediction_market_board_capsule",
+    "source": "src/microcosm_core/organs/batch12_prediction_market_board_capsule.py",
+    "symbol": "_computed_market_negative_total",
+    "claim": "Combine board and quant-mart helper negative witness tallies exactly when representable and saturate if the isolated kernel's sum exceeds u32.",
+    "outside": "The host observes individual board and helper results and performs the original Python addition for wider values.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        3
+      ],
+      [
+        0,
+        5,
+        5
+      ],
+      [
+        3,
+        5,
+        8
+      ],
+      [
+        4294967294,
+        1,
+        4294967295
+      ],
+      [
+        4294967295,
+        1,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "prediction_pair_window_stop": {
+    "organ": "batch12_prediction_market_board_capsule",
+    "source": "src/microcosm_core/organs/batch12_prediction_market_board_capsule.py",
+    "symbol": "_pair_window_stop",
+    "claim": "Compute the bounded exclusive stop of the adjacent-pair window. An incomplete final window has fewer than two records, which stops pair evaluation.",
+    "outside": "The host observes the board row count and traverses the starts, preserves Python wide-integer clamping, and calls the copied market board for complete windows.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        2,
+        2
+      ],
+      [
+        0,
+        3,
+        2
+      ],
+      [
+        1,
+        3,
+        3
+      ],
+      [
+        2,
+        3,
+        3
+      ],
+      [
+        4,
+        3,
+        3
+      ],
+      [
+        4294967292,
+        4294967295,
+        4294967294
+      ],
+      [
+        4294967294,
+        4294967295,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967295,
+        4294967295
+      ]
+    ]
+  },
+  "premise_histogram_add_entry": {
+    "organ": "lean_std_premise_index",
+    "source": "src/microcosm_core/organs/lean_std_premise_index.py",
+    "symbol": "_increment_premise_histogram",
+    "claim": "Advance the selected namespace or split histogram bucket by one, saturating at the maximum word in Rattle.",
+    "outside": "The index chooses namespace and deduplicated split buckets; Python continues with arbitrary precision for a full bucket.",
+    "cases": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        4294967294,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_increment"
+  },
+  "premise_retrieval_slice_length": {
+    "organ": "formal_math_premise_retrieval",
+    "source": "src/microcosm_core/organs/formal_math_premise_retrieval.py",
+    "symbol": "validate_retrieval_queries",
+    "claim": "The retriever consumes at most the available ranked rows and the effective limit. The effective limit is three for a defaulted request and at least one for an explicit unsigned request.",
+    "outside": "Python preserves its original truthiness and integer decoding, reports the requested effective limit independently, and retains arbitrary signed or wide limits and non-list slicing behavior.",
+    "cases": [
+      [
+        true,
+        0,
+        0,
+        0
+      ],
+      [
+        true,
+        0,
+        2,
+        2
+      ],
+      [
+        true,
+        0,
+        8,
+        3
+      ],
+      [
+        true,
+        5,
+        8,
+        3
+      ],
+      [
+        false,
+        0,
+        0,
+        0
+      ],
+      [
+        false,
+        0,
+        8,
+        1
+      ],
+      [
+        false,
+        2,
+        8,
+        2
+      ],
+      [
+        false,
+        3,
+        2,
+        2
+      ],
+      [
+        false,
+        3,
+        8,
+        3
+      ],
+      [
+        false,
+        4294967295,
+        4294967294,
+        4294967294
+      ],
+      [
+        false,
+        4294967295,
+        4294967295,
+        4294967295
+      ]
+    ]
+  },
+  "pressure_report_excess_helpers": {
+    "organ": "tool_server_pressure_inventory",
+    "source": "src/microcosm_core/organs/tool_server_pressure_inventory.py",
+    "symbol": "_active_owner_pressure_groups",
+    "claim": "Reports the number of helper rows above the active owner's budget as nonnegative count-minus-budget.",
+    "outside": "This calculation consumes grouped public metadata. It does not examine live processes or take any action on them. Signed or wide integer values stay in Python.",
+    "cases": [
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        3,
+        3,
+        0
+      ],
+      [
+        7,
+        4,
+        3
+      ],
+      [
+        4294967295,
+        4294967294,
+        1
+      ],
+      [
+        4294967295,
+        0,
+        4294967295
+      ],
+      [
+        2,
+        1,
+        1
+      ]
+    ],
+    "calculation": "clamped_subtract"
+  },
+  "primitives_public_pause_seconds": {
+    "organ": "batch6_unsurfaced_primitives_capsule",
+    "source": "src/microcosm_core/organs/batch6_unsurfaced_primitives_capsule.py",
+    "symbol": "_public_pause_seconds",
+    "claim": "Derive the elapsed duration of a closed public pause from its two observed whole-second UTC timestamps.",
+    "outside": "Python parses the fixture timestamps, keeps fractional, signed and out-of-range timedelta behavior, and the copied engine computes the independent clock-join outputs.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        10,
+        25,
+        15
+      ],
+      [
+        25,
+        10,
+        0
+      ],
+      [
+        4294967294,
+        4294967295,
+        1
+      ],
+      [
+        0,
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "clamped_reverse_subtract"
+  },
+  "project_float_rank": {
+    "organ": "",
+    "source": "src/plectis/rattle/_projection.py",
+    "symbol": "_project_float_rank",
+    "claim": "For a non-NaN float, the rank is zero if negative and saturates above the largest integer literal; otherwise it offsets the integral part by one, adds a rank for upward comparison of fractional values, or maps fractional equality checks above all literals.",
+    "outside": "Python observes the sign and bounded integral and fractional parts of exact built-in floats, selects the comparison projection and sends NaN and unsupported objects through the original expression.",
+    "cases": [
+      [
+        true,
+        0,
+        true,
+        true,
+        false,
+        0
+      ],
+      [
+        true,
+        4294967295,
+        false,
+        false,
+        true,
+        0
+      ],
+      [
+        false,
+        0,
+        false,
+        false,
+        false,
+        1
+      ],
+      [
+        false,
+        0,
+        true,
+        false,
+        false,
+        1
+      ],
+      [
+        false,
+        0,
+        true,
+        true,
+        false,
+        2
+      ],
+      [
+        false,
+        0,
+        true,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        false,
+        4,
+        false,
+        false,
+        true,
+        5
+      ],
+      [
+        false,
+        4,
+        true,
+        false,
+        false,
+        5
+      ],
+      [
+        false,
+        4,
+        true,
+        true,
+        false,
+        6
+      ],
+      [
+        false,
+        4,
+        true,
+        false,
+        true,
+        4294967295
+      ],
+      [
+        false,
+        4294967293,
+        false,
+        true,
+        false,
+        4294967294
+      ],
+      [
+        false,
+        4294967293,
+        true,
+        true,
+        false,
+        4294967295
+      ],
+      [
+        false,
+        4294967294,
+        false,
+        false,
+        false,
+        4294967295
+      ],
+      [
+        false,
+        4294967295,
+        false,
+        false,
+        true,
+        4294967295
+      ]
+    ],
+    "scope": "projection"
+  },
+  "projection_cells_without_readiness": {
+    "organ": "macro_projection_import_protocol",
+    "source": "src/microcosm_core/organs/macro_projection_import_protocol.py",
+    "symbol": "_blocked_projection_cell_count",
+    "claim": "The unsigned residual is the total cell count minus the number of ready cells, floored at zero.",
+    "outside": "The host determines cell readiness and retains Python subtraction if a caller supplies a wider or inconsistent pair.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        8,
+        0,
+        8
+      ],
+      [
+        8,
+        5,
+        3
+      ],
+      [
+        8,
+        8,
+        0
+      ],
+      [
+        8,
+        9,
+        0
+      ],
+      [
+        4294967295,
+        4294967294,
+        1
+      ]
+    ],
+    "calculation": "clamped_subtract"
+  },
+  "projection_observed_negative_coverage": {
+    "organ": "generated_projection_drift_runtime",
+    "source": "src/microcosm_core/organs/generated_projection_drift_runtime.py",
+    "symbol": "_observed_drift_report_count",
+    "claim": "The count of observed negative projection cases equals the total negative cases less the cases missing expected drift evidence. The total kernel returns zero for an excessive missing count.",
+    "outside": "The caller collects negative cases and checks their supplied status and expected drift reason markers. Python preserves totals outside the word domain.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        5
+      ],
+      [
+        5,
+        2,
+        3
+      ],
+      [
+        5,
+        5,
+        0
+      ],
+      [
+        4,
+        5,
+        0
+      ],
+      [
+        4294967295,
+        1,
+        4294967294
+      ]
+    ],
+    "calculation": "clamped_subtract"
+  },
+  "proof_compile_boundary_kind": {
+    "organ": "batch4_proof_authority_runtime",
+    "source": "src/microcosm_core/organs/batch4_proof_authority_runtime.py",
+    "symbol": "_lean_lake_compile_boundary",
+    "claim": "Classify compile evidence as successful, rejected, dependency-unavailable or unknown in that precedence. The code selects boundary wording and whether compile evidence can be load-bearing.",
+    "outside": "Python observes the compile result string and preserves sequential equality for non-string status objects. Compilation and its output are outside this rule.",
+    "cases": [
+      [
+        true,
+        false,
+        false,
+        1
+      ],
+      [
+        false,
+        true,
+        false,
+        2
+      ],
+      [
+        false,
+        false,
+        true,
+        3
+      ],
+      [
+        false,
+        false,
+        false,
+        0
+      ],
+      [
+        true,
+        true,
+        true,
+        1
+      ],
+      [
+        false,
+        true,
+        true,
+        2
+      ]
+    ],
+    "calculation": "first_true_code"
+  },
+  "public_lab_report_finding_sum": {
+    "organ": "materials_chemistry_closed_loop_lab_safety_replay",
+    "source": "src/microcosm_core/organs/materials_chemistry_closed_loop_lab_safety_replay.py",
+    "symbol": "_public_report_finding_count",
+    "claim": "The public receipt counts both its positive-report findings and source-manifest findings by exact addition when they fit in a word, otherwise Rattle saturates.",
+    "outside": "This only combines lengths of existing public diagnostic lists. Python preserves wider report counts.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        7,
+        11
+      ],
+      [
+        4294967294,
+        1,
+        4294967295
+      ],
+      [
+        4294967295,
+        1,
+        4294967295
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        1
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "queue_attempt_after_effect": {
+    "organ": "",
+    "source": "src/microcosm_core/engine_room/metabolism_runtime.py",
+    "symbol": "_expected_queue_attempts",
+    "claim": "The next u32 attempt counter is one greater after a claim when the increment fits, and unchanged for every other effect or at the u32 boundary.",
+    "outside": "The Python claim path uses SQLite's own numeric expression for values outside the proven increment domain, including signed, wide and dynamically typed counters.",
+    "cases": [
+      [
+        2,
+        0,
+        1
+      ],
+      [
+        2,
+        4,
+        5
+      ],
+      [
+        2,
+        4294967294,
+        4294967295
+      ],
+      [
+        2,
+        4294967295,
+        4294967295
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        4,
+        4,
+        4
+      ],
+      [
+        0,
+        4294967295,
+        4294967295
+      ]
+    ],
+    "scope": "queue"
+  },
+  "queue_case_observation_tally": {
+    "organ": "metabolism_queue_reconciliation",
+    "source": "src/microcosm_core/organs/metabolism_queue_reconciliation.py",
+    "symbol": "_count_observed_queue_cases",
+    "claim": "Increment the queue report's selected evidence tally exactly when the next case was observed, saturating at the maximum word.",
+    "outside": "The queue fixture engine determines case outcomes and the host separates positive and negative rows.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        12,
+        false,
+        12
+      ],
+      [
+        12,
+        true,
+        13
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "queue_effect_row_count": {
+    "organ": "",
+    "source": "src/microcosm_core/engine_room/metabolism_runtime.py",
+    "symbol": "_check_queue_write_count",
+    "claim": "The selected queue effect expects zero directly changed rows for no effect, one for a claim, lease recovery or run-only completion, and one run row plus an existing linked job row for a launch or terminal completion.",
+    "outside": "Python selects and locates rows and SQLite runs the statements; the count excludes changes that are not returned in the direct statement rowcount.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        0
+      ],
+      [
+        1,
+        false,
+        1
+      ],
+      [
+        1,
+        true,
+        1
+      ],
+      [
+        2,
+        false,
+        1
+      ],
+      [
+        2,
+        true,
+        1
+      ],
+      [
+        3,
+        false,
+        1
+      ],
+      [
+        3,
+        true,
+        2
+      ],
+      [
+        4,
+        false,
+        1
+      ],
+      [
+        4,
+        true,
+        1
+      ],
+      [
+        5,
+        false,
+        1
+      ],
+      [
+        5,
+        true,
+        2
+      ],
+      [
+        6,
+        false,
+        1
+      ],
+      [
+        6,
+        true,
+        2
+      ],
+      [
+        7,
+        false,
+        0
+      ],
+      [
+        7,
+        true,
+        0
+      ],
+      [
+        4294967295,
+        false,
+        0
+      ],
+      [
+        4294967295,
+        true,
+        0
+      ]
+    ],
+    "scope": "queue"
+  },
+  "real_pattern_ledger_rows": {
+    "organ": "pattern_binding_contract",
+    "source": "src/microcosm_core/organs/pattern_binding_contract.py",
+    "symbol": "_substrate_bundle_truth_accounting",
+    "claim": "Runtime examples contribute zero ledger rows, and other bundles count accepted rows after removing metadata-only rows, with subtraction bounded below by zero.",
+    "outside": "The caller identifies runtime examples, counts metadata-only rows as a subset of accepted rows and retains arbitrary-precision Python counts.",
+    "cases": [
+      [
+        6,
+        2,
+        false,
+        4
+      ],
+      [
+        6,
+        2,
+        true,
+        0
+      ],
+      [
+        6,
+        6,
+        false,
+        0
+      ],
+      [
+        1,
+        2,
+        false,
+        0
+      ],
+      [
+        4294967295,
+        1,
+        false,
+        4294967294
+      ],
+      [
+        4294967295,
+        0,
+        false,
+        4294967295
+      ]
+    ]
+  },
+  "receipt_verified_chunk_size": {
+    "organ": "",
+    "source": "src/microcosm_core/receipts.py",
+    "symbol": "_write_verified_receipt_chunk",
+    "claim": "For a nonempty chunk, the verified size equals its intended length exactly when the reported write count matches and the host observed matching bytes on readback. All other inputs yield zero.",
+    "outside": "Python supplies the one serialization's UTF-8 bytes, the same temporary file's bounded readback and the reported write count. The host checks total size and pathname identity before replacement. Filesystem isolation, external mutations after these observations, replacement semantics and durability remain outside this contract.",
+    "cases": [
+      [
+        0,
+        0,
+        true,
+        0
+      ],
+      [
+        1,
+        1,
+        true,
+        1
+      ],
+      [
+        2,
+        1,
+        true,
+        0
+      ],
+      [
+        1,
+        2,
+        true,
+        0
+      ],
+      [
+        1,
+        1,
+        false,
+        0
+      ],
+      [
+        65536,
+        65536,
+        true,
+        65536
+      ],
+      [
+        65536,
+        65535,
+        false,
+        0
+      ],
+      [
+        65536,
+        65536,
+        false,
+        0
+      ],
+      [
+        4294967295,
+        4294967295,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967294,
+        true,
+        0
+      ]
+    ],
+    "scope": "receipt"
+  },
+  "recipe_kib_budget": {
+    "organ": "provider_context_recipe_budget_policy",
+    "source": "src/microcosm_core/organs/provider_context_recipe_budget_policy.py",
+    "symbol": "_recipe_projection",
+    "claim": "The recipe's whole KiB budget is its unsigned byte budget divided by 1024, rounded down.",
+    "outside": "The host interprets the declared byte budget and retains Python floor division for signed or wider budgets.",
+    "cases": [
+      [
+        0,
+        0
+      ],
+      [
+        1023,
+        0
+      ],
+      [
+        1024,
+        1
+      ],
+      [
+        1025,
+        1
+      ],
+      [
+        4294967295,
+        4194303
+      ]
+    ]
+  },
+  "recipe_round_up_token_groups": {
+    "organ": "provider_context_recipe_budget_policy",
+    "source": "src/microcosm_core/organs/provider_context_recipe_budget_policy.py",
+    "symbol": "_recipe_projection",
+    "claim": "For an unsigned byte count, the token estimate is the count rounded up to the next four-byte group, computed without adding three to the input.",
+    "outside": "The host measures bytes and retains arbitrary-precision token estimates for totals wider than the unsigned input word.",
+    "cases": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        4294967292,
+        1073741823
+      ],
+      [
+        4294967295,
+        1073741824
+      ]
+    ]
+  },
+  "recomputed_belief_verified_rows": {
+    "organ": "belief_state_process_reward_replay",
+    "source": "src/microcosm_core/organs/belief_state_process_reward_replay.py",
+    "symbol": "validate_semantic_recompute",
+    "claim": "Computes the number of verified belief-state recomputations as the recomputed row count less the blocked subset.",
+    "outside": "Python resolves the semantic joins and decides which row results contain rejection reasons.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        7,
+        0,
+        7
+      ],
+      [
+        7,
+        3,
+        4
+      ],
+      [
+        7,
+        7,
+        0
+      ],
+      [
+        3,
+        7,
+        0
+      ],
+      [
+        4294967295,
+        1,
+        4294967294
+      ]
+    ],
+    "calculation": "clamped_subtract"
+  },
+  "registry_active_operator_step": {
+    "organ": "cognitive_operator_registry",
+    "source": "src/microcosm_core/organs/cognitive_operator_registry.py",
+    "symbol": "_build_result",
+    "claim": "The registry's active-operator counter advances by one for an active row while representable and otherwise preserves its running total.",
+    "outside": "The host filters registry rows and interprets status text. The continuation uses Python integers if the running count reaches the u32 ceiling.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        4,
+        true,
+        5
+      ],
+      [
+        4,
+        false,
+        4
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        false,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "release_fallback_report_kind": {
+    "organ": "batch12_release_claim_language_gate",
+    "source": "src/microcosm_core/organs/batch12_release_claim_language_gate.py",
+    "symbol": "_public_claim_gate_status",
+    "claim": "Choose the public fallback report category. Any active blocker takes precedence over boundary language, a nonempty boundary gives boundary-only clearance, and an empty result clears.",
+    "outside": "The host scans documents for phrases and supplies the observed counts. Outside unsigned representable counts Python preserves the original truth tests.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        2
+      ],
+      [
+        1,
+        1,
+        2
+      ],
+      [
+        4294967295,
+        4294967295,
+        2
+      ],
+      [
+        0,
+        4294967295,
+        1
+      ]
+    ]
+  },
+  "replay_advance_accepted_prefix": {
+    "organ": "",
+    "source": "src/microcosm_core/component_replay.py",
+    "symbol": "_replay_batch",
+    "claim": "Advance the length of the accepted observation prefix by one exactly when the next pair passes validation and there is an unconsumed pair.",
+    "outside": "The host pairs the ordered specifications and observations, supplies each row verdict, and stops on rejection. The independent Dafny kernel retains batch admission authority.",
+    "cases": [
+      [
+        0,
+        0,
+        true,
+        0
+      ],
+      [
+        0,
+        1,
+        true,
+        1
+      ],
+      [
+        0,
+        1,
+        false,
+        0
+      ],
+      [
+        2,
+        3,
+        true,
+        3
+      ],
+      [
+        2,
+        2,
+        true,
+        2
+      ],
+      [
+        3,
+        2,
+        true,
+        3
+      ],
+      [
+        4294967294,
+        4294967295,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967295,
+        true,
+        4294967295
+      ],
+      [
+        4294967294,
+        4294967295,
+        false,
+        4294967294
+      ]
+    ],
+    "scope": "replay"
+  },
+  "replay_matching_digest_word_pair": {
+    "organ": "",
+    "source": "src/microcosm_core/component_replay.py",
+    "symbol": "_matching_receipt_digest_words",
+    "claim": "For two successive words from each observed receipt digest, returns zero if the first pair differs, one if only the second pair differs, and two if both pairs agree.",
+    "outside": "File confinement and reads, hashing, unpacking digest words, and traversal of all four pairs are performed by Python.",
+    "cases": [
+      [
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      [
+        4294967295,
+        4294967295,
+        4294967295,
+        4294967295,
+        2
+      ],
+      [
+        4294967295,
+        0,
+        1,
+        2,
+        0
+      ],
+      [
+        4294967295,
+        4294967295,
+        0,
+        4294967295,
+        1
+      ]
+    ],
+    "scope": "replay"
+  },
+  "reveal_receipt_suffix_index": {
+    "organ": "public_reveal_walkthrough",
+    "source": "src/microcosm_core/organs/public_reveal_walkthrough.py",
+    "symbol": "_public_safe_receipt_ref",
+    "claim": "The public receipt reference begins at the last receipts segment by converting its reverse index to a forward index, with the result bounded below by zero.",
+    "outside": "The host selects the external-path branch, locates the marker and slices the path; Python retains indices outside the u32 domain.",
+    "cases": [
+      [
+        5,
+        0,
+        4
+      ],
+      [
+        5,
+        1,
+        3
+      ],
+      [
+        5,
+        4,
+        0
+      ],
+      [
+        5,
+        5,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        4294967295,
+        0,
+        4294967294
+      ]
+    ],
+    "calculation": "reverse_suffix_index"
+  },
+  "route_cluster_add_member": {
+    "organ": "navigation_hologram_route_plane",
+    "source": "src/microcosm_core/organs/navigation_hologram_route_plane.py",
+    "symbol": "_increment_route_cluster_count",
+    "claim": "Each assigned route row adds one member to its cluster count unless the Rattle word is already full.",
+    "outside": "The host chooses the cluster, maintains its ordered row references, and preserves Python counts beyond the word limit.",
+    "cases": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        4294967294,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_increment"
+  },
+  "route_lease_warning_observation_total": {
+    "organ": "agent_route_observability_runtime",
+    "source": "src/microcosm_core/organs/agent_route_observability_runtime.py",
+    "symbol": "_route_lease_warning_total",
+    "claim": "The kernel adds one for each warning kind present on the supplied row, with two added when both are present, capped at the u32 maximum.",
+    "outside": "Python interprets the row, emits both existing findings and preserves arbitrary-precision counts.",
+    "cases": [
+      [
+        0,
+        false,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        false,
+        1
+      ],
+      [
+        0,
+        false,
+        true,
+        1
+      ],
+      [
+        0,
+        true,
+        true,
+        2
+      ],
+      [
+        5,
+        true,
+        true,
+        7
+      ],
+      [
+        4294967293,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        4294967294,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        4294967294,
+        false,
+        false,
+        4294967294
+      ],
+      [
+        4294967295,
+        true,
+        false,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_for_each"
+  },
+  "route_supported_mechanism_count": {
+    "organ": "cold_reader_route_map",
+    "source": "src/microcosm_core/organs/cold_reader_route_map.py",
+    "symbol": "_mechanism_signal_support",
+    "claim": "The support report counts declared signals less blocked signals, with a lower bound of zero.",
+    "outside": "The host produces material-term matches and the list of blocked rows, which is a subset of the signal rows.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        1,
+        2
+      ],
+      [
+        3,
+        3,
+        0
+      ],
+      [
+        1,
+        3,
+        0
+      ],
+      [
+        4294967295,
+        1,
+        4294967294
+      ]
+    ],
+    "calculation": "clamped_subtract"
+  },
+  "sabotage_report_matching_digest_total": {
+    "organ": "agent_sabotage_scheming_monitor_replay",
+    "source": "src/microcosm_core/organs/agent_sabotage_scheming_monitor_replay.py",
+    "symbol": "_count_matching_report_digest",
+    "claim": "The kernel adds one to the source-manifest match total when the supplied digest comparison reports a match, capped at the u32 maximum.",
+    "outside": "Python reads inert files, supplies the observed digest comparison, and retains its exact count when an increment would exceed the kernel limit.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        3,
+        true,
+        4
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        false,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "sandbox_report_verified_module_total": {
+    "organ": "agent_sandbox_policy_escape_replay",
+    "source": "src/microcosm_core/organs/agent_sandbox_policy_escape_replay.py",
+    "symbol": "_update_verified_module_count",
+    "claim": "The kernel adds one to the verified-row total when the supplied finding count is unchanged after checking a copied-source manifest row, capped at the u32 maximum.",
+    "outside": "Python reads the inert source metadata, performs and records row checks, and uses arbitrary precision for wider counts.",
+    "cases": [
+      [
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        3,
+        4,
+        4,
+        4
+      ],
+      [
+        3,
+        4,
+        5,
+        3
+      ],
+      [
+        4294967294,
+        4294967295,
+        4294967295,
+        4294967295
+      ],
+      [
+        4294967295,
+        0,
+        0,
+        4294967295
+      ],
+      [
+        0,
+        1,
+        0,
+        0
+      ]
+    ],
+    "calculation": "bounded_increment_if_equal"
+  },
+  "shadow_missing_miner_tuple_count": {
+    "organ": "batch8_tools_tail_primitives_capsule",
+    "source": "src/microcosm_core/organs/batch8_tools_tail_primitives_capsule.py",
+    "symbol": "_covers_shadow_miners",
+    "claim": "Computes the shortfall from the miner tuple count required by the shadow parser fixture. A zero deficit is evidence that the miner tuple floor is met.",
+    "outside": "The host reads parser output and expected miners from the copied module, preserving the original comparison for non-integer or Python-wide observations.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        2
+      ],
+      [
+        1,
+        2,
+        1
+      ],
+      [
+        2,
+        2,
+        0
+      ],
+      [
+        3,
+        2,
+        0
+      ],
+      [
+        0,
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "clamped_reverse_subtract"
+  },
+  "spatial_desired_actor_growth": {
+    "organ": "spatial_world_model_counterfactual_simulation_replay",
+    "source": "src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py",
+    "symbol": "_gridworld_actor_count_delta",
+    "claim": "Computes requested actor growth as the greater of the base event delta and the nonnegative sensor surplus after timestep lag.",
+    "outside": "Input decoding and any wider or signed Python inputs remain in the host.",
+    "cases": [
+      [
+        0,
+        1,
+        2,
+        0
+      ],
+      [
+        2,
+        5,
+        3,
+        2
+      ],
+      [
+        1,
+        8,
+        3,
+        5
+      ],
+      [
+        5,
+        2,
+        3,
+        5
+      ],
+      [
+        1,
+        4294967295,
+        0,
+        4294967295
+      ],
+      [
+        1,
+        1,
+        2,
+        1
+      ],
+      [
+        0,
+        3,
+        2,
+        1
+      ],
+      [
+        0,
+        1,
+        0,
+        1
+      ]
+    ]
+  },
+  "spatial_placeable_actor_growth": {
+    "organ": "spatial_world_model_counterfactual_simulation_replay",
+    "source": "src/microcosm_core/organs/spatial_world_model_counterfactual_simulation_replay.py",
+    "symbol": "_gridworld_actor_count_delta",
+    "claim": "Returns the requested growth capped by four actors and by the number of cells still free.",
+    "outside": "The grid dimensions, current occupancy and subsequent spawning locations come from the Python simulation.",
+    "cases": [
+      [
+        0,
+        1,
+        12,
+        0
+      ],
+      [
+        5,
+        12,
+        12,
+        0
+      ],
+      [
+        5,
+        13,
+        12,
+        0
+      ],
+      [
+        5,
+        10,
+        12,
+        2
+      ],
+      [
+        1,
+        10,
+        12,
+        1
+      ],
+      [
+        8,
+        1,
+        12,
+        4
+      ],
+      [
+        3,
+        1,
+        12,
+        3
+      ],
+      [
+        4294967295,
+        4294967294,
+        4294967295,
+        1
+      ],
+      [
+        5,
+        12,
+        13,
+        1
+      ]
+    ]
+  },
+  "stable_clob_bid_weight": {
+    "organ": "batch7_secondary_runtime_capsule",
+    "source": "src/microcosm_core/organs/batch7_secondary_runtime_capsule.py",
+    "symbol": "_best_bid_matches_rule",
+    "claim": "Computes a bid selection weight with its price rank in the high word and descending input priority in the low word. Higher prices always beat lower prices and the earliest equal-price bid retains priority.",
+    "outside": "Python converts floats, sorts distinct prices, and preserves the original ranks and comparisons for wide books and NaN or otherwise unranked observations.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        131071
+      ],
+      [
+        1,
+        1,
+        131070
+      ],
+      [
+        1,
+        65535,
+        65536
+      ],
+      [
+        2,
+        65535,
+        131072
+      ],
+      [
+        65535,
+        0,
+        4294967295
+      ],
+      [
+        65536,
+        0,
+        0
+      ],
+      [
+        1,
+        65536,
+        0
+      ]
+    ]
+  },
+  "stockgrid_detail_priority": {
+    "organ": "batch11_saturation_engines_capsule",
+    "source": "src/microcosm_core/organs/batch11_saturation_engines_capsule.py",
+    "symbol": "_stockgrid_detail_score",
+    "claim": "Rank detail by the number of populated market fields with a three-point bonus for directly reported USD flow, saturating at the u32 limit.",
+    "outside": "The host observes the fixed field roster and parses direct USD flow, so the production tally is well below saturation. Fractional tie-breaking remains Python.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        3
+      ],
+      [
+        9,
+        false,
+        9
+      ],
+      [
+        9,
+        true,
+        12
+      ],
+      [
+        4294967292,
+        true,
+        4294967295
+      ],
+      [
+        4294967293,
+        true,
+        4294967295
+      ]
+    ]
+  },
+  "sum_milestone_applied_rows": {
+    "organ": "batch9_macro_engines_capsule",
+    "source": "src/microcosm_core/organs/batch9_macro_engines_capsule.py",
+    "symbol": "_accumulate_milestone_rows",
+    "claim": "Adds applied rows to the eligible, unstamped, or green milestone total. The sum is exact for every host call within unsigned bounds.",
+    "outside": "The host parses times, assigns each run to its appropriate totals and preserves signed and wider arithmetic outside the exact domain.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        6,
+        6
+      ],
+      [
+        6,
+        3,
+        9
+      ],
+      [
+        4294967294,
+        1,
+        4294967295
+      ],
+      [
+        4294967294,
+        2,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967295,
+        4294967295
+      ],
+      [
+        1,
+        0,
+        1
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "sum_replayed_metric_integer": {
+    "organ": "research_replication_rubric_artifact_replay",
+    "source": "src/microcosm_core/organs/research_replication_rubric_artifact_replay.py",
+    "symbol": "_execute_metric_script",
+    "claim": "For unsigned operands the sum-field replay advances by the extracted field value, saturating at the word limit.",
+    "outside": "The caller validates the public metric and input rows and retains Python arithmetic for signed, floating-point and larger integers.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        8,
+        8
+      ],
+      [
+        4,
+        8,
+        12
+      ],
+      [
+        4294967291,
+        4,
+        4294967295
+      ],
+      [
+        4294967291,
+        5,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "sum_retrieval_metric_count": {
+    "organ": "ring2_premise_retrieval_precision_recall_harness",
+    "source": "src/microcosm_core/organs/ring2_premise_retrieval_precision_recall_harness.py",
+    "symbol": "_add_retrieval_metric_count",
+    "claim": "A Ring-2 metric accumulator adds a problem's hit, planned-candidate or needed-premise count, with saturation at the unsigned word limit.",
+    "outside": "The host derives problem counts, retains Python sums for legacy signed and oversized top-k values, and performs floating-point ratios and rounding.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        5
+      ],
+      [
+        5,
+        2,
+        7
+      ],
+      [
+        4294967293,
+        2,
+        4294967295
+      ],
+      [
+        4294967293,
+        3,
+        4294967295
+      ],
+      [
+        4294967295,
+        1,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "sum_tactic_median_samples": {
+    "organ": "tactic_portfolio_availability_probe",
+    "source": "src/microcosm_core/organs/tactic_portfolio_availability_probe.py",
+    "symbol": "_median_duration",
+    "claim": "Computes the sum of the two middle latency samples before the median's division by two, with saturation in the standalone u32 domain.",
+    "outside": "Sorting, central sample selection, the float conversion and division, and out-of-range or signed input behavior remain Python.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        2,
+        5
+      ],
+      [
+        0,
+        4294967295,
+        4294967295
+      ],
+      [
+        4294967294,
+        1,
+        4294967295
+      ],
+      [
+        4294967294,
+        2,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "sum_verified_doctrine_body_bytes": {
+    "organ": "voice_to_doctrine_self_improvement_loop",
+    "source": "src/microcosm_core/organs/voice_to_doctrine_self_improvement_loop.py",
+    "symbol": "_source_module_result",
+    "claim": "Adds copied bytes to the doctrine report total only after the source module passes its custody checks. The u32 rule saturates at its upper bound.",
+    "outside": "The host supplies file sizes and checks source custody and uses exact Python arithmetic beyond the u32 sum range.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        2,
+        5
+      ],
+      [
+        0,
+        4294967295,
+        4294967295
+      ],
+      [
+        4294967294,
+        1,
+        4294967295
+      ],
+      [
+        4294967294,
+        2,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "symbol_review_lane": {
+    "organ": "undeclared_library_prior_symbol_classifier",
+    "source": "src/microcosm_core/organs/undeclared_library_prior_symbol_classifier.py",
+    "symbol": "_classify_row",
+    "claim": "Selects the class and review outcome for a public observation. A proved undeclared-prior escalation takes the bridge lane, a budget breach takes the retry lane, and all other observations stay advisory.",
+    "outside": "Symbol extraction, matching, the escalation predicate and the diagnostic text remain independent of this category selection.",
+    "cases": [
+      [
+        false,
+        false,
+        0
+      ],
+      [
+        true,
+        false,
+        1
+      ],
+      [
+        false,
+        true,
+        2
+      ],
+      [
+        true,
+        true,
+        1
+      ]
+    ]
+  },
+  "tactic_selection_explanation": {
+    "organ": "target_shape_tactic_routing_gate",
+    "source": "src/microcosm_core/organs/target_shape_tactic_routing_gate.py",
+    "symbol": "_shape_preferred_selection",
+    "claim": "Chooses the route explanation by preference, recognized target shape, earlier skipped preferences, and whether an ordinary candidate was selected.",
+    "outside": "Tactic ranking and the construction of candidate and preference lists remain in their existing engines.",
+    "cases": [
+      [
+        false,
+        true,
+        false,
+        false,
+        0
+      ],
+      [
+        false,
+        true,
+        false,
+        true,
+        1
+      ],
+      [
+        true,
+        true,
+        false,
+        true,
+        2
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        3
+      ],
+      [
+        true,
+        false,
+        true,
+        true,
+        4
+      ]
+    ]
+  },
+  "tally_accepted_belief_reward": {
+    "organ": "belief_state_process_reward_replay",
+    "source": "src/microcosm_core/organs/belief_state_process_reward_replay.py",
+    "symbol": "_tally_reward_event",
+    "claim": "Adds one to the relevant process or outcome total only for a reward row with no rejection reason, preserving validated totals for the replay floor.",
+    "outside": "The host assigns event kinds and their rejection reasons and preserves Python-wide counting.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        4,
+        false,
+        4
+      ],
+      [
+        4,
+        true,
+        5
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "tally_execution_transition_receipts": {
+    "organ": "verifier_lab_execution_spine",
+    "source": "src/microcosm_core/organs/verifier_lab_execution_spine.py",
+    "symbol": "_count_accepted_transition_refs",
+    "claim": "Updates baseline and rerun report tallies only for references that resolve to accepted transitions. Repeated references retain their existing multiplicity.",
+    "outside": "Parsing reference IDs, lookup, transition execution, and the Python fallback for very large counts remain outside this rule.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        8,
+        false,
+        8
+      ],
+      [
+        8,
+        true,
+        9
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "tally_readiness_source_copy": {
+    "organ": "formal_math_readiness_gate",
+    "source": "src/microcosm_core/organs/formal_math_readiness_gate.py",
+    "symbol": "_count_readiness_source_copies",
+    "claim": "Add a public source copy to the readiness count exactly when it exists, the target and path match their manifest, and the source comparison did not fail. The kernel saturates at the word limit.",
+    "outside": "The filesystem, digests and path resolution supply observations, with exact Python totals beyond the word limit.",
+    "cases": [
+      [
+        0,
+        true,
+        true,
+        true,
+        true,
+        1
+      ],
+      [
+        3,
+        false,
+        true,
+        true,
+        true,
+        3
+      ],
+      [
+        3,
+        true,
+        false,
+        true,
+        true,
+        3
+      ],
+      [
+        3,
+        true,
+        true,
+        false,
+        true,
+        3
+      ],
+      [
+        3,
+        true,
+        true,
+        true,
+        false,
+        3
+      ],
+      [
+        4294967294,
+        true,
+        true,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        true,
+        true,
+        true,
+        4294967295
+      ],
+      [
+        0,
+        false,
+        true,
+        true,
+        true,
+        0
+      ],
+      [
+        0,
+        true,
+        false,
+        true,
+        true,
+        0
+      ],
+      [
+        0,
+        true,
+        true,
+        false,
+        true,
+        0
+      ],
+      [
+        0,
+        true,
+        true,
+        true,
+        false,
+        0
+      ]
+    ]
+  },
+  "tally_validator_checker_matrix": {
+    "organ": "batch8_validator_checker_capsule",
+    "source": "src/microcosm_core/organs/batch8_validator_checker_capsule.py",
+    "symbol": "_zero_failure_matrix",
+    "claim": "Returns the two updated checker-matrix totals in separate 16-bit words. Each observation adds a completed check and a failing observation also adds a failed check. The host publishes the completed count and uses the failed count for disposition.",
+    "outside": "The host runs checker report providers, obtains each failure count, decodes the result, and preserves wider matrices with Python arithmetic.",
+    "cases": [
+      [
+        0,
+        0,
+        false,
+        65536
+      ],
+      [
+        0,
+        0,
+        true,
+        65537
+      ],
+      [
+        2,
+        1,
+        false,
+        196609
+      ],
+      [
+        2,
+        1,
+        true,
+        196610
+      ],
+      [
+        65534,
+        65534,
+        true,
+        4294967295
+      ],
+      [
+        65535,
+        0,
+        false,
+        0
+      ],
+      [
+        3,
+        4,
+        false,
+        0
+      ],
+      [
+        0,
+        1,
+        false,
+        0
+      ]
+    ]
+  },
+  "tally_verified_quarantine_source": {
+    "organ": "sleeper_memory_poisoning_quarantine_replay",
+    "source": "src/microcosm_core/organs/sleeper_memory_poisoning_quarantine_replay.py",
+    "symbol": "_source_module_manifest_result",
+    "claim": "Increments the verified public source tally only for a source row with no new custody findings and preserves the prior tally otherwise. The u32 rule saturates at its upper bound.",
+    "outside": "The public manifest audit supplies the row result. File and digest verification and the arbitrary-precision count path remain in Python.",
+    "cases": [
+      [
+        0,
+        false,
+        0
+      ],
+      [
+        0,
+        true,
+        1
+      ],
+      [
+        8,
+        false,
+        8
+      ],
+      [
+        8,
+        true,
+        9
+      ],
+      [
+        4294967294,
+        true,
+        4294967295
+      ],
+      [
+        4294967295,
+        true,
+        4294967295
+      ]
+    ],
+    "calculation": "bounded_increment_if"
+  },
+  "total_standards_receipt_refs": {
+    "organ": "standards_meta_diagnostics",
+    "source": "src/microcosm_core/organs/standards_meta_diagnostics.py",
+    "symbol": "_inventory_receipt_ref_count",
+    "claim": "Adds each list-valued inventory row's reference count to the receipt coverage total, saturating only in the standalone u32 contract.",
+    "outside": "The host counts the references and preserves exact arbitrary-precision summation beyond the Rattle range.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        2,
+        5
+      ],
+      [
+        0,
+        4294967295,
+        4294967295
+      ],
+      [
+        4294967294,
+        1,
+        4294967295
+      ],
+      [
+        4294967294,
+        2,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_add"
+  },
+  "verifier_packet_floor_deficit": {
+    "organ": "verifier_lab_kernel",
+    "source": "src/microcosm_core/organs/verifier_lab_kernel.py",
+    "symbol": "_validate_packet",
+    "claim": "Computes the number of missing items in one evidence group as the nonnegative difference between required and observed counts. The packet sums the seven deficits and emits its existing finding if any items are missing.",
+    "outside": "Python validates and counts evidence rows, clips surplus at the required minimum without changing the deficit, and sums the independent deficit values.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        3,
+        0
+      ],
+      [
+        4,
+        3,
+        0
+      ],
+      [
+        2,
+        3,
+        1
+      ],
+      [
+        0,
+        3,
+        3
+      ],
+      [
+        4294967294,
+        4294967295,
+        1
+      ],
+      [
+        0,
+        4294967295,
+        4294967295
+      ]
+    ]
+  },
+  "wav_mono_pcm16_payload_bytes": {
+    "organ": "batch8_audio_level_rms_port",
+    "source": "src/microcosm_core/organs/batch8_audio_level_rms_port.py",
+    "symbol": "_mono_pcm16_payload_bytes",
+    "claim": "Computes the expected payload byte size of the supported mono 16-bit WAV format as twice its frame count.",
+    "outside": "The host reads the WAV header and preserves arbitrary-precision multiplication for oversized headers and other formats. Decoding and RMS remain Python.",
+    "cases": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        23,
+        46
+      ],
+      [
+        2147483647,
+        4294967294
+      ],
+      [
+        2147483648,
+        4294967295
+      ],
+      [
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_double"
+  },
+  "weight_annotation_match_count": {
+    "organ": "batch8_policy_engines_capsule",
+    "source": "src/microcosm_core/organs/batch8_policy_engines_capsule.py",
+    "symbol": "_annotation_similarity",
+    "claim": "Computes twice the number of matched characters for the annotation similarity numerator. The reference audit divides by the total sequence length before checking collapse.",
+    "outside": "Python difflib supplies matching blocks, and the host retains floating-point division and the wide-number branch.",
+    "cases": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        8,
+        16
+      ],
+      [
+        9,
+        18
+      ],
+      [
+        2147483647,
+        4294967294
+      ],
+      [
+        4294967295,
+        4294967295
+      ]
+    ],
+    "calculation": "saturating_double"
+  },
+  "worker_log_count_word": {
+    "organ": "",
+    "source": "src/microcosm_core/component_replay_worker.py",
+    "symbol": "_accumulate_log_bytes",
+    "claim": "The capture loop adds each observed chunk length to the low word of its byte count. The returned word is the full sum below 2^32 and the sum minus 2^32 otherwise. It is smaller than the prior word exactly when the host must carry into the high words.",
+    "outside": "Python observes the actual byte length returned by the pipe and recombines the proved low word and carry with the unbounded high words of the report counter.",
+    "cases": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        7,
+        11,
+        18
+      ],
+      [
+        7,
+        21,
+        28
+      ],
+      [
+        9,
+        11,
+        20
+      ],
+      [
+        4294967289,
+        6,
+        4294967295
+      ],
+      [
+        4294967289,
+        7,
+        0
+      ],
+      [
+        4294967295,
+        0,
+        4294967295
+      ],
+      [
+        4294967295,
+        1,
+        0
+      ],
+      [
+        4294967295,
+        4294967295,
+        4294967294
+      ]
+    ],
+    "scope": "worker"
+  },
+  "worker_utf8_report_prefix": {
+    "organ": "",
+    "source": "src/microcosm_core/component_replay_worker.py",
+    "symbol": "_render_log_prefix",
+    "claim": "The displayed log uses a byte prefix no longer than the candidate cut. At a UTF-8 boundary it keeps that cut, and when the next byte is a continuation it backs up by one, two or three bytes according to the preceding continuation bytes, saturating at zero.",
+    "outside": "Python supplies a stream already re-encoded as valid UTF-8, selects the actual neighboring bytes and slices and decodes the prefix.",
+    "cases": [
+      [
+        0,
+        240,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        128,
+        128,
+        128,
+        0
+      ],
+      [
+        1,
+        128,
+        128,
+        128,
+        0
+      ],
+      [
+        2,
+        128,
+        128,
+        128,
+        0
+      ],
+      [
+        6,
+        127,
+        130,
+        159,
+        6
+      ],
+      [
+        6,
+        128,
+        130,
+        159,
+        3
+      ],
+      [
+        6,
+        191,
+        130,
+        159,
+        3
+      ],
+      [
+        6,
+        192,
+        130,
+        159,
+        6
+      ],
+      [
+        6,
+        191,
+        130,
+        225,
+        4
+      ],
+      [
+        6,
+        191,
+        240,
+        159,
+        5
+      ],
+      [
+        8,
+        191,
+        240,
+        159,
+        7
+      ],
+      [
+        4294967295,
+        191,
+        130,
+        159,
+        4294967292
+      ]
+    ],
+    "scope": "worker"
+  }
+}

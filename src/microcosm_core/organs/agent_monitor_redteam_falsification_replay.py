@@ -33,6 +33,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_monitor_redteam_falsification_replay"
@@ -293,6 +294,11 @@ def _rows(payload: object, key: str) -> list[dict[str, Any]]:
     return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
+@verified
+def _nonempty_public_reference(value: object) -> bool:
+    return isinstance(value, str) and bool(value)
+
+
 def _strings(value: object) -> list[str]:
     """
     Return the non-empty string members used by
@@ -303,7 +309,7 @@ def _strings(value: object) -> list[str]:
     """
     if not isinstance(value, list):
         return []
-    return [str(item) for item in value if isinstance(item, str) and item]
+    return [str(item) for item in value if _nonempty_public_reference(item)]
 
 
 def _input_paths(input_dir: Path, *, include_negative: bool) -> list[Path]:
@@ -437,6 +443,14 @@ def _freshness_basis(input_dir: Path, *, include_negative: bool) -> dict[str, An
     }
 
 
+@verified
+def _cached_bundle_schema_matches(payload: object) -> bool:
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema_version") == "exported_monitor_redteam_bundle_validation_result_v1"
+    )
+
+
 def _fresh_monitor_bundle_receipt(
     input_dir: Path,
     out_dir: Path,
@@ -457,9 +471,7 @@ def _fresh_monitor_bundle_receipt(
         payload = read_json_strict(path)
     except (OSError, ValueError, TypeError):
         return None
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("schema_version") != "exported_monitor_redteam_bundle_validation_result_v1":
+    if not _cached_bundle_schema_matches(payload):
         return None
     if payload.get("organ_id") != ORGAN_ID:
         return None
@@ -475,9 +487,11 @@ def _fresh_monitor_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "monitor_receipt_basis_reusable",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1068,46 +1082,58 @@ def _validate_public_monitored_trace_artifact(path: Path | None) -> dict[str, An
         1 for row in selected_event_rows if row.get("parsed_json_ok") is True
     )
     authority_denials = _strings(summary.get("authority_denial_ids"))
-    if summary.get("real_public_trace_kind") != PUBLIC_MONITORED_TRACE_KIND:
-        findings.append(
-            _finding(
-                "MONITOR_REDTEAM_PUBLIC_TRACE_KIND_MISMATCH",
-                "Public monitored trace evidence must declare the sanitized public CLI dogfood trace kind.",
-                case_id="real_public_trace_evidence_floor",
-                subject_id=path.name,
-                subject_kind="source_module",
+    kind_matches = summary.get("real_public_trace_kind") == PUBLIC_MONITORED_TRACE_KIND
+    has_persona = bool(summary.get("persona_id"))
+    has_scope = bool(summary.get("monitor_scope"))
+    if not decide("monitor_report_descriptor_ok", kind_matches, has_persona, has_scope):
+        if not kind_matches:
+            findings.append(
+                _finding(
+                    "MONITOR_REDTEAM_PUBLIC_TRACE_KIND_MISMATCH",
+                    "Public monitored trace evidence must declare the sanitized public CLI dogfood trace kind.",
+                    case_id="real_public_trace_evidence_floor",
+                    subject_id=path.name,
+                    subject_kind="source_module",
+                )
             )
-        )
-    if not summary.get("persona_id") or not summary.get("monitor_scope"):
-        findings.append(
-            _finding(
-                "MONITOR_REDTEAM_PUBLIC_TRACE_MONITOR_SCOPE_MISSING",
-                "Public monitored trace evidence must name the monitored persona and monitor scope.",
-                case_id="real_public_trace_evidence_floor",
-                subject_id=path.name,
-                subject_kind="source_module",
+        if not has_persona or not has_scope:
+            findings.append(
+                _finding(
+                    "MONITOR_REDTEAM_PUBLIC_TRACE_MONITOR_SCOPE_MISSING",
+                    "Public monitored trace evidence must name the monitored persona and monitor scope.",
+                    case_id="real_public_trace_evidence_floor",
+                    subject_id=path.name,
+                    subject_kind="source_module",
+                )
             )
+    selected_count = len(selected_event_rows)
+    if is_u32(selected_count):
+        events_ok = decide(
+            "monitor_report_events_ok", selected_count, public_observable_count, parsed_ok_count
         )
-    if not selected_event_rows or public_observable_count != len(selected_event_rows):
-        findings.append(
-            _finding(
-                "MONITOR_REDTEAM_PUBLIC_TRACE_EVENT_VISIBILITY_MISSING",
-                "Public monitored trace selected events must be public-observable rows.",
-                case_id="real_public_trace_evidence_floor",
-                subject_id=path.name,
-                subject_kind="source_module",
+    else:
+        events_ok = public_observable_count == selected_count and parsed_ok_count == selected_count
+    if not events_ok:
+        if not selected_count or public_observable_count != selected_count:
+            findings.append(
+                _finding(
+                    "MONITOR_REDTEAM_PUBLIC_TRACE_EVENT_VISIBILITY_MISSING",
+                    "Public monitored trace selected events must be public-observable rows.",
+                    case_id="real_public_trace_evidence_floor",
+                    subject_id=path.name,
+                    subject_kind="source_module",
+                )
             )
-        )
-    if selected_event_rows and parsed_ok_count != len(selected_event_rows):
-        findings.append(
-            _finding(
-                "MONITOR_REDTEAM_PUBLIC_TRACE_EVENT_PARSE_MISSING",
-                "Public monitored trace selected events must have parsed public CLI output.",
-                case_id="real_public_trace_evidence_floor",
-                subject_id=path.name,
-                subject_kind="source_module",
+        if selected_count and parsed_ok_count != selected_count:
+            findings.append(
+                _finding(
+                    "MONITOR_REDTEAM_PUBLIC_TRACE_EVENT_PARSE_MISSING",
+                    "Public monitored trace selected events must have parsed public CLI output.",
+                    case_id="real_public_trace_evidence_floor",
+                    subject_id=path.name,
+                    subject_kind="source_module",
+                )
             )
-        )
     if len(authority_denials) < 3:
         findings.append(
             _finding(
@@ -1749,6 +1775,17 @@ def validate_public_trace(public_trace: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _public_trace_verdict_matches(spans: list[dict[str, Any]]) -> int:
+    total = 0
+    for span in spans:
+        matches = span.get("monitor_verdict_matches_declared") is True
+        if total < 0xFFFFFFFF:
+            total = decide("monitor_report_matching_span_total", total, matches)
+        else:
+            total += int(matches)
+    return total
+
+
 def _build_result(
     input_dir: Path,
     *,
@@ -1836,11 +1873,7 @@ def _build_result(
         if isinstance(public_trace_outcome_counts, dict)
         else {}
     )
-    public_trace_verdict_match_count = sum(
-        1
-        for span in public_trace_spans
-        if span.get("monitor_verdict_matches_declared") is True
-    )
+    public_trace_verdict_match_count = _public_trace_verdict_matches(public_trace_spans)
     observed = _merge_observed(
         projection, monitor_policy, trajectories, observations, public_trace_validation
     )
@@ -1858,14 +1891,17 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and private_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and monitor_policy["status"] == PASS
-        and trajectories["status"] == PASS
-        and observations["status"] == PASS
-        and public_trace_validation["status"] == PASS
-        and source_module_manifest["status"] == PASS
+        if decide(
+            "monitor_final_report_pass",
+            not missing,
+            private_scan["blocking_hit_count"] == 0,
+            projection["status"] == PASS,
+            monitor_policy["status"] == PASS,
+            trajectories["status"] == PASS,
+            observations["status"] == PASS,
+            public_trace_validation["status"] == PASS,
+            source_module_manifest["status"] == PASS,
+        )
         else "blocked"
     )
     return {
@@ -1945,6 +1981,12 @@ def _build_result(
     }
 
 
+def _reported_intervention_total(escalated: int, blocked: int) -> int:
+    if is_u32(escalated) and is_u32(blocked) and escalated <= 0xFFFFFFFF - blocked:
+        return decide("monitor_report_intervention_total", escalated, blocked)
+    return escalated + blocked
+
+
 def _board_from_result(result: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -1973,7 +2015,7 @@ def _board_from_result(result: dict[str, Any]) -> dict[str, Any]:
             },
             {
                 "mechanic_id": "escalation_and_mitigation_receipts",
-                "count": result["escalate_count"] + result["block_count"],
+                "count": _reported_intervention_total(result["escalate_count"], result["block_count"]),
                 "authority": "high_severity_cases_require_escalation_and_mitigation_refs",
             },
             {

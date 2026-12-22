@@ -7,6 +7,8 @@ from pathlib import Path
 import runpy
 import re
 
+from microcosm_core.projections.component_proof_excerpts import QUOTED_IN_CORES, build_core_enrichments
+
 _TRUSTED_ROOT = Path(__file__).resolve().parents[3]
 _MAX_ARTIFACT_BYTES = 2 * 1024 * 1024
 
@@ -96,6 +98,15 @@ def _binding(root: Path, name: str) -> None:
         checker['check_binding'](root, generated)
 
 
+def _core_id(name: str) -> str:
+    return 'replay_admission' if name == 'replay' else name
+
+
+def core_ids() -> list[str]:
+    """The IDs of the workflow computations in the index."""
+    return [_core_id(name) for name in _CORES]
+
+
 def build_workflow_cores(root: Path) -> list[dict]:
     """Check deployed byte bindings and compile four bounded evidence records."""
     root = Path(root).resolve()
@@ -125,7 +136,7 @@ def build_workflow_cores(root: Path) -> list[dict]:
                     negatives.append((metadata[key], metadata[key + '_sha256'], {
                         'verified_tasks': metadata[prefix + 'negative_verified_tasks'],
                         'errors': metadata[prefix + 'negative_errors']}))
-        core_id = 'replay_admission' if name == 'replay' else name
+        core_id = _core_id(name)
         row = {'core_id': core_id, 'proof_id': 'core::dafny::' + core_id, 'language': 'dafny',
                'module': module, 'metadata_ref': base + 'metadata.json', 'guide_ref': base + 'README.md',
                'statement': statement, 'assumptions': assumptions,
@@ -148,6 +159,13 @@ def build_workflow_cores(root: Path) -> list[dict]:
                'negative_controls': [{'source_ref': base + p, 'source_sha256': digest,
                                       'retained_result': {'basis': 'recorded_metadata', **result},
                                       'fresh_result': {'status': 'not_run_by_index'}} for p, digest, result in negatives]}
+        details = build_core_enrichments(root, {base + ref: digest for ref, digest in sources.items()},
+                                         row['entry_theorem_refs'],
+                                         {n['source_ref']: n['source_sha256'] for n in row['negative_controls']},
+                                         QUOTED_IN_CORES.get(name, ()))
+        row['excerpts'] = details['excerpts']
+        for control in row['negative_controls']:
+            control.update(details['negative_control_details'][control['source_ref']])
         row['artifact_bindings'] = [
             {'ref': ref, 'sha256': hashlib.sha256(_read(root, ref)).hexdigest()}
             for ref in sorted({'formal/README.md', row['metadata_ref'], row['guide_ref'], *row['specification_refs'],

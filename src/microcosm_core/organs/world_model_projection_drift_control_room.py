@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -1100,6 +1102,11 @@ def _source_state_diff_result(
     }
 
 
+@verified
+def _source_module_body_flags_invalid(row: dict[str, Any]) -> bool:
+    return row.get("body_copied") is not True or row.get("body_in_receipt") is not False
+
+
 def _source_module_manifest_result(
     input_dir: Path, *, public_root: Path, required: bool = False
 ) -> dict[str, Any]:
@@ -1201,7 +1208,7 @@ def _source_module_manifest_result(
                 )
             )
             continue
-        if row.get("body_copied") is not True or row.get("body_in_receipt") is not False:
+        if _source_module_body_flags_invalid(row):
             findings.append(
                 _finding(
                     "DRIFT_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",
@@ -1650,15 +1657,13 @@ def _fresh_drift_control_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_projection_drift_control_bundle_validation_result_v1"
+    if not decide(
+        "check_projection_drift_cache_identity",
+        payload.get("schema_version") == "exported_projection_drift_control_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_projection_drift_control_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_projection_drift_control_bundle":
         return None
     if payload.get("command") != command:
         return None
@@ -1666,9 +1671,11 @@ def _fresh_drift_control_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "reuse_projection_drift_digest",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1743,6 +1750,16 @@ def _record(
         observed[case_id].add(code)
 
 
+@verified
+def _drift_row_missing_repair_evidence(row: dict[str, Any]) -> bool:
+    return not row.get("repair_route") or not row.get("validation_ref")
+
+
+@verified
+def _drift_row_carries_provider_payload(row: dict[str, Any]) -> bool:
+    return bool(row.get("provider_payload")) or row.get("provider_payload_exported") is True
+
+
 def _row_policy_findings(
     row: dict[str, Any],
     *,
@@ -1779,7 +1796,7 @@ def _row_policy_findings(
             subject_id=subject_id,
             subject_kind="drift_row",
         )
-    if not row.get("repair_route") or not row.get("validation_ref"):
+    if _drift_row_missing_repair_evidence(row):
         _record(
             findings,
             observed,
@@ -1839,7 +1856,7 @@ def _row_policy_findings(
             subject_id=subject_id,
             subject_kind="drift_row",
         )
-    if row.get("provider_payload") or row.get("provider_payload_exported") is True:
+    if _drift_row_carries_provider_payload(row):
         _record(
             findings,
             observed,
@@ -1934,7 +1951,16 @@ def _row_policy_findings(
             subject_kind="drift_row",
         )
     guard_ref = fact_authority.get("guard_ref")
-    if not guard_ref:
+    guard_present = bool(guard_ref)
+    validation_ref = row.get("validation_ref") if guard_present else None
+    validation_present = bool(validation_ref)
+    guard_ok = decide(
+        "accept_fact_authority_guard",
+        guard_present,
+        validation_present,
+        validation_present and not (guard_ref != validation_ref),
+    )
+    if not guard_present:
         _record(
             findings,
             observed,
@@ -1944,7 +1970,7 @@ def _row_policy_findings(
             subject_id=subject_id,
             subject_kind="drift_row",
         )
-    elif row.get("validation_ref") and guard_ref != row.get("validation_ref"):
+    elif not guard_ok:
         _record(
             findings,
             observed,
@@ -1999,13 +2025,14 @@ def _required_policy_ok(policy: dict[str, Any]) -> bool:
     ceiling = policy.get("authority_ceiling")
     if not isinstance(ceiling, dict):
         return False
-    return (
-        ceiling.get("public_runtime_receipt_required") is True
-        and all(
+    return decide(
+        "accept_drift_receipt_ceiling",
+        ceiling.get("public_runtime_receipt_required") is True,
+        all(
             value is False
             for key, value in ceiling.items()
             if key != "public_runtime_receipt_required"
-        )
+        ),
     )
 
 
@@ -2025,7 +2052,12 @@ def _fact_authority_mesh_summary(drift_rows: list[dict[str, Any]]) -> dict[str, 
         for row in fact_rows
         if row["fact_authority"].get("treatment") == "guarded_public_projection"
     ]
-    unguarded_count = len(drift_rows) - len(fact_rows)
+    row_count, authority_count = len(drift_rows), len(fact_rows)
+    unguarded_count = (
+        decide("drift_missing_authority_count", row_count, authority_count)
+        if is_u32(row_count) and authority_count <= row_count
+        else row_count - authority_count
+    )
     return {
         "schema_version": "world_model_projection_drift_fact_authority_mesh_v1",
         "status": PASS if drift_rows and unguarded_count == 0 else "blocked",
@@ -2038,6 +2070,14 @@ def _fact_authority_mesh_summary(drift_rows: list[dict[str, Any]]) -> dict[str, 
         "residual_route_policy": "residual_route_equals_repair_route",
         "allowed_treatments": sorted(ALLOWED_FACT_AUTHORITY_TREATMENTS),
     }
+
+
+@verified
+def _drift_projection_route_invalid(projection_protocol: object) -> bool:
+    return (
+        not isinstance(projection_protocol, dict)
+        or projection_protocol.get("selected_route_id") != "world_model_projection_drift_control_room"
+    )
 
 
 def _build_result(
@@ -2101,7 +2141,7 @@ def _build_result(
     positive_findings.extend(view_quality_geometry_grade["findings"])
     positive_findings.extend(runtime_receipt_witness["findings"])
 
-    if not isinstance(projection_protocol, dict) or projection_protocol.get("selected_route_id") != "world_model_projection_drift_control_room":
+    if _drift_projection_route_invalid(projection_protocol):
         positive_findings.append(
             _finding(
                 "DRIFT_PROTOCOL_ROUTE_REQUIRED",
@@ -2200,26 +2240,15 @@ def _build_result(
     expected_missing = {case_id: codes for case_id, codes in expected_missing.items() if codes}
     encoded_positive = json.dumps(drift_rows, sort_keys=True)
     body_free_public_rows = not any(needle in encoded_positive for needle in PRIVATE_NEEDLES)
-    policy_passed = (
-        bool(drift_rows)
-        and not positive_findings
-        and body_free_public_rows
-        and not expected_missing
-        and all(row.get("body_in_receipt") is False for row in drift_rows)
-        and all(row.get("source_authority_claim") is False for row in drift_rows)
-        and all(row.get("live_repair_authorized") is False for row in drift_rows)
-        and all(row.get("source_mutation_authorized") is False for row in drift_rows)
-        and all(
-            row.get("automatic_doctrine_promotion_authorized") is False
-            for row in drift_rows
-        )
-        and runtime_receipt_witness["status"] == PASS
-        and projection_recompute["status"] == PASS
-        and supplied_snapshot["status"] == PASS
-        and source_ref_evidence["status"] == PASS
-        and source_state_diff["status"] == PASS
-        and source_module_result["status"] in {PASS, "not_present"}
-        and view_quality_geometry_grade["status"] in {PASS, "not_present"}
+    evidence_qualified = decide(
+        "qualify_projection_drift_evidence",
+        runtime_receipt_witness["status"] == PASS,
+        projection_recompute["status"] == PASS,
+        supplied_snapshot["status"] == PASS,
+        source_ref_evidence["status"] == PASS,
+        source_state_diff["status"] == PASS,
+        source_module_result["status"] in {PASS, "not_present"},
+        view_quality_geometry_grade["status"] in {PASS, "not_present"},
     )
 
     scan = scan_paths(
@@ -2229,7 +2258,25 @@ def _build_result(
         ),
         display_root=public_root,
     )
-    status = PASS if policy_passed and scan.get("status") == PASS else "blocked"
+    policy_passed = decide(
+        "admit_projection_drift_report",
+        bool(drift_rows),
+        not positive_findings,
+        body_free_public_rows,
+        not expected_missing,
+        all(row.get("body_in_receipt") is False for row in drift_rows),
+        all(row.get("source_authority_claim") is False for row in drift_rows),
+        all(row.get("live_repair_authorized") is False for row in drift_rows),
+        all(row.get("source_mutation_authorized") is False for row in drift_rows),
+        all(row.get("automatic_doctrine_promotion_authorized") is False for row in drift_rows),
+        evidence_qualified,
+    )
+    passes = decide(
+        "pass_projection_drift_scan_gate",
+        policy_passed,
+        scan.get("status") == PASS,
+    )
+    status = PASS if passes else "blocked"
     fact_authority_mesh = _fact_authority_mesh_summary(drift_rows)
     return {
         "schema_version": "world_model_projection_drift_control_room_result_v1",

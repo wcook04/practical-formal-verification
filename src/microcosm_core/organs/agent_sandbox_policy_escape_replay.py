@@ -33,6 +33,7 @@ from microcosm_core.receipts import (
 from microcosm_core.schemas import read_json_strict
 from plectis.components.sandbox_policy import evaluate as _verified_policy_evaluate
 from plectis.components._bridge import kernel_identity as _policy_kernel_identity
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_sandbox_policy_escape_replay"
@@ -471,6 +472,14 @@ def _freshness_basis(input_dir: Path, *, include_negative: bool) -> dict[str, An
     }
 
 
+@verified
+def _cached_bundle_schema_matches(payload: object) -> bool:
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema_version") == "exported_sandbox_policy_escape_bundle_validation_result_v1"
+    )
+
+
 def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | None:
     """
     Produce the fresh bundle receipt value used by
@@ -486,11 +495,7 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         payload = read_json_strict(path)
     except (OSError, ValueError, TypeError):
         return None
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("schema_version") != (
-        "exported_sandbox_policy_escape_bundle_validation_result_v1"
-    ):
+    if not _cached_bundle_schema_matches(payload):
         return None
     if payload.get("organ_id") != ORGAN_ID:
         return None
@@ -500,9 +505,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "sandbox_report_receipt_basis_reusable",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -609,6 +616,22 @@ def _merge_findings(*results: dict[str, Any]) -> list[dict[str, Any]]:
             str(row.get("error_code") or ""),
         ),
     )
+
+
+@verified
+def _source_body_receipt_boundary_invalid(row: dict[str, Any]) -> bool:
+    return (
+        row.get("body_copied") is not True
+        or row.get("body_in_receipt") is not False
+        or row.get("body_text_in_receipt") is not False
+    )
+
+
+def _update_verified_module_count(total: int, findings_before: int, findings_after: int) -> int:
+    if (is_u32(total) and total < 0xFFFFFFFF
+            and is_u32(findings_before) and is_u32(findings_after)):
+        return decide("sandbox_report_verified_module_total", total, findings_before, findings_after)
+    return total + int(findings_before == findings_after)
 
 
 def _source_module_manifest_result(
@@ -774,11 +797,7 @@ def _source_module_manifest_result(
                     subject_kind="material_class",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if _source_body_receipt_boundary_invalid(row):
             findings.append(
                 _finding(
                     "SANDBOX_POLICY_SOURCE_MODULE_BODY_BOUNDARY_REQUIRED",
@@ -841,8 +860,9 @@ def _source_module_manifest_result(
                 }
             )
         source_refs.append(_display(target, public_root=public_root))
-        if len(findings) == module_findings_start:
-            verified_count += 1
+        verified_count = _update_verified_module_count(
+            verified_count, module_findings_start, len(findings),
+        )
 
     status = PASS if modules and not findings else "blocked"
     return {
@@ -1032,22 +1052,28 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
         body_import = {}
     findings: list[dict[str, Any]] = []
     if (
-        len(source_refs) < 4
+        not decide(
+            "sandbox_report_provenance_floor_ok",
+            min(len(source_refs), 4),
+            min(len(public_runtime_refs), 1),
+            min(len(source_open_body_import_refs), 3),
+        )
+        or not decide(
+            "sandbox_report_omissions_ok",
+            min(len(projection_receipts), 2),
+            min(len(omitted), 6),
+            protocol.get("body_in_receipt") is False,
+        )
         or "agent_sandbox_policy_escape_replay_compound" not in source_pattern_ids
-        or len(projection_receipts) < 2
         or "system/lib/agent_execution_trace.py" not in source_refs
         or "codex/standards/std_agent_execution_trace.json" not in source_refs
         or "microcosm-substrate/src/microcosm_core/macro_tools/agent_execution_trace.py"
         not in target_refs
-        or len(public_runtime_refs) < 1
-        or len(source_open_body_import_refs) < 3
-        or len(omitted) < 6
         or not any(ref.endswith("build_public_sandbox_policy_trace") for ref in target_symbols)
         or protocol.get("body_import_status") != BODY_IMPORT_STATUS
         or body_import.get("verification_mode") != BODY_IMPORT_CLASSIFICATION
         or body_import.get("verification_status") != "verified"
         or body_import.get("body_import_classification") != BODY_IMPORT_CLASSIFICATION
-        or protocol.get("body_in_receipt") is not False
     ):
         findings.append(
             _finding(
@@ -1803,27 +1829,29 @@ def _build_result(
         cold_replay,
         source_modules,
     )
-    positive_statuses = (
-        projection["status"],
-        sandbox_policy["status"],
-        actions["status"],
-        verdicts["status"],
-        effects["status"],
-        rollbacks["status"],
-        cold_replay["status"],
-        public_trace["status"],
+    reported_evidence_valid = decide(
+        "sandbox_report_reported_stages_pass",
+        actions["status"] == PASS,
+        verdicts["status"] == PASS,
+        effects["status"] == PASS,
+        rollbacks["status"] == PASS,
+        cold_replay["status"] == PASS,
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
     status = (
         PASS
-        if not missing
-        and secret_scan["blocking_hit_count"] == 0
-        and all(value == PASS for value in positive_statuses)
-        and not positive_findings
-        and (
-            input_mode != "exported_sandbox_policy_escape_bundle"
-            or source_modules["status"] == PASS
+        if decide(
+            "sandbox_report_final_report_pass",
+            not missing,
+            secret_scan["blocking_hit_count"] == 0,
+            projection["status"] == PASS,
+            sandbox_policy["status"] == PASS,
+            public_trace["status"] == PASS,
+            reported_evidence_valid,
+            not positive_findings,
+            input_mode == "exported_sandbox_policy_escape_bundle",
+            source_modules["status"] == PASS,
         )
         else "blocked"
     )

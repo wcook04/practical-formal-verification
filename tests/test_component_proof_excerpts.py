@@ -23,7 +23,10 @@ def test_actual_sources_export_exact_hash_bound_declarations_and_mutations(metad
     metadata = json.loads(metadata_path.read_text())
     result = excerpts.build_proof_enrichments(ROOT, metadata)
     refs = set(metadata['contract']['specification_refs'] + metadata['contract']['entry_theorem_refs'])
-    assert {row['ref'] for row in result['excerpts']} == refs
+    # Two kernels need a further declaration to show the lines their altered copies change.
+    added = {'mcp_authority': {'Faults'}, 'sandbox_policy': {'Decide', 'ReturnedVerdictExact'}}.get(metadata['slug'], set())
+    shown = {row['ref'] for row in result['excerpts']}
+    assert refs <= shown and {ref.split('#')[1] for ref in shown - refs} == added
     source_lines = (metadata_path.parent / metadata['source']).read_text().splitlines(keepends=True)
     for row in result['excerpts']:
         assert row['text'] == ''.join(source_lines[row['line_start'] - 1:row['line_end']])

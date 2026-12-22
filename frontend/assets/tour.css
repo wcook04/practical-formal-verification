@@ -1,0 +1,152 @@
+/* The guided walk of the map (src/tour.js): the rest of the page darkened,
+   the thing in hand in a hole of light, and one big card whose buttons never
+   move. Ported from Frontier Essay Reader (web/src/tour/tour.css) onto this
+   site's tokens. On an upright narrow window the card is a sheet at the foot. */
+
+:root { --tour-line: var(--link-ext); }
+
+.tour-dim { position: fixed; inset: 0; z-index: 1100; width: 100vw; height: 100dvh; cursor: pointer; animation: tour-fade 260ms var(--ease-out) backwards; }
+/* One shade for everything but the lit part, so that nothing in the page's head looks ready to press. */
+.tour-dim__shade { fill: rgb(var(--ink-rgb)); fill-opacity: 0.62; }
+:root[data-theme="dark"] .tour-dim__shade { fill-opacity: 0.78; }
+
+/* The frame stands a little over the legend's own line. */
+html.is-touring .mkey { border-top-color: transparent; }
+/* On a small window the drawing takes all of it for the length of the walk. */
+html.is-touring-wide .explorer__stage { position: fixed; inset: 0; z-index: 1000; background: var(--page); }
+
+/* From the card to what it is about. */
+.tour-lead { fill: none; stroke: var(--tour-line); stroke-width: 1.5; }
+
+.tour-ring {
+  position: fixed; z-index: 1101; border: 1.5px solid var(--tour-line); border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--tour-line) 16%, transparent), 0 0 26px color-mix(in oklab, var(--tour-line) 26%, transparent);
+  animation: tour-fade 240ms var(--ease-out) backwards;
+}
+.tour-ring[hidden] { display: none; }
+/* One pulse each time the camera lands. */
+.tour-ring__pulse { position: absolute; inset: -2px; border: 2px solid var(--tour-line); border-radius: inherit; opacity: 0; animation: tour-pulse 700ms var(--ease-out) both; }
+
+.tour-click { position: fixed; z-index: 1103; width: 0; height: 0; pointer-events: none; }
+.tour-click::before { content: ""; position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--tour-line); animation: tour-click 460ms var(--ease-out) both; }
+
+.tour {
+  position: fixed; z-index: 1102; box-sizing: border-box;
+  display: flex; flex-direction: column;
+  width: clamp(20rem, 25vw, 31rem); max-width: calc(100vw - 24px); margin: 0; padding: 1.25rem 1.4rem 1.2rem;
+  border: 1px solid var(--tour-line); border-radius: 14px;
+  background: var(--surface); color: var(--ink); font-family: var(--font-sans);
+  box-shadow: 0 1px 0 rgba(var(--ink-rgb), 0.06), 0 14px 40px -14px rgba(var(--ink-rgb), 0.5);
+  transition: opacity 200ms var(--ease-out), transform 320ms var(--ease-emph);
+}
+.tour[data-waiting] { opacity: 0; transform: translateY(10px) scale(0.97); }
+.tour:focus { outline: none; }
+.tour__head { display: flex; align-items: flex-start; gap: 0.75rem; }
+.tour__title { margin: 0; font-family: var(--font-serif); font-size: clamp(1.75rem, 1.2rem + 1.15vw, 2.6rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
+.tour__close {
+  flex: none; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; margin: -0.35rem -0.55rem 0 auto; padding: 0;
+  border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
+}
+.tour__close:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 9%, transparent); }
+.tour__text { flex: 1 1 auto; }
+.tour__caption { margin: 0.4rem 0 0; font-size: clamp(1.2rem, 0.95rem + 0.5vw, 1.55rem); font-weight: 600; line-height: 1.25; color: var(--tour-line); }
+.tour__say { margin: 0.7rem 0 0; font-size: clamp(1.0625rem, 0.95rem + 0.25vw, 1.25rem); line-height: 1.5; color: var(--ink-soft); text-wrap: pretty; }
+.tour__number { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* The line as proved and as changed, with the one symbol marked in each. */
+.tour__code { display: grid; margin: 0.75rem 0 0; padding: 0.4rem 0; border-radius: 8px; background: color-mix(in oklab, var(--ink) 7%, transparent); overflow-x: auto; }
+.tour__code[hidden] { display: none; }
+.tour__code code { padding: 0.1rem 0.75rem; background: none; font-family: var(--font-mono); font-size: 1rem; line-height: 1.5; color: var(--ink); white-space: pre; }
+.tour__code .is-del { color: var(--muted); }
+.tour__code .is-ins { background: color-mix(in oklab, var(--weave-red-glow) 20%, transparent); }
+.tour__side { display: inline-block; width: 1.4em; color: var(--muted); }
+.tour__code :is(del, ins) { padding: 0.05em 0.3em; border-radius: 4px; font-weight: 700; text-decoration: none; }
+.tour__code del { color: var(--ink); background: color-mix(in oklab, var(--ink) 18%, transparent); }
+.tour__code ins { color: var(--page); background: var(--weave-red-glow); }
+
+/* A picture of the walk's own, over the map and under the shade. */
+.tour-own { position: fixed; z-index: 1099; overflow: hidden; border-radius: 14px; background: var(--page); font-family: var(--font-sans); color: var(--ink); }
+.tour-own[hidden] { display: none; }
+.tour-mistake { position: absolute; inset: 0; }
+.tour-mistake > * { position: absolute; }
+.tour-own .tour-mistake__title { font-size: 0.9375rem; font-weight: 650; line-height: 1.3; color: var(--ink); white-space: nowrap; }
+.tour-mistake__panel { display: grid; gap: 14px; justify-items: center; }
+.tour-own .tour-mistake__question { width: 100%; font-family: var(--font-serif); font-size: clamp(1.375rem, 0.9rem + 0.75vw, 2.1rem); font-weight: 600; line-height: 1.2; color: var(--ink); text-wrap: balance; }
+.tour-mistake .gd-versus { font-size: clamp(1rem, 0.8rem + 0.3vw, 1.25rem); color: var(--ink); }
+.tour-mistake .gd-versus caption { padding: 0 0 4px; text-align: left; color: var(--muted); }
+.tour-mistake .gd-versus :is(th, td) { padding: 5px 0; border-top: 1px solid var(--rule); }
+.tour-mistake .gd-versus td:first-of-type { font-size: 1.25em; }
+.tour-mistake.is-narrow .gd-versus { font-size: 0.9375rem; }
+.tour-mistake.is-narrow .gd-versus :is(th, td) { padding: 2px 0; }
+
+.tour__doors { display: grid; gap: 0.5rem; margin: 1.1rem 0 0; }
+.tour__doors[hidden] { display: none; }
+.tour__door {
+  display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: 0 1.1rem; border-radius: var(--r-pill);
+  border: 1px solid var(--rule-control); color: var(--ink); font-size: 1.0625rem; font-weight: 600; text-decoration: none;
+  transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
+}
+.tour__door::after { content: "→"; font-family: var(--font-sans); transition: transform var(--motion-fast) var(--ease-out); }
+.tour__door:hover { border-color: var(--tour-line); text-decoration: none; }
+.tour__door:hover::after { transform: translateX(3px); }
+.tour__door--main { border-color: var(--ink); background: var(--ink); color: var(--page); }
+.tour__door--main:hover { background: color-mix(in oklab, var(--ink) 88%, var(--page)); }
+
+.tour__foot { display: flex; align-items: center; gap: 0.4rem; margin: 1.15rem 0 0; }
+.tour__dots { display: flex; align-items: center; gap: 5px; margin: 0 auto 0 0; }
+.tour__dots span { width: 7px; height: 7px; border-radius: 4px; background: color-mix(in oklab, var(--muted) 45%, transparent); transition: width 260ms var(--ease-move), background-color 260ms var(--ease-out); }
+.tour__dots span[data-done] { background: color-mix(in oklab, var(--tour-line) 60%, transparent); }
+.tour__dots span[data-on] { width: 26px; background: var(--tour-line); }
+.tour__btn {
+  min-height: 2.75rem; padding: 0 1rem; border: 1px solid transparent; border-radius: var(--r-pill); background: none; color: var(--ink);
+  font: inherit; font-size: 1.0625rem; font-weight: 600; cursor: pointer;
+  transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out);
+}
+.tour__back:hover { border-color: var(--rule-control); }
+.tour__next { min-width: 5.75rem; border-color: var(--ink); background: var(--ink); color: var(--page); }
+.tour__next:hover { background: color-mix(in oklab, var(--ink) 86%, var(--page)); }
+/* Beside two ways onward, Finish is the quiet one. */
+.tour__next--quiet { border-color: var(--rule-control); background: none; color: var(--ink); }
+.tour__next--quiet:hover { border-color: var(--tour-line); background: none; }
+.tour :is(button, a):active { transform: scale(0.97); }
+.tour :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tour[data-mode="sheet"] {
+  width: min(100vw, 40rem); max-width: none; padding: 1rem 1.15rem calc(0.95rem + env(safe-area-inset-bottom));
+  border-width: 1px 0 0; border-radius: 14px 14px 0 0;
+}
+.tour[data-mode="sheet"] .tour__say { line-height: 1.42; }
+.tour[data-mode="sheet"] .tour__code { margin-top: 0.55rem; padding: 0.25rem 0; }
+.tour[data-mode="sheet"] .tour__code code { font-size: 0.875rem; line-height: 1.4; }
+/* Side by side, so the last stop leaves the map as much room as the others. */
+.tour[data-mode="sheet"] .tour__doors { grid-template-columns: 1fr 1fr; margin-top: 0.85rem; }
+.tour[data-mode="sheet"] .tour__door { justify-content: center; padding: 0 0.5rem; font-size: 0.95rem; white-space: nowrap; }
+.tour[data-mode="sheet"] .tour__door::after { content: none; }
+
+/* A definition opened from the card stands above it. */
+html.is-touring .pop { z-index: 1110; }
+:is(.tour-own, .tour-dim, .tour-ring, .tour)[data-leaving] { opacity: 0; transition: opacity 240ms var(--ease-out); animation: none; pointer-events: none; }
+
+@keyframes tour-fade { from { opacity: 0; } }
+@keyframes tour-pulse { from { opacity: 0.85; transform: scale(1); } to { opacity: 0; transform: scale(1.03); } }
+@keyframes tour-click { from { opacity: 0.9; transform: scale(0.2); } to { opacity: 0; transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour, .tour *, .tour-dim, .tour-ring, .tour-ring *, .tour-click { transition: none !important; animation: none !important; }
+}
+
+/* A phone on its side: everything a size down. */
+@media (max-height: 520px) {
+  .tour { padding: 0.75rem 0.95rem; }
+  .tour__title { font-size: 1.4rem; }
+  .tour__caption { margin-top: 0.15rem; font-size: 1.0625rem; }
+  .tour__say { margin-top: 0.35rem; font-size: 0.9375rem; line-height: 1.35; }
+  .tour__code { margin-top: 0.4rem; padding: 0.2rem 0; }
+  .tour__code code { font-size: 0.8125rem; line-height: 1.35; }
+  .tour__doors { grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-top: 0.6rem; }
+  .tour__door { justify-content: center; min-height: 2.25rem; padding: 0 0.4rem; font-size: 0.875rem; white-space: nowrap; }
+  .tour__door::after { content: none; }
+  .tour__foot { margin-top: 0.55rem; }
+  .tour__btn { min-height: 2.25rem; font-size: 0.9375rem; }
+}

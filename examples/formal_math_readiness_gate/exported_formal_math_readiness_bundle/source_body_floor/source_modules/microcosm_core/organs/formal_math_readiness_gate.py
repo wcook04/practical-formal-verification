@@ -26,6 +26,7 @@ from microcosm_core.secret_exclusion_scan import (
 )
 from microcosm_core.receipts import utc_now, write_json_atomic
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide, verified
 
 
 ORGAN_ID = "formal_math_readiness_gate"
@@ -355,6 +356,27 @@ def _fixture_manifest_source_binding(public_root: Path) -> dict[str, Any]:
     }
 
 
+@verified
+def _probed_available_tactic_id(row: dict[str, Any]) -> bool:
+    return row.get("available") is True and bool(row.get("tactic_id"))
+
+
+@verified
+def _probed_unavailable_tactic_id(row: dict[str, Any]) -> bool:
+    return row.get("available") is False and bool(row.get("tactic_id"))
+
+
+@verified
+def _reports_missing_mathlib_with_local_tools(corpus: object, lean_cli: object) -> bool:
+    return (
+        isinstance(corpus, dict)
+        and corpus.get("mathlib_available") is False
+        and isinstance(lean_cli, dict)
+        and lean_cli.get("lean_available") is True
+        and lean_cli.get("lake_available") is True
+    )
+
+
 def _local_lean_lake_mathlib_evidence(
     *,
     public_root: Path,
@@ -435,23 +457,17 @@ def _local_lean_lake_mathlib_evidence(
     available_tactic_ids = sorted(
         str(row.get("tactic_id"))
         for row in tactic_rows
-        if row.get("available") is True and row.get("tactic_id")
+        if _probed_available_tactic_id(row)
     )
     unavailable_tactic_ids = sorted(
         str(row.get("tactic_id"))
         for row in tactic_rows
-        if row.get("available") is False and row.get("tactic_id")
+        if _probed_unavailable_tactic_id(row)
     )
     manifest_refs_exist = bool(manifest_paths) and all(
         path.is_file() for path in manifest_paths
     )
-    corpus_bound = (
-        isinstance(corpus_payload, dict)
-        and corpus_payload.get("mathlib_available") is False
-        and isinstance(lean_cli, dict)
-        and lean_cli.get("lean_available") is True
-        and lean_cli.get("lake_available") is True
-    )
+    corpus_bound = _reports_missing_mathlib_with_local_tools(corpus_payload, lean_cli)
     tactic_bound = bool(available_tactic_ids) and "aesop" in unavailable_tactic_ids
     bound = (
         manifest_refs_exist
@@ -904,13 +920,10 @@ def validate_corpus_readiness(
             negative_payload.get("expected_negative_case_id")
             or "corpus_readiness_overclaims_mathlib"
         )
-        overclaims = (
-            negative_payload.get("claims_mathlib_available") is True
-            or (
-                negative_payload.get("mathlib_available") is True
-                and negative_payload.get("mathlib_probe_status") != "PASS"
-            )
-        )
+        explicit_claim = negative_payload.get("claims_mathlib_available") is True
+        available = not explicit_claim and negative_payload.get("mathlib_available") is True
+        probe_passed = available and not (negative_payload.get("mathlib_probe_status") != "PASS")
+        overclaims = decide("flag_mathlib_overclaim", explicit_claim, available, probe_passed)
         if overclaims:
             _record(
                 findings,
@@ -927,6 +940,10 @@ def validate_corpus_readiness(
         "findings": findings,
         "observed_negative_cases": {key: sorted(value) for key, value in observed.items()},
     }
+
+
+def _tactic_availability_unprobed(available_claim: bool, receipt_ref: object) -> bool:
+    return decide("flag_readiness_unprobed_tactic", available_claim, available_claim and bool(receipt_ref))
 
 
 def validate_tactic_portfolio(
@@ -966,9 +983,8 @@ def validate_tactic_portfolio(
     for row in _rows(payload, "tactics"):
         tactic_id = str(row.get("tactic_id") or "tactic")
         probe_receipt_ref = row.get("probe_receipt_ref")
-        if (
-            str(row.get("availability_status") or "unknown") == PASS
-            and not probe_receipt_ref
+        if _tactic_availability_unprobed(
+            str(row.get("availability_status") or "unknown") == PASS, probe_receipt_ref
         ):
             _record(
                 findings,
@@ -979,9 +995,10 @@ def validate_tactic_portfolio(
                 subject_id=tactic_id,
                 subject_kind="tactic_availability",
             )
-        if _is_synthetic_probe_ref(probe_receipt_ref) and not (
-            realness_evidence
-            and realness_evidence.get("tactic_probe_evidence_bound") is True
+        if decide(
+            "flag_readiness_unbound_tactic_probe",
+            _is_synthetic_probe_ref(probe_receipt_ref),
+            bool(realness_evidence and realness_evidence.get("tactic_probe_evidence_bound") is True),
         ):
             _record(
                 findings,
@@ -999,8 +1016,8 @@ def validate_tactic_portfolio(
             negative_payload.get("expected_negative_case_id")
             or "tactic_availability_without_probe"
         )
-        if negative_payload.get("claims_available") is True and not negative_payload.get(
-            "probe_receipt_ref"
+        if _tactic_availability_unprobed(
+            negative_payload.get("claims_available") is True, negative_payload.get("probe_receipt_ref")
         ):
             _record(
                 findings,
@@ -1241,6 +1258,20 @@ def validate_provider_context_recipes(
     }
 
 
+def _count_readiness_source_copies(imports: list[dict[str, Any]]) -> int:
+    count = 0
+    for row in imports:
+        exists = bool(row["exists"])
+        target_matches = exists and bool(row["digest_match"])
+        path_matches = target_matches and bool(row["target_ref_matches_path"])
+        source_ok = path_matches and row.get("source_digest_match") is not False
+        if count < 0xFFFFFFFF:
+            count = decide("tally_readiness_source_copy", count, exists, target_matches, path_matches, source_ok)
+        elif source_ok:
+            count += 1
+    return count
+
+
 def validate_source_module_imports(
     input_dir: Path,
     *,
@@ -1435,14 +1466,7 @@ def validate_source_module_imports(
                 )
             )
 
-    copied_count = sum(
-        1
-        for row in imports
-        if row["exists"]
-        and row["digest_match"]
-        and row["target_ref_matches_path"]
-        and row.get("source_digest_match") is not False
-    )
+    copied_count = _count_readiness_source_copies(imports)
     source_modules_pass = not findings
     return {
         "source_module_manifest_ref": manifest_ref,
@@ -1705,10 +1729,13 @@ def _build_result(
     unexpected_findings = _unexpected_findings(findings, expected)
     status = (
         PASS
-        if not missing
-        and not secret_scan["blocking_hit_count"]
-        and source_imports["source_modules_pass"]
-        and not unexpected_findings
+        if decide(
+            "accept_formal_readiness_report",
+            bool(missing),
+            bool(secret_scan["blocking_hit_count"]),
+            bool(source_imports["source_modules_pass"]),
+            bool(unexpected_findings),
+        )
         else "blocked"
     )
     bundle_manifest = (

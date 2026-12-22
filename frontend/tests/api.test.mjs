@@ -168,3 +168,96 @@ test('an aborted route cannot consume a transport that returns late', async () =
   finish(reply(200, envelope({ components: [] })));
   await assert.rejects(pending, (error) => error.kind === 'aborted');
 });
+
+// ---- The Rattle words and data helpers -----------------------------------
+import {
+  allContracts, backWords, casesCaption, claimGlosses, contractHref, ensuresClause, exampleOf, indexRows, kindCount, leadLine, predicateSources, replayWords, safeBack, valueWords,
+} from '../src/rattle.js';
+
+test('a component lead states the real counts of each kind', () => {
+  const summary = { contracts: 8, by_kind: { decisions: 2, predicates: 3, outcomes: 2, values: 1 } };
+  assert.equal(leadLine(summary), '8 proved contracts are called in this component: 2 decisions, 3 compiled predicates, 2 outcome rules and 1 computed value.');
+  assert.equal(leadLine({ contracts: 1, by_kind: { values: 1 } }), '1 proved contract is called in this component: 1 computed value.');
+  assert.equal(kindCount('predicates', 1), '1 compiled predicate');
+  assert.match(replayWords('metadata_or_build_witness_only'), /not rerun with either version of the Rattle functions; only its recorded details and build/);
+  assert.match(replayWords('admitted_both_backends'), /compiled Rattle library, once with the Python version/);
+});
+
+test('the way back accepts only this explorer\'s own pages', () => {
+  assert.equal(safeBack('/components/abc_1#c-x'), '/components/abc_1#c-x');
+  assert.equal(safeBack('/contracts?q=held&kind=values#c-held'), '/contracts?q=held&kind=values#c-held');
+  assert.equal(safeBack('/#o=comp%3Aabc_1'), '/#o=comp%3Aabc_1', 'the map, with the reader\'s choice');
+  for (const [from, words] of [['/coverage?kind=values', 'the coverage page'], ['/guide#mistake', 'How it works'], ['/break?of=abc_1&change=3', 'Break it'], ['/contracts?q=held', 'all contracts'], ['/catalogue', 'all components'], ['/#o=comp%3Aabc_1', 'the map']]) {
+    assert.equal(safeBack(from), from);
+    assert.equal(backWords(from), words);
+  }
+  for (const bad of ['//evil.example', '/coverage/x', '/#o=<x>', '/#javascript:x']) assert.equal(safeBack(bad), null, bad);
+  for (const bad of ['//evil.example/x', 'https://evil.example/', 'javascript:alert(1)', '/proofs/x', '/components/../x', '/contracts\n', null, 7]) {
+    assert.equal(safeBack(bad), null, String(bad));
+  }
+  assert.equal(contractHref('a_b', '/components/c#c-a_b'), '/contracts/a_b?from=%2Fcomponents%2Fc%23c-a_b');
+});
+
+test('recorded examples, postconditions and values read as the records hold them', () => {
+  assert.deepEqual(exampleOf({ arguments: [0, 2], result: 2 }), { args: [0, 2], expected: 2 });
+  assert.deepEqual(exampleOf([{ a: true }, false]), { args: { a: true }, expected: false });
+  assert.equal(valueWords(true), 'true');
+  assert.equal(valueWords(false), 'false');
+  const text = 'fn f(a: u32) -> u32\n    ensures exact { result ≡ cond (a) {b} }\n    ensures bounds { a ≤ result }\n{\n}\n';
+  assert.equal(ensuresClause(text, 'bounds'), 'a ≤ result');
+  assert.equal(ensuresClause(text, 'exact'), 'result ≡ cond (a) {b}');
+  assert.equal(ensuresClause(text, 'missing'), null);
+});
+
+test('every contract is listed once with its owner, shared hosts included', () => {
+  const rows = indexRows({
+    components: [{ organ_id: 'c1', title: 'One', classification: { family: 'f' }, rattle: { rule_names: ['x', 'y'], rule_kinds: ['decisions', 'values'] } },
+      { organ_id: 'c2', title: 'Two', classification: { family: 'g' } }],
+    rattle: { totals: { contracts: 3 } },
+  }, 'r1');
+  const all = allContracts(rows, { shared: [{ host_id: 'crown', label: 'Component harness', rules: [{ name: 'z', kind: 'protocol', symbol: 's', claim: 'c' }] }] });
+  assert.deepEqual(all.map((c) => [c.name, c.kind, c.owner.type, c.owner.id]), [['x', 'decisions', 'component', 'c1'], ['y', 'values', 'component', 'c1'], ['z', 'protocol', 'shared', 'crown']]);
+  assert.equal(rows.byId.get('c2').rattle, null, 'an index without Rattle records leaves the field empty');
+});
+
+test('the contracts list reads claims and Python functions from rule_index when the API has it', () => {
+  const rows = indexRows({ components: [{ organ_id: 'c1', title: 'One', classification: { family: 'f' } }] }, 'r1');
+  const all = allContracts(rows, {
+    shared: [{ host_id: 'crown', label: 'Component harness' }],
+    rule_index: [
+      { name: 'recipe_round_up_token_groups', kind: 'values', owner_type: 'component', owner_id: 'c1', symbol: '_token_estimate', claim: 'Round the token estimate up to whole groups.', in_ordinary_replay: false },
+      { name: 'z', kind: 'protocol', owner_type: 'shared', owner_id: 'crown', symbol: 's', claim: 'c', in_ordinary_replay: null },
+    ],
+  });
+  assert.deepEqual(all.map((c) => [c.name, c.ownerTitle, c.family, c.in_ordinary_replay]), [['recipe_round_up_token_groups', 'One', 'f', false], ['z', 'Component harness', '', null]]);
+  assert.ok(all[0].claim.includes('token estimate'));
+});
+
+test('a predicate input is tied to its Python field only when every recorded example agrees', () => {
+  const rule = {
+    kind: 'predicates', parameters: ['row'], input_order: ['v0', 'v1'],
+    expression: "row.get('benchmark_score_claimed') is True or row.get('metric_claim_authorized') is True",
+    cases: [{ arguments: [7, 0], result: true }, { arguments: [0, 7], result: true }, { arguments: [0, 0], result: false }, { arguments: [8, 12], result: false }],
+    python_cases: [{ arguments: [{ benchmark_score_claimed: true }], result: true }, { arguments: [{ metric_claim_authorized: true }], result: true },
+      { arguments: [{}], result: false }, { arguments: [{ benchmark_score_claimed: 1, metric_claim_authorized: 'true' }], result: false }],
+  };
+  assert.deepEqual(predicateSources(rule).map((s) => [s.input, s.field, s.mode]), [['v0', 'benchmark_score_claimed', 'category'], ['v1', 'metric_claim_authorized', 'category']]);
+  // Examples stored once may come in any order.
+  assert.ok(predicateSources({ ...rule, cases: [...rule.cases].reverse() }));
+  // An example that contradicts the Python result breaks the match, so nothing is claimed.
+  const contradicted = { ...rule, cases: [{ arguments: [7, 0], result: false }, ...rule.cases.slice(1)] };
+  assert.equal(predicateSources(contradicted), null);
+  // Python values outside the proof's inputs need no Rattle example.
+  assert.ok(predicateSources({ ...rule, python_cases: [...rule.python_cases, { arguments: [[]], result: false }] }));
+  const ranked = { kind: 'predicates', parameters: ['returncode'], input_order: ['v0'], expression: 'returncode == 0 or returncode == 1',
+    cases: [{ arguments: [1], result: true }, { arguments: [0], result: false }, { arguments: [3], result: false }],
+    python_cases: [{ arguments: [0], result: true }, { arguments: [-4], result: false }, { arguments: [2], result: false }] };
+  assert.equal(predicateSources(ranked)[0].mode, 'rank');
+});
+
+test('house terms in a claim get a plain gloss, and example captions follow the records', () => {
+  assert.equal(claimGlosses('The kernel adds the count, capped at the u32 maximum.').length, 2);
+  assert.deepEqual(claimGlosses('Reject a replay row.'), []);
+  assert.equal(casesCaption({ cases_note: 'Every combination of the seven inputs.' }), 'Every combination of the seven inputs.');
+  assert.doesNotMatch(casesCaption({}), /fixture|seen to supply/);
+});

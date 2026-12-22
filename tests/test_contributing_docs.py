@@ -17,12 +17,18 @@ def test_contributing_is_a_concise_community_contract() -> None:
     # Routing: contributors enter through the README route table, then the
     # validation lanes.
     assert "[Choose a route](README.md#choose-a-route)" in text
-    assert "contributor routing layer" in normalized
-    assert "validation lanes after that route" in normalized
+    assert text.index("## Set up") < text.index("## Check your change")
 
-    # Development setup keeps the checkout-keyed venv truth and a stable
-    # override path.
-    assert "checkout-keyed temporary venv" in text
+    # A change to a proved rule needs its own prover run; the page says so and
+    # links the two procedures.
+    assert "`make check` compares recorded hashes and runs no prover" in normalized
+    assert "](docs/guides/add-a-contract.md)" in text
+    assert "](docs/maintainers/validation.md#review-the-specification)" in text
+
+    # Development setup says where the default environment lives, why two
+    # checkouts do not share it, and gives a stable override path.
+    assert "a name made from the checkout path and the Python version" in normalized
+    assert "two checkouts never share one" in normalized
     assert "VENV=/tmp/plectis-dev-venv make install" in text
     assert "/tmp/plectis-dev-venv/bin/plectis hello ." in text
 
@@ -31,9 +37,9 @@ def test_contributing_is_a_concise_community_contract() -> None:
         assert command in text
 
     # The two direct-pytest safety rules survive the shortening.
-    assert "One basetemp per process." in text
-    assert "unique `--basetemp`" in text
-    assert "Tracked receipts are read-only under pytest." in text
+    assert "**One `--basetemp` folder per process.**" in text
+    assert "a unique `--basetemp` each" in normalized
+    assert "**Saved results are read-only under pytest.**" in text
     assert "MICROCOSM_TRACKED_RECEIPT_WRITES=1" in text
 
     # Generated files are builder-owned.
@@ -42,12 +48,12 @@ def test_contributing_is_a_concise_community_contract() -> None:
 
     # PR expectations still route through the template guardrail.
     assert ".github/PULL_REQUEST_TEMPLATE.md" in text
-    assert "inline checklist" in text
-    assert "not a release approval surface" in text
+    assert "template does not authorise publication" in normalized
+    assert "`release_authorized=false`" in text
 
     # Hard boundaries are stated, not linked away.
     assert "Do not contribute secrets, credentials" in text
-    assert "hosted-release" in text
+    assert "gives nobody permission to publish" in normalized
 
     # The deep lane is owned and linked.
     assert "[docs/maintainers/validation.md](docs/maintainers/validation.md)" in text
@@ -69,24 +75,29 @@ def test_maintainer_validation_runbook_conserves_review_lane_truth() -> None:
         "workingness: clear",
         "served status: pass",
         "plectis first-screen --card .",
-        "$(TMPDIR)/microcosm-substrate-venv-<checkout-key>",
-        "do not share the same active basetemp",
+        "name is made from the checkout path and the Python version",
+        "must not share a `--basetemp`",
         "PYTEST_KEEP_TMP=1",
         "disabled in `pyproject.toml`",
         "make test-all",
-        "drift-detection suite",
+        "originals in a private repository that only the maintainer has",
+        "Use `make ci` there",
         "MICROCOSM_TRACKED_RECEIPT_WRITES=1",
         "make flight-recorder FLIGHT_RECORDER_OUT=/tmp/microcosm-flight-recorder",
         "make flight-recorder-verify FLIGHT_RECORDER_VERIFY_DIR=/tmp/microcosm-flight-recorder",
-        "blocked/non-zero command evidence",
+        "It retains failed commands.",
         "make release-candidate-proof",
         "make release-review",
         "make standalone-export EXPORT_OUT=/tmp/plectis-export",
         "receipts/release/release_export_receipt.json",
         "release_authorized=false",
-        "intentionally not part of `make ci`",
+        "it is not part of `make ci`",
         "cd /tmp/plectis-export/plectis",
-        "proves the exported package can install",
+        "those commands worked in that exported copy",
+        # The two kinds of proof: how to run each, and where neither runs.
+        "make verify-rattle RATTLE_ROOT=../rattle",
+        "**CI never runs it**",
+        "make verify-components DAFNY=/absolute/path/to/dafny",
         "It does not authorize release",
     ):
         assert phrase in runbook, phrase
@@ -99,11 +110,12 @@ def test_pull_request_template_keeps_public_boundary_inline() -> None:
     template = (
         MICROCOSM_ROOT / ".github/PULL_REQUEST_TEMPLATE.md"
     ).read_text(encoding="utf-8")
-    contributing = (MICROCOSM_ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    contributing = " ".join(
+        (MICROCOSM_ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8").split()
+    )
 
     assert ".github/PULL_REQUEST_TEMPLATE.md" in contributing
-    assert "inline checklist" in contributing
-    assert "not a release approval surface" in contributing
+    assert "template does not authorise publication" in contributing
 
     for phrase in (
         "What public runtime, fixture, receipt, standard, doc, or test surface changed?",

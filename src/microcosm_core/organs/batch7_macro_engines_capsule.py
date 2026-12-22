@@ -15,9 +15,12 @@ import json
 import tempfile
 import subprocess
 import sys
+from fnmatch import fnmatch
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
+
+from plectis.rattle import decide, verified
 
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
@@ -349,7 +352,14 @@ def _dag_exercise(public_root: Path) -> dict[str, Any]:
         cycle_rejected = True
     impurity = audit_config_purity({"config": {"dependencies": ["bad"]}})
     return {
-        "status": "pass" if waves == [["a", "f"], ["b", "c"], ["d"], ["e"]] and cycle_rejected and impurity else "blocked",
+        "status": "pass"
+        if decide(
+            "pass_dag_governance_witness",
+            waves == [["a", "f"], ["b", "c"], ["d"], ["e"]],
+            cycle_rejected,
+            bool(impurity),
+        )
+        else "blocked",
         "engine_id": "constitutional_dag_kernel",
         "waves": waves,
         "cycle_rejected": cycle_rejected,
@@ -380,7 +390,7 @@ def _release_root_exercise(public_root: Path) -> dict[str, Any]:
         (root / "present.json").write_text("{}")
         missing_ref_reported = module._missing_refs(root, ["present.json", "absent.json"]) == ["absent.json"]
     return {
-        "status": "pass" if required.issubset(functions) and missing_ref_reported else "blocked",
+        "status": "pass" if decide("pass_batch7_release_root_witness", required.issubset(functions), bool(missing_ref_reported)) else "blocked",
         "engine_id": "release_root_compiler",
         "function_count": len(functions),
         "required_functions_present": sorted(required.intersection(functions)),
@@ -425,7 +435,12 @@ def _source_surgeon_exercise(public_root: Path) -> dict[str, Any]:
     except SyntaxError:
         syntax_blocked = True
     return {
-        "status": "pass" if updated == "a = 'B'\n" and context_mismatch and syntax_blocked else "blocked",
+        "status": "pass" if decide(
+            "pass_batch7_source_surgeon_witness",
+            updated == "a = 'B'\n",
+            bool(context_mismatch),
+            bool(syntax_blocked),
+        ) else "blocked",
         "engine_id": "source_surgeon_patch",
         "applied_patch_result": updated.strip(),
         "context_mismatch_rejected": context_mismatch,
@@ -457,6 +472,14 @@ def _clean_clone_exercise(public_root: Path) -> dict[str, Any]:
             "claim_ceiling": "copied network-guard primitive only; not complete sandboxing"}
 
 
+def _calculator_median_target_gap(value: float) -> float:
+    if type(value) is float and 0.0 <= value < 2**31:
+        doubled = value * 2.0
+        if doubled.is_integer():
+            return decide("macro_median_target_gap_halves", int(doubled)) / 2.0
+    return abs(value - 3.5)
+
+
 def _calculator_exercise(public_root: Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.batch7_macro_engines_capsule._calculator_exercise` into
@@ -478,7 +501,12 @@ def _calculator_exercise(public_root: Path) -> dict[str, Any]:
     center, scale = actor._compute_center_scale(arr)
     naive_mean = float(arr.mean())
     return {
-        "status": "pass" if abs(center - 3.5) < 1e-9 and naive_mean > 19.0 and scale > 0 else "blocked",
+        "status": "pass" if decide(
+            "pass_batch7_robust_center_witness",
+            bool(_calculator_median_target_gap(center) < 1e-9),
+            naive_mean > 19.0,
+            bool(scale > 0),
+        ) else "blocked",
         "engine_id": "calculator_standard_actor",
         "dependency_versions": {
             "numpy": getattr(np, "__version__", "unknown"),
@@ -486,7 +514,7 @@ def _calculator_exercise(public_root: Path) -> dict[str, Any]:
         "robust_center": center,
         "robust_scale": scale,
         "naive_mean": naive_mean,
-        "outlier_resisted": abs(center - 3.5) < abs(naive_mean - 3.5),
+        "outlier_resisted": _calculator_median_target_gap(center) < _calculator_median_target_gap(naive_mean),
         "claim_ceiling": "robust numerical scoring primitive only; no live market data or investment advice",
     }
 
@@ -509,7 +537,7 @@ def _pagerank_exercise(public_root: Path) -> dict[str, Any]:
     )
     missing = personalized_pagerank({"a": {"b": 1.0}}, "missing")
     return {
-        "status": "pass" if abs(sum(ranks.values()) - 1.0) < 1e-8 and missing == {} else "blocked",
+        "status": "pass" if decide("pass_batch7_pagerank_witness", bool(abs(sum(ranks.values()) - 1.0) < 1e-8), missing == {}) else "blocked",
         "engine_id": "personalized_pagerank_ranker",
         "mass": round(sum(ranks.values()), 10),
         "scores": {key: round(value, 8) for key, value in sorted(ranks.items())},
@@ -518,8 +546,37 @@ def _pagerank_exercise(public_root: Path) -> dict[str, Any]:
     }
 
 
+def _impact_selector_agrees(
+    changed_paths: list[str],
+    artifact_kinds: Mapping[str, str],
+    selector: Mapping[str, Any],
+    result: Mapping[str, Any],
+) -> bool:
+    expected = []
+    for path in changed_paths or [None]:
+        kind = artifact_kinds.get(path, "unknown") if path is not None else "unknown"
+        # The public witness policy uses ordinary path globs without recursive **.
+        matches_glob = path is not None and any(
+            fnmatch(path, pattern) for pattern in selector["artifact_globs"]
+        )
+        if decide(
+            "impact_selector_matches_change",
+            path is not None,
+            kind in selector["artifact_kinds"],
+            matches_glob,
+        ):
+            expected.append(path)
+    observed = [
+        path
+        for row in result["matched_selectors"]
+        if row["selector_id"] == selector["selector_id"]
+        for path in row["matched_artifacts"]
+    ]
+    return set(expected) == set(observed)
+
+
 def _regression_selection_exercise(public_root: Path) -> dict[str, Any]:
-    """Execute the copied selector against an explicit public fallback policy."""
+    """Check copied selector matches and fallback against public witness policies."""
     source = _copied_source(public_root, "tools/meta/testing/select_impacted_tests.py")
     sys.path.insert(0, str(source.parent))
     module = _load_module("_plectis_test_selector_witness", source)
@@ -538,8 +595,37 @@ def _regression_selection_exercise(public_root: Path) -> dict[str, Any]:
         expected = ["tests/test_public_fixture.py::test_required"]
         module.REGISTRY_PATH.write_text(json.dumps({
             "fallback_test_bundles": {"unknown_doctrine_change": expected}}))
+        artifact_kinds = {
+            "docs/standard.md": "standard",
+            "src/public.py": "module",
+            "docs/readme.md": "documentation",
+            "src/standard.py": "standard",
+        }
+        selector = {
+            "selector_id": "public_test_impact",
+            "artifact_kinds": ["standard"],
+            "artifact_globs": ["src/*.py"],
+        }
+        module.GRAPH_PATH.parent.mkdir(parents=True)
+        module.GRAPH_PATH.write_text(json.dumps({
+            "nodes": [
+                {"kind": "artifact", "path": path, "artifact_kind": kind}
+                for path, kind in artifact_kinds.items()
+            ],
+        }), encoding="utf-8")
+        module.IMPACT_MAP_PATH.parent.mkdir(parents=True)
+        module.IMPACT_MAP_PATH.write_text(
+            json.dumps({"selectors": [selector]}), encoding="utf-8"
+        )
+        changed_paths = list(artifact_kinds)
+        matched = module.select(changed_paths)
         result = module.select([])
-    passed = result.get("fallback_used") is True and result.get("fallback_tests") == expected
+    passed = (
+        result.get("fallback_used") is True
+        and result.get("fallback_tests") == expected
+        and _impact_selector_agrees(changed_paths, artifact_kinds, selector, matched)
+        and _impact_selector_agrees([], artifact_kinds, selector, result)
+    )
     return {"status": "pass" if passed else "blocked",
             "engine_id": "regression_test_selection", "returncode": 0,
             "execution_mode": "copied_source_selector",
@@ -617,6 +703,16 @@ def _semantic_runtime_exercises(input_ref: str) -> dict[str, dict[str, Any]]:
         }
 
 
+@verified
+def _macro_report_has_fallback_tests(count: Any) -> bool:
+    return (isinstance(count, int) or isinstance(count, float)) and count > 0
+
+
+@verified
+def _macro_trace_claim_restriction_observed(claim_coverage: Any) -> bool:
+    return claim_coverage == "covered_by_parser_test_commit_without_diff_case"
+
+
 def _observed_negative_case(
     case_id: str,
     runtime_exercises: Mapping[str, Mapping[str, Any]],
@@ -638,13 +734,13 @@ def _observed_negative_case(
     if case_id == "trace_commit_without_diff":
         witness = result.get("original_witness")
         return (
-            result.get(field) == "covered_by_parser_test_commit_without_diff_case"
+            _macro_trace_claim_restriction_observed(result.get(field))
             and isinstance(witness, Mapping)
             and witness.get("status") == "pass"
         )
     if case_id == "regression_selection_empty":
         count = result.get(field)
-        return isinstance(count, (int, float)) and count > 0
+        return _macro_report_has_fallback_tests(count)
     return result.get(field) is True
 
 
@@ -686,8 +782,10 @@ def _evaluate(
     """
     findings: list[dict[str, Any]] = []
     exercises = list(_semantic_runtime_exercises(str(input_path.resolve())).values())
+    engines_pass = True
     for exercise in exercises:
         if exercise.get("status") != "pass":
+            engines_pass = False
             findings.append(
                 finding(
                     "BATCH7_ENGINE_EXERCISE_BLOCKED",
@@ -707,7 +805,7 @@ def _evaluate(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide("pass_batch7_macro_exercise", engines_pass, not missing) else "blocked",
         "engine_count": len(exercises),
         "engine_ids": sorted(observed),
         "copied_macro_source_module_count": source_manifest.get("module_count", 0),

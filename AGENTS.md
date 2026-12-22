@@ -332,7 +332,7 @@ Do not read organs from this index alone. The generated atlas is the contract:
 - **[AGENT_ROUTES.md](AGENT_ROUTES.md)** — the generated task-class route
   table for agents: task class, relevant organ(s), first command, authority
   ceiling, evidence/receipt ref, stop condition, and drilldown target.
-- **[ORGANS.md#microcosm-at-a-glance--every-organ-in-one-line](ORGANS.md#microcosm-at-a-glance--every-organ-in-one-line)** —
+- **[ORGANS.md#plectis-at-a-glance--every-organ-in-one-line](ORGANS.md#plectis-at-a-glance--every-organ-in-one-line)** —
   the generated one-line organ ladder, grouped by canonical family order with
   Entry & Reveal first.
 - **[ORGANS.md](ORGANS.md)** — the comprehension card for every organ: what it
@@ -354,7 +354,7 @@ documented per organ in [ORGANS.md](ORGANS.md). The accepted organs cluster into
 generated families in [ORGANS.md#families](ORGANS.md#families). Do not copy that
 family inventory into AGENTS; agents enter through [AGENT_ROUTES.md](AGENT_ROUTES.md),
 while the first faithful inventory pass is the generated
-[one-line organ ladder](ORGANS.md#microcosm-at-a-glance--every-organ-in-one-line)
+[one-line organ ladder](ORGANS.md#plectis-at-a-glance--every-organ-in-one-line)
 and humans can also browse through [ORGANS.md#find-your-specialty](ORGANS.md#find-your-specialty).
 
 ## Concept And Mechanism Entry

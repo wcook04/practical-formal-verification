@@ -25,7 +25,7 @@ from types import MappingProxyType
 from urllib.parse import parse_qsl
 from wsgiref.simple_server import ServerHandler, WSGIRequestHandler, WSGIServer, make_server
 
-from microcosm_core import component_api_contract, component_index, resource_root
+from microcosm_core import component_api_contract, component_index, component_programs, component_rattle, resource_root
 from microcosm_core.schemas import loads_json_strict
 
 API_SCHEMA = component_api_contract.API_SCHEMA
@@ -44,6 +44,7 @@ _CORE = re.compile(r"[a-z][a-z0-9_]*\Z")
 _PROOF = re.compile(r"proof::dafny::[a-z][a-z0-9_]*\Z")
 _CLAIM = re.compile(r"claim::[a-z][a-z0-9_]*\Z")
 _RULE = re.compile(r"(?:AX|P|AP)-[0-9]{1,3}\Z")
+_RATTLE_RULE = re.compile(r"[a-z][a-z0-9_]{0,159}\Z")
 _RULE_KINDS = ("axiom", "principle", "anti_principle")
 _CITATION_FIELDS = {"axiom": "axiom_refs", "principle": "principle_refs"}
 _BAD_ESCAPE = re.compile(r"%(?![a-fA-F0-9]{2})")
@@ -251,6 +252,11 @@ def _public_text(value, field=""):
             _public_text(child, field)
 
 
+def _search_text(value):
+    """Ignore case, and treat a typographic apostrophe as the straight one."""
+    return value.casefold().replace("\u2019", "'")
+
+
 class ComponentSnapshot:
     """Private preindexed copies of one validated public index revision."""
 
@@ -259,7 +265,7 @@ class ComponentSnapshot:
             raise AttributeError("component snapshots are immutable")
         object.__setattr__(self, name, value)
 
-    def __init__(self, index, *, fresh_runs=None, evidence_root=None, local_run_evidence=None):
+    def __init__(self, index, *, fresh_runs=None, evidence_root=None, local_run_evidence=None, source_root=None):
         # Detach before validation: later caller mutation cannot change requests.
         index = copy.deepcopy(index)
         canonical = _json(index)
@@ -289,22 +295,64 @@ class ComponentSnapshot:
         self.revision = hashlib.sha256(revision_bytes).hexdigest()
         summaries = views["list"]
         organs = {row["organ_id"]: row for row in index["nodes"]["organ"]}
+        rattle = index.get("rattle")
+        self.programs = None
+        for view in (*views["by_proof"].values(), *(item for view in views["by_component"].values() for item in view["proofs"])):
+            view.update(component_rattle.computation_words(rattle, view["proof"]["proof_id"].split("::")[-1]))
+        for identity, view in views.get("cores", {}).items():
+            view.update(component_rattle.computation_words(rattle, identity))
+        # Dafny texts are read once, here, for the detail routes; the overview and the lists do not carry them.
+        proof_root = resource_root.microcosm_root() if source_root is not None else None
+        self.proof_sources = {(kind, identity): component_programs.load_proof_sources(files, proof_root)
+                              for kind, owners in zip(("proofs", "cores"), component_programs.proof_files(index), strict=True)
+                              for identity, files in owners.items()}
+        if rattle is not None:
+            for identity, view in views["by_component"].items():
+                view["rattle"] = component_rattle.component_detail(rattle, identity)
+            self.rattle = _json(component_rattle.listing(rattle))
+            rules = component_rattle.rule_index(rattle)
+            if "program_files" in rattle:
+                # The only read of source text: once, here, checked against the recorded SHA-256.
+                self.programs = component_programs.Programs(
+                    index, component_programs.load_sources(index, source_root) if source_root is not None else None)
+                for name, row in rules.items():
+                    row["generated_python"] = self.programs.generated(name)
+                for identity, view in views["by_component"].items():
+                    view["source_files"] = self.programs.component_files(identity)
+            self.rattle_rules = {name: _json(row) for name, row in rules.items()}
+            self.rattle_texts = _json(component_rattle.texts(rattle))
+            if len(self.rattle_texts) > component_rattle.MAX_TEXTS_BYTES:
+                raise ValueError("Rattle texts exceed their response limit")
+            for name, encoded in self.rattle_rules.items():
+                if len(encoded) > component_rattle.MAX_RULE_BYTES:
+                    raise ValueError("Rattle rule view exceeds its response limit: " + name)
+        else:
+            self.rattle, self.rattle_texts, self.rattle_rules = None, None, {}
         self.components, self.summaries = {}, {}
         for row in summaries:
             identity = row["organ_id"]
             classification = {key: organs[identity][key] for key in _CLASSIFICATION_FIELDS}
             view = views["by_component"][identity]
             view["classification"] = row["classification"] = classification
-            self.components[identity], self.summaries[identity] = _json(view), _json(row)
+            if rattle is not None:
+                words = component_rattle.component_words(rattle, identity)
+                view.update(words)
+                row.update(words)
+            listed = row if rattle is None else {**row, "rattle": component_rattle.component_list_row(rattle, identity)}
+            self.components[identity], self.summaries[identity] = _json(view), _json(listed)
         self.claims = {row["claim_id"]: _json(row) for row in index["nodes"]["claim"]}
         self.proofs = {identity: _json(view) for identity, view in views["by_proof"].items()}
         self.filters = {key: defaultdict(set) for key in _CLASSIFICATION_FIELDS}
         for row in index["nodes"]["organ"]:
             for key in _CLASSIFICATION_FIELDS:
                 self.filters[key][row[key]].add(row["organ_id"])
+        # A component is listed under each kind of which it calls at least one contract.
+        self.rattle_kinds = {} if rattle is None else {
+            kind: frozenset(identity for identity, item in rattle["components"].items() if item["by_kind"][kind])
+            for kind in component_rattle.COMPONENT_KINDS}
         self.ids = tuple(sorted(self.components))
-        self.search_text = MappingProxyType({row["organ_id"]: "\n".join(
-            row[field] for field in ("organ_id", "title", "summary")).casefold()
+        self.search_text = MappingProxyType({row["organ_id"]: _search_text("\n".join(
+            row[field] for field in ("organ_id", "title", "summary", "does") if field in row))
             for row in summaries})
         self.nodes = {}
         for kind, rows in index["nodes"].items():
@@ -346,13 +394,18 @@ class ComponentSnapshot:
             row = dict(summary_by_id[identity])
             view = views["by_component"][identity]
             outgoing = outgoing_by_component[identity]
+            if rattle is not None and "computations" in rattle:
+                row["proof_questions"] = [item["question"] for item in view["proofs"]]
             row.update(proof_ids=[item["proof"]["proof_id"] for item in view["proofs"]],
                        receipt_refs=[receipt_views[key]
                                      for key in self.receipts_by_component[identity]],
+                       linked_result_count=sum(edge["kind"] == "emits_receipt" for edge in outgoing),
                        wires_to=sorted(edge["to"] for edge in outgoing if edge["kind"] == "wires_to"),
                        doctrine_ref_ids=sorted({edge["to"] for edge in outgoing
                                                 if edge["to_type"] == "doctrine_ref"}),
                        route_ids=sorted(routes_by_component[identity]))
+            if rattle is not None:
+                row["rattle"] = component_rattle.component_summary(rattle, identity)
             overview_components.append(row)
         overview = {"components": overview_components,
                     "kernels": [_overview_record(views["by_proof"][key]) for key in sorted(self.proofs)],
@@ -362,6 +415,8 @@ class ComponentSnapshot:
                     "cores": [_overview_record(views["cores"][key]) for key in sorted(self.cores)],
                     "local_runs": local_runs,
                     "explorer": _overview_explorer(views.get("explorer", index.get("explorer", {})))}
+        if rattle is not None:
+            overview["rattle"] = component_rattle.overview(rattle)
         self.overview = _json(self.envelope(overview))
         if len(self.overview) > MAX_OVERVIEW_BYTES:
             raise ValueError("component overview exceeds encoded response limit")
@@ -436,7 +491,7 @@ class ComponentSnapshot:
         self.filters = {key: MappingProxyType({value: frozenset(ids) for value, ids in lookup.items()})
                         for key, lookup in self.filters.items()}
         for name in ("components", "summaries", "claims", "proofs", "filters",
-                     "nodes", "receipts", "receipts_by_component", "adjacency", "cores", "rules"):
+                     "nodes", "receipts", "receipts_by_component", "adjacency", "cores", "rules", "rattle_rules"):
             setattr(self, name, MappingProxyType(getattr(self, name)))
         self._sealed = True
 
@@ -444,8 +499,11 @@ class ComponentSnapshot:
         return {"schema_version": API_SCHEMA, "snapshot_revision": self.revision, "data": data}
 
 
-def load_snapshot(index_file=None, *, fresh_runs=None, evidence_root=None):
-    """Read one explicitly selected or packaged index; invalid input fails closed."""
+def load_snapshot(index_file=None, *, fresh_runs=None, evidence_root=None, source_root=None):
+    """Read one explicitly selected or packaged index; invalid input fails closed.
+
+    ``source_root`` holds the installed packages; without it no source text is read.
+    """
     path = (Path(index_file) if index_file is not None
             else resource_root.microcosm_root() / component_index.INDEX_REF)
     if path.is_symlink() or not path.is_file():
@@ -455,7 +513,7 @@ def load_snapshot(index_file=None, *, fresh_runs=None, evidence_root=None):
     if len(raw) > MAX_INDEX_BYTES:
         raise ValueError("component index exceeds snapshot size limit")
     return ComponentSnapshot(loads_json_strict(raw.decode("utf-8"), "component index"),
-                             fresh_runs=fresh_runs, evidence_root=evidence_root)
+                             fresh_runs=fresh_runs, evidence_root=evidence_root, source_root=source_root)
 
 
 def _parameters(raw):
@@ -571,6 +629,36 @@ def _dispatch(snapshot, path, query):
     if path == API_PREFIX + "/doctrine":
         _allowed(query, {})
         return json.loads(snapshot.doctrine)
+    if path == API_PREFIX + "/rattle":
+        _allowed(query, {})
+        if snapshot.rattle is None:
+            raise APIError(404, "not_found", "no Rattle records in this snapshot")
+        return json.loads(snapshot.rattle)
+    if path == API_PREFIX + "/rattle/texts":
+        _allowed(query, {})
+        if snapshot.rattle_texts is None:
+            raise APIError(404, "not_found", "no Rattle records in this snapshot")
+        return json.loads(snapshot.rattle_texts)
+    if path == API_PREFIX + "/programs" or path.startswith(API_PREFIX + "/programs/source/"):
+        _allowed(query, {})
+        if snapshot.programs is None:
+            raise APIError(404, "not_found", "no source file records in this snapshot")
+        if path == API_PREFIX + "/programs":
+            return snapshot.programs.outline()
+        module = path.removeprefix(API_PREFIX + "/programs/source/")
+        if len(module) > 160 or not component_programs.MODULE.fullmatch(module):
+            _bad("malformed resource ID")
+        if not snapshot.programs.has(module):
+            raise APIError(404, "unknown_id", "unknown resource ID")
+        return snapshot.programs.source(module)
+    if path.startswith(API_PREFIX + "/rattle/rules/"):
+        _allowed(query, {})
+        identity = path.removeprefix(API_PREFIX + "/rattle/rules/")
+        if not _RATTLE_RULE.fullmatch(identity):
+            _bad("malformed resource ID")
+        if identity not in snapshot.rattle_rules:
+            raise APIError(404, "unknown_id", "unknown resource ID")
+        return json.loads(snapshot.rattle_rules[identity])
     parts = path.removeprefix(API_PREFIX + "/").split("/")
     if not path.startswith(API_PREFIX + "/") or len(parts) not in (1, 2):
         raise APIError(404, "not_found", "unknown API route")
@@ -588,11 +676,14 @@ def _dispatch(snapshot, path, query):
             _bad("malformed resource ID")
         if identity not in store:
             raise APIError(404, "unknown_id", "unknown resource ID")
-        return json.loads(store[identity])
+        view = json.loads(store[identity])
+        if (resource, identity) in snapshot.proof_sources:
+            (view["proof"] if resource == "proofs" else view)["source_files"] = snapshot.proof_sources[resource, identity]
+        return view
     if resource == "components":
-        _allowed(query, {*_CLASSIFICATION_FIELDS, "q", "limit", "cursor"})
+        _allowed(query, {*_CLASSIFICATION_FIELDS, "rattle_kind", "q", "limit", "cursor"})
         ids = set(snapshot.ids)
-        search = query.get("q", "").strip().casefold()
+        search = _search_text(query.get("q", "").strip())
         if "q" in query:
             if not search or len(query["q"]) > MAX_SEARCH_LENGTH:
                 _bad("search must contain 1 to 160 characters with non-whitespace text")
@@ -602,8 +693,14 @@ def _dispatch(snapshot, path, query):
                 if not _LABEL.fullmatch(query[name]) or query[name] not in lookup:
                     _bad("unknown component filter")
                 ids.intersection_update(lookup[query[name]])
+        if "rattle_kind" in query:
+            if query["rattle_kind"] not in snapshot.rattle_kinds:
+                _bad("unknown component filter")
+            ids &= snapshot.rattle_kinds[query["rattle_kind"]]
         rows = [snapshot.summaries[key] for key in sorted(ids)]
         identity = [resource, *[query.get(key) for key in _CLASSIFICATION_FIELDS]]
+        if "rattle_kind" in query:
+            identity.append(["rattle_kind", query["rattle_kind"]])
         if search:
             identity.append(search)
     elif resource in {"claims", "proofs", "cores"}:
@@ -638,9 +735,9 @@ class ComponentApplication:
         with self._lock:
             return self._snapshot.revision
 
-    def replace_index(self, index, *, fresh_runs=None, evidence_root=None):
+    def replace_index(self, index, *, fresh_runs=None, evidence_root=None, source_root=None):
         """Validate and build off-lock, then atomically replace all derived state."""
-        replacement = ComponentSnapshot(index, fresh_runs=fresh_runs, evidence_root=evidence_root)
+        replacement = ComponentSnapshot(index, fresh_runs=fresh_runs, evidence_root=evidence_root, source_root=source_root)
         with self._lock:
             self._snapshot = replacement
             self._cache.clear()
@@ -840,7 +937,8 @@ def serve(args):
         if getattr(args, "evidence_root", None) is not None and getattr(args, "fresh_runs", None) is None:
             raise ValueError("evidence root requires explicit saved-run directory")
         application = ComponentApplication(load_snapshot(args.index,
-            fresh_runs=getattr(args, "fresh_runs", None), evidence_root=getattr(args, "evidence_root", None)))
+            fresh_runs=getattr(args, "fresh_runs", None), evidence_root=getattr(args, "evidence_root", None),
+            source_root=component_programs.CODE_ROOT))
     except Exception:
         print("serve-components: invalid loopback configuration or component index", file=sys.stderr)
         return 2

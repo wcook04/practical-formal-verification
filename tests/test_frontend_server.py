@@ -10,9 +10,12 @@ SHA-256 the served snapshot records for it.
 
 import hashlib
 from http.client import HTTPConnection
+import importlib
 import importlib.util
 import json
 from pathlib import Path
+import struct
+import sys
 import threading
 from wsgiref.simple_server import make_server
 
@@ -70,13 +73,22 @@ def explorer(backend):
 
 
 def test_client_routes_load_the_app_shell(explorer):
-    for path in ("/", "/components/mcp_tool_authority_replay", "/proofs/proof%3A%3Adafny%3A%3Amcp_authority", "/coverage"):
+    for path in ("/", "/components/mcp_tool_authority_replay", "/proofs/proof%3A%3Adafny%3A%3Amcp_authority", "/coverage",
+                 "/contracts", "/contracts?kind=values&q=total", "/contracts/benchmark_held_out_guard_total",
+                 "/contracts/benchmark_held_out_guard_total?from=%2Fcomponents%2Fx%23c-y"):
         status, headers, body = explorer(path)
         assert status == 200
         assert headers["content-type"].startswith("text/html")
         assert b'src="/src/main.js"' in body
     status, headers, _ = explorer("/src/main.js")
     assert status == 200 and headers["content-type"].startswith("text/javascript")
+    for path in ("/src/views/contract.js", "/src/views/contracts.js", "/src/rattle.js"):
+        status, headers, _ = explorer(path)
+        assert status == 200 and headers["content-type"].startswith("text/javascript")
+    status, headers, body = explorer("/assets/contracts.css")
+    assert status == 200 and headers["content-type"].startswith("text/css") and b"--kind-values" in body
+    status, _, shell = explorer("/")
+    assert b'href="/assets/contracts.css"' in shell and b'href="/contracts"' in shell
 
 
 def test_only_files_below_frontend_are_served(explorer):
@@ -101,6 +113,8 @@ def test_api_requests_pass_through_unchanged(explorer, backend):
     assert status == 404 and json.loads(body)["error"]["code"] == "unknown_id"
     status, _, body = explorer("/api/v1/components?q=%20")
     assert status == 400 and json.loads(body)["error"]["code"] == "invalid_parameters"
+    status, _, body = explorer("/api/v1/rattle/rules/no_such_contract")
+    assert status == 404 and json.loads(body)["error"]["code"] == "unknown_id"
     status, headers, body = explorer("/api/v1/coverage", method="HEAD")
     assert status == 200 and body == b"" and headers["x-plectis-snapshot-revision"]
 
@@ -183,7 +197,7 @@ def test_proxy_preserves_gzip_conditional_and_head_representation(explorer):
 
 def test_static_assets_compress_revalidate_and_preserve_head(explorer):
     import gzip
-    path = '/src/map/engine.js'
+    path = '/src/map/host.js'
     status, plain_headers, plain = explorer(path)
     assert status == 200 and 'content-encoding' not in plain_headers
     status, headers, body = explorer(path, headers={'Accept-Encoding': 'gzip'})
@@ -275,7 +289,7 @@ def test_http11_revalidation_and_head_keep_the_connection_framed(backend):
         assert response.getheader("Content-Length") == str(len(body))
         client.request("GET", "/src/main.js")
         response = client.getresponse()
-        assert response.status == 200 and b"render()" in response.read()
+        assert response.status == 200 and b"async function render(" in response.read()
         assert client.sock is socket
     finally:
         client.close()
@@ -305,3 +319,135 @@ def test_cold_asset_reads_for_different_files_do_not_block_each_other(tmp_path, 
         assert server._asset_pending == {}
     finally:
         server.server_close()
+
+
+def test_the_slowest_record_is_asked_for_at_the_start(backend):
+    serve = _load_serve()
+    server = serve.ExplorerServer(("127.0.0.1", 0), backend)
+    gone = serve.ExplorerServer(("127.0.0.1", 0), "http://127.0.0.1:9")
+    try:
+        server.warm()
+        gone.warm()  # no backend there: nothing to report before a reader asks
+    finally:
+        server.server_close()
+        gone.server_close()
+
+
+def test_a_shared_link_shows_the_page_s_own_title_words_and_picture(tmp_path):
+    import re
+    spec = importlib.util.spec_from_file_location("plectis_page_heads", ROOT / "frontend" / "page_heads.py")
+    heads_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(heads_module)
+
+    def record(path, data):
+        target = tmp_path / "api" / "v1" / f"{path}.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps({"data": data}), encoding="utf-8")
+    record("components", {"items": [{"organ_id": "one", "title": "Check \"one\" & two", "summary": "It checks one thing."}]})
+    record("components/one", {"rattle": {"contracts": 8}})
+    record("rattle/rules/clock_distance", {"claim": "The shorter way round. " + "A long second sentence follows here. " * 9})
+    record("rattle/rules/asked", {"claim": "The shorter way round. " + "A long second sentence follows here. " * 9,
+                                  "question": "How far apart are two times of day?"})
+    record("proofs/proof~3a~3adafny~3a~3amcp_authority", {"modeled_contracts": [{"statement": "Each flag matches its rule."}]})
+    record("cores/repair", {"statement": "The plan is the least one."})
+    for name in ("assets/share/map.png", "share/contracts/clock_distance.png"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        size = (1000, 525) if name.startswith("share/contracts/") else (1200, 630)
+        (tmp_path / name).write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", *size))
+    encode = lambda identity: identity.replace(":", "~3a")  # noqa: E731
+    heads = heads_module.Heads(tmp_path, encode)
+    shell = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+
+    contract = heads.write(shell, "contracts/clock_distance")
+    assert "<title>Clock distance, proved for every input · Practical Formal Verification</title>" in contract
+    assert 'property="og:image" content="https://wcook04.github.io/practical-formal-verification/explorer/share/contracts/clock_distance.png"' in contract
+    assert 'property="og:image:width" content="1000"' in contract and 'property="og:image:height" content="525"' in contract
+    words = re.search(r'property="og:description" content="([^"]*)"', contract)[1]
+    assert words.startswith("The shorter way round.") and words.endswith(".") and len(words) <= heads_module.DESCRIPTION_LIMIT
+    asked = heads.of("contracts/asked")
+    assert asked["title"] == "How far apart are two times of day?" and len(asked["description"]) <= heads_module.DESCRIPTION_LIMIT
+    assert asked["description"].startswith("asked answers this, and is proved") and "The shorter way round." in asked["description"]
+    component = heads.write(shell, "components/one")
+    assert "Check &quot;one&quot; &amp; two" in component and "It calls 8 functions proved in Rattle." in component
+    assert "explorer/assets/share/map.png" in component  # no picture of its own yet
+    assert "MCP authority, proved in Dafny" in heads.write(shell, "proofs/proof::dafny::mcp_authority")
+    assert heads.of("proofs/core::dafny::repair")["title"] == heads.of("proofs/repair")["title"] == "Repair planner, proved in Dafny"
+    # Every fixed page of the export has words of its own, and no two share a title.
+    export = (ROOT / "frontend" / "export_static.py").read_text(encoding="utf-8")
+    fixed = re.findall(r'"([^"]*)"', re.search(r"routes = \[(.*?)\]", export)[1])
+    assert set(fixed) == set(heads_module.PAGES)
+    assert len({heads.of(route)["title"] for route in fixed}) == len(fixed)
+    names = (ROOT / "frontend" / "src" / "evidence.js").read_text(encoding="utf-8")
+    for core, name in heads_module.CORE_NAMES.items():
+        assert f"{core}: ['{name}'" in names
+
+
+def _frontend_module(name):
+    if str(ROOT / "frontend") not in sys.path:
+        sys.path.insert(0, str(ROOT / "frontend"))
+    return importlib.import_module(name)
+
+
+def test_an_exported_page_names_every_script_it_imports():
+    import re
+    page_scripts = _frontend_module("page_scripts")
+    src = ROOT / "frontend" / "src"
+    scripts = page_scripts.Scripts(src)
+    shell = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    export = (ROOT / "frontend" / "export_static.py").read_text(encoding="utf-8")
+    routes = re.findall(r'"([^"]*)"', re.search(r"routes = \[(.*?)\]", export)[1])
+    for route in [*routes, "contracts/a", "components/a", "proofs/a"]:
+        named = scripts.of(route)
+        assert len(set(named)) == len(named) and "src/main.js" not in named
+        reached = {src / "main.js", *(ROOT / "frontend" / path for path in named)}
+        assert scripts.views[scripts.view(route)] in {path.resolve() for path in reached}
+        # Nothing that any of them imports is missing from the page.
+        for path in reached:
+            for found in re.findall(r"""(?:from|import)\s*['"](\.{1,2}/[^'"]+)['"]""", path.read_text(encoding="utf-8")):
+                assert (path.parent / found).resolve() in {p.resolve() for p in reached}, (route, path.name, found)
+    page = scripts.write(shell, "contracts/a")
+    assert page.index('modulepreload" href="../src/views/contract.js"') < page.index('<script type="module"')
+    assert 'modulepreload" href="/src/' not in page
+    # The record a page draws first is named too, under the file name the export gives it.
+    assert '<link rel="preload" as="fetch" crossorigin href="../api/v1/rattle/rules/a.json">' in page
+    assert scripts.records("components/a:b", file_id=lambda i: i.replace(":", "~3a")) == ["overview-map.json", "components/a~3ab.json"]
+    assert scripts.records("components/a", exported=False) == ["overview?view=map"] and scripts.records("guide") == []
+
+
+def test_an_exported_page_holds_its_record_for_a_reader_without_scripts(tmp_path):
+    import xml.etree.ElementTree as ElementTree
+    page_heads, page_text = _frontend_module("page_heads"), _frontend_module("page_text")
+
+    def record(path, data):
+        target = tmp_path / "api" / "v1" / f"{path}.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps({"data": data}), encoding="utf-8")
+    record("components", {"items": [{"organ_id": "one", "title": "Check one", "summary": "It checks one thing.", "does": "Checks one thing."}]})
+    record("rattle/texts", {"contracts": {"clock_distance": {"question": "How far apart are two times of day?"}}})
+    record("components/one", {"rattle": {"contracts": 1, "rules": [{"name": "clock_distance"}]}})
+    record("rattle/rules/clock_distance", {
+        "claim": "The shorter way round.", "kind": "values", "examples": 9, "owner": {"type": "component", "id": "one"},
+        "contract_text": {"source": "formal/rattle/a.rt", "line_start": 3, "line_end": 8, "text": "fn a(b: u32) -> u32\n    ensures { b <= 1 && b < 2 }\n"}})
+    record("proofs/proof~3a~3adafny~3a~3aegress", {"modeled_contracts": [
+        {"statement": "Each flag matches its rule.", "limits": "Lowercasing is trusted.", "entry_theorem_refs": ["formal/E.dfy#Exact"]}]})
+    encode = lambda identity: identity.replace(":", "~3a")  # noqa: E731
+    facts = {"components": ["one"], "rattle_rules": ["clock_distance"], "proofs": ["proof::dafny::egress"], "cores": []}
+    texts = page_text.Texts(page_heads.Heads(tmp_path, encode), facts, encode, "0123abc")
+    shell = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+
+    contract = texts.write(shell, "contracts/clock_distance")
+    words = contract.partition("<noscript>")[2].partition("</noscript>")[0]
+    assert "ensures { b &lt;= 1 &amp;&amp; b &lt; 2 }" in words and "9 worked examples" in words
+    assert "practical-formal-verification/blob/0123abc/formal/rattle/a.rt#L3-L8" in words
+    assert 'href="../components/one"' in words and 'href="../api/v1/rattle/rules/clock_distance.json"' in words
+    assert '<link rel="describedby" type="text/plain" href="../llms.txt">' in contract
+    component = texts.of("components/one")
+    assert '<a href="../contracts/clock_distance">How far apart are two times of day? (clock_distance)</a>' in component
+    assert component.index("<p>Checks one thing.</p>") < component.index("<p>It checks one thing.</p>")
+    proof = texts.of("proofs/proof::dafny::egress")
+    assert "Limits: Lowercasing is trusted." in proof and "formal/E.dfy" in proof
+    assert 'href="proofs/proof%3A%3Adafny%3A%3Aegress"' in texts.of("coverage")
+    guide = page_text.llms_txt(facts, page_heads.SITE_URL)
+    assert "rattle/rules/clock_distance.json" in guide and "—" not in guide
+    rows = ElementTree.fromstring(page_text.sitemap(["", "contracts/clock_distance"], page_heads.SITE_URL, "2026-12-21"))
+    assert [row[0].text for row in rows] == [page_heads.SITE_URL, page_heads.SITE_URL + "contracts/clock_distance"]

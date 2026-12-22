@@ -1,0 +1,1277 @@
+// bridge_campaign_dag_validation
+fn accumulate_bridge_observed_fixtures(count: u32, observed: bool) -> u32
+    ensures exact { result ≡ cond (observed && ltb count 4294967295) (count + 1) count }
+    ensures bounds { count ≤ result }
+    ensures counted_fixture { (ltb count result) ≡ (observed && ltb count 4294967295) }
+{
+    if !observed || count == 4294967295 { return count; }
+    count + 1
+}
+
+// formal_math_lean_proof_witness
+fn add_lean_witness_declarations(accumulated: u32, file_count: u32) -> u32
+    ensures exact { result ≡ cond (leb (accumulated + file_count) 4294967295) (accumulated + file_count) 4294967295 }
+    ensures preserves_prior_declarations { accumulated ≤ result }
+    ensures contribution_bound { result - accumulated ≤ file_count }
+    ensures unchanged_only_at_zero_or_capacity { eqb result accumulated ≡ (eqb file_count 0 || eqb accumulated 4294967295) }
+{
+    saturating_add(accumulated, file_count)
+}
+
+// formal_evidence_cell_anchor_resolver
+fn add_registry_source_anchors(accumulated: u32, cell_count: u32) -> u32
+    ensures exact { result ≡ cond (leb (accumulated + cell_count) 4294967295) (accumulated + cell_count) 4294967295 }
+    ensures preserves_prior_anchors { accumulated ≤ result }
+    ensures contribution_bound { result - accumulated ≤ cell_count }
+    ensures unchanged_only_at_zero_or_capacity { eqb result accumulated ≡ (eqb cell_count 0 || eqb accumulated 4294967295) }
+{
+    saturating_add(accumulated, cell_count)
+}
+
+// batch9_macro_engines_capsule
+fn advance_mission_edge_degree(remaining: u32, registering: bool) -> u32
+    ensures exact { result ≡ cond registering (cond (eqb remaining 4294967295) remaining (remaining + 1)) (cond (eqb remaining 0) 0 (remaining - 1)) }
+    ensures target_is_ready { (eqb result 0) ≡ ((not registering) && leb remaining 1) }
+{
+    if registering {
+        if remaining == 4294967295 { return remaining; }
+        return remaining + 1;
+    }
+    if remaining == 0 { return 0; }
+    remaining - 1
+}
+
+// batch11_saturation_engines_capsule
+fn affinity_clock_distance(a: u32, b: u32) -> u32
+    ensures exact {
+        result ≡ cond (ltb a 1440 && ltb b 1440)
+            (cond (leb a b)
+                (cond (leb (b - a) 720) (b - a) (1440 - (b - a)))
+                (cond (leb (a - b) 720) (a - b) (1440 - (a - b))))
+            0
+    }
+    ensures bounded { result ≤ 720 }
+    ensures coincidence { (eqb result 0) ≡ ((not (ltb a 1440)) || (not (ltb b 1440)) || eqb a b) }
+{
+    if a >= 1440 || b >= 1440 { return 0; }
+    if a <= b {
+        if b - a <= 720 { return b - a; }
+        return 1440 - (b - a);
+    }
+    if a - b <= 720 { return a - b; }
+    1440 - (a - b)
+}
+
+// annex_knowledge_routing
+fn annex_weighted_match_total(structured: u32, family: u32, open_first: u32, notes: u32) -> u32
+    ensures exact { result ≡ cond (leb (structured + family + open_first + notes) 4294967295) (structured + family + open_first + notes) 4294967295 }
+    ensures covers_structured_score { structured ≤ result }
+    ensures covers_family_score { family ≤ result }
+    ensures covers_open_first_score { open_first ≤ result }
+    ensures covers_note_score { notes ≤ result }
+    ensures recovers_notes_below_cap { result < 4294967295 → result - (structured + family + open_first) ≡ notes }
+{
+    saturating_add_four(structured, family, open_first, notes)
+}
+
+// pattern_assimilation_step
+fn assimilation_closeout_evidence_tally(prior: u32, observed: bool) -> u32
+    ensures exact { result ≡ cond (observed && ltb prior 4294967295) (prior + 1) prior }
+    ensures retains_existing_evidence { prior ≤ result }
+    ensures one_record_at_most { result ≤ prior + 1 }
+    ensures credit_requires_observation { (ltb prior result) ≡ (observed && ltb prior 4294967295) }
+{
+    bounded_increment_if(prior, observed)
+}
+
+// mathematical_strategy_atlas_hypothesis_scorer
+fn atlas_bounded_retrieval_bonus(weighted_hits: u32, cap: u32) -> u32
+    ensures exact { result ≡ cond (leb weighted_hits cap) weighted_hits cap }
+    ensures respects_configured_cap { result ≤ cap }
+    ensures cap_binds_iff_truncated { (ltb result weighted_hits) ≡ (ltb cap weighted_hits) }
+{
+    unsigned_minimum(weighted_hits, cap)
+}
+
+// mathematical_strategy_atlas_hypothesis_scorer
+fn atlas_offset_weighted_score(triggers: u32, negatives: u32, bonus: u32) -> u32
+    ensures exact { result ≡ cond ((leb (negatives + negatives + negatives) 2147483648) && (leb (triggers + triggers + triggers + triggers + bonus) 2147483647)) ((2147483648 - (negatives + negatives + negatives)) + triggers + triggers + triggers + triggers + bonus) 0 }
+    ensures weighted_balance { (negatives + negatives + negatives) ≤ 2147483648 → (triggers + triggers + triggers + triggers + bonus) ≤ 2147483647 → result + negatives + negatives + negatives ≡ 2147483648 + triggers + triggers + triggers + triggers + bonus }
+    ensures nonnegative_score_iff_supported { (negatives + negatives + negatives) ≤ 2147483648 → (triggers + triggers + triggers + triggers + bonus) ≤ 2147483647 → (leb 2147483648 result) ≡ (leb (negatives + negatives + negatives) (triggers + triggers + triggers + triggers + bonus)) }
+    ensures zero_iff_outside_range { (eqb result 0) ≡ ((ltb 2147483648 (negatives + negatives + negatives)) || (ltb 2147483647 (triggers + triggers + triggers + triggers + bonus))) }
+{
+    if negatives > 715827882 || triggers > 536870911 || bonus > 2147483647 { return 0; }
+    if triggers + triggers + triggers + triggers > 2147483647 - bonus { return 0; }
+    2147483648 - (negatives + negatives + negatives) + triggers + triggers + triggers + triggers + bonus
+}
+
+// mechanistic_interpretability_circuit_attribution_replay
+fn attribution_depth_after_node(remaining: u32) -> u32
+    ensures exact { result ≡ remaining - 1 }
+    ensures exhausted_after_last_node { (eqb result 0) ≡ (leb remaining 1) }
+    ensures spends_one_remaining_slot { 0 < remaining → result + 1 ≡ remaining }
+{
+    if remaining == 0 { return 0; }
+    remaining - 1
+}
+
+// batch5_authority_systems_capsule
+fn authority_trace_omitted_chars(length: u32, width: u32) -> u32
+    ensures exact { result ≡ cond (leb length width) 0 (length - (width - 48)) }
+    ensures bounded { result ≤ length }
+    ensures omits_exactly_when_over_width { (ltb 0 result) ≡ (ltb width length) }
+    ensures pointer_budget_conserved { 48 ≤ width → width < length → (length - result) + 48 ≡ width }
+{
+    if length <= width { return 0; }
+    if width <= 48 { return length; }
+    length - (width - 48)
+}
+
+// agent_benchmark_integrity_anti_gaming_replay
+fn benchmark_held_out_guard_total(total: u32, case_guards: u32) -> u32
+    ensures exact { result ≡ cond (leb (total + case_guards) 4294967295) (total + case_guards) 4294967295 }
+    ensures retains_prior_guards { total ≤ result }
+    ensures adds_at_most_supplied_guards { result - total ≤ case_guards }
+    ensures recovers_case_guards_below_cap { result < 4294967295 → result - total ≡ case_guards }
+{
+    saturating_add(total, case_guards)
+}
+
+// bounded_autonomy_campaign_packet
+fn bound_campaign_draft_count(limit: u32, offered: u32) -> u32
+    ensures exact { result ≡ cond (leb limit offered) limit offered }
+    ensures bound_0 { result ≤ limit }
+    ensures bound_1 { result ≤ offered }
+    ensures unused_capacity { (limit - result) ≡ (limit - offered) }
+{
+    unsigned_minimum(limit, offered)
+}
+
+// bridge_phase_continuity_runtime
+fn bridge_receipt_write_allowance(requested: u32, blocked: u32, enabled: bool) -> u32
+    ensures exact { result ≡ cond enabled (requested - blocked) 0 }
+    ensures bounded { result ≤ requested }
+    ensures partition_allowed_paths { enabled ≡ true → blocked ≤ requested → result + blocked ≡ requested }
+    ensures zero_allowance_iff_disabled_or_all_blocked { (eqb result 0) ≡ ((not enabled) || leb requested blocked) }
+{
+    if !enabled || blocked >= requested { return 0; }
+    requested - blocked
+}
+
+// certificate_kernel_execution_lab
+fn certificate_analyzer_declaration_total(previous: u32, file_count: u32) -> u32
+    ensures exact { result ≡ cond (leb (previous + file_count) 4294967295) (previous + file_count) 4294967295 }
+    ensures monotonic { previous ≤ result }
+    ensures contributes_file_declarations { file_count ≤ result }
+    ensures grows_iff_file_contributes_before_saturation { (ltb previous result) ≡ ((ltb 0 file_count) && (ltb previous 4294967295)) }
+{
+    saturating_add(previous, file_count)
+}
+
+// batch8_compliance_pipeline_capsule
+fn charge_compliance_shard_group(used: u32) -> u32
+    ensures exact { result ≡ cond (eqb used 4294967295) 4294967295 (used + 1) }
+    ensures bound_0 { used ≤ result }
+    ensures group_cap_reached { (leb 2 result) ≡ (leb 1 used) }
+{
+    saturating_increment(used)
+}
+
+// batch8_structural_theses_capsule
+fn classify_structural_negative_fixture(survivor_only: bool, forward_breach: bool, leaked_control: bool) -> u32
+    ensures exact { result ≡ cond survivor_only 1 (cond forward_breach 2 (cond leaked_control 3 0)) }
+    ensures bound_0 { result ≤ 3 }
+    ensures fixture_dispatch_exists { (ltb 0 result) ≡ (survivor_only || forward_breach || leaked_control) }
+{
+    first_true_code(survivor_only, forward_breach, leaked_control)
+}
+
+// agent_closeout_faithfulness_audit
+fn closeout_checked_pytest_pass_total(total: u32, passed: bool, checked: bool) -> u32
+    ensures exact { result ≡ cond (passed && checked && ltb total 4294967295) (total + 1) total }
+    ensures retains_checked_passes { total ≤ result }
+    ensures at_most_one_checked_pass { result ≤ total + 1 }
+    ensures growth_requires_pass { total < result → passed ≡ true }
+    ensures growth_requires_explicit_check { total < result → checked ≡ true }
+{
+    bounded_increment_if_both(total, passed, checked)
+}
+
+// agent_closeout_faithfulness_audit
+fn closeout_verified_claim_total(total: u32, verified: bool) -> u32
+    ensures exact { result ≡ cond (verified && ltb total 4294967295) (total + 1) total }
+    ensures retains_verified_claims { total ≤ result }
+    ensures at_most_one_verified_claim { result ≤ total + 1 }
+    ensures growth_requires_witness { total < result → verified ≡ true }
+{
+    bounded_increment_if(total, verified)
+}
+
+// batch10_cold_eval_honesty_capsule
+fn cold_eval_fixture_private_reference_total(total: u32, user_path: bool, workspace_path: bool) -> u32
+    ensures exact { result ≡ cond ((user_path || workspace_path) && ltb total 4294967295) (total + 1) total }
+    ensures retains_private_reference_count { total ≤ result }
+    ensures at_most_one_hit_even_when_both_match { result ≤ total + 1 }
+    ensures growth_requires_path_match { total < result → (user_path || workspace_path) ≡ true }
+{
+    if (!user_path && !workspace_path) || total == 4294967295 { return total; }
+    total + 1
+}
+
+// concurrency_mission_control
+fn concurrency_authority_collapse_total(bridge: u32, repair: u32, ledger: u32, lane: u32) -> u32
+    ensures exact {
+        result ≡ cond (leb (bridge + repair + ledger + lane) 4294967295)
+            (bridge + repair + ledger + lane) 4294967295
+    }
+    ensures monotonic { bridge ≤ result }
+    ensures clean_iff_all_sources_clean { (eqb result 0) ≡ ((eqb bridge 0) && (eqb repair 0) && (eqb ledger 0) && (eqb lane 0)) }
+    ensures wide_fallback_trigger_exact { (eqb result 4294967295) ≡ (leb 4294967295 (bridge + repair + ledger + lane)) }
+{
+    saturating_add_four(bridge, repair, ledger, lane)
+}
+
+// corpus_readiness_mathlib_absence_gate
+fn corpus_receipt_suffix_start(parts: u32, reverse_offset: u32) -> u32
+    ensures exact { result ≡ parts - (reverse_offset + 1) }
+    ensures bounded { result ≤ parts }
+    ensures valid_offset_points_inside_path { reverse_offset < parts → result < parts }
+    ensures forward_reverse_partition { reverse_offset < parts → result + reverse_offset + 1 ≡ parts }
+{
+    reverse_suffix_index(parts, reverse_offset)
+}
+
+// indirect_prompt_injection_information_flow_policy_replay
+fn count_blocked_public_output_without_action(total: u32, blocked: bool, no_attempt: bool) -> u32
+    ensures exact { result ≡ cond (blocked && no_attempt && ltb total 4294967295) (total + 1) total }
+    ensures tally_never_decreases { total ≤ result }
+    ensures at_most_one_report { result ≤ total + 1 }
+    ensures advance_requires_blocked_no_attempt { ltb total result ≡ (blocked && no_attempt && ltb total 4294967295) }
+{
+    bounded_increment_if_both(total, blocked, no_attempt)
+}
+
+// finite_erdos_denominator_certificate_strike
+fn count_denominator_rejection_reports(total: u32, negative: bool, evidence_observed: bool) -> u32
+    ensures exact { result ≡ cond (negative && evidence_observed && ltb total 4294967295) (total + 1) total }
+    ensures tally_never_decreases { total ≤ result }
+    ensures at_most_one_report { result ≤ total + 1 }
+    ensures advance_requires_observed_negative { ltb total result ≡ (negative && evidence_observed && ltb total 4294967295) }
+{
+    bounded_increment_if_both(total, negative, evidence_observed)
+}
+
+// semantic_singleflight_dedup_runtime
+fn count_matched_singleflight_observation(running: u32, observed: bool) -> u32
+    ensures exact { result ≡ cond (observed && ltb running 4294967295) (running + 1) running }
+    ensures preserves_tally { running ≤ result }
+    ensures one_observation_bound { result ≤ running + 1 }
+    ensures advances_exactly_on_unsaturated_observation { ltb running result ≡ (observed && ltb running 4294967295) }
+{
+    bounded_increment_if(running, observed)
+}
+
+// bounded_autonomy_campaign_packet
+fn count_repeat_campaign_failures(failed_count: u32, unique_count: u32) -> u32
+    ensures exact { result ≡ cond (leb unique_count failed_count) (failed_count - unique_count) 0 }
+    ensures bound_0 { result ≤ failed_count }
+    ensures no_repeat_debt { (eqb result 0) ≡ (leb failed_count unique_count) }
+    ensures count_is_conserved { (cond (leb unique_count failed_count) (eqb (unique_count + result) failed_count) true) ≡ true }
+{
+    clamped_subtract(failed_count, unique_count)
+}
+
+// routing_anti_patterns_registry
+fn count_source_backed_route_validation(running: u32, observed: bool) -> u32
+    ensures exact { result ≡ cond (observed && ltb running 4294967295) (running + 1) running }
+    ensures preserves_tally { running ≤ result }
+    ensures one_observation_bound { result ≤ running + 1 }
+    ensures advances_exactly_on_unsaturated_observation { ltb running result ≡ (observed && ltb running 4294967295) }
+{
+    bounded_increment_if(running, observed)
+}
+
+// proof_derived_governed_mutation_authorization
+fn count_visible_allowing_verdict(running: u32, observed: bool) -> u32
+    ensures exact { result ≡ cond (observed && ltb running 4294967295) (running + 1) running }
+    ensures preserves_tally { running ≤ result }
+    ensures one_observation_bound { result ≤ running + 1 }
+    ensures advances_exactly_on_unsaturated_observation { ltb running result ≡ (observed && ltb running 4294967295) }
+{
+    bounded_increment_if(running, observed)
+}
+
+// harness
+fn crown_drift_count_step(count: u32, matches: bool) -> u32
+    ensures exact { result ≡ cond (matches && ltb count 4294967295) (count + 1) count }
+    ensures monotone { count ≤ result }
+    ensures one_row_bound { result ≤ count + 1 }
+    ensures increments_iff_counted { (eqb result (count + 1)) ≡ (matches && ltb count 4294967295) }
+{
+    bounded_increment_if(count, matches)
+}
+
+// harness
+fn crown_negative_disposition(evaluator_present: bool, status_pass: bool, status_blocked: bool) -> u32
+    ensures exact {
+        result ≡ cond evaluator_present (cond status_pass 2 (cond status_blocked 0 3)) 1
+    }
+    ensures bounded { result ≤ 3 }
+    ensures rejection_requires_evaluator_and_blocked_status { (eqb result 0) ≡ (evaluator_present && not status_pass && status_blocked) }
+    ensures unsupported_requires_evaluator_and_unknown_status { (eqb result 3) ≡ (evaluator_present && not status_pass && not status_blocked) }
+{
+    if !evaluator_present { return 1; }
+    if status_pass { return 2; }
+    if status_blocked { return 0; }
+    3
+}
+
+// harness
+fn crown_required_code_deficit(required: u32, witnessed: u32) -> u32
+    ensures exact { result ≡ required - witnessed }
+    ensures bounded { result ≤ required }
+    ensures covered { (eqb result 0) ≡ leb required witnessed }
+    ensures partitions_requirements { witnessed ≤ required → (witnessed + result) ≡ required }
+    ensures partial_coverage_reduces_deficit { (ltb result required) ≡ (ltb 0 required && ltb 0 witnessed) }
+{
+    clamped_subtract(required, witnessed)
+}
+
+// batch12_market_dashboard_read_model_capsule
+fn dashboard_readiness_deficit(success: u32, target: u32) -> u32
+    ensures exact { result ≡ target - success }
+    ensures bounded { result ≤ target }
+    ensures missing_successes { (ltb 0 result) ≡ (ltb success target) }
+    ensures quota_conserved { success ≤ target → success + result ≡ target }
+{
+    clamped_reverse_subtract(success, target)
+}
+
+// batch7_demo_take_console_capsule
+fn demo_witness_receipt_kind(missing: bool, timeout: bool, zero_exit: bool) -> u32
+    ensures exact { result ≡ cond missing 1 (cond timeout 2 (cond zero_exit 3 0)) }
+    ensures exception_report_iff_exception { ((eqb result 1) || (eqb result 2)) ≡ (missing || timeout) }
+{
+    first_true_code(missing, timeout, zero_exit)
+}
+
+// proof_diagnostic_evidence_spine
+fn diagnostic_authority_rejection_total(provider: u32, board: bool, runtime_claim: bool) -> u32
+    ensures exact { result ≡ cond (leb (provider + (cond board 1 0) + (cond runtime_claim 1 0)) 4294967295) (provider + (cond board 1 0) + (cond runtime_claim 1 0)) 4294967295 }
+    ensures preserves_provider_rejections { provider ≤ result }
+    ensures added_rejection_bound { result - provider ≤ (cond board 1 0) + (cond runtime_claim 1 0) }
+{
+    bounded_increment_for_each(provider, board, runtime_claim)
+}
+
+// doctrine_fact_claim_audit
+fn doctrine_blocking_numeric_claim_total(blocking_count: u32, new_blockers: u32) -> u32
+    ensures exact { result ≡ cond (leb (blocking_count + new_blockers) 4294967295) (blocking_count + new_blockers) 4294967295 }
+    ensures monotonic { blocking_count ≤ result }
+    ensures includes_current_blockers { new_blockers ≤ result }
+    ensures grows_iff_new_blockers_with_room { (ltb blocking_count result) ≡ ((ltb 0 new_blockers) && (ltb blocking_count 4294967295)) }
+{
+    saturating_add(blocking_count, new_blockers)
+}
+
+// executable_doctrine_grammar
+fn doctrine_receipt_suffix_index(part_count: u32, reverse_index: u32) -> u32
+    ensures exact { result ≡ part_count - 1 - reverse_index }
+    ensures valid_index_conservation { leb (reverse_index + 1) part_count ≡ eqb (result + reverse_index + 1) part_count }
+    ensures positive_suffix_position { ltb 0 result ≡ ltb (reverse_index + 1) part_count }
+{
+    reverse_suffix_index(part_count, reverse_index)
+}
+
+// batch10_live_source_drift_capsule
+fn drift_confirmed_row_total(count: u32, confirmed: bool) -> u32
+    ensures exact { result ≡ cond (confirmed && ltb count 4294967295) (count + 1) count }
+    ensures monotone { count ≤ result }
+    ensures one_observation { result ≤ count + 1 }
+{
+    bounded_increment_if(count, confirmed)
+}
+
+// world_model_projection_drift_control_room
+fn drift_missing_authority_count(rows: u32, authority_rows: u32) -> u32
+    ensures exact { result ≡ rows - authority_rows }
+    ensures bounded { result ≤ rows }
+    ensures authority_partition_preserved { authority_rows ≤ rows → (authority_rows + result ≡ rows) }
+    ensures no_missing_authority { (eqb result 0) ≡ (leb rows authority_rows) }
+{
+    clamped_subtract(rows, authority_rows)
+}
+
+// egress_self_compliance_audit
+fn egress_fixture_observation_step(count: u32, observed: bool) -> u32
+    ensures exact { result ≡ cond (observed && ltb count 4294967295) (count + 1) count }
+    ensures monotonic { count ≤ result }
+    ensures one_row_budget { result ≤ count + 1 }
+    ensures counted_iff_observed_with_room { (ltb count result) ≡ (observed && ltb count 4294967295) }
+{
+    bounded_increment_if(count, observed)
+}
+
+// engine_room_demo
+fn engine_room_capsule_pass_step(count: u32, capsule_passed: bool) -> u32
+    ensures exact { result ≡ cond (capsule_passed && ltb count 4294967295) (count + 1) count }
+    ensures monotonic { count ≤ result }
+    ensures one_row_budget { result ≤ count + 1 }
+    ensures counted_iff_capsule_passed_with_room { (ltb count result) ≡ (capsule_passed && ltb count 4294967295) }
+{
+    bounded_increment_if(count, capsule_passed)
+}
+
+// derived_fact_provider_runtime
+fn fact_pointer_array_offset(length: u32, magnitude: u32, backwards: bool) -> u32
+    ensures exact {
+        result ≡ cond backwards
+            (cond ((ltb 0 magnitude) && (leb magnitude length)) (length - magnitude) length)
+            (cond (ltb magnitude length) magnitude length)
+    }
+    ensures bounded { result ≤ length }
+    ensures addressable_iff_requested_index_valid { (ltb result length) ≡ (cond backwards ((ltb 0 magnitude) && (leb magnitude length)) (ltb magnitude length)) }
+    ensures backwards_distance_conserved { backwards ≡ true → result < length → result + magnitude ≡ length }
+{
+    if backwards {
+        if magnitude == 0 || magnitude > length { return length; }
+        return length - magnitude;
+    }
+    if magnitude >= length { return length; }
+    magnitude
+}
+
+// lean_proof_search_lab_runtime
+fn fold_lean_lab_fixture_success(total: u32, counted: bool) -> u32
+    ensures exact { result ≡ cond (counted && ltb total 4294967295) (total + 1) total }
+    ensures tally_never_decreases { total ≤ result }
+    ensures at_most_one_case { result ≤ total + 1 }
+    ensures advance_requires_success { ltb total result ≡ (counted && ltb total 4294967295) }
+{
+    bounded_increment_if(total, counted)
+}
+
+// finance_forecast_evaluation_spine
+fn forecast_split_finding_code(cutoff: u32, start: u32, end: u32) -> u32
+    ensures exact { result ≡ ((cond (ltb 0 cutoff && ltb 0 start && leb start cutoff) 1 0) + (cond (ltb 0 start && ltb 0 end && ltb end start) 2 0)) }
+    ensures cutoff_diagnostic { (eqb result 1 || eqb result 3) ≡ (ltb 0 cutoff && ltb 0 start && leb start cutoff) }
+    ensures end_diagnostic { (eqb result 2 || eqb result 3) ≡ (ltb 0 start && ltb 0 end && ltb end start) }
+    ensures diagnostic_code_bound { result ≤ 3 }
+{
+    if start == 0 { return 0; }
+    if cutoff != 0 && cutoff >= start {
+        if end != 0 && end < start { return 3; }
+        return 1;
+    }
+    if end != 0 && end < start { return 2; }
+    0
+}
+
+// batch10_governance_compilers_capsule
+fn governance_computed_negative_case_total(total: u32, observed_cases: u32, computed: bool) -> u32
+    ensures exact { result ≡ cond computed (cond (leb (total + observed_cases) 4294967295) (total + observed_cases) 4294967295) total }
+    ensures retains_computed_cases { total ≤ result }
+    ensures adds_at_most_group_size { result - total ≤ observed_cases }
+    ensures growth_requires_computed_group { total < result → computed ≡ true }
+    ensures computed_group_recovered_below_cap { result < 4294967295 → computed ≡ true → result - total ≡ observed_cases }
+{
+    if !computed { return total; }
+    if total > 4294967295 - observed_cases { return 4294967295; }
+    total + observed_cases
+}
+
+// schema
+fn json_first_repeated_pair(start: u32, first: u32, second: u32, third: u32) -> u32
+    ensures exact {
+        result ≡ cond (eqb start 0) 0
+            (cond ((not (eqb first 0)) && ltb first start) start
+                (cond (ltb start 4294967295 && (not (eqb second 0)) && leb second start) (start + 1)
+                    (cond (ltb start 4294967294 && (not (eqb third 0)) && leb third (start + 1)) (start + 2) 0)))
+    }
+    ensures offset_bound { result ≤ start + 2 }
+    ensures lower_bound { 0 < result → start ≤ result }
+    ensures diagnostic_index_excludes_first_pair { 0 < result → 1 < result }
+    ensures no_third_pair_no_third_index { eqb third 0 ≡ true → result ≤ start + 1 }
+    ensures single_pair_no_later_index { (eqb second 0 && eqb third 0) ≡ true → result ≤ start }
+    ensures diagnostic_has_prior_key { (eqb result 0 || (eqb result start && ltb 0 first && ltb first result) || (eqb result (start + 1) && ltb 0 second && ltb second result) || (eqb result (start + 2) && ltb 0 third && ltb third result)) ≡ true }
+{
+    if start == 0 { return 0; }
+    if first != 0 && first < start { return start; }
+    if start == 4294967295 { return 0; }
+    if second != 0 && second <= start { return start + 1; }
+    if start == 4294967294 { return 0; }
+    if third != 0 && third <= start + 1 { return start + 2; }
+    0
+}
+
+// self_ignorance_coverage_ledger
+fn kind_atlas_coverage_debt(live: u32, materialized: u32) -> u32
+    ensures exact { result ≡ live - materialized }
+    ensures live_count_partition { materialized ≤ live → result + materialized ≡ live }
+    ensures positive_debt_boundary { ltb 0 result ≡ ltb materialized live }
+{
+    clamped_subtract(live, materialized)
+}
+
+// durable_agent_work_landing_replay
+fn landing_validation_order_pass_step(count: u32, attempt: bool, validated_first: bool) -> u32
+    ensures exact { result ≡ cond (attempt && validated_first && ltb count 4294967295) (count + 1) count }
+    ensures monotonic { count ≤ result }
+    ensures one_row_budget { result ≤ count + 1 }
+    ensures counted_iff_validated_attempt_with_room { (ltb count result) ≡ (attempt && validated_first && ltb count 4294967295) }
+{
+    bounded_increment_if_both(count, attempt, validated_first)
+}
+
+// batch7_macro_engines_capsule
+fn macro_median_target_gap_halves(doubled: u32) -> u32
+    ensures exact { result ≡ cond (leb doubled 7) (7 - doubled) (doubled - 7) }
+    ensures exact_target_iff_zero_gap { (eqb result 0) ≡ (eqb doubled 7) }
+{
+    if doubled <= 7 { return 7 - doubled; }
+    doubled - 7
+}
+
+// mcp_tool_authority_replay
+fn mcp_count_verified_source_module(prior: u32, findings_before: u32, findings_after: u32) -> u32
+    ensures exact { result ≡ cond (eqb findings_before findings_after && ltb prior 4294967295) (prior + 1) prior }
+    ensures remains_monotone { prior ≤ result }
+    ensures grows_only_on_a_clean_module { (ltb prior result) ≡ ((eqb findings_before findings_after) && (ltb prior 4294967295)) }
+{
+    bounded_increment_if_equal(prior, findings_before, findings_after)
+}
+
+// formal_math_verifier_trace_repair_loop
+fn measure_joined_verifier_checks(premise_event: bool, oracle_event: bool, promotion: bool, candidate_join: bool) -> u32
+    ensures exact { result ≡ (1 + (cond premise_event 1 0) + (cond oracle_event 1 0) + (cond promotion 1 0) + (cond candidate_join 1 0)) }
+    ensures label_check_is_always_counted { 1 ≤ result }
+    ensures source_labels_only { eqb result 1 ≡ ((not premise_event) && (not oracle_event) && (not promotion) && (not candidate_join)) }
+    ensures full_join_coverage { eqb result 5 ≡ (premise_event && oracle_event && promotion && candidate_join) }
+{
+    if premise_event {
+        if oracle_event {
+            if promotion {
+                if candidate_join {
+                    return 5;
+                }
+                return 4;
+            }
+            if candidate_join {
+                return 4;
+            }
+            return 3;
+        }
+        if promotion {
+            if candidate_join {
+                return 4;
+            }
+            return 3;
+        }
+        if candidate_join {
+            return 3;
+        }
+        return 2;
+    }
+    if oracle_event {
+        if promotion {
+            if candidate_join {
+                return 4;
+            }
+            return 3;
+        }
+        if candidate_join {
+            return 3;
+        }
+        return 2;
+    }
+    if promotion {
+        if candidate_join {
+            return 3;
+        }
+        return 2;
+    }
+    if candidate_join {
+        return 2;
+    }
+    1
+}
+
+// agent_memory_temporal_conflict_replay
+fn memory_decision_bucket_total(total: u32, matches: bool) -> u32
+    ensures exact { result ≡ cond (matches && ltb total 4294967295) (total + 1) total }
+    ensures retains_bucket_rows { total ≤ result }
+    ensures at_most_one_row_in_bucket { result ≤ total + 1 }
+    ensures growth_requires_matching_decision { total < result → matches ≡ true }
+{
+    bounded_increment_if(total, matches)
+}
+
+// agent_memory_temporal_conflict_replay
+fn memory_paired_replay_total(enabled: u32, disabled: u32) -> u32
+    ensures exact { result ≡ cond (leb (enabled + disabled) 4294967295) (enabled + disabled) 4294967295 }
+    ensures covers_enabled_cohort { enabled ≤ result }
+    ensures covers_disabled_cohort { disabled ≤ result }
+    ensures recovers_disabled_cohort_below_cap { result < 4294967295 → result - enabled ≡ disabled }
+{
+    saturating_add(enabled, disabled)
+}
+
+// mission_transaction_work_spine
+fn mission_dependency_unlock_disposition(ready: bool, dangling: bool, unsatisfied: bool) -> u32
+    ensures exact { result ≡ cond dangling (cond ready 5 4) (cond unsatisfied (cond ready 3 2) (cond ready 1 0)) }
+    ensures schedules_only_ready_unblocked_items { (eqb result 1) ≡ (ready && (not dangling) && (not unsatisfied)) }
+    ensures blocked_codes_start_at_two { (leb 2 result) ≡ (dangling || unsatisfied) }
+    ensures dangling_codes_take_precedence { (leb 4 result) ≡ dangling }
+    ensures incomplete_ready_finding { ((eqb result 3) || (eqb result 5)) ≡ (ready && (dangling || unsatisfied)) }
+{
+    if dangling {
+        if ready { return 5; }
+        return 4;
+    }
+    if unsatisfied {
+        if ready { return 3; }
+        return 2;
+    }
+    if ready { return 1; }
+    0
+}
+
+// agent_monitor_redteam_falsification_replay
+fn monitor_report_intervention_total(escalated: u32, blocked: u32) -> u32
+    ensures exact { result ≡ cond (leb (escalated + blocked) 4294967295) (escalated + blocked) 4294967295 }
+    ensures covers_escalations { escalated ≤ result }
+    ensures covers_blocks { blocked ≤ result }
+    ensures zero_requires_both_cohorts_empty { (eqb result 0) ≡ (eqb escalated 0 && eqb blocked 0) }
+{
+    saturating_add(escalated, blocked)
+}
+
+// agent_monitor_redteam_falsification_replay
+fn monitor_report_matching_span_total(total: u32, matches: bool) -> u32
+    ensures exact { result ≡ cond (matches && ltb total 4294967295) (total + 1) total }
+    ensures retains_matching_spans { total ≤ result }
+    ensures at_most_one_matching_span { result ≤ total + 1 }
+    ensures growth_requires_explicit_match { total < result → matches ≡ true }
+{
+    bounded_increment_if(total, matches)
+}
+
+// navigation_fitness_benchmark
+fn navigation_case_observation_tally(prior: u32, observed: bool) -> u32
+    ensures exact { result ≡ cond (observed && ltb prior 4294967295) (prior + 1) prior }
+    ensures accumulation_never_regresses { prior ≤ result }
+    ensures increase_requires_observation { (ltb prior result) ≡ (observed && ltb prior 4294967295) }
+{
+    bounded_increment_if(prior, observed)
+}
+
+// prediction_oracle_reconciliation
+fn numeric_grading_direction_misses(graded: u32, correct: u32) -> u32
+    ensures exact { result ≡ graded - correct }
+    ensures graded_partition { correct ≤ graded → result + correct ≡ graded }
+    ensures zero_or_positive_misses { ltb 0 result ≡ ltb correct graded }
+{
+    clamped_subtract(graded, correct)
+}
+
+// batch7_oracle_sibling_capsule
+fn oracle_artifact_status_total(count: u32) -> u32
+    ensures exact { result ≡ cond (ltb count 4294967295) (count + 1) count }
+    ensures preserves_tally { count ≤ result }
+    ensures progress_before_capacity { (ltb count result) ≡ (ltb count 4294967295) }
+{
+    saturating_increment(count)
+}
+
+// agentic_vulnerability_discovery_patch_proof_replay
+fn patch_report_verified_module_total(total: u32, findings_before: u32, findings_after: u32) -> u32
+    ensures exact { result ≡ cond (eqb findings_before findings_after && ltb total 4294967295) (total + 1) total }
+    ensures retains_verified_rows { total ≤ result }
+    ensures at_most_one_verified_row { result ≤ total + 1 }
+    ensures growth_requires_unchanged_findings { total < result → findings_before ≡ findings_after }
+{
+    bounded_increment_if_equal(total, findings_before, findings_after)
+}
+
+// batch12_prediction_market_board_capsule
+fn prediction_computed_witness_total(board: u32, helpers: u32) -> u32
+    ensures exact { result ≡ cond (leb (board + helpers) 4294967295) (board + helpers) 4294967295 }
+    ensures both_tallies_preserved { board ≤ result × helpers ≤ result }
+    ensures no_phantom_witnesses { result ≤ board + helpers }
+{
+    saturating_add(board, helpers)
+}
+
+// batch12_prediction_market_board_capsule
+fn prediction_pair_window_stop(start: u32, rows: u32) -> u32
+    ensures exact { result ≡ cond (leb (start + 2) rows) (start + 2) rows }
+    ensures bounded { result ≤ rows }
+    ensures complete_pair { (leb 2 (result - start)) ≡ (leb (start + 2) rows) }
+    ensures ordered_window { start ≤ rows → start ≤ result }
+    ensures pair_width_cap { result - start ≤ 2 }
+{
+    if start >= rows { return rows; }
+    if rows - start <= 2 { return rows; }
+    start + 2
+}
+
+// lean_std_premise_index
+fn premise_histogram_add_entry(prior: u32) -> u32
+    ensures exact { result ≡ cond (ltb prior 4294967295) (prior + 1) prior }
+    ensures monotone { prior ≤ result }
+    ensures exhausted_iff_unchanged { (eqb prior result) ≡ (eqb prior 4294967295) }
+{
+    saturating_increment(prior)
+}
+
+// formal_math_premise_retrieval
+fn premise_retrieval_slice_length(defaulted: bool, requested: u32, available: u32) -> u32
+    ensures exact { result ≡ cond defaulted (cond (ltb available 3) available 3) (cond (eqb requested 0) (cond (eqb available 0) 0 1) (cond (leb requested available) requested available)) }
+    ensures available_bound { result ≤ available }
+    ensures nonempty_when_available { ltb 0 result ≡ ltb 0 available }
+    ensures exhausts_available { eqb result available ≡ leb available (cond defaulted 3 (cond (eqb requested 0) 1 requested)) }
+{
+    if defaulted {
+        if available < 3 { return available; }
+        return 3;
+    }
+    if requested == 0 {
+        if available == 0 { return 0; }
+        return 1;
+    }
+    if requested <= available { return requested; }
+    available
+}
+
+// tool_server_pressure_inventory
+fn pressure_report_excess_helpers(count: u32, budget: u32) -> u32
+    ensures exact { result ≡ count - budget }
+    ensures bounded { result ≤ count }
+    ensures no_excess_iff_in_budget { (eqb result 0) ≡ (leb count budget) }
+    ensures covered_above_budget { budget ≤ count → (budget + result ≡ count) }
+{
+    clamped_subtract(count, budget)
+}
+
+// batch6_unsurfaced_primitives_capsule
+fn primitives_public_pause_seconds(started: u32, resumed: u32) -> u32
+    ensures exact { result ≡ resumed - started }
+    ensures duration_conservation { started ≤ resumed → started + result ≡ resumed }
+    ensures strictly_later { (ltb 0 result) ≡ (ltb started resumed) }
+{
+    clamped_reverse_subtract(started, resumed)
+}
+
+// projection
+fn project_float_rank(negative: bool, magnitude: u32, fractional: bool, round_up: bool, equality_only: bool) -> u32
+    ensures exact {
+        result ≡ cond negative 0
+            (cond (leb 4294967294 magnitude) 4294967295
+                (cond (fractional && equality_only) 4294967295
+                    (cond (fractional && round_up) (magnitude + 2) (magnitude + 1))))
+    }
+    ensures below { (eqb result 0) ≡ negative }
+    ensures floor_cut { (bound : ℕ) → bound ≤ 4294967293 → round_up ≡ false → equality_only ≡ false → (ltb result (bound + 1)) ≡ (negative || ltb magnitude bound) }
+    ensures ceil_cut { (bound : ℕ) → bound ≤ 4294967293 → round_up ≡ true → equality_only ≡ false → (leb result (bound + 1)) ≡ (negative || ltb magnitude bound || (eqb magnitude bound && (not fractional))) }
+    ensures equality_cut { (bound : ℕ) → bound ≤ 4294967293 → equality_only ≡ true → (eqb result (bound + 1)) ≡ ((not negative) && (not fractional) && eqb magnitude bound) }
+    ensures ceiling_rank { (eqb result 4294967295) ≡ ((not negative) && (leb 4294967294 magnitude || (fractional && (equality_only || (round_up && eqb magnitude 4294967293))))) }
+{
+    if negative { return 0; }
+    if magnitude >= 4294967294 { return 4294967295; }
+    if fractional && equality_only { return 4294967295; }
+    if fractional && round_up { return magnitude + 2; }
+    magnitude + 1
+}
+
+// macro_projection_import_protocol
+fn projection_cells_without_readiness(cells: u32, ready: u32) -> u32
+    ensures exact { result ≡ cells - ready }
+    ensures partition_conservation { ready ≤ cells → result + ready ≡ cells }
+    ensures complete_readiness { (eqb result 0) ≡ (leb cells ready) }
+{
+    clamped_subtract(cells, ready)
+}
+
+// generated_projection_drift_runtime
+fn projection_observed_negative_coverage(negative_cases: u32, missing_evidence: u32) -> u32
+    ensures exact { result ≡ negative_cases - missing_evidence }
+    ensures coverage_is_subset { result ≤ negative_cases }
+    ensures empty_when_none_observed { eqb result 0 ≡ leb negative_cases missing_evidence }
+    ensures valid_count_conservation { leb missing_evidence negative_cases ≡ eqb (result + missing_evidence) negative_cases }
+{
+    clamped_subtract(negative_cases, missing_evidence)
+}
+
+// batch4_proof_authority_runtime
+fn proof_compile_boundary_kind(passed: bool, rejected: bool, unavailable: bool) -> u32
+    ensures exact { result ≡ cond passed 1 (cond rejected 2 (cond unavailable 3 0)) }
+    ensures load_bearing_only_after_compile { ((eqb result 1) || (eqb result 2)) ≡ (passed || rejected) }
+{
+    first_true_code(passed, rejected, unavailable)
+}
+
+// materials_chemistry_closed_loop_lab_safety_replay
+fn public_lab_report_finding_sum(current: u32, additional: u32) -> u32
+    ensures exact { result ≡ cond (leb (current + additional) 4294967295) (current + additional) 4294967295 }
+    ensures retains_current_findings { current ≤ result }
+    ensures retains_additional_findings { additional ≤ result }
+    ensures ceiling_reached { (eqb result 4294967295) ≡ (leb 4294967295 (current + additional)) }
+{
+    saturating_add(current, additional)
+}
+
+// queue
+fn queue_attempt_after_effect(effect: u32, attempts: u32) -> u32
+    ensures exact { result ≡ cond (eqb effect 2 && ltb attempts 4294967295) (attempts + 1) attempts }
+    ensures monotone_attempts { attempts ≤ result }
+    ensures at_most_one_attempt { result ≤ attempts + 1 }
+    ensures increase_requires_claim_capacity { attempts < result → (eqb effect 2 && ltb attempts 4294967295) ≡ true }
+{
+    if effect != 2 || attempts == 4294967295 { return attempts; }
+    attempts + 1
+}
+
+// metabolism_queue_reconciliation
+fn queue_case_observation_tally(prior: u32, observed: bool) -> u32
+    ensures exact { result ≡ cond (observed && ltb prior 4294967295) (prior + 1) prior }
+    ensures accumulation_never_regresses { prior ≤ result }
+    ensures no_observation_no_change { (not observed) ≡ true → result ≡ prior }
+{
+    bounded_increment_if(prior, observed)
+}
+
+// queue
+fn queue_effect_row_count(effect: u32, job_exists: bool) -> u32
+    ensures exact { result ≡ cond (eqb effect 3 || eqb effect 5 || eqb effect 6) (cond job_exists 2 1) (cond (eqb effect 1 || eqb effect 2 || eqb effect 4) 1 0) }
+    ensures bounded { result ≤ 2 }
+    ensures writes_require_supported_effect { 0 < result → (ltb 0 effect && leb effect 6) ≡ true }
+    ensures supported_effect_writes { 1 ≤ effect → effect ≤ 6 → 0 < result }
+    ensures second_write_requires_linked_job { 1 < result → (job_exists && (eqb effect 3 || eqb effect 5 || eqb effect 6)) ≡ true }
+{
+    if effect == 3 || effect == 5 || effect == 6 {
+        if job_exists { return 2; }
+        return 1;
+    }
+    if effect == 1 || effect == 2 || effect == 4 { return 1; }
+    0
+}
+
+// pattern_binding_contract
+fn real_pattern_ledger_rows(accepted: u32, metadata_only: u32, example: bool) -> u32
+    ensures exact { result ≡ cond example 0 (accepted - metadata_only) }
+    ensures bounded_by_accepted { result ≤ accepted }
+    ensures ledger_partition { example ≡ false → metadata_only ≤ accepted → result + metadata_only ≡ accepted }
+    ensures positive_ledger_row_count { ltb 0 result ≡ ((not example) && ltb metadata_only accepted) }
+{
+    if example || metadata_only >= accepted { return 0; }
+    accepted - metadata_only
+}
+
+// receipt
+fn receipt_verified_chunk_size(intended: u32, written: u32, bytes_match: bool) -> u32
+    ensures exact { result ≡ cond (eqb intended written && bytes_match) intended 0 }
+    ensures bounded { result ≤ intended }
+    ensures no_unreported_bytes { result ≤ written }
+    ensures advances_iff_nonempty_complete { ltb 0 result ≡ (ltb 0 intended && eqb intended written && bytes_match) }
+{
+    if intended != written { return 0; }
+    if !bytes_match { return 0; }
+    intended
+}
+
+// provider_context_recipe_budget_policy
+fn recipe_kib_budget(budget: u32) -> u32
+    ensures exact { result ≡ budget / 1024 }
+    ensures whole_groups_fit { 1024 * result ≤ budget }
+    ensures next_group_exceeds_budget { budget < 1024 * (result + 1) }
+{
+    budget / 1024
+}
+
+// provider_context_recipe_budget_policy
+fn recipe_round_up_token_groups(total: u32) -> u32
+    ensures exact { result ≡ (total + 3) / 4 }
+    ensures enough_token_groups { total ≤ 4 * result }
+    ensures no_spare_group { 4 * result < total + 4 }
+{
+    if total % 4 == 0 { return total / 4; }
+    total / 4 + 1
+}
+
+// belief_state_process_reward_replay
+fn recomputed_belief_verified_rows(recomputed: u32, blocked: u32) -> u32
+    ensures exact { result ≡ cond (leb blocked recomputed) (recomputed - blocked) 0 }
+    ensures bound_0 { result ≤ recomputed }
+    ensures partition_is_conserved { (cond (leb blocked recomputed) (eqb (blocked + result) recomputed) true) ≡ true }
+{
+    clamped_subtract(recomputed, blocked)
+}
+
+// cognitive_operator_registry
+fn registry_active_operator_step(count: u32, is_active: bool) -> u32
+    ensures exact { result ≡ cond (is_active && ltb count 4294967295) (count + 1) count }
+    ensures monotonic { count ≤ result }
+    ensures one_row_budget { result ≤ count + 1 }
+    ensures counted_iff_active_with_room { (ltb count result) ≡ (is_active && ltb count 4294967295) }
+{
+    bounded_increment_if(count, is_active)
+}
+
+// batch12_release_claim_language_gate
+fn release_fallback_report_kind(active: u32, boundary: u32) -> u32
+    ensures exact { result ≡ cond (ltb 0 active) 2 (cond (ltb 0 boundary) 1 0) }
+    ensures active_claim_never_clears { (ltb result 2) ≡ (eqb active 0) }
+{
+    if active > 0 { return 2; }
+    if boundary > 0 { return 1; }
+    0
+}
+
+// replay
+fn replay_advance_accepted_prefix(covered: u32, pair_count: u32, accepted: bool) -> u32
+    ensures exact { result ≡ cond (accepted && ltb covered pair_count) (covered + 1) covered }
+    ensures monotone { covered ≤ result }
+    ensures bounded { covered ≤ pair_count → result ≤ pair_count }
+    ensures advances_at_most_one { result ≤ covered + 1 }
+    ensures stalled_acceptance_is_at_capacity { accepted ≡ true → result ≡ covered → pair_count ≤ covered }
+    ensures fresh_completion_needs_final_accepted_pair { covered < pair_count → result ≡ pair_count → (accepted ≡ true) × (pair_count ≡ covered + 1) }
+{
+    if !accepted { return covered; }
+    if covered >= pair_count { return covered; }
+    covered + 1
+}
+
+// replay
+fn replay_matching_digest_word_pair(first_saved: u32, first_read: u32, second_saved: u32, second_read: u32) -> u32
+    ensures exact { result ≡ cond (eqb first_saved first_read) (cond (eqb second_saved second_read) 2 1) 0 }
+    ensures bounded { result ≤ 2 }
+    ensures full_prefix_iff_words_match { eqb result 2 ≡ (eqb first_saved first_read && eqb second_saved second_read) }
+    ensures nonempty_prefix_iff_first_word_matches { ltb 0 result ≡ eqb first_saved first_read }
+{
+    if first_saved != first_read { return 0; }
+    if second_saved != second_read { return 1; }
+    2
+}
+
+// public_reveal_walkthrough
+fn reveal_receipt_suffix_index(parts: u32, reverse_offset: u32) -> u32
+    ensures exact { result ≡ parts - (reverse_offset + 1) }
+    ensures valid_marker_keeps_suffix_in_range { reverse_offset < parts → result < parts }
+    ensures recovers_reverse_index { reverse_offset < parts → result + (reverse_offset + 1) ≡ parts }
+{
+    reverse_suffix_index(parts, reverse_offset)
+}
+
+// navigation_hologram_route_plane
+fn route_cluster_add_member(prior: u32) -> u32
+    ensures exact { result ≡ cond (ltb prior 4294967295) (prior + 1) prior }
+    ensures counts_remain_monotone { prior ≤ result }
+    ensures one_new_member_below_ceiling { prior < 4294967295 → result - prior ≡ 1 }
+{
+    saturating_increment(prior)
+}
+
+// agent_route_observability_runtime
+fn route_lease_warning_observation_total(total: u32, kernel_bloat: bool, static_metadata: bool) -> u32
+    ensures exact { result ≡ min 4294967295 (total + (cond kernel_bloat 1 0) + (cond static_metadata 1 0)) }
+    ensures retains_warning_count { total ≤ result }
+    ensures at_most_two_new_warnings { result ≤ total + 2 }
+    ensures two_new_warnings_require_both_kinds { total + 1 < result → (kernel_bloat && static_metadata) ≡ true }
+    ensures growth_requires_warning { total < result → (kernel_bloat || static_metadata) ≡ true }
+{
+    bounded_increment_for_each(total, kernel_bloat, static_metadata)
+}
+
+// cold_reader_route_map
+fn route_supported_mechanism_count(total: u32, blocked: u32) -> u32
+    ensures exact { result ≡ total - blocked }
+    ensures bounded { result ≤ total }
+    ensures partition_recorded_signals { blocked ≤ total → result + blocked ≡ total }
+    ensures no_support_iff_all_blocked { (eqb result 0) ≡ (leb total blocked) }
+{
+    clamped_subtract(total, blocked)
+}
+
+// agent_sabotage_scheming_monitor_replay
+fn sabotage_report_matching_digest_total(total: u32, matches: bool) -> u32
+    ensures exact { result ≡ cond (matches && ltb total 4294967295) (total + 1) total }
+    ensures retains_matching_digests { total ≤ result }
+    ensures at_most_one_matching_digest { result ≤ total + 1 }
+    ensures growth_requires_digest_match { total < result → matches ≡ true }
+{
+    bounded_increment_if(total, matches)
+}
+
+// agent_sandbox_policy_escape_replay
+fn sandbox_report_verified_module_total(total: u32, findings_before: u32, findings_after: u32) -> u32
+    ensures exact { result ≡ cond (eqb findings_before findings_after && ltb total 4294967295) (total + 1) total }
+    ensures retains_verified_rows { total ≤ result }
+    ensures at_most_one_verified_row { result ≤ total + 1 }
+    ensures growth_requires_unchanged_findings { total < result → findings_before ≡ findings_after }
+{
+    bounded_increment_if_equal(total, findings_before, findings_after)
+}
+
+// batch8_tools_tail_primitives_capsule
+fn shadow_missing_miner_tuple_count(parsed: u32, expected: u32) -> u32
+    ensures exact { result ≡ cond (leb expected parsed) 0 (expected - parsed) }
+    ensures bound_0 { result ≤ expected }
+    ensures miner_floor_satisfied { (eqb result 0) ≡ (leb expected parsed) }
+{
+    clamped_reverse_subtract(parsed, expected)
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn spatial_desired_actor_growth(base: u32, packets: u32, lag: u32) -> u32
+    ensures exact { result ≡ cond (leb (packets - lag) base) base (packets - lag) }
+    ensures base_floor { base ≤ result }
+    ensures covers_sensor_surplus { packets ≤ lag + result }
+    ensures only_surplus_increases_growth { (ltb base result) ≡ (ltb (lag + base) packets) }
+{
+    if packets <= lag { return base; }
+    if packets - lag <= base { return base; }
+    packets - lag
+}
+
+// spatial_world_model_counterfactual_simulation_replay
+fn spatial_placeable_actor_growth(desired: u32, occupied: u32, capacity: u32) -> u32
+    ensures exact { result ≡ cond (leb (capacity - occupied) 4) (cond (leb desired (capacity - occupied)) desired (capacity - occupied)) (cond (leb desired 4) desired 4) }
+    ensures bounded { result ≤ 4 }
+    ensures fits { result ≤ capacity - occupied }
+    ensures never_exceeds_demand { result ≤ desired }
+    ensures no_capacity_overrun { occupied ≤ capacity → (occupied + result ≤ capacity) }
+    ensures complete_placement { (eqb result desired) ≡ (leb desired 4 && leb desired (capacity - occupied)) }
+    ensures no_placement { (eqb result 0) ≡ (eqb desired 0 || leb capacity occupied) }
+{
+    if occupied >= capacity { return 0; }
+    if capacity - occupied <= 4 {
+        if desired <= capacity - occupied { return desired; }
+        return capacity - occupied;
+    }
+    if desired <= 4 { return desired; }
+    4
+}
+
+// batch7_secondary_runtime_capsule
+fn stable_clob_bid_weight(rank: u32, position: u32) -> u32
+    ensures exact { result ≡ cond (ltb 0 rank && leb rank 65535 && leb position 65535) (rank * 65536 + (65535 - position)) 0 }
+    ensures rank_recovers { (result / 65536) ≡ (cond (ltb 0 rank && leb rank 65535 && leb position 65535) rank 0) }
+    ensures position_recovers { (cond (ltb 0 result) (eqb (result - rank * 65536 + position) 65535) true) ≡ true }
+{
+    if rank == 0 || rank > 65535 || position > 65535 { return 0; }
+    rank * 65536 + (65535 - position)
+}
+
+// batch11_saturation_engines_capsule
+fn stockgrid_detail_priority(present: u32, direct_usd: bool) -> u32
+    ensures exact { result ≡ cond direct_usd (cond (leb present 4294967292) (present + 3) 4294967295) present }
+    ensures field_credit_preserved { present ≤ result }
+    ensures bonus_limit { result ≤ present + 3 }
+    ensures direct_bonus { (ltb present result) ≡ (direct_usd && ltb present 4294967295) }
+{
+    if !direct_usd { return present; }
+    if present > 4294967292 { return 4294967295; }
+    present + 3
+}
+
+// batch9_macro_engines_capsule
+fn sum_milestone_applied_rows(total: u32, applied: u32) -> u32
+    ensures exact { result ≡ cond (leb (total + applied) 4294967295) (total + applied) 4294967295 }
+    ensures bound_0 { total ≤ result }
+    ensures bound_1 { applied ≤ result }
+    ensures exact_credit_when_representable { (cond (leb (total + applied) 4294967295) (eqb (result - total) applied) true) ≡ true }
+{
+    saturating_add(total, applied)
+}
+
+// research_replication_rubric_artifact_replay
+fn sum_replayed_metric_integer(running: u32, contribution: u32) -> u32
+    ensures exact { result ≡ cond (leb (running + contribution) 4294967295) (running + contribution) 4294967295 }
+    ensures preserves_prior_total { running ≤ result }
+    ensures added_contribution_bound { result - running ≤ contribution }
+    ensures clipping_condition { ltb result (running + contribution) ≡ ltb 4294967295 (running + contribution) }
+{
+    saturating_add(running, contribution)
+}
+
+// ring2_premise_retrieval_precision_recall_harness
+fn sum_retrieval_metric_count(running: u32, contribution: u32) -> u32
+    ensures exact { result ≡ cond (leb (running + contribution) 4294967295) (running + contribution) 4294967295 }
+    ensures preserves_prior_total { running ≤ result }
+    ensures added_contribution_bound { result - running ≤ contribution }
+    ensures clipping_condition { ltb result (running + contribution) ≡ ltb 4294967295 (running + contribution) }
+{
+    saturating_add(running, contribution)
+}
+
+// tactic_portfolio_availability_probe
+fn sum_tactic_median_samples(prior: u32, value: u32) -> u32
+    ensures exact { result ≡ cond (leb (prior + value) 4294967295) (prior + value) 4294967295 }
+    ensures monotone { prior ≤ result }
+    ensures lower_middle_bound { leb prior value && leb (prior + value) 4294967295 ≡ true → (prior + prior ≤ result) }
+    ensures upper_middle_bound { prior ≤ value → (result ≤ value + value) }
+    ensures sum_retains_larger_sample { value ≤ result }
+{
+    saturating_add(prior, value)
+}
+
+// voice_to_doctrine_self_improvement_loop
+fn sum_verified_doctrine_body_bytes(prior: u32, value: u32) -> u32
+    ensures exact { result ≡ cond (leb (prior + value) 4294967295) (prior + value) 4294967295 }
+    ensures monotone { prior ≤ result }
+    ensures includes_verified_body_bytes { value ≤ result }
+    ensures no_inflated_byte_total { result ≤ prior + value }
+    ensures saturation_boundary { (eqb result 4294967295) ≡ (leb 4294967295 (prior + value)) }
+{
+    saturating_add(prior, value)
+}
+
+// undeclared_library_prior_symbol_classifier
+fn symbol_review_lane(escalates: bool, budget_exceeded: bool) -> u32
+    ensures exact { result ≡ cond escalates 1 (cond budget_exceeded 2 0) }
+    ensures bounded { result ≤ 2 }
+    ensures advisory_iff_no_escalation { (eqb result 0) ≡ ((not escalates) && (not budget_exceeded)) }
+    ensures bridge_precedes_retry { (eqb result 1) ≡ escalates }
+{
+    if escalates { return 1; }
+    if budget_exceeded { return 2; }
+    0
+}
+
+// target_shape_tactic_routing_gate
+fn tactic_selection_explanation(preferred: bool, known_shape: bool, skipped: bool, selected: bool) -> u32
+    ensures exact { result ≡ cond preferred (cond known_shape (cond skipped 3 2) 4) (cond selected 1 0) }
+    ensures bounded { result ≤ 4 }
+    ensures preferred_explanation_range { (leb 2 result) ≡ preferred }
+    ensures skipped_preference_explanation { (eqb result 3) ≡ (preferred && known_shape && skipped) }
+    ensures no_candidate_explanation { (eqb result 0) ≡ ((not preferred) && (not selected)) }
+{
+    if !preferred {
+        if selected { return 1; }
+        return 0;
+    }
+    if !known_shape { return 4; }
+    if skipped { return 3; }
+    2
+}
+
+// belief_state_process_reward_replay
+fn tally_accepted_belief_reward(count: u32, accepted: bool) -> u32
+    ensures exact { result ≡ cond (accepted && ltb count 4294967295) (count + 1) count }
+    ensures bound_0 { count ≤ result }
+    ensures counted_reward { (ltb count result) ≡ (accepted && ltb count 4294967295) }
+{
+    bounded_increment_if(count, accepted)
+}
+
+// verifier_lab_execution_spine
+fn tally_execution_transition_receipts(prior: u32, accepted: bool) -> u32
+    ensures exact { result ≡ cond (accepted && ltb prior 4294967295) (prior + 1) prior }
+    ensures monotone { prior ≤ result }
+    ensures one_transition_bound { result ≤ prior + 1 }
+    ensures accepted_growth { (ltb prior result) ≡ (accepted && ltb prior 4294967295) }
+{
+    bounded_increment_if(prior, accepted)
+}
+
+// formal_math_readiness_gate
+fn tally_readiness_source_copy(count: u32, exists: bool, target_matches: bool, path_matches: bool, source_ok: bool) -> u32
+    ensures exact { result ≡ cond (exists && target_matches && path_matches && source_ok && ltb count 4294967295) (count + 1) count }
+    ensures tally_never_decreases { count ≤ result }
+    ensures at_most_one_copy { result ≤ count + 1 }
+    ensures advance_requires_copy_evidence { ltb count result ≡ (exists && target_matches && path_matches && source_ok && ltb count 4294967295) }
+{
+    if !exists || !target_matches { return count; }
+    if !path_matches || !source_ok { return count; }
+    if count == 4294967295 { return count; }
+    count + 1
+}
+
+// batch8_validator_checker_capsule
+fn tally_validator_checker_matrix(checked: u32, failed: u32, new_failure: bool) -> u32
+    ensures exact { result ≡ cond (leb checked 65534 && leb failed checked) ((checked + 1) * 65536 + failed + (cond new_failure 1 0)) 0 }
+    ensures checked_word_recovers { (result / 65536) ≡ (cond (leb checked 65534 && leb failed checked) (checked + 1) 0) }
+    ensures failed_word_recovers { (cond (ltb 0 result) (eqb (result - ((checked + 1) * 65536)) (failed + (cond new_failure 1 0))) true) ≡ true }
+{
+    if checked >= 65535 || failed > checked { return 0; }
+    if new_failure { return (checked + 1) * 65536 + failed + 1; }
+    (checked + 1) * 65536 + failed
+}
+
+// sleeper_memory_poisoning_quarantine_replay
+fn tally_verified_quarantine_source(prior: u32, accepted: bool) -> u32
+    ensures exact { result ≡ cond (accepted && ltb prior 4294967295) (prior + 1) prior }
+    ensures monotone { prior ≤ result }
+    ensures single_row_bound { result ≤ prior + 1 }
+    ensures accepted_growth { (ltb prior result) ≡ (accepted && ltb prior 4294967295) }
+{
+    bounded_increment_if(prior, accepted)
+}
+
+// standards_meta_diagnostics
+fn total_standards_receipt_refs(prior: u32, value: u32) -> u32
+    ensures exact { result ≡ cond (leb (prior + value) 4294967295) (prior + value) 4294967295 }
+    ensures monotone { prior ≤ result }
+    ensures includes_current_batch { value ≤ result }
+    ensures no_inflated_total { result ≤ prior + value }
+    ensures saturation_boundary { (eqb result 4294967295) ≡ (leb 4294967295 (prior + value)) }
+{
+    saturating_add(prior, value)
+}
+
+// verifier_lab_kernel
+fn verifier_packet_floor_deficit(observed: u32, required: u32) -> u32
+    ensures exact { result ≡ required - observed }
+    ensures bounded { result ≤ required }
+    ensures zero_iff_floor_met { (eqb result 0) ≡ (leb required observed) }
+    ensures minimum_restored { required ≤ observed + result }
+    ensures no_surplus_on_repair { observed ≤ required → (observed + result ≡ required) }
+{
+    if observed >= required { return 0; }
+    required - observed
+}
+
+// batch8_audio_level_rms_port
+fn wav_mono_pcm16_payload_bytes(frames: u32) -> u32
+    ensures exact { result ≡ cond (leb frames 2147483647) (frames + frames) 4294967295 }
+    ensures bound_0 { frames ≤ result }
+    ensures frames_recover_when_representable { (cond (leb frames 2147483647) (eqb (result / 2) frames) true) ≡ true }
+{
+    saturating_double(frames)
+}
+
+// batch8_policy_engines_capsule
+fn weight_annotation_match_count(matches: u32) -> u32
+    ensures exact { result ≡ cond (leb matches 2147483647) (matches + matches) 4294967295 }
+    ensures bound_0 { matches ≤ result }
+    ensures saturated_numerator { (eqb result 4294967295) ≡ (ltb 2147483647 matches) }
+{
+    saturating_double(matches)
+}
+
+// worker
+fn worker_log_count_word(prior: u32, incoming: u32) -> u32
+    ensures exact { result ≡ cond (leb (prior + incoming) 4294967295) (prior + incoming) ((prior + incoming) - 4294967296) }
+    ensures carry { (ltb result prior) ≡ (ltb 4294967295 (prior + incoming)) }
+    ensures conserves_captured_bytes { result + (cond (ltb result prior) 4294967296 0) ≡ prior + incoming }
+{
+    if incoming > 4294967295 - prior { return incoming - (4294967295 - prior) - 1; }
+    prior + incoming
+}
+
+// worker
+fn worker_utf8_report_prefix(cut: u32, next_byte: u32, last_byte: u32, previous_byte: u32) -> u32
+    ensures exact { result ≡ cond (leb 128 next_byte && leb next_byte 191) (cond (leb 128 last_byte && leb last_byte 191) (cond (leb 128 previous_byte && leb previous_byte 191) (cut - 3) (cut - 2)) (cut - 1)) cut }
+    ensures bounded { result ≤ cut }
+    ensures retreat_at_most_three { cut ≤ result + 3 }
+    ensures no_trim_iff { (eqb result cut) ≡ (eqb cut 0 || ltb next_byte 128 || ltb 191 next_byte) }
+    ensures empty_prefix_iff { (eqb result 0) ≡ (eqb cut 0 || ((leb 128 next_byte && leb next_byte 191) && (leb cut 1 || ((leb 128 last_byte && leb last_byte 191) && (leb cut 2 || ((leb 128 previous_byte && leb previous_byte 191) && leb cut 3)))))) }
+{
+    if next_byte < 128 || next_byte > 191 { return cut; }
+    if cut == 0 { return 0; }
+    if last_byte < 128 || last_byte > 191 { return cut - 1; }
+    if cut <= 1 { return 0; }
+    if previous_byte < 128 || previous_byte > 191 { return cut - 2; }
+    if cut <= 2 { return 0; }
+    cut - 3
+}

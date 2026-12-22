@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.organs.macro_projection_import_protocol import (
     VERIFIED_LIGHT_EDIT_SOURCE_TO_TARGET_RELATIONS,
 )
@@ -818,7 +820,12 @@ def _source_module_result(
         findings.extend(module_findings)
         if not module_findings:
             verified_count += 1
-            byte_count += actual_byte_count
+            if is_u32(actual_byte_count) and byte_count <= 0xFFFFFFFF - actual_byte_count:
+                byte_count = decide(
+                    "sum_verified_doctrine_body_bytes", byte_count, actual_byte_count
+                )
+            else:
+                byte_count += actual_byte_count
         module_imports.append(
             {
                 "module_id": module_id,
@@ -892,6 +899,11 @@ def _source_module_result(
     }
 
 
+@verified
+def _projection_missing_body_verification_target(verification: object) -> bool:
+    return not isinstance(verification, dict) or not verification.get("target_ref")
+
+
 def validate_projection_protocol(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -916,7 +928,7 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
             subject_kind="projection_protocol",
         )
     verification = protocol.get("body_import_verification", {})
-    if not isinstance(verification, dict) or not verification.get("target_ref"):
+    if _projection_missing_body_verification_target(verification):
         _record(
             findings,
             observed,
@@ -980,6 +992,11 @@ def validate_policy(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _owner_surface_contract_missing(row: dict[str, Any]) -> bool:
+    return not row.get("public_ref") or not row.get("mutation_authority")
+
+
 def validate_owner_surfaces(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1006,7 +1023,7 @@ def validate_owner_surfaces(payload: object) -> dict[str, Any]:
             )
             continue
         owner_map[owner_id] = row
-        if not row.get("public_ref") or not row.get("mutation_authority"):
+        if _owner_surface_contract_missing(row):
             _record(
                 findings,
                 observed,
@@ -1024,6 +1041,27 @@ def validate_owner_surfaces(payload: object) -> dict[str, Any]:
         },
         "owner_map": owner_map,
     }
+
+
+@verified
+def _lesson_only_claims_receipt_progress(row: dict[str, Any], status: str) -> bool:
+    return (
+        row.get("owner_action") == "append_receipt_only"
+        or (status == "refined_existing_surface" and not row.get("changed_surface_ref"))
+    )
+
+
+@verified
+def _lesson_capture_requires_reentry(row: dict[str, Any], status: str) -> bool:
+    return status == "workitem_captured" and not row.get("reentry_condition")
+
+
+@verified
+def _lesson_promotion_lacks_owner_validation(row: dict[str, Any]) -> bool:
+    return (
+        row.get("global_promotion_requested") is True
+        and (row.get("owner_surface_validated") is not True or not row.get("validation_ref"))
+    )
 
 
 def validate_lessons(
@@ -1061,19 +1099,15 @@ def validate_lessons(
         owner_known = owner_id in owner_map
         status = str(row.get("status") or "")
         status_known = status in VALID_OUTCOMES
-        receipt_only_progress = row.get("owner_action") == "append_receipt_only" or (
-            status == "refined_existing_surface" and not row.get("changed_surface_ref")
+        receipt_only_progress = _lesson_only_claims_receipt_progress(row, status)
+        capture_without_reentry = _lesson_capture_requires_reentry(row, status)
+        null_pass_without_stewardship = decide(
+            "flag_null_pass_without_stewardship",
+            status == "nothing_to_refine",
+            row.get("stewardship_checked") is True,
+            row.get("next_best_lane_checked") is True,
         )
-        capture_without_reentry = (
-            status == "workitem_captured" and not row.get("reentry_condition")
-        )
-        null_pass_without_stewardship = status == "nothing_to_refine" and (
-            row.get("stewardship_checked") is not True
-            or row.get("next_best_lane_checked") is not True
-        )
-        global_promotion_without_validation = row.get("global_promotion_requested") is True and (
-            row.get("owner_surface_validated") is not True or not row.get("validation_ref")
-        )
+        global_promotion_without_validation = _lesson_promotion_lacks_owner_validation(row)
         if missing:
             _record(
                 findings,
@@ -1179,18 +1213,13 @@ def validate_lessons(
                 subject_id=lesson_id,
                 subject_kind="lesson",
             )
-        real_backed = not any(
-            [
-                missing,
-                has_forbidden_body,
-                not owner_known,
-                not status_known,
-                receipt_only_progress,
-                unresolved_ref_for_row,
-                capture_without_reentry,
-                null_pass_without_stewardship,
-                global_promotion_without_validation,
-            ]
+        real_backed = decide(
+            "recognize_backed_doctrine_lesson",
+            not missing and not has_forbidden_body,
+            owner_known and status_known,
+            not unresolved_ref_for_row,
+            not (receipt_only_progress or capture_without_reentry or null_pass_without_stewardship),
+            not global_promotion_without_validation,
         )
         if baked_expected_keys and not real_backed:
             _record(
@@ -1448,18 +1477,20 @@ def run(
     blocking_findings = _blocking_findings(
         findings, include_negative=include_negative
     )
-    source_modules_ok = source_module_result["status"] == PASS or (
-        source_module_result["status"] == "not_present"
-        and not require_source_module_manifest
+    source_modules_ok = decide(
+        "allow_doctrine_lesson_source_mode",
+        source_module_result["status"] == PASS,
+        source_module_result["status"] == "not_present",
+        not require_source_module_manifest,
     )
-    status = (
-        PASS
-        if not blocking_findings
-        and not missing_negative_cases
-        and secret_scan.get("status") == PASS
-        and source_modules_ok
-        else "fail"
+    passes = decide(
+        "admit_doctrine_lesson_report",
+        not blocking_findings,
+        not missing_negative_cases,
+        secret_scan.get("status") == PASS,
+        source_modules_ok,
     )
+    status = PASS if passes else "fail"
     receipt_refs = _receipt_paths(
         output_dir,
         acceptance_out=Path(acceptance_out) if acceptance_out else None,

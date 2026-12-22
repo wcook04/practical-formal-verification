@@ -18,6 +18,7 @@ from typing import Any, Mapping, Sequence
 
 from microcosm_core.engine_room.annex_knowledge_router import route_catalog
 from microcosm_core.receipts import utc_now, write_json_atomic
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "annex_knowledge_routing"
@@ -118,6 +119,11 @@ def _fixture_cases(input_path: str | Path) -> list[tuple[Path, Mapping[str, Any]
     return rows
 
 
+@verified
+def _reports_routed(status: str) -> bool:
+    return status == "routed"
+
+
 def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.annex_knowledge_routing._evaluate_case` into the
@@ -144,21 +150,38 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     top_score = int(rows[0].get("score") or 0) if rows else 0
     matched_note_ids = list(rows[0].get("matched_note_ids", [])) if rows else []
 
-    observed_routed = observed_status == "routed"
+    observed_routed = _reports_routed(observed_status)
     expectation_met = observed_routed == expected_ok
 
     if case_type == "negative":
         expected_marker = EXPECTED_NEGATIVE_CASES.get(case_id, "")
         marker_present = bool(expected_marker) and observed_status == expected_marker
-        observed_ok = (not observed_routed) and expectation_met and marker_present
+        observed_ok = decide(
+            "annex_negative_case_ok", expected_ok, observed_routed, marker_present
+        )
     else:
         expected_top_slug = str(case.get("expected_top_slug") or "")
         expected_min_score = int(case.get("expected_min_score") or 0)
         expected_note_id = str(case.get("expected_note_id") or "")
         slug_ok = (not expected_top_slug) or top_slug == expected_top_slug
-        score_ok = top_score >= expected_min_score
         note_ok = (not expected_note_id) or expected_note_id in matched_note_ids
-        observed_ok = observed_routed and expectation_met and slug_ok and score_ok and note_ok
+        if is_u32(top_score) and is_u32(expected_min_score):
+            observed_ok = decide(
+                "annex_positive_case_ok",
+                expected_ok,
+                observed_routed,
+                slug_ok and note_ok,
+                top_score,
+                expected_min_score,
+            )
+        else:
+            observed_ok = (
+                observed_routed
+                and expectation_met
+                and slug_ok
+                and top_score >= expected_min_score
+                and note_ok
+            )
 
     return {
         "case_id": case_id,
@@ -174,6 +197,16 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+@verified
+def _case_counts_as_observed_positive(row: dict[str, Any]) -> bool:
+    return row.get("case_type") == "positive" and bool(row.get("observed_ok"))
+
+
+@verified
+def _case_counts_as_observed_negative(row: dict[str, Any]) -> bool:
+    return row.get("case_type") == "negative" and bool(row.get("observed_ok"))
+
+
 def build_result(input_path: str | Path) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.annex_knowledge_routing.build_result` into the payload
@@ -186,17 +219,22 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
 
     positive_rows = [row for row in rows if row["case_type"] == "positive"]
     negative_rows = [row for row in rows if row["case_type"] == "negative"]
-    positive_pass = all(row["observed_ok"] for row in positive_rows)
-    negative_observed = all(row["observed_ok"] for row in negative_rows)
+    passed_positive_count = sum(1 for row in rows if _case_counts_as_observed_positive(row))
+    observed_negative_count = sum(1 for row in rows if _case_counts_as_observed_negative(row))
+    positive_pass = passed_positive_count == len(positive_rows)
+    negative_observed = observed_negative_count == len(negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
     status = (
         "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
+        if decide(
+            "annex_complete_case_report_pass",
+            bool(positive_rows),
+            bool(negative_rows),
+            positive_pass,
+            negative_observed,
+            expected_negatives_present,
+        )
         else "fail"
     )
     return {
@@ -213,8 +251,8 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
         "case_count": len(rows),
         "positive_case_count": len(positive_rows),
         "negative_case_count": len(negative_rows),
-        "passed_positive_case_count": sum(1 for row in positive_rows if row["observed_ok"]),
-        "observed_negative_case_count": sum(1 for row in negative_rows if row["observed_ok"]),
+        "passed_positive_case_count": passed_positive_count,
+        "observed_negative_case_count": observed_negative_count,
         "expected_negative_cases": dict(EXPECTED_NEGATIVE_CASES),
         "cases": rows,
         "body_in_receipt": False,

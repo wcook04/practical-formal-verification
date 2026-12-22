@@ -22,6 +22,8 @@ const ID_PATTERNS = {
   doctrine: /^(?:AX|P|AP)-[0-9]{1,3}$/,
 };
 const LABEL = /^[a-z][a-z0-9_]*$/;
+const RULE_NAME = /^[a-z][a-z0-9_]{0,159}$/;
+const MODULE = /^[a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*){0,7}$/;
 const MAX_PAGE_SIZE = 100;
 const MAX_GRAPH_DEPTH = 3;
 const MAX_GRAPH_EDGES = 500;
@@ -96,14 +98,15 @@ export function createStaticApi(load) {
   const envelope = async (data) => ({ schema_version: API_SCHEMA, snapshot_revision: await revision(), data });
 
   async function components(query) {
-    allowed(query, [...CLASSIFICATION_FIELDS, 'q', 'limit', 'cursor']);
+    allowed(query, [...CLASSIFICATION_FIELDS, 'rattle_kind', 'q', 'limit', 'cursor']);
     const all = (await cached('api/v1/components.json')).data.items;
     const meta = (await cached('api/v1/index.json')).data;
     let rows = all;
-    const search = (query.q || '').trim().toLowerCase();
+    const plain = (value) => value.toLowerCase().replaceAll('\u2019', "'");
+    const search = plain((query.q || '').trim());
     if ('q' in query) {
       if (!search || query.q.length > MAX_SEARCH_LENGTH) bad('search must contain 1 to 160 characters with non-whitespace text');
-      rows = rows.filter((row) => [row.organ_id, row.title, row.summary].join('\n').toLowerCase().includes(search));
+      rows = rows.filter((row) => plain([row.organ_id, row.title, row.summary, ...(row.does ? [row.does] : [])].join('\n')).includes(search));
     }
     for (const name of CLASSIFICATION_FIELDS) {
       if (!(name in query)) continue;
@@ -112,7 +115,13 @@ export function createStaticApi(load) {
       // The server filters on the organ record; summaries carry it as classification.
       rows = rows.filter((row) => String(row.classification?.[name]) === query[name]);
     }
-    const identity = ['components', ...CLASSIFICATION_FIELDS.map((k) => query[k] ?? null), ...(search ? [search] : [])];
+    const kind = query.rattle_kind;
+    if (kind !== undefined) {
+      if (!all.some((row) => row.rattle && Object.hasOwn(row.rattle.by_kind, kind))) bad('unknown component filter');
+      rows = rows.filter((row) => row.rattle.by_kind[kind] > 0);
+    }
+    const identity = ['components', ...CLASSIFICATION_FIELDS.map((k) => query[k] ?? null),
+      ...(kind !== undefined ? [['rattle_kind', kind]] : []), ...(search ? [search] : [])];
     return page(rows, query, identity);
   }
 
@@ -207,7 +216,7 @@ export function createStaticApi(load) {
     if (path !== API_ROOT && !path.startsWith(`${API_ROOT}/`)) throw new Problem(404, 'not_found', 'unknown API route');
     const query = parameters(parsed.search);
     const rest = path.slice(API_ROOT.length + 1);
-    const fixed = { '': 'index', overview: 'overview', coverage: 'coverage', 'local-runs': 'local-runs', doctrine: 'doctrine' };
+    const fixed = { '': 'index', overview: 'overview', coverage: 'coverage', 'local-runs': 'local-runs', doctrine: 'doctrine', rattle: 'rattle', 'rattle/texts': 'rattle/texts', programs: 'programs' };
     if (rest in fixed) {
       let name = fixed[rest];
       if (rest === 'overview') {
@@ -219,11 +228,33 @@ export function createStaticApi(load) {
         allowed(query, []);
       }
       const body = await cached(`api/v1/${name}.json`);
+      if (!body && (rest === 'rattle' || rest === 'rattle/texts')) throw new Problem(404, 'not_found', 'no Rattle records in this snapshot');
+      if (!body && rest === 'programs') throw new Problem(404, 'not_found', 'no source file records in this snapshot');
       if (!body) throw new Problem(404, 'not_found', 'unknown API route');
       return body;
     }
     if (rest === 'graph') return envelope(await neighbourhood(query));
     if (rest === 'components') return envelope(await components(query));
+    // One Rattle contract: /rattle/rules/<name>, exported per name. The
+    // server reads the decoded path, so a name with a slash is malformed.
+    if (decodeURIComponent(rest).startsWith('rattle/rules/')) {
+      allowed(query, []);
+      const name = decodeURIComponent(rest).slice('rattle/rules/'.length);
+      if (!RULE_NAME.test(name)) bad('malformed resource ID');
+      const body = await cached(`api/v1/rattle/rules/${fileId(name)}.json`);
+      if (!body) throw new Problem(404, 'unknown_id', 'unknown resource ID');
+      return body;
+    }
+    // One program source file: /programs/source/<module>, exported per module.
+    if (decodeURIComponent(rest).startsWith('programs/source/')) {
+      allowed(query, []);
+      if (!await cached('api/v1/programs.json')) throw new Problem(404, 'not_found', 'no source file records in this snapshot');
+      const module = decodeURIComponent(rest).slice('programs/source/'.length);
+      if (module.length > 160 || !MODULE.test(module)) bad('malformed resource ID');
+      const body = await cached(`api/v1/programs/source/${fileId(module)}.json`);
+      if (!body) throw new Problem(404, 'unknown_id', 'unknown resource ID');
+      return body;
+    }
     const parts = rest.split('/');
     if (parts.length === 2 && parts[0] in ID_PATTERNS) {
       allowed(query, []);

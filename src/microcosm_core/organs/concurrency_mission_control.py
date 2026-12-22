@@ -21,6 +21,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -390,7 +392,13 @@ def _protective_freshness(
         return "unknown"
     if "live" in signals:
         return "live"
-    return "stale" if signals and all(value == "stale" for value in signals) else "unknown"
+    stale = decide(
+        "concurrency_owner_stale",
+        bool(session_id),
+        "stale" in signals,
+        any(value != "stale" for value in signals),
+    )
+    return "stale" if stale else "unknown"
 
 
 def classify_generated_surface_claim_lens(
@@ -574,6 +582,11 @@ def _first_owner_row(case: Mapping[str, Any]) -> Mapping[str, Any]:
         {**case, "drift_paths": list(paths)}, generated_surfaces=paths)
 
 
+@verified
+def _residual_outdated_after_generator_check(generator_status: str, residual_state: str) -> bool:
+    return generator_status == "pass" and residual_state in ("open", "captured", "stale")
+
+
 def classify_concurrency_closure_state_lens(case: Mapping[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -635,10 +648,7 @@ def classify_concurrency_closure_state_lens(case: Mapping[str, Any]) -> dict[str
         allowed_action = "claim_builder_lane_then_regenerate_and_validate"
         drift_authority = "unowned_defect"
         reentry_condition = str(generated.get("reentry_condition") or "")
-    elif (
-        generator_check_status == "pass"
-        and residual_state in {"open", "captured", "stale"}
-    ):
+    elif _residual_outdated_after_generator_check(generator_check_status, residual_state):
         classification = "false_residual_stale"
         allowed_action = "close_or_retype_residual"
         drift_authority = "current_generator_evidence"
@@ -660,10 +670,11 @@ def classify_concurrency_closure_state_lens(case: Mapping[str, Any]) -> dict[str
         )
         drift_authority = "event_sourced_authority"
         reentry_condition = "a scoped owned-path commit becomes attributable without interleaved append logs"
-    elif (
-        case.get("product_closed") is True
-        and validation_state == "complete"
-        and commitability_state == "committed"
+    elif decide(
+        "concurrency_closure_committed",
+        case.get("product_closed") is True,
+        validation_state == "complete",
+        commitability_state == "committed",
     ):
         classification = "closed_and_committed"
         allowed_action = "no_action_required"
@@ -786,17 +797,22 @@ def _failure_matrix_gate(original: Mapping[str, Any], manifest: Mapping[str, Any
     block_count = int(original.get("block_count") or 0)
     repair_row_count = int(original.get("repair_row_count") or 0)
     source_capsule_count = int(original.get("source_capsule_count") or 0)
-    status = (
-        "pass"
-        if original.get("status") == "pass"
-        and case_count == int(expected.get("case_count") or 0)
-        and int(original.get("accept_count") or 0) == int(expected.get("accept_count") or 0)
-        and block_count >= int(expected.get("minimum_block_count") or 0)
-        and repair_row_count >= int(expected.get("minimum_repair_row_count") or 0)
-        and source_capsule_count >= int(expected.get("minimum_source_capsule_count") or 0)
-        and not missing_classes
-        else "blocked"
+    original_passes = original.get("status") == "pass"
+    case_count_matches = original_passes and case_count == int(expected.get("case_count") or 0)
+    accept_count_matches = case_count_matches and (
+        int(original.get("accept_count") or 0) == int(expected.get("accept_count") or 0)
     )
+    block_floor_met = accept_count_matches and block_count >= int(expected.get("minimum_block_count") or 0)
+    repair_floor_met = block_floor_met and repair_row_count >= int(expected.get("minimum_repair_row_count") or 0)
+    capsule_floor_met = repair_floor_met and (
+        source_capsule_count >= int(expected.get("minimum_source_capsule_count") or 0)
+    )
+    matrix_passes = decide(
+        "concurrency_failure_matrix_outcome",
+        original_passes, case_count_matches, accept_count_matches, block_floor_met,
+        repair_floor_met, capsule_floor_met, not missing_classes,
+    )
+    status = "pass" if matrix_passes else "blocked"
     return {
         "status": status,
         "engine_id": "failure_matrix_gate",
@@ -831,15 +847,19 @@ def _bridge_authority_membrane(original: Mapping[str, Any], manifest: Mapping[st
         "production_concurrency_safety",
     }
     bridge_statuses_pass = all(original.get(key) == value for key, value in required_statuses.items())
-    authority_collapse_count = sum(
-        int(original.get(key) or 0)
-        for key in (
-            "authority_collapse_count",
-            "provider_repair_bridge_authority_collapse_count",
-            "task_ledger_residual_replay_authority_collapse_count",
-            "lane_self_status_authority_count",
+    bridge_count = int(original.get("authority_collapse_count") or 0)
+    repair_count = int(original.get("provider_repair_bridge_authority_collapse_count") or 0)
+    ledger_count = int(original.get("task_ledger_residual_replay_authority_collapse_count") or 0)
+    lane_count = int(original.get("lane_self_status_authority_count") or 0)
+    counts = (bridge_count, repair_count, ledger_count, lane_count)
+    if all(is_u32(count) for count in counts):
+        authority_collapse_count = decide(
+            "concurrency_authority_collapse_total", bridge_count, repair_count, ledger_count, lane_count
         )
-    )
+        if authority_collapse_count == 2**32 - 1:
+            authority_collapse_count = sum(counts)
+    else:
+        authority_collapse_count = sum(counts)
     count_shape_pass = (
         int(original.get("provider_repair_bridge_case_count") or 0)
         == int(expected.get("provider_repair_bridge_case_count") or 0)
@@ -864,6 +884,16 @@ def _bridge_authority_membrane(original: Mapping[str, Any], manifest: Mapping[st
         "forbidden_claims_present": sorted(required_forbidden.intersection(forbidden)),
         "body_in_receipt": False,
     }
+
+
+@verified
+def _public_session_card_scope_without_body(row: Mapping[str, Any]) -> bool:
+    return isinstance(row.get("scope_refs"), list) and row.get("body_in_receipt") is False
+
+
+@verified
+def _ledger_receipt_excludes_session_body(row: Mapping[str, Any]) -> bool:
+    return row.get("private_session_body_exported") is False and row.get("body_in_receipt") is False
 
 
 def _work_ledger_seed_speed_gate(manifest: Mapping[str, Any]) -> dict[str, Any]:
@@ -958,8 +988,7 @@ def _work_ledger_seed_speed_gate(manifest: Mapping[str, Any]) -> dict[str, Any]:
         row.get("session_id")
         and row.get("current_pass_line")
         and row.get("pass_state") in {"inspecting", "editing", "validating", "closing"}
-        and isinstance(row.get("scope_refs"), list)
-        and row.get("body_in_receipt") is False
+        and _public_session_card_scope_without_body(row)
         for row in session_cards
     )
     source_refs_bound = required_source_refs.issubset(source_refs)
@@ -976,8 +1005,7 @@ def _work_ledger_seed_speed_gate(manifest: Mapping[str, Any]) -> dict[str, Any]:
     }
     public_boundary_pass = (
         required_forbidden_inputs.issubset(forbidden_public_inputs)
-        and surface.get("private_session_body_exported") is False
-        and surface.get("body_in_receipt") is False
+        and _ledger_receipt_excludes_session_body(surface)
     )
     heartbeat_participation_status = str(heartbeat.get("status") or "")
     heartbeat_pass = (
@@ -1316,8 +1344,18 @@ def _evaluate(
                 observed=missing,
             )
         )
+    exercise_passes = decide(
+        "concurrency_engine_composition_outcome",
+        original.get("status") == "pass",
+        failure_matrix.get("status") == "pass",
+        bridge_membrane.get("status") == "pass",
+        work_ledger_seed_speed.get("status") == "pass",
+        generated_surface_claim_lens.get("status") == "pass",
+        closure_state_lens.get("status") == "pass",
+        not missing,
+    )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if exercise_passes else "blocked",
         "engine_count": len(engines),
         "engine_ids": sorted(observed),
         "copied_macro_source_module_count": source_manifest.get("module_count", 0),

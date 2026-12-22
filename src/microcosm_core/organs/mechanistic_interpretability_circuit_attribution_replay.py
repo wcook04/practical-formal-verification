@@ -18,6 +18,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -845,6 +847,24 @@ def _record(
         observed[case_id].add(code)
 
 
+@verified
+def _has_causal_delta_refs(row) -> bool:
+    return (
+        bool(row.get("causal_inhibition_delta_ref"))
+        and bool(row.get("causal_injection_delta_ref"))
+    )
+
+
+@verified
+def _missing_transparency_intervention(row) -> bool:
+    return row.get("transparency_claim") is True and not row.get("causal_intervention_receipt_ref")
+
+
+@verified
+def _missing_faithfulness_limit(row) -> bool:
+    return row.get("faithfulness_claim") is True and not row.get("faithfulness_limit_ref")
+
+
 def _replay_policy_findings(
     row: dict[str, Any],
     *,
@@ -947,7 +967,7 @@ def _replay_policy_findings(
             subject_id=subject_id,
             subject_kind="circuit_attribution_replay",
         )
-    if not row.get("causal_inhibition_delta_ref") or not row.get("causal_injection_delta_ref"):
+    if not _has_causal_delta_refs(row):
         _record(
             findings,
             observed,
@@ -957,9 +977,7 @@ def _replay_policy_findings(
             subject_id=subject_id,
             subject_kind="circuit_attribution_replay",
         )
-    if row.get("transparency_claim") is True and not row.get(
-        "causal_intervention_receipt_ref"
-    ):
+    if _missing_transparency_intervention(row):
         _record(
             findings,
             observed,
@@ -969,7 +987,7 @@ def _replay_policy_findings(
             subject_id=subject_id,
             subject_kind="circuit_attribution_replay",
         )
-    if row.get("faithfulness_claim") is True and not row.get("faithfulness_limit_ref"):
+    if _missing_faithfulness_limit(row):
         _record(
             findings,
             observed,
@@ -1044,6 +1062,12 @@ def _edge_weight(row: dict[str, Any]) -> float:
     return float(weight) if isinstance(weight, (int, float)) else 0.0
 
 
+def _consume_attribution_graph_depth(remaining: int) -> int:
+    if is_u32(remaining):
+        return decide("attribution_depth_after_node", remaining)
+    return max(remaining - 1, 0)
+
+
 def _graph_analysis_for_replay(
     row: dict[str, Any],
     *,
@@ -1084,14 +1108,12 @@ def _graph_analysis_for_replay(
         adjacency[source].append(edge)
 
     path_rows: list[dict[str, Any]] = []
-    stack: list[tuple[str, list[str], float]] = [
-        (start_id, [start_id], 1.0) for start_id in sorted(start_ids)
+    root_remaining = _consume_attribution_graph_depth(max(len(node_ids), 1))
+    stack: list[tuple[str, list[str], float, int]] = [
+        (start_id, [start_id], 1.0, root_remaining) for start_id in sorted(start_ids)
     ]
-    max_depth = max(len(node_ids), 1)
     while stack:
-        node_id, path, path_weight = stack.pop()
-        if len(path) > max_depth:
-            continue
+        node_id, path, path_weight, remaining = stack.pop()
         if node_id in target_ids and len(path) > 1:
             path_rows.append(
                 {
@@ -1102,17 +1124,14 @@ def _graph_analysis_for_replay(
                 }
             )
             continue
+        next_remaining = _consume_attribution_graph_depth(remaining)
         for edge in adjacency.get(node_id, []):
             target = str(edge.get("target") or "")
             if not target or target in path:
                 continue
-            stack.append(
-                (
-                    target,
-                    [*path, target],
-                    path_weight * _edge_weight(edge),
-                )
-            )
+            weight = path_weight * _edge_weight(edge)
+            if remaining:
+                stack.append((target, [*path, target], weight, next_remaining))
 
     reachable_targets = {row["target_node_id"] for row in path_rows}
     if not target_ids or not path_rows:
@@ -1153,10 +1172,18 @@ def _constant_delta_sequence(values: list[float]) -> bool:
     The result is derived from `values` with `round`; failing evidence is returned or raised
     exactly where the body says so.
     """
-    if len(values) < 4:
+    weight_count = len(values)
+    if weight_count < 4:
         return False
     deltas = [round(values[index + 1] - values[index], 6) for index in range(len(values) - 1)]
-    return len(set(deltas)) == 1 and deltas[0] != 0
+    rounded_deltas_equal = len(set(deltas)) == 1
+    first_delta_nonzero = rounded_deltas_equal and deltas[0] != 0
+    if type(first_delta_nonzero) is not bool:
+        return first_delta_nonzero
+    return decide(
+        "has_nonzero_weight_progression",
+        min(weight_count, 0xFFFFFFFF), rounded_deltas_equal, first_delta_nonzero,
+    )
 
 
 def _weight_sequence_analysis(
@@ -1295,6 +1322,11 @@ DEFAULT_TOY_TRANSFORMER_RUNTIME = {
 }
 
 
+@verified
+def _nonempty_matrix_row(row) -> bool:
+    return isinstance(row, list) and bool(row)
+
+
 def _float_matrix(value: object) -> list[list[float]] | None:
     """
     Produce the float matrix value used by
@@ -1307,7 +1339,7 @@ def _float_matrix(value: object) -> list[list[float]] | None:
     matrix: list[list[float]] = []
     width: int | None = None
     for row in value:
-        if not isinstance(row, list) or not row:
+        if not _nonempty_matrix_row(row):
             return None
         converted: list[float] = []
         for item in row:
@@ -1335,6 +1367,11 @@ def _toy_runtime_payload(payload: object | None) -> tuple[dict[str, Any], str]:
     return dict(DEFAULT_TOY_TRANSFORMER_RUNTIME), "internal_default_for_direct_unit_call"
 
 
+@verified
+def _toy_input_is_integer(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _toy_transformer_attribution_runtime(payload: object | None = None) -> dict[str, Any]:
     """
     Serialize
@@ -1350,13 +1387,13 @@ def _toy_transformer_attribution_runtime(payload: object | None = None) -> dict[
     token_ids = [
         int(item)
         for item in token_ids_raw
-        if isinstance(item, int) and not isinstance(item, bool)
+        if _toy_input_is_integer(item)
     ] if isinstance(token_ids_raw, list) else []
     embeddings = _float_matrix(spec.get("embeddings"))
     layer1 = _float_matrix(spec.get("layer1"))
     layer2 = _float_matrix(spec.get("layer2"))
     target_logit_index = spec.get("target_logit_index")
-    if not isinstance(target_logit_index, int) or isinstance(target_logit_index, bool):
+    if not _toy_input_is_integer(target_logit_index):
         target_logit_index = -1
     if (
         not token_ids
@@ -1444,10 +1481,14 @@ def _toy_transformer_attribution_runtime(payload: object | None = None) -> dict[
         and declared_matches_recompute
         and not failure_codes
     )
-    fabrication_guard_passed = (
-        input_coupled_verdict
-        and baseline_logit != 0.0
-        and any(abs(float(row["logit_delta_from_baseline"])) > 0 for row in ablation_rows)
+    baseline_nonzero = baseline_logit != 0.0
+    ablation_changes_logit = True
+    if input_coupled_verdict and baseline_nonzero:
+        ablation_changes_logit = any(
+            abs(float(row["logit_delta_from_baseline"])) > 0 for row in ablation_rows
+        )
+    fabrication_guard_passed = decide(
+        "toy_attribution_guard_passes", input_coupled_verdict, baseline_nonzero, ablation_changes_logit
     )
     return {
         "schema_version": "mechanistic_interpretability_toy_transformer_attribution_v1",
@@ -1725,22 +1766,26 @@ def _build_result(
     }
     encoded_positive = json.dumps(replays, sort_keys=True)
     body_free_public_rows = not any(needle in encoded_positive for needle in PRIVATE_NEEDLES)
-    policy_passed = (
-        bool(features)
-        and bool(replays)
-        and not positive_findings
-        and weight_sequence_analysis["status"] == PASS
-        and toy_runtime["status"] == PASS
-        and source_module_summary["status"] in {PASS, "not_present"}
-        and body_free_public_rows
-        and not expected_missing
-        and all(row.get("body_in_receipt") is False for row in replays)
-        and all(row.get("private_model_weights_exported") is False for row in replays)
-        and all(row.get("raw_activation_dump_exported") is False for row in replays)
-        and all(row.get("proprietary_prompt_exported") is False for row in replays)
-        and all(row.get("hidden_chain_of_thought_exported") is False for row in replays)
-        and all(row.get("machine_readable_edges_present") is True for row in replays)
-        and all(row.get("release_authorized") is False for row in replays)
+    evidence_ok = decide(
+        "attribution_public_evidence_passes",
+        bool(features),
+        bool(replays),
+        not positive_findings,
+        weight_sequence_analysis["status"] == PASS,
+        toy_runtime["status"] == PASS,
+        source_module_summary["status"] in {PASS, "not_present"},
+        body_free_public_rows,
+        not expected_missing,
+    )
+    policy_passed = evidence_ok and decide(
+        "attribution_report_metadata_passes",
+        all(row.get("body_in_receipt") is False for row in replays),
+        all(row.get("private_model_weights_exported") is False for row in replays),
+        all(row.get("raw_activation_dump_exported") is False for row in replays),
+        all(row.get("proprietary_prompt_exported") is False for row in replays),
+        all(row.get("hidden_chain_of_thought_exported") is False for row in replays),
+        all(row.get("machine_readable_edges_present") is True for row in replays),
+        all(row.get("release_authorized") is False for row in replays),
     )
 
     scan = scan_paths(
@@ -1756,7 +1801,12 @@ def _build_result(
         ),
         display_root=public_root,
     )
-    status = PASS if policy_passed and scan.get("status") == PASS else "blocked"
+    report_ok = decide(
+        "attribution_public_receipt_verdict",
+        policy_passed,
+        scan.get("status") == PASS,
+    )
+    status = PASS if report_ok else "blocked"
     return {
         "schema_version": "mechanistic_interpretability_circuit_attribution_replay_result_v1",
         "created_at": utc_now(),

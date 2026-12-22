@@ -9,6 +9,8 @@ that it still works as an independent repository and installed package.
 | Find the implementation or add a command | [Architecture and implementation map](architecture.md#implementation-map) |
 | Edit a generated document or move a file | [Document owners](architecture.md#keep-each-document-in-its-role) and [producers and consumers](architecture.md#change-producers-and-consumers-together) |
 | Run tests, examples or a standalone export | [Validation](validation.md) |
+| Change a proved contract, rerun the proofs or publish the explorer | [Add a contract and rerun the proofs](../guides/add-a-contract.md) |
+| Change the explorer's pages | [Explorer source and tests](../../frontend/README.md) |
 | Check source and publication boundaries | [Public boundary](../governance/public-boundary.md) |
 | Prepare a release and interpret its checks | [Release discipline](../governance/release-discipline.md) |
 | Run security checks or report a concern | [Security runbook](security-runbook.md) and [reporting policy](../../SECURITY.md) |

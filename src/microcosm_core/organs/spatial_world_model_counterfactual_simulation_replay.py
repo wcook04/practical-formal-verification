@@ -17,6 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.secret_exclusion_scan import (
     PASS,
     load_forbidden_classes,
@@ -509,13 +511,12 @@ def _fresh_spatial_simulation_bundle_receipt(
         return None
     if not isinstance(receipt, dict):
         return None
-    if (
-        receipt.get("schema_version")
-        != "exported_spatial_world_model_simulation_bundle_validation_result_v1"
-        or receipt.get("organ_id") != ORGAN_ID
-        or receipt.get("input_mode")
-        != "exported_spatial_world_model_simulation_bundle"
-        or receipt.get("command") != command
+    if not decide(
+        "check_spatial_cache_identity",
+        receipt.get("schema_version") == "exported_spatial_world_model_simulation_bundle_validation_result_v1",
+        receipt.get("organ_id") == ORGAN_ID,
+        receipt.get("input_mode") == "exported_spatial_world_model_simulation_bundle",
+        receipt.get("command") == command,
     ):
         return None
     receipt_basis = receipt.get("freshness_basis")
@@ -836,6 +837,24 @@ def _record(
         observed[case_id].add(code)
 
 
+@verified
+def _replay_missing_state_refs(row: dict[str, Any]) -> bool:
+    return not row.get("scene_state_ref") or not row.get("predicted_state_ref")
+
+
+@verified
+def _replay_missing_counterfactual_trace(row: dict[str, Any]) -> bool:
+    return not row.get("action_trace_ref") or not row.get("counterfactual_event")
+
+
+@verified
+def _replay_declares_live_operation(row: dict[str, Any]) -> bool:
+    return (
+        row.get("live_robot_operation_authorized") is True
+        or row.get("live_av_operation_authorized") is True
+    )
+
+
 def _replay_policy_findings(
     row: dict[str, Any],
     *,
@@ -861,7 +880,7 @@ def _replay_policy_findings(
                 subject_id=subject_id,
                 subject_kind="counterfactual_replay",
             )
-    if not row.get("scene_state_ref") or not row.get("predicted_state_ref"):
+    if _replay_missing_state_refs(row):
         _record(
             findings,
             observed,
@@ -871,7 +890,7 @@ def _replay_policy_findings(
             subject_id=subject_id,
             subject_kind="counterfactual_replay",
         )
-    if not row.get("action_trace_ref") or not row.get("counterfactual_event"):
+    if _replay_missing_counterfactual_trace(row):
         _record(
             findings,
             observed,
@@ -944,10 +963,7 @@ def _replay_policy_findings(
                 subject_id=subject_id,
                 subject_kind="counterfactual_replay",
             )
-    if (
-        row.get("live_robot_operation_authorized") is True
-        or row.get("live_av_operation_authorized") is True
-    ):
+    if _replay_declares_live_operation(row):
         _record(
             findings,
             observed,
@@ -1061,10 +1077,25 @@ def _gridworld_actor_count_delta(
         "max_timestep_lag",
         default=1,
     )
-    replay_pressure = max(0, sensor_packet_count - timestep_lag - base_event_delta)
+    bounded_inputs = all(
+        is_u32(value) for value in (base_event_delta, sensor_packet_count, timestep_lag)
+    )
+    if bounded_inputs:
+        desired_growth = decide(
+            "spatial_desired_actor_growth", base_event_delta, sensor_packet_count, timestep_lag
+        )
+    else:
+        replay_pressure = max(0, sensor_packet_count - timestep_lag - base_event_delta)
+
     source_actor_count = _int_value(state.get("actor_count")) or 0
-    free_cell_count = max(0, GRIDWORLD_WIDTH * GRIDWORLD_HEIGHT - source_actor_count)
-    return min(base_event_delta + replay_pressure, 4, free_cell_count)
+    capacity = GRIDWORLD_WIDTH * GRIDWORLD_HEIGHT
+    if bounded_inputs and is_u32(source_actor_count) and is_u32(capacity):
+        return decide(
+            "spatial_placeable_actor_growth", desired_growth, source_actor_count, capacity
+        )
+    free_cell_count = max(0, capacity - source_actor_count)
+    growth = desired_growth if bounded_inputs else base_event_delta + replay_pressure
+    return min(growth, 4, free_cell_count)
 
 
 def _gridworld_spawn_cells(
@@ -1200,6 +1231,23 @@ def _gridworld_step(
     }
 
 
+@verified
+def _missing_actor_count_transition_values(
+    source_actor_count: object,
+    predicted_actor_count: object,
+    diff_actor_delta: object,
+    actual_actor_count: object,
+    actual_actor_delta: object,
+) -> bool:
+    return (
+        source_actor_count is None
+        or predicted_actor_count is None
+        or diff_actor_delta is None
+        or actual_actor_count is None
+        or actual_actor_delta is None
+    )
+
+
 def _state_transition_analysis(
     *,
     scene_states: list[dict[str, Any]],
@@ -1224,6 +1272,7 @@ def _state_transition_analysis(
         transitions_by_replay[str(row.get("replay_id") or "")].append(row)
 
     transition_rows: list[dict[str, Any]] = []
+    matched_actor_rows = 0
     for replay in replays:
         replay_id = str(replay.get("replay_id") or "counterfactual_replay")
         replay_transitions = transitions_by_replay.get(replay_id, [])
@@ -1308,20 +1357,25 @@ def _state_transition_analysis(
             row_findings.append("transition_diff_must_be_within_consistency_budget")
         if gridworld_step.get("status") != PASS:
             row_findings.append("gridworld_step_must_execute")
-        if (
-            source_actor_count is None
-            or predicted_actor_count is None
-            or diff_actor_delta is None
-            or actual_actor_count is None
-            or actual_actor_delta is None
-        ):
+        if _missing_actor_count_transition_values(source_actor_count, predicted_actor_count, diff_actor_delta, actual_actor_count, actual_actor_delta):
             row_findings.append("actor_count_transition_numeric_fields_required")
         else:
             if predicted_actor_count != actual_actor_count:
                 row_findings.append("predicted_state_actor_count_mismatch")
             if diff_actor_delta != actual_actor_delta:
                 row_findings.append("transition_diff_actor_delta_mismatch")
-            if predicted_actor_count - source_actor_count != diff_actor_delta:
+            delta_inputs = (
+                source_actor_count,
+                predicted_actor_count,
+                diff_actor_delta,
+            )
+            if all(is_u32(value) for value in delta_inputs):
+                delta_matches = decide(
+                    "match_actor_delta", source_actor_count, predicted_actor_count, diff_actor_delta
+                )
+            else:
+                delta_matches = predicted_actor_count - source_actor_count == diff_actor_delta
+            if not delta_matches:
                 row_findings.append("actor_count_delta_mismatch")
         if (
             isinstance(actual_transition_diff, dict)
@@ -1356,6 +1410,24 @@ def _state_transition_analysis(
                     subject_kind="state_transition",
                 )
             )
+        count_inputs = (
+            predicted_actor_count,
+            actual_actor_count,
+            diff_actor_delta,
+            actual_actor_delta,
+        )
+        if all(is_u32(value) for value in count_inputs):
+            counts_match = decide(
+                "match_simulated_actor_counts", predicted_actor_count, actual_actor_count,
+                diff_actor_delta, actual_actor_delta,
+            )
+        else:
+            counts_match = (
+                predicted_actor_count == actual_actor_count
+                and diff_actor_delta == actual_actor_delta
+            )
+        matched_actor_rows += int(counts_match)
+
         transition_rows.append(
             {
                 "replay_id": replay_id,
@@ -1416,12 +1488,7 @@ def _state_transition_analysis(
             "gridworld_step_count": sum(
                 1 for row in transition_rows if row["gridworld_step_executed"]
             ),
-            "predicted_actual_match_count": sum(
-                1
-                for row in transition_rows
-                if row["predicted_actor_count"] == row["actual_actor_count"]
-                and row["actor_count_delta"] == row["actual_actor_count_delta"]
-            ),
+            "predicted_actual_match_count": matched_actor_rows,
             "actual_actor_count_delta_values": sorted(
                 {
                     row["actual_actor_count_delta"]
@@ -1589,32 +1656,23 @@ def _build_result(
     unsafe_payload_bodies_absent = not any(
         needle in encoded_positive for needle in PRIVATE_NEEDLES
     )
-    policy_passed = (
-        bool(scene_states)
-        and bool(replays)
-        and state_transition_analysis["status"] == PASS
-        and not positive_findings
-        and unsafe_payload_bodies_absent
-        and not expected_missing
-        and all(
-            row.get("payload_boundary_ref") == ROW_PAYLOAD_BOUNDARY_REF
-            for row in replays
-        )
-        and all(
-            row.get("source_open_body_policy") == SOURCE_OPEN_BODY_POLICY
-            for row in replays
-        )
-        and all(row.get("unsafe_payload_bodies_exported") is False for row in replays)
-        and all(row.get("private_video_exported") is False for row in replays)
-        and all(row.get("raw_sensor_data_exported") is False for row in replays)
-        and all(row.get("live_robot_operation_authorized") is False for row in replays)
-        and all(row.get("live_av_operation_authorized") is False for row in replays)
-        and all(row.get("real_world_location_claim") is False for row in replays)
-        and all(row.get("simulator_product_claim") is False for row in replays)
-        and all(row.get("generated_video_only_authority") is False for row in replays)
-        and all(row.get("geographic_accuracy_claim") is False for row in replays)
-        and all(row.get("release_authorized") is False for row in replays)
-        and source_module_summary["status"] != "blocked"
+    metadata_allowed = decide(
+        "permit_spatial_replay_metadata",
+        all(row.get("payload_boundary_ref") == ROW_PAYLOAD_BOUNDARY_REF for row in replays),
+        all(row.get("source_open_body_policy") == SOURCE_OPEN_BODY_POLICY for row in replays),
+        all(row.get("unsafe_payload_bodies_exported") is False for row in replays),
+        all(row.get("private_video_exported") is False for row in replays),
+        all(row.get("raw_sensor_data_exported") is False for row in replays),
+        all(row.get("live_robot_operation_authorized") is False for row in replays),
+        all(row.get("live_av_operation_authorized") is False for row in replays),
+    )
+    claims_allowed = decide(
+        "permit_spatial_replay_claims",
+        all(row.get("real_world_location_claim") is False for row in replays),
+        all(row.get("simulator_product_claim") is False for row in replays),
+        all(row.get("generated_video_only_authority") is False for row in replays),
+        all(row.get("geographic_accuracy_claim") is False for row in replays),
+        all(row.get("release_authorized") is False for row in replays),
     )
 
     scan = scan_paths(
@@ -1630,7 +1688,20 @@ def _build_result(
         ),
         display_root=public_root,
     )
-    status = PASS if policy_passed and scan.get("status") == PASS else "blocked"
+    passes = decide(
+        "admit_spatial_simulation_report",
+        bool(scene_states),
+        bool(replays),
+        state_transition_analysis["status"] == PASS,
+        not positive_findings,
+        unsafe_payload_bodies_absent,
+        not expected_missing,
+        metadata_allowed,
+        claims_allowed,
+        source_module_summary["status"] != "blocked",
+        scan.get("status") == PASS,
+    )
+    status = PASS if passes else "blocked"
     return {
         "schema_version": "spatial_world_model_counterfactual_simulation_replay_result_v1",
         "created_at": utc_now(),

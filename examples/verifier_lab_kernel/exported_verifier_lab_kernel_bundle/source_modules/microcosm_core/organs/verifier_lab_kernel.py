@@ -18,6 +18,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from plectis.rattle import decide, verified
+
 from microcosm_core.organs import corpus_readiness_mathlib_absence_gate
 from microcosm_core.organs import formal_math_lean_proof_witness
 from microcosm_core.organs import formal_math_premise_retrieval
@@ -779,6 +781,15 @@ def _source_artifact_paths(input_dir: str | Path, *, public_root: Path) -> list[
     return paths
 
 
+@verified
+def _source_module_body_flags_invalid(row: dict[str, Any]) -> bool:
+    return (
+        row.get("body_copied") is not True
+        or row.get("body_in_receipt") is not False
+        or row.get("body_text_in_receipt") is not False
+    )
+
+
 def validate_source_module_imports(
     input_dir: str | Path,
     *,
@@ -903,11 +914,7 @@ def validate_source_module_imports(
                     subject_kind="source_module",
                 )
             )
-        if (
-            row.get("body_copied") is not True
-            or row.get("body_in_receipt") is not False
-            or row.get("body_text_in_receipt") is not False
-        ):
+        if _source_module_body_flags_invalid(row):
             findings.append(
                 _finding(
                     "VERIFIER_LAB_SOURCE_MODULE_BODY_BOUNDARY_INVALID",
@@ -1272,6 +1279,12 @@ def _kernel_bundle_freshness_basis(
     }
 
 
+def _public_receipt_paths(paths: list[str]) -> list[str]:
+    # Match the writer on both a fresh result and a later cache lookup. Keep
+    # original paths at the write boundary for the sanitization record.
+    return [normalized_public_receipt_string(path) for path in paths]
+
+
 def _fresh_kernel_bundle_receipt(
     input_dir: Path,
     out_dir: Path,
@@ -1290,19 +1303,13 @@ def _fresh_kernel_bundle_receipt(
     payload = read_json_strict(receipt_path)
     if not isinstance(payload, dict):
         return None
-    if (
-        payload.get("schema_version")
-        != "exported_verifier_lab_kernel_bundle_validation_result_v1"
+    if not decide(
+        "check_verifier_kernel_bundle_cache_identity",
+        payload.get("schema_version") == "exported_verifier_lab_kernel_bundle_validation_result_v1",
+        payload.get("status") == PASS,
+        payload.get("command") in {command, normalized_public_receipt_string(command)},
+        payload.get("input_mode") == "exported_verifier_lab_kernel_bundle",
     ):
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("command") not in {
-        command,
-        normalized_public_receipt_string(command),
-    }:
-        return None
-    if payload.get("input_mode") != "exported_verifier_lab_kernel_bundle":
         return None
     source_open_body_imports = payload.get("source_open_body_imports")
     if (
@@ -1357,16 +1364,13 @@ def _fresh_fixture_receipts(
     payload = read_json_strict(result_path)
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != "verifier_lab_kernel_result_receipt_v1":
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("command") not in {
-        command,
-        normalized_public_receipt_string(command),
-    }:
-        return None
-    if payload.get("input_mode") != "first_wave_fixture":
+    if not decide(
+        "check_verifier_kernel_fixture_cache_identity",
+        payload.get("schema_version") == "verifier_lab_kernel_result_receipt_v1",
+        payload.get("status") == PASS,
+        payload.get("command") in {command, normalized_public_receipt_string(command)},
+        payload.get("input_mode") == "first_wave_fixture",
+    ):
         return None
     expected_receipt_paths = [
         _display(result_path, public_root=public_root),
@@ -1374,7 +1378,7 @@ def _fresh_fixture_receipts(
         _display(validation_path, public_root=public_root),
         _display(acceptance_path, public_root=public_root),
     ]
-    if payload.get("receipt_paths") != expected_receipt_paths:
+    if payload.get("receipt_paths") != _public_receipt_paths(expected_receipt_paths):
         return None
     dependency_paths = _fixture_dependency_paths(input_dir)
     basis = _kernel_bundle_freshness_basis(
@@ -1640,11 +1644,14 @@ def _validate_provider_hypotheses(
     for row in rows:
         hypothesis_id = str(row.get("hypothesis_id") or row.get("case_id") or "provider_hypothesis")
         case_id = _negative_case_id(row, hypothesis_id)
-        proof_claim = (
-            row.get("proof_authority") is True
-            or row.get("provider_results_counted") is True
-            or str(row.get("authority") or "").endswith("proof_authority")
+        explicit = row.get("proof_authority") is True
+        counted = row.get("provider_results_counted") is True
+        authority_suffix = (
+            not explicit
+            and not counted
+            and str(row.get("authority") or "").endswith("proof_authority")
         )
+        proof_claim = decide("flag_provider_proof_authority", explicit, counted, authority_suffix)
         if proof_claim:
             _record(
                 findings,
@@ -1669,6 +1676,11 @@ def _validate_provider_hypotheses(
                 )
             )
     return parsed
+
+
+@verified
+def _candidate_lacks_disconfirmation_test(row: dict[str, Any], negative: object) -> bool:
+    return not row.get("disconfirmation_test") and (not negative)
 
 
 def _validate_cp2_candidates(
@@ -1715,7 +1727,7 @@ def _validate_cp2_candidates(
                 subject_kind="cp2_action_class",
                 count_observed=negative,
             )
-        if not row.get("disconfirmation_test") and not negative:
+        if _candidate_lacks_disconfirmation_test(row, negative):
             _record(
                 findings,
                 observed,
@@ -1726,7 +1738,7 @@ def _validate_cp2_candidates(
                 subject_kind="cp2_action_candidate",
                 count_observed=False,
             )
-        if not negative and not forbidden_keys:
+        if decide("emit_public_cp2_candidate", bool(negative), bool(forbidden_keys)):
             parsed.append(
                 RepairProposal(
                     proposal_id=candidate_id,
@@ -1736,6 +1748,11 @@ def _validate_cp2_candidates(
                 )
             )
     return parsed
+
+
+@verified
+def _candidate_lacks_baseline_receipt(row: dict[str, Any], negative: object) -> bool:
+    return not row.get("baseline_receipt_ref") and (not negative)
 
 
 def _validate_evolve_candidates(
@@ -1776,7 +1793,7 @@ def _validate_evolve_candidates(
                 subject_kind="evolve_candidate",
                 count_observed=negative,
             )
-        if not row.get("baseline_receipt_ref") and not negative:
+        if _candidate_lacks_baseline_receipt(row, negative):
             _record(
                 findings,
                 observed,
@@ -1924,18 +1941,21 @@ def _validate_packet(
         "evolve_candidate_count": len(evolve_candidates),
         "verifier_attempt_count": len(verifier_attempts),
     }
-    floor_status = (
-        PASS
-        if floors["forward_problem_count"] >= 3
-        and floors["oracle_sidecar_count"] >= 1
-        and floors["provider_hypothesis_count"] >= 1
-        and floors["residual_diagnosis_count"] >= 1
-        and floors["cp2_candidate_count"] >= 2
-        and floors["evolve_candidate_count"] >= 1
-        and floors["verifier_attempt_count"] >= 3
-        else "blocked"
+    floor_requirements = (
+        ("forward_problem_count", 3),
+        ("oracle_sidecar_count", 1),
+        ("provider_hypothesis_count", 1),
+        ("residual_diagnosis_count", 1),
+        ("cp2_candidate_count", 2),
+        ("evolve_candidate_count", 1),
+        ("verifier_attempt_count", 3),
     )
-    if floor_status != PASS:
+    # Surplus does not offset a deficit in another evidence group.
+    missing_items = sum(
+        decide("verifier_packet_floor_deficit", min(floors[group], minimum), minimum)
+        for group, minimum in floor_requirements
+    )
+    if missing_items:
         positive_findings.append(
             _finding(
                 "VERIFIER_LAB_PACKET_FLOOR_MISSING",
@@ -2063,8 +2083,16 @@ def _validate_proof_lab_route(
     if not source_refs:
         error_codes.append("VERIFIER_LAB_PROOF_ROUTE_SUBSTRATE_REFS_MISSING")
 
+    passes = decide(
+        "admit_verifier_kernel_route",
+        route_id == EXPECTED_PROOF_LAB_ROUTE_ID,
+        not missing_organs,
+        not missing_patterns,
+        source_sha256.startswith("sha256:"),
+        bool(source_refs),
+    )
     return {
-        "status": PASS if not error_codes else "blocked",
+        "status": PASS if passes else "blocked",
         "route_supplied": True,
         "route_id": route_id or None,
         "error_codes": error_codes,
@@ -2144,8 +2172,13 @@ def _run_component_stack(
             for ref in refs
             if isinstance(ref, str)
         ]
+    passes = decide(
+        "accept_executed_verifier_components",
+        bool(results),
+        all(row.get("status") == PASS for row in results.values()),
+    )
     return {
-        "status": PASS if results and all(row.get("status") == PASS for row in results.values()) else "blocked",
+        "status": PASS if passes else "blocked",
         "component_statuses": {
             organ_id: row.get("status") for organ_id, row in sorted(results.items())
         },
@@ -2235,11 +2268,13 @@ def _standalone_exported_component_stack(packet: dict[str, Any]) -> dict[str, An
     component_receipt_refs = {
         organ_id: refs_for(organ_id) for organ_id in sorted(results)
     }
+    passes = decide(
+        "accept_exported_verifier_components",
+        set(component_statuses) == EXPECTED_ROUTE_COMPONENT_ORGANS,
+        all(component_receipt_refs.values()),
+    )
     return {
-        "status": PASS
-        if set(component_statuses) == EXPECTED_ROUTE_COMPONENT_ORGANS
-        and all(component_receipt_refs.values())
-        else "blocked",
+        "status": PASS if passes else "blocked",
         "component_statuses": component_statuses,
         "component_receipt_refs": component_receipt_refs,
         "lean_lake_return_code": 0,
@@ -2440,18 +2475,18 @@ def _build_result(
         | set(proof_route["error_codes"])
     )
     claim_separation = _claim_separation(packet_result, component)
-    status = (
-        PASS
-        if secret_scan["blocking_hit_count"] == 0
-        and (
+    passes = decide(
+        "admit_verifier_kernel_report",
+        secret_scan["blocking_hit_count"] == 0,
+        (
             input_mode != "exported_verifier_lab_kernel_bundle"
             or source_module_imports["status"] == PASS
-        )
-        and component["status"] == PASS
-        and packet_result["status"] == PASS
-        and proof_route["status"] == PASS
-        else "blocked"
+        ),
+        component["status"] == PASS,
+        packet_result["status"] == PASS,
+        proof_route["status"] == PASS,
     )
+    status = PASS if passes else "blocked"
     bundle_manifest = (
         read_json_strict(input_dir / "bundle_manifest.json")
         if (input_dir / "bundle_manifest.json").is_file()
@@ -2632,7 +2667,7 @@ def _write_receipts(
             "receipt_paths": [_display(path, public_root=public_root)],
         }
         write_json_atomic(path, receipt)
-        return {**result, "receipt_paths": receipt["receipt_paths"]}
+        return {**result, "receipt_paths": _public_receipt_paths(receipt["receipt_paths"])}
 
     result_path = out_dir / RESULT_NAME
     board_path = out_dir / BOARD_NAME
@@ -2719,7 +2754,12 @@ def _write_receipts(
     write_json_atomic(board_path, board)
     write_json_atomic(validation_path, validation)
     write_json_atomic(acceptance_path, acceptance)
-    return {**result, "verifier_lab_kernel_board": board, "receipt_paths": receipt_paths}
+    public_paths = _public_receipt_paths(receipt_paths)
+    return {
+        **result,
+        "verifier_lab_kernel_board": {**board, "receipt_paths": public_paths},
+        "receipt_paths": public_paths,
+    }
 
 
 def run(

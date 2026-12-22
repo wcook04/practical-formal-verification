@@ -63,6 +63,12 @@ function inline(text, base, ctx) {
   // which must not move this loop's position.
   const re = new RegExp(INLINE.source, 'g');
   while ((m = re.exec(text))) {
+    // Underscores inside a word belong to it, as in a file or function name:
+    // batch7_secondary_runtime_capsule.py has no emphasis.
+    if (m[10] && (/\w/.test(text[m.index - 1] || '') || /\w/.test(text[m.index + m[0].length] || ''))) {
+      re.lastIndex = m.index + 1;
+      continue;
+    }
     if (m.index > at) out.push(text.slice(at, m.index));
     if (m[1]) {
       const target = linkTarget(m[3], base, ctx);
@@ -199,7 +205,7 @@ export function renderGuide(guide, ctx, options = {}) {
   return renderGuideResult(guideResult(guide, ctx.revision), ctx, options);
 }
 function renderGuideResult({ status, text, base }, ctx, options) {
-  if (status === 0) return h('p', { class: 'note' }, 'The write-up could not be read: the component API is not reachable.');
+  if (status === 0) return h('p', { class: 'note' }, 'The write-up did not arrive. Check the connection and reload the page.');
   if (status === 409) return h('p', { class: 'note' }, 'The write-up and this view no longer share a snapshot, so the write-up is not shown. Reload the view.');
   if (status !== 200) return h('p', { class: 'note' }, 'The write-up text is not retained in this snapshot. Rebuild the component index to include the guide.');
   return renderWriteup(text, { base, ...ctx, ...options });

@@ -16,6 +16,8 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -702,6 +704,11 @@ def _validate_source_artifact(
     }
 
 
+@verified
+def _module_receipt_body_safe(row) -> bool:
+    return row.get("body_copied") is True and row.get("body_in_receipt") is False
+
+
 def _source_module_manifest_result(
     payload: object,
     *,
@@ -778,7 +785,7 @@ def _source_module_manifest_result(
                     subject_kind="source_module",
                 )
             )
-        if row.get("body_copied") is not True or row.get("body_in_receipt") is not False:
+        if not _module_receipt_body_safe(row):
             findings.append(
                 _finding(
                     "LEAN_STD_INDEX_SOURCE_MODULE_BODY_POLICY_INVALID",
@@ -1062,6 +1069,12 @@ def _forbidden_keys(row: dict[str, Any]) -> list[str]:
     return sorted(key for key in FORBIDDEN_BODY_KEYS if key in row)
 
 
+def _increment_premise_histogram(bucket: int) -> int:
+    if is_u32(bucket) and bucket < 0xFFFFFFFF:
+        return decide("premise_histogram_add_entry", bucket)
+    return bucket + 1
+
+
 def _validate_entries(
     payload: object,
     *,
@@ -1085,7 +1098,7 @@ def _validate_entries(
         seen_ids.append(premise_id)
         namespace = str(row.get("namespace") or "")
         if namespace:
-            namespaces[namespace] += 1
+            namespaces[namespace] = _increment_premise_histogram(namespaces[namespace])
         source_ref = str(row.get("source_ref") or "")
         if not source_ref or not (
             source_ref.startswith("Init/")
@@ -1153,7 +1166,8 @@ def _validate_entries(
                 subject_kind="retrieval_terms",
             )
         splits = set(_strings(row.get("allowed_for_split")))
-        split_counts.update(splits)
+        for split in splits:
+            split_counts[split] = _increment_premise_histogram(split_counts[split])
         if not splits or not splits <= ALLOWED_SPLITS:
             _record(
                 findings,
@@ -1260,6 +1274,15 @@ def _validate_policy(payload: object, *, case_id: str) -> dict[str, Any]:
     }
 
 
+@verified
+def _has_copied_source_identity(row) -> bool:
+    return (
+        row.get("body_copied") is True
+        and bool(row.get("source_ref"))
+        and bool(row.get("source_sha256"))
+    )
+
+
 def _validate_protocol(payload: object) -> dict[str, Any]:
     """
     Serialize `microcosm_core.organs.lean_std_premise_index._validate_protocol` into the
@@ -1278,14 +1301,17 @@ def _validate_protocol(payload: object) -> dict[str, Any]:
     body_copied_material = [
         row
         for row in copied_material
-        if row.get("body_copied") is True
-        and row.get("source_ref")
-        and row.get("source_sha256")
+        if _has_copied_source_identity(row)
         and _strings(row.get("target_refs"))
         and _strings(row.get("validation_refs"))
     ]
     stale_body_false = [row for row in copied_material if row.get("body_copied") is False]
-    if len(source_refs) < 3 or len(public_runtime_refs) < 3 or len(receipts) < 1:
+    if not decide(
+        "premise_citations_dense",
+        min(len(source_refs), 0xFFFFFFFF),
+        min(len(public_runtime_refs), 0xFFFFFFFF),
+        min(len(receipts), 0xFFFFFFFF),
+    ):
         findings.append(
             _finding(
                 "LEAN_STD_INDEX_PROTOCOL_DENSITY_MISSING",
@@ -1295,7 +1321,11 @@ def _validate_protocol(payload: object) -> dict[str, Any]:
                 subject_kind="projection_protocol",
             )
         )
-    if not body_copied_material or stale_body_false:
+    if not decide(
+        "premise_protocol_has_real_copies",
+        bool(body_copied_material),
+        not stale_body_false,
+    ):
         findings.append(
             _finding(
                 "LEAN_STD_INDEX_REAL_SUBSTRATE_IMPORT_MISSING",
@@ -1490,13 +1520,21 @@ def _build_result(
     bundle_manifest = payloads.get("bundle_manifest", {})
     if not isinstance(bundle_manifest, dict):
         bundle_manifest = {}
-    status = (
-        PASS
-        if not positive_findings
-        and not missing
-        and not secret_scan["blocking_hit_count"]
-        else "blocked"
+    stages_clean = decide(
+        "premise_index_validation_layers_clean",
+        not protocol.get("findings"),
+        not index.get("findings"),
+        not policy.get("findings"),
+        not source_artifact.get("findings"),
+        not source_module_manifest.get("findings"),
     )
+    report_passed = decide(
+        "premise_index_report_passes",
+        not stages_clean,
+        bool(missing),
+        bool(secret_scan["blocking_hit_count"]),
+    )
+    status = PASS if report_passed else "blocked"
     return {
         "schema_version": "lean_std_premise_index_result_v1",
         "created_at": utc_now(),

@@ -16,6 +16,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from plectis.rattle import decide, verified
+
 from microcosm_core.engine_room.derived_fact_provider_engine import evaluate_case
 from microcosm_core.receipts import utc_now, write_json_atomic
 
@@ -118,6 +120,11 @@ def _fixture_cases(input_path: str | Path) -> list[tuple[Path, Mapping[str, Any]
     return rows
 
 
+@verified
+def _fact_reports_provider_error(fact: Mapping[str, Any]) -> bool:
+    return fact.get("provider_status") == "error"
+
+
 def _defect_error_class(case: Mapping[str, Any], capsule_row: Mapping[str, Any]) -> str | None:
     """
     Return defect error class for the organs derived fact provider runtime flow.
@@ -130,10 +137,15 @@ def _defect_error_class(case: Mapping[str, Any], capsule_row: Mapping[str, Any])
     facts = capsule_row.get("receipt", {}).get("ledger", {}).get("facts", [])
     for fact in facts:
         if isinstance(fact, Mapping) and str(fact.get("id")) == defect_fact_id:
-            if fact.get("provider_status") == "error":
+            if _fact_reports_provider_error(fact):
                 return str(fact.get("error_class") or "")
             return None
     return None
+
+
+@verified
+def _negative_error_markers_present(expected: object, observed: object) -> bool:
+    return expected is not None and observed is not None
 
 
 def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
@@ -155,13 +167,18 @@ def _evaluate_case(case: Mapping[str, Any]) -> dict[str, Any]:
     if case_type == "negative":
         expected_marker = EXPECTED_NEGATIVE_CASES.get(case_id)
         marker_present = (
-            expected_marker is not None
-            and defect_error_class is not None
+            _negative_error_markers_present(expected_marker, defect_error_class)
             and defect_error_class == expected_marker
         )
-        observed_ok = (not expected_ok) and expectation_met and observed_status == "degraded" and marker_present
+        observed_ok = decide(
+            "fact_provider_negative_outcome",
+            expected_ok, expectation_met, observed_status == "degraded", marker_present,
+        )
     else:
-        observed_ok = expected_ok and expectation_met and observed_status == "ok"
+        observed_ok = decide(
+            "fact_provider_positive_outcome",
+            expected_ok, expectation_met, observed_status == "ok",
+        )
 
     return {
         "case_id": case_id,
@@ -194,15 +211,12 @@ def build_result(input_path: str | Path) -> dict[str, Any]:
     negative_observed = all(row["observed_ok"] for row in negative_rows)
     negative_ids = {row["case_id"] for row in negative_rows}
     expected_negatives_present = set(EXPECTED_NEGATIVE_CASES).issubset(negative_ids)
-    status = (
-        "pass"
-        if positive_rows
-        and negative_rows
-        and positive_pass
-        and negative_observed
-        and expected_negatives_present
-        else "fail"
+    provider_accepted = decide(
+        "fact_provider_fixture_outcome",
+        bool(positive_rows), bool(negative_rows), positive_pass,
+        negative_observed, expected_negatives_present,
     )
+    status = "pass" if provider_accepted else "fail"
     return {
         "schema_version": SCHEMA_VERSION,
         "organ_id": ORGAN_ID,

@@ -15,6 +15,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -273,6 +275,11 @@ def _negative_case_payloads(input_path: Path) -> dict[str, dict[str, Any]]:
     return payloads
 
 
+@verified
+def _authority_receipt_reports_ungranted_execution(drifted: Mapping[str, Any], grant: Mapping[str, Any]) -> bool:
+    return bool(drifted.get("runtime_execution")) and not grant.get("runtime_grant_issued")
+
+
 def _receipt_validator_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -295,11 +302,20 @@ def _receipt_validator_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
     allowed_context = _set(grant.get("allowed_context_classes"))
     valid_context = _set(valid.get("context_classes"))
     drift_context = _set(drifted.get("context_classes"))
-    valid_passes = (
-        valid.get("provider") == grant.get("provider")
-        and valid_context.issubset(allowed_context)
-        and valid.get("artifact_sha256") == grant.get("artifact_sha256")
-        and bool(grant.get("runtime_grant_issued"))
+    provider_matches = bool(valid.get("provider") == grant.get("provider"))
+    context_allowed = valid_context.issubset(allowed_context)
+    artifact_matches = (
+        provider_matches
+        and context_allowed
+        and bool(valid.get("artifact_sha256") == grant.get("artifact_sha256"))
+    )
+    runtime_granted = artifact_matches and bool(grant.get("runtime_grant_issued"))
+    valid_passes = decide(
+        "accept_provider_grant_receipt",
+        provider_matches,
+        context_allowed,
+        artifact_matches,
+        runtime_granted,
     )
     drift_codes: list[str] = []
     if drifted.get("provider") != grant.get("provider"):
@@ -308,7 +324,7 @@ def _receipt_validator_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
         drift_codes.append("forbidden_context_sent")
     if drifted.get("artifact_sha256") != grant.get("artifact_sha256"):
         drift_codes.append("output_artifact_divergence")
-    if drifted.get("runtime_execution") and not grant.get("runtime_grant_issued"):
+    if _authority_receipt_reports_ungranted_execution(drifted, grant):
         drift_codes.append("execution_claimed_without_runtime_grant")
     return {
         "status": "pass" if valid_passes and drift_codes else "blocked",
@@ -351,7 +367,11 @@ def _proof_contract_gate_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
         failure_classes.append("sorry_token")
     if "i will" in lowered or "plan:" in lowered:
         failure_classes.append("plan_only")
-    if str(payload.get("declared_theorem") or "") in proof and "exact" not in lowered:
+    if decide(
+        "report_batch5_self_reference_risk",
+        str(payload.get("declared_theorem") or "") in proof,
+        "exact" in lowered,
+    ):
         failure_classes.append("self_reference_risk")
     return {
         "status": "pass" if failure_classes else "blocked",
@@ -399,7 +419,11 @@ def _fixpoint_drainer_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
         residual_id = str(item.get("residual_id") or "")
         source_signature = str(item.get("source_signature") or "")
         previous = seen.get(residual_id)
-        if previous is not None and previous != source_signature:
+        if decide(
+            "detect_settlement_source_move",
+            previous is not None,
+            previous != source_signature,
+        ):
             classification = "settlement_residual_source_moved"
             break
         if previous == source_signature:
@@ -429,15 +453,22 @@ def _trace_tape_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
         for span in spans
         if isinstance(span, Mapping)
     )
-    if len(rendered) <= max_chars:
-        tape = rendered
-        omitted = 0
+    rendered_length = len(rendered)
+    if is_u32(rendered_length) and is_u32(max_chars):
+        omitted = decide("authority_trace_omitted_chars", rendered_length, max_chars)
     else:
-        head_budget = max(0, max_chars - 48)
+        omitted = (
+            rendered_length - max(0, max_chars - 48)
+            if rendered_length > max_chars
+            else 0
+        )
+    if omitted or max_chars < 0:
+        head_budget = rendered_length - omitted
         tape = f"{rendered[:head_budget]}\n#r0001 omitted_trace_bytes"
-        omitted = len(rendered) - head_budget
+    else:
+        tape = rendered
     return {
-        "status": "pass" if omitted > 0 and "#r0001" in tape else "blocked",
+        "status": "pass" if decide("pass_batch5_trace_pointer_witness", omitted > 0, "#r0001" in tape) else "blocked",
         "density_strategy": "byte_budget_pointer_tape",
         "omission_receipt": {
             "omitted_byte_count": omitted,
@@ -471,11 +502,21 @@ def _blast_radius_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
     target_deps = set(target_rows)
     leaf_deps = set(leaf_rows)
     return {
-        "status": "pass" if target_deps and not leaf_deps else "blocked",
+        "status": "pass" if decide("pass_batch5_blast_radius_witness", bool(target_deps), bool(leaf_deps)) else "blocked",
         "target_transitive_dependents": sorted(target_deps),
         "leaf_transitive_dependents": sorted(leaf_deps),
         "honest_empty_leaf_bucket": not leaf_deps,
     }
+
+
+@verified
+def _authority_doctrine_deleted_code_path(node: Mapping[str, Any]) -> bool:
+    return node.get("code_path_exists") is False
+
+
+@verified
+def _authority_doctrine_marks_tombstone(node: Mapping[str, Any]) -> bool:
+    return node.get("status") == "tombstone"
 
 
 def _doctrine_graph_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -492,14 +533,14 @@ def _doctrine_graph_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
     for node in nodes:
         if not isinstance(node, Mapping):
             continue
-        if node.get("code_path_exists") is False:
+        if _authority_doctrine_deleted_code_path(node):
             drift_findings.append(
                 {
                     "node_id": str(node.get("id") or ""),
                     "finding": "authority_gap_deleted_code_path",
                 }
             )
-        if node.get("status") == "tombstone":
+        if _authority_doctrine_marks_tombstone(node):
             tombstones.append(
                 {
                     "node_id": str(node.get("id") or ""),
@@ -507,7 +548,7 @@ def _doctrine_graph_exercise(payload: Mapping[str, Any]) -> dict[str, Any]:
                 }
             )
     return {
-        "status": "pass" if drift_findings and tombstones else "blocked",
+        "status": "pass" if decide("pass_batch5_doctrine_drift_witness", bool(drift_findings), bool(tombstones)) else "blocked",
         "drift_findings": drift_findings,
         "tombstone_candidates": tombstones,
     }
@@ -888,7 +929,18 @@ def _evaluate(
     ]
 
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_batch5_authority_systems_exercise",
+            not missing_sources,
+            exercises["reasoning_execution_receipt_validator"].get("status") == "pass",
+            exercises["reasoning_execution_replay_scope_lineage"].get("status") == "pass",
+            exercises["lean_provider_repair_loop"].get("status") == "pass",
+            exercises["process_orphan_reaper"].get("status") == "pass",
+            exercises["generated_state_fixpoint_drainer"].get("status") == "pass",
+            exercises["agent_trace_tape_compactor"].get("status") == "pass",
+            exercises["system_blast_radius"].get("status") == "pass",
+            exercises["doctrine_graph_compiler"].get("status") == "pass",
+        ) else "blocked",
         "mechanism_count": len(EXPECTED_MECHANISMS),
         "mechanisms": [
             {"mechanism_id": key, "status": value.get("status")}

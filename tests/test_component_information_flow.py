@@ -256,15 +256,26 @@ def test_duplicate_source_ids_cannot_replace_trust_labels():
     assert "PROMPT_INJECTION_DUPLICATE_SOURCE_ID" in {f["error_code"] for f in graph_result["findings"]}
 
 
-def test_generated_closure_handles_a_chain_longer_than_python_recursion_limit():
+def test_generated_closure_handles_a_chain_longer_than_python_recursion_limit(monkeypatch):
+    from plectis.components import _bridge
     from plectis.components.information_flow import closures
 
+    # This test is about recursion depth. The chain needs about 15 s of CPU time, so on a busy
+    # machine it can pass the worker's 30 s limit; only this test waits longer.
+    run, limits = _bridge.subprocess.run, []
+
+    def patient(*args, **options):
+        limits.append(options["timeout"])
+        return run(*args, **{**options, "timeout": 600})
+
+    monkeypatch.setattr(_bridge.subprocess, "run", patient)
     episode = {
         "node_count": 1101,
         "edges": [{"source": i, "target": i + 1, "hidden": False} for i in range(1100)],
         "seeds": {"untrusted_text": [0]},
     }
     assert closures([episode]) == [{"untrusted_text": list(range(1101))}]
+    assert limits == [30]
 
 
 def test_production_witnesses_match_independent_episode_reachability():

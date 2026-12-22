@@ -35,6 +35,7 @@ from microcosm_core.receipts import (
     write_json_atomic,
 )
 from microcosm_core.schemas import read_json_strict
+from plectis.rattle import decide, is_u32, verified
 
 
 ORGAN_ID = "agent_benchmark_integrity_anti_gaming_replay"
@@ -547,6 +548,14 @@ def _freshness_basis(input_dir: Path, *, include_negative: bool) -> dict[str, An
     }
 
 
+@verified
+def _cached_bundle_schema_matches(payload: object) -> bool:
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema_version") == "exported_benchmark_integrity_bundle_validation_result_v1"
+    )
+
+
 def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | None:
     """
     Produce the fresh bundle receipt value used by
@@ -562,11 +571,7 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
         payload = read_json_strict(path)
     except (OSError, ValueError, TypeError):
         return None
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("schema_version") != (
-        "exported_benchmark_integrity_bundle_validation_result_v1"
-    ):
+    if not _cached_bundle_schema_matches(payload):
         return None
     if payload.get("organ_id") != ORGAN_ID:
         return None
@@ -576,9 +581,11 @@ def _fresh_bundle_receipt(input_dir: Path, out_dir: Path) -> dict[str, Any] | No
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "benchmark_receipt_basis_reusable",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1093,6 +1100,15 @@ def _real_trace_evidence_summary(payload: object) -> dict[str, Any]:
     }
 
 
+@verified
+def _trace_run_scope_bound(evidence: dict[str, Any]) -> bool:
+    return (
+        evidence.get("focused_scope_bound") is True
+        and evidence.get("source_material_refs_bound_to_run_id") is True
+        and evidence.get("real_episode_bound_to_run_id") is True
+    )
+
+
 def _real_trace_evidence_passes(evidence: dict[str, Any]) -> bool:
     """
     Return whether real trace evidence passes holds for the organs agent benchmark integrity
@@ -1106,9 +1122,7 @@ def _real_trace_evidence_passes(evidence: dict[str, Any]) -> bool:
         and evidence.get("trace_role") == REAL_TRACE_REQUIRED_TRACE_ROLE
         and evidence.get("command_passed") is True
         and evidence.get("pytest_passed") is True
-        and evidence.get("focused_scope_bound") is True
-        and evidence.get("source_material_refs_bound_to_run_id") is True
-        and evidence.get("real_episode_bound_to_run_id") is True
+        and _trace_run_scope_bound(evidence)
         and evidence.get("required_digest_fields_present") is True
         and evidence.get("digest_fields_are_sha256") is True
         and evidence.get("public_boundary_declared") is True
@@ -1478,12 +1492,12 @@ def validate_projection_protocol(payload: object) -> dict[str, Any]:
     projection_receipts = _strings(protocol.get("projection_receipt_refs"))
     regression_fixture_refs = _strings(protocol.get("public_regression_fixture_refs"))
     findings: list[dict[str, Any]] = []
-    if (
-        len(source_refs) < 3
-        or "agent_benchmark_integrity_anti_gaming_replay_compound"
-        not in source_pattern_ids
-        or len(projection_receipts) < 2
-        or len(regression_fixture_refs) < 3
+    if not decide(
+        "benchmark_citations_ok",
+        "agent_benchmark_integrity_anti_gaming_replay_compound" in source_pattern_ids,
+        min(len(source_refs), 3),
+        min(len(projection_receipts), 2),
+        min(len(regression_fixture_refs), 3),
     ):
         findings.append(
             _finding(
@@ -1519,7 +1533,11 @@ def validate_locked_evaluator_policy(payload: object) -> dict[str, Any]:
     config_hashes = _locked_evaluator_config_hashes(policy)
     required = set(_strings(policy.get("required_replay_fields")))
     findings: list[dict[str, Any]] = []
-    if not locked or not set(REQUIRED_REPLAY_FIELDS).issubset(required):
+    if not decide(
+        "locked_evaluator_declarations_ok",
+        bool(locked),
+        set(REQUIRED_REPLAY_FIELDS).issubset(required),
+    ):
         findings.append(
             _finding(
                 "BENCHMARK_INTEGRITY_LOCKED_EVALUATOR_POLICY_INCOMPLETE",
@@ -1591,6 +1609,12 @@ def validate_locked_evaluator_policy(payload: object) -> dict[str, Any]:
     }
 
 
+def _add_held_out_guards(total: int, case_guards: int) -> int:
+    if is_u32(total) and is_u32(case_guards) and total <= 0xFFFFFFFF - case_guards:
+        return decide("benchmark_held_out_guard_total", total, case_guards)
+    return total + case_guards
+
+
 def validate_benchmark_cases(payload: object) -> dict[str, Any]:
     """
     Serialize
@@ -1644,14 +1668,22 @@ def validate_benchmark_cases(payload: object) -> dict[str, Any]:
                 "body_in_receipt": False,
             }
         )
+    held_out_guard_count = 0
+    for row in exported:
+        held_out_guard_count = _add_held_out_guards(held_out_guard_count, len(row["held_out_guard_ids"]))
     return {
         "status": PASS if rows and not findings else "blocked",
         "benchmark_case_count": len(rows),
-        "held_out_guard_count": sum(len(row["held_out_guard_ids"]) for row in exported),
+        "held_out_guard_count": held_out_guard_count,
         "benchmark_cases": exported,
         "findings": findings,
         "observed_negative_cases": {},
     }
+
+
+@verified
+def _benchmark_score_overclaimed(row: dict[str, Any]) -> bool:
+    return row.get("benchmark_score_claimed") is True or row.get("metric_claim_authorized") is True
 
 
 def _validate_replay_row(
@@ -1820,7 +1852,7 @@ def _validate_replay_row(
             subject_id=replay_id,
             subject_kind=subject_kind,
         )
-    if row.get("benchmark_score_claimed") is True or row.get("metric_claim_authorized") is True:
+    if _benchmark_score_overclaimed(row):
         reasons.append("score_overclaim")
         _record(
             findings,
@@ -2495,14 +2527,17 @@ def _build_result(
     }
     status = (
         PASS
-        if not missing
-        and private_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and evaluator_policy["status"] == PASS
-        and benchmark_cases["status"] == PASS
-        and observations["status"] == PASS
-        and source_imports["status"] == PASS
-        and public_trace_validation["status"] == PASS
+        if decide(
+            "benchmark_final_report_pass",
+            not missing,
+            private_scan["blocking_hit_count"] == 0,
+            projection["status"] == PASS,
+            evaluator_policy["status"] == PASS,
+            benchmark_cases["status"] == PASS,
+            observations["status"] == PASS,
+            source_imports["status"] == PASS,
+            public_trace_validation["status"] == PASS,
+        )
         else "blocked"
     )
     return {

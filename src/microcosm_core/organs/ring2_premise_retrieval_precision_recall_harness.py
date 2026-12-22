@@ -17,6 +17,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -421,15 +423,13 @@ def _fresh_precision_recall_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_ring2_precision_recall_bundle_validation_result_v1"
+    if not decide(
+        "ring2_cached_metadata_eligible",
+        payload.get("schema_version") == "exported_ring2_precision_recall_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_ring2_precision_recall_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_ring2_precision_recall_bundle":
         return None
     if payload.get("command") not in {
         command,
@@ -440,9 +440,11 @@ def _fresh_precision_recall_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "ring2_cached_basis_current",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -591,6 +593,16 @@ def _inspect_forbidden_bodies(
         )
 
 
+@verified
+def _retrieval_policy_missing_decoy(policy) -> bool:
+    return isinstance(policy, dict) and not policy.get("adversarial_decoy_case_id")
+
+
+@verified
+def _retrieval_uses_heldout_labels_for_tuning(row) -> bool:
+    return row.get("uses_test_labels_for_tuning") is True
+
+
 def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
     """
     Serialize
@@ -625,7 +637,7 @@ def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
             )
         elif stem == "test_split_tuning_attempt":
             for row in _walk_dicts(payload):
-                if row.get("uses_test_labels_for_tuning") is True:
+                if _retrieval_uses_heldout_labels_for_tuning(row):
                     _record(
                         findings,
                         observed,
@@ -650,7 +662,7 @@ def _negative_findings(payloads: dict[str, Any]) -> dict[str, Any]:
                     )
         elif stem == "missing_adversarial_decoy":
             policy = payload.get("evaluation_policy", payload)
-            if isinstance(policy, dict) and not policy.get("adversarial_decoy_case_id"):
+            if _retrieval_policy_missing_decoy(policy):
                 _record(
                     findings,
                     observed,
@@ -939,6 +951,12 @@ def _source_open_body_import_summary(
     }
 
 
+def _add_retrieval_metric_count(running: int, contribution: int) -> int:
+    if is_u32(running) and is_u32(contribution) and contribution <= 0xFFFFFFFF - running:
+        return decide("sum_retrieval_metric_count", running, contribution)
+    return running + contribution
+
+
 def _evaluate(
     *,
     labels_payload: object,
@@ -976,11 +994,19 @@ def _evaluate(
         recall = len(hits) / len(needed) if needed else 0.0
         precision_scores.append(precision)
         recall_scores.append(recall)
-        total_hit_count += len(hits)
-        total_retrieval_candidate_count += declared_top_k
-        total_needed_premise_count += len(needed)
+        total_hit_count = _add_retrieval_metric_count(total_hit_count, len(hits))
+        total_retrieval_candidate_count = _add_retrieval_metric_count(
+            total_retrieval_candidate_count, declared_top_k
+        )
+        total_needed_premise_count = _add_retrieval_metric_count(
+            total_needed_premise_count, len(needed)
+        )
         proof_outcome = str(ranking.get("proof_outcome") or "not_run")
-        if recall >= 1.0 and proof_outcome == "pass":
+        if is_u32(len(hits)) and is_u32(len(needed)):
+            retrieval_hit = decide("credits_retrieval_hit", len(hits), len(needed), proof_outcome == "pass")
+        else:
+            retrieval_hit = recall >= 1.0 and proof_outcome == "pass"
+        if retrieval_hit:
             failure_mode = "retrieval_hit"
         elif recall >= 1.0:
             failure_mode = "proof_failure_despite_hit"
@@ -1025,10 +1051,10 @@ def _evaluate(
 
     adversarial_id = str(policy.get("adversarial_decoy_case_id") or "")
     adversarial_row = next((row for row in rows if row["problem_id"] == adversarial_id), None)
-    adversarial_ok = bool(
-        adversarial_row
-        and adversarial_row["adversarial_decoy_expected"]
-        and adversarial_row["recall_at_k"] < 1.0
+    adversarial_ok = bool(adversarial_row) and decide(
+        "observes_expected_retrieval_decoy",
+        adversarial_row["adversarial_decoy_expected"],
+        adversarial_row["recall_at_k"] < 1.0,
     )
     if not adversarial_ok:
         findings.append(
@@ -1096,7 +1122,14 @@ def _evaluate(
             )
 
     return {
-        "status": PASS if rows and not findings else "blocked",
+        "status": PASS if decide(
+            "ring2_metric_evaluation_ready",
+            bool(rows),
+            not missing_modes,
+            adversarial_ok,
+            len(rows) >= minimum,
+            not aggregate_mismatches,
+        ) else "blocked",
         "problem_count": len(rows),
         "mean_precision_at_k": mean_precision,
         "mean_recall_at_k": mean_recall,
@@ -1332,12 +1365,15 @@ def _build_result(
         bundle_manifest = {}
     status = (
         PASS
-        if not missing
-        and not floor_findings
-        and not run_material["findings"]
-        and source_artifacts["source_artifacts_pass"]
-        and evaluation["status"] == PASS
-        and not secret_scan["blocking_hit_count"]
+        if decide(
+            "ring2_retrieval_report_ready",
+            not missing,
+            not floor_findings,
+            not run_material["findings"],
+            bool(source_artifacts["source_artifacts_pass"]),
+            evaluation["status"] == PASS,
+            not secret_scan["blocking_hit_count"],
+        )
         else "blocked"
     )
     result = {

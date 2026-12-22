@@ -1,0 +1,238 @@
+// annex_knowledge_routing
+fn annex_complete_case_report_pass(has_positive: bool, has_negative: bool, positives_pass: bool, negatives_observed: bool, expected_negatives_present: bool) -> bool
+    ensures { result ≡ (has_positive && has_negative && positives_pass && negatives_observed && expected_negatives_present) }
+{
+    if !has_positive { return false; }
+    if !has_negative { return false; }
+    if !positives_pass { return false; }
+    if !negatives_observed { return false; }
+    expected_negatives_present
+}
+
+// cognitive_operator_registry
+fn operator_registry_cache_reusable(basis_present: bool, digest_matches: bool, all_inputs_present: bool) -> bool
+    ensures { result ≡ (basis_present && (digest_matches && all_inputs_present)) }
+{
+    if !basis_present { return false; }
+    if !digest_matches { return false; }
+    all_inputs_present
+}
+
+// cognitive_operator_registry
+fn operator_registry_outcome(positive_records_clean: bool, negatives_complete: bool, scan_clean: bool, source_admissible: bool) -> bool
+    ensures { result ≡ (positive_records_clean && (negatives_complete && (scan_clean && source_admissible))) }
+{
+    if !positive_records_clean { return false; }
+    if !negatives_complete { return false; }
+    if !scan_clean { return false; }
+    source_admissible
+}
+
+// doctrine_fact_claim_audit
+fn doctrine_fact_exercise_outcome(inputs_loaded: bool, numeric_checks_clean: bool, fact_count_matches: bool, code_loci_clean: bool, dag_refs_known: bool) -> bool
+    ensures { result ≡ (inputs_loaded && (numeric_checks_clean && (fact_count_matches && (code_loci_clean && dag_refs_known)))) }
+{
+    if !inputs_loaded { return false; }
+    if !numeric_checks_clean { return false; }
+    if !fact_count_matches { return false; }
+    if !code_loci_clean { return false; }
+    dag_refs_known
+}
+
+// doctrine_fact_claim_audit
+fn doctrine_mutated_exercise_outcome(source_manifest_clean: bool, payloads_clean: bool, mutation_recognized: bool, exercise_clean: bool) -> bool
+    ensures { result ≡ (source_manifest_clean && (payloads_clean && (mutation_recognized && exercise_clean))) }
+{
+    if !source_manifest_clean { return false; }
+    if !payloads_clean { return false; }
+    if !mutation_recognized { return false; }
+    exercise_clean
+}
+
+// executable_doctrine_grammar
+fn accept_doctrine_fixture_result(negative_cases_covered: bool, scan_clear: bool) -> bool
+    ensures { result ≡ (negative_cases_covered && scan_clear) }
+{
+    if !scan_clear { return false; }
+    negative_cases_covered
+}
+
+// executable_doctrine_grammar
+fn accept_public_standards_bundle(scan_clear: bool, no_findings: bool, has_accepted_standards: bool, has_valid_modules: bool) -> bool
+    ensures { result ≡ (scan_clear && no_findings && has_accepted_standards && has_valid_modules) }
+{
+    if !scan_clear || !no_findings { return false; }
+    has_accepted_standards && has_valid_modules
+}
+
+// executable_doctrine_grammar
+fn accept_doctrine_metabolism_bundle(specimen_clear: bool, scan_clear: bool, imports_clear: bool) -> bool
+    ensures { result ≡ (specimen_clear && scan_clear && imports_clear) }
+{
+    if !specimen_clear { return false; }
+    scan_clear && imports_clear
+}
+
+// executable_doctrine_grammar
+fn reuse_doctrine_metabolism_receipt(schema_matches: bool, organ_matches: bool, mode_matches: bool, freshness_matches: bool) -> bool
+    ensures { result ≡ (schema_matches && organ_matches && mode_matches && freshness_matches) }
+{
+    if !schema_matches || !organ_matches { return false; }
+    mode_matches && freshness_matches
+}
+
+// navigation_fitness_benchmark
+fn navigation_collect_latency_failure(status_is_failure: bool, marker_already_collected: bool) -> bool
+    ensures { result ≡ (status_is_failure && (not marker_already_collected)) }
+{
+    if !status_is_failure { return false; }
+    !marker_already_collected
+}
+
+// navigation_hologram_route_plane
+fn navigation_route_plane_bundle_verdict(scan_ok: bool, findings_clear: bool, route_selected: bool, sources_ok: bool, lease_ok: bool, entry_floor_ok: bool, passport_ok: bool, schema_matches: bool) -> bool
+    ensures { result ≡ (scan_ok && findings_clear && route_selected && sources_ok && lease_ok && entry_floor_ok && passport_ok && schema_matches) }
+{
+    if !scan_ok { return false; }
+    if !findings_clear { return false; }
+    if !route_selected { return false; }
+    if !sources_ok { return false; }
+    if !lease_ok { return false; }
+    if !entry_floor_ok { return false; }
+    if !passport_ok { return false; }
+    schema_matches
+}
+
+// navigation_hologram_route_plane
+fn navigation_route_plane_fixture_verdict(negatives_present: bool, scan_ok: bool) -> bool
+    ensures { result ≡ (negatives_present && scan_ok) }
+{
+    if !negatives_present { return false; }
+    scan_ok
+}
+
+// pattern_assimilation_step
+fn pattern_assimilation_bundle_verdict(scan_ok: bool, findings_clear: bool, has_landing: bool, has_refinement: bool, has_no_refinement: bool, has_stewardship: bool, has_reentry: bool, has_next_lane: bool, policy_ok: bool, source_ok: bool) -> bool
+    ensures { result ≡ (scan_ok && findings_clear && has_landing && has_refinement && has_no_refinement && has_stewardship && has_reentry && has_next_lane && policy_ok && source_ok) }
+{
+    if !scan_ok { return false; }
+    if !findings_clear { return false; }
+    if !has_landing { return false; }
+    if !has_refinement { return false; }
+    if !has_no_refinement { return false; }
+    if !has_stewardship { return false; }
+    if !has_reentry { return false; }
+    if !has_next_lane { return false; }
+    if !policy_ok { return false; }
+    source_ok
+}
+
+// pattern_assimilation_step
+fn pattern_assimilation_fixture_verdict(negatives_present: bool, scan_ok: bool, closeout_clear: bool) -> bool
+    ensures { result ≡ (negatives_present && scan_ok && closeout_clear) }
+{
+    if !negatives_present { return false; }
+    if !scan_ok { return false; }
+    closeout_clear
+}
+
+// pattern_binding_contract
+fn pattern_fixture_ready(negative_cases_covered: bool, scan_clear: bool) -> bool
+    ensures { result ≡ (negative_cases_covered && scan_clear) }
+{
+    if !negative_cases_covered { return false; }
+    scan_clear
+}
+
+// pattern_binding_contract
+fn pattern_bundle_ready(scan_clear: bool, validation_clear: bool, route_rules_clear: bool, binding_accepted: bool, source_imports_passed: bool, route_readiness_satisfied: bool) -> bool
+    ensures { result ≡ (scan_clear && validation_clear && route_rules_clear && binding_accepted && source_imports_passed && route_readiness_satisfied) }
+{
+    if !scan_clear { return false; }
+    validation_clear && route_rules_clear && binding_accepted && source_imports_passed && route_readiness_satisfied
+}
+
+// pattern_binding_contract
+fn pattern_bundle_receipt_current(schema_matches: bool, owner_matches: bool, mode_matches: bool, basis_matches: bool) -> bool
+    ensures { result ≡ (schema_matches && owner_matches && mode_matches && basis_matches) }
+{
+    if !schema_matches { return false; }
+    owner_matches && mode_matches && basis_matches
+}
+
+// pattern_binding_contract
+fn admit_valid_pattern_binding_row(checks_clear: bool, positive_case: bool) -> bool
+    ensures { result ≡ (checks_clear && positive_case) }
+{
+    if !checks_clear { return false; }
+    positive_case
+}
+
+// routing_anti_patterns_registry
+fn route_registry_report_ready(positive_rows_clear: bool, negatives_covered: bool, scan_clear: bool, source_modules_eligible: bool) -> bool
+    ensures { result ≡ (positive_rows_clear && negatives_covered && scan_clear && source_modules_eligible) }
+{
+    if !positive_rows_clear { return false; }
+    negatives_covered && scan_clear && source_modules_eligible
+}
+
+// routing_anti_patterns_registry
+fn route_registry_cached_basis_current(basis_matches: bool, complete_inputs: bool) -> bool
+    ensures { result ≡ (basis_matches && complete_inputs) }
+{
+    if !basis_matches { return false; }
+    complete_inputs
+}
+
+// self_ignorance_coverage_ledger
+fn coverage_earns_full_recompute_rank(debt_recomputed: bool, provenance_ok: bool, kind_atlas_recomputed: bool, protocol_ok: bool, graph_crosscheck_satisfied: bool) -> bool
+    ensures { result ≡ (debt_recomputed && provenance_ok && kind_atlas_recomputed && protocol_ok && graph_crosscheck_satisfied) }
+{
+    if !debt_recomputed { return false; }
+    provenance_ok && kind_atlas_recomputed && protocol_ok && graph_crosscheck_satisfied
+}
+
+// self_ignorance_coverage_ledger
+fn coverage_projection_exercise_ready(input_and_graph_clear: bool, entity_sources_resolve: bool, graph_crosscheck_clear: bool, declared_counts_match: bool, kind_roster_complete: bool, kind_roster_backed: bool, kind_roster_matches: bool, id_debt_matches: bool, count_debt_sufficient: bool, absence_claim_clear: bool) -> bool
+    ensures { result ≡ (input_and_graph_clear && entity_sources_resolve && graph_crosscheck_clear && declared_counts_match && kind_roster_complete && kind_roster_backed && kind_roster_matches && id_debt_matches && count_debt_sufficient && absence_claim_clear) }
+{
+    if !input_and_graph_clear { return false; }
+    entity_sources_resolve && graph_crosscheck_clear && declared_counts_match && kind_roster_complete && kind_roster_backed && kind_roster_matches && id_debt_matches && count_debt_sufficient && absence_claim_clear
+}
+
+// standards_meta_diagnostics
+fn admit_standards_diagnostics_report(positive_clear: bool, negative_coverage: bool, scan_clear: bool, sources_allowed: bool) -> bool
+    ensures { result ≡ (positive_clear && negative_coverage && scan_clear && sources_allowed) }
+{
+    if !positive_clear { return false; }
+    if !negative_coverage { return false; }
+    if !scan_clear { return false; }
+    sources_allowed
+}
+
+// standards_meta_diagnostics
+fn reuse_standards_diagnostics_digest(digest_matches: bool, dependencies_present: bool) -> bool
+    ensures { result ≡ (digest_matches && dependencies_present) }
+{
+    if !digest_matches { return false; }
+    dependencies_present
+}
+
+// voice_to_doctrine_self_improvement_loop
+fn admit_doctrine_lesson_report(blocking_findings_absent: bool, negative_coverage: bool, scan_clear: bool, source_modules_allowed: bool) -> bool
+    ensures { result ≡ (blocking_findings_absent && negative_coverage && scan_clear && source_modules_allowed) }
+{
+    if !blocking_findings_absent { return false; }
+    if !negative_coverage { return false; }
+    if !scan_clear { return false; }
+    source_modules_allowed
+}
+
+// voice_to_doctrine_self_improvement_loop
+fn allow_doctrine_lesson_source_mode(verified_imports: bool, imports_absent: bool, manifest_optional: bool) -> bool
+    ensures { result ≡ (verified_imports || (imports_absent && manifest_optional)) }
+{
+    if verified_imports { return true; }
+    if !imports_absent { return false; }
+    manifest_optional
+}

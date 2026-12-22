@@ -21,6 +21,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
+from plectis.rattle import decide, verified
+
 from microcosm_core.organs._crown_jewel_common import (
     CrownJewelSpec,
     card_for_result,
@@ -244,6 +246,9 @@ def _run_public_witness(
 
     The mapping keys match the receipts, cards, or tests that consume this value downstream.
     """
+    missing_command = False
+    timed_out = False
+    zero_exit = False
     try:
         completed = subprocess.run(
             command,
@@ -254,23 +259,32 @@ def _run_public_witness(
             timeout=timeout,
         )
     except FileNotFoundError as exc:
+        missing_command = True
+        error_type = type(exc).__name__
+    except subprocess.TimeoutExpired:
+        timed_out = True
+    else:
+        combined = f"{completed.stdout}\n{completed.stderr}"
+        zero_exit = completed.returncode == 0
+
+    disposition = decide("demo_witness_receipt_kind", missing_command, timed_out, zero_exit)
+    if disposition == 1:
         return {
             "status": "blocked",
             "returncode": None,
             "error_code": "BATCH7_DEMO_TAKE_WITNESS_COMMAND_MISSING",
-            "error_type": type(exc).__name__,
+            "error_type": error_type,
             "body_in_receipt": False,
         }
-    except subprocess.TimeoutExpired:
+    if disposition == 2:
         return {
             "status": "blocked",
             "returncode": None,
             "error_code": "BATCH7_DEMO_TAKE_WITNESS_TIMEOUT",
             "body_in_receipt": False,
         }
-    combined = f"{completed.stdout}\n{completed.stderr}"
     return {
-        "status": "pass" if completed.returncode == 0 else "blocked",
+        "status": "pass" if disposition == 3 else "blocked",
         "returncode": completed.returncode,
         "stdout_byte_count": len(completed.stdout.encode("utf-8")),
         "stderr_byte_count": len(completed.stderr.encode("utf-8")),
@@ -481,6 +495,22 @@ def _negative_exercise(runtime: Mapping[str, Any], case_id: str) -> Mapping[str,
     return case if isinstance(case, Mapping) else {}
 
 
+@verified
+def _demo_negative_mutation_witness_unavailable(exercise: Mapping[str, Any]) -> bool:
+    return (
+        exercise.get("status") != "blocked"
+        or exercise.get("mutation_applied") is False
+    )
+
+
+@verified
+def _demo_required_build_witness_absence(case_id: str, exercise: Mapping[str, Any]) -> bool:
+    return (
+        case_id == "missing_swift_build_witness"
+        and exercise.get("swift_build_witness_required") is True
+    )
+
+
 def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     """
     Return whether observed negative case holds for the organs batch7 demo take console
@@ -490,10 +520,8 @@ def _observed_negative_case(case_id: str, runtime: Mapping[str, Any]) -> bool:
     failing evidence is returned or raised exactly where the body says so.
     """
     exercise = _negative_exercise(runtime, case_id)
-    if exercise.get("status") != "blocked" or exercise.get("mutation_applied") is False:
-        return case_id == "missing_swift_build_witness" and exercise.get(
-            "swift_build_witness_required"
-        ) is True
+    if _demo_negative_mutation_witness_unavailable(exercise):
+        return _demo_required_build_witness_absence(case_id, exercise)
     if case_id == "missing_helper_bridge":
         return exercise.get("helper_script_bound_to_repo") is False
     if case_id == "start_without_screen":
@@ -631,7 +659,14 @@ def _recording_state_control_model(public_root: Path) -> dict[str, Any]:
         )
     )
     return {
-        "status": "pass" if state_cases_present and marker_time_keys and schedule_public_boundaries else "blocked",
+        "status": "pass"
+        if decide(
+            "pass_recording_state_model_witness",
+            state_cases_present,
+            marker_time_keys,
+            schedule_public_boundaries,
+        )
+        else "blocked",
         "engine_id": "recording_state_control_model",
         "state_cases_present": state_cases_present,
         "recording_state_count": len(expected_states),
@@ -692,11 +727,14 @@ def _capture_helper_bridge_contract(public_root: Path) -> dict[str, Any]:
     )
     return {
         "status": "pass"
-        if helper_commands_present
-        and bridge_uses_sorted_config
-        and repo_python_fallback
-        and helper_script_bound_to_repo
-        and host_output_bound
+        if decide(
+            "pass_demo_capture_bridge_witness",
+            helper_commands_present,
+            bridge_uses_sorted_config,
+            repo_python_fallback,
+            helper_script_bound_to_repo,
+            host_output_bound,
+        )
         else "blocked",
         "engine_id": "capture_helper_bridge_contract",
         "helper_commands_present": helper_commands_present,
@@ -764,7 +802,14 @@ def _recorder_store_capture_fsm(public_root: Path) -> dict[str, Any]:
     )
     return {
         "status": "pass"
-        if start_gate and start_path and pause_resume_path and stop_review_path and screen_prompt_guard
+        if decide(
+            "pass_recorder_source_witness",
+            start_gate,
+            start_path,
+            pause_resume_path,
+            stop_review_path,
+            screen_prompt_guard,
+        )
         else "blocked",
         "engine_id": "recorder_store_capture_fsm",
         "start_gate_requires_screen_and_disk": start_gate,
@@ -815,7 +860,7 @@ def _hotkey_audio_meter_contract(public_root: Path) -> dict[str, Any]:
         )
     )
     return {
-        "status": "pass" if hotkey_guard and audio_gate else "blocked",
+        "status": "pass" if decide("pass_demo_hotkey_meter_witness", bool(hotkey_guard), bool(audio_gate)) else "blocked",
         "engine_id": "hotkey_audio_meter_contract",
         "hotkey_requires_control_option_command_m": hotkey_guard,
         "audio_meter_permission_device_and_clamp_present": audio_gate,
@@ -863,7 +908,13 @@ def _transcribe_payload_builder(public_root: Path) -> dict[str, Any]:
         )
     )
     return {
-        "status": "pass" if decode_config and payload_schema and srt_output and missing_audio_guard else "blocked",
+        "status": "pass" if decide(
+            "pass_demo_transcription_witness",
+            bool(decode_config),
+            bool(payload_schema),
+            bool(srt_output),
+            bool(missing_audio_guard),
+        ) else "blocked",
         "engine_id": "transcribe_payload_builder",
         "whisper_decode_config_present": decode_config,
         "public_transcript_payload_schema_present": payload_schema,
@@ -903,7 +954,8 @@ def _evaluate(
                     observed=engine.get("status"),
                 )
             )
-    if source_manifest.get("module_count", 0) < len(SOURCE_REQUIRED_ANCHORS):
+    module_count_low = source_manifest.get("module_count", 0) < len(SOURCE_REQUIRED_ANCHORS)
+    if module_count_low:
         findings.append(
             finding(
                 "BATCH7_DEMO_TAKE_SOURCE_MODULE_COUNT_LOW",
@@ -913,7 +965,16 @@ def _evaluate(
             )
         )
     return {
-        "status": "pass" if not findings else "blocked",
+        "status": "pass" if decide(
+            "pass_demo_console_exercise",
+            engines[0].get("status") == "pass",
+            engines[1].get("status") == "pass",
+            engines[2].get("status") == "pass",
+            engines[3].get("status") == "pass",
+            engines[4].get("status") == "pass",
+            engines[5].get("status") == "pass",
+            not module_count_low,
+        ) else "blocked",
         "input_manifest_schema": input_path.joinpath(EXERCISE_MANIFEST_NAME).name,
         "engine_count": len(engines),
         "engine_ids": [str(engine.get("engine_id")) for engine in engines],

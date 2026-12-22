@@ -18,6 +18,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.organs._crown_jewel_common import (
     PASS,
     CrownJewelSpec,
@@ -104,6 +106,11 @@ SPEC = CrownJewelSpec(
 )
 
 
+@verified
+def _manifest_declares_source_path(path: object) -> bool:
+    return isinstance(path, str) and bool(path)
+
+
 def _manifest_base(source_manifest: dict[str, Any], input_dir: Path) -> Path:
     """
     Produce the manifest base value used by
@@ -112,7 +119,7 @@ def _manifest_base(source_manifest: dict[str, Any], input_dir: Path) -> Path:
     Inputs are `source_manifest` and `input_dir`; notable helpers are `get` and `Path`.
     """
     manifest_path = source_manifest.get("source_manifest_path")
-    if isinstance(manifest_path, str) and manifest_path:
+    if _manifest_declares_source_path(manifest_path):
         return Path(manifest_path).parent
     return input_dir
 
@@ -221,6 +228,11 @@ def _strings(value: Any) -> list[str]:
     return [str(item) for item in value if isinstance(item, str)] if isinstance(value, list) else []
 
 
+@verified
+def _unbound_numeric_claim_blocks(case: dict[str, Any], unbound: list[dict[str, Any]]) -> bool:
+    return case.get("expect_unbound") is not True and bool(unbound)
+
+
 def _evaluate_numeric_claims(
     *,
     input_dir: Path,
@@ -323,8 +335,18 @@ def _evaluate_numeric_claims(
                         observed=numbers,
                     )
                 )
-        elif unbound:
-            blocking_count += len(unbound)
+        if _unbound_numeric_claim_blocks(row, unbound):
+            new_blockers = len(unbound)
+            if (
+                is_u32(blocking_count)
+                and is_u32(new_blockers)
+                and new_blockers <= 2**32 - 1 - blocking_count
+            ):
+                blocking_count = decide(
+                    "doctrine_blocking_numeric_claim_total", blocking_count, new_blockers
+                )
+            else:
+                blocking_count += new_blockers
             findings.append(
                 finding(
                     CONCRETE_UNBOUND_NUMERIC_CLAIM_CODE,
@@ -391,6 +413,18 @@ def _first_screen_fact_claim_rows(
     numeric_detector_case_count = int(
         numeric_claims.get("unbound_numeric_detector_case_count") or 0
     )
+    if is_u32(code_locus_count) and is_u32(verified_locus_count):
+        loci_verified = decide(
+            "doctrine_code_loci_verified", code_locus_count, verified_locus_count
+        )
+    else:
+        loci_verified = code_locus_count > 0 and verified_locus_count == code_locus_count
+    if is_u32(numeric_blocking_count) and is_u32(numeric_detector_case_count):
+        numeric_binding_evidence = decide(
+            "doctrine_numeric_binding_evidence", numeric_blocking_count, numeric_detector_case_count
+        )
+    else:
+        numeric_binding_evidence = numeric_blocking_count == 0 and numeric_detector_case_count > 0
     return [
         {
             "row_id": "fact_table_count_matches",
@@ -420,13 +454,8 @@ def _first_screen_fact_claim_rows(
             "source_route": source_route,
             "fixture_role": "copied_public_code_loci",
             "expected_status": "pass",
-            "observed_status": (
-                "pass"
-                if code_locus_count > 0 and verified_locus_count == code_locus_count
-                else "blocked"
-            ),
-            "evaluator_signal": code_locus_count > 0
-            and verified_locus_count == code_locus_count,
+            "observed_status": "pass" if loci_verified else "blocked",
+            "evaluator_signal": loci_verified,
             "allowed_claim": (
                 "copied public code-locus paths and anchors exist for the audited facts"
             ),
@@ -476,8 +505,7 @@ def _first_screen_fact_claim_rows(
             "fixture_role": "numeric_claims_json",
             "expected_status": "pass",
             "observed_status": "pass" if numeric_blocking_count == 0 else "blocked",
-            "evaluator_signal": numeric_blocking_count == 0
-            and numeric_detector_case_count > 0,
+            "evaluator_signal": numeric_binding_evidence,
             "allowed_claim": (
                 "volatile numeric claims are either freshness-bound by fact "
                 "assertions or surfaced as blocking evidence"
@@ -515,14 +543,17 @@ def evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any
     findings: list[dict[str, Any]] = []
     assertions = load_json_object(input_dir / "fact_assertions.json", findings, label="fact assertions")
     dag = load_json_object(input_dir / "fact_dag.json", findings, label="fact DAG")
+    input_finding_count = len(findings)
     numeric_claims = _evaluate_numeric_claims(
         input_dir=input_dir,
         source_manifest=source_manifest,
         findings=findings,
     )
+    numeric_checks_clean = len(findings) == input_finding_count
     fact_rows = [row for row in assertions.get("facts", []) if isinstance(row, dict)]
     expected_count = assertions.get("expected_fact_count")
-    if expected_count != len(fact_rows):
+    fact_count_matches = not (expected_count != len(fact_rows))
+    if not fact_count_matches:
         findings.append(
             finding(
                 "DOCTRINE_FACT_COUNT_MISMATCH",
@@ -535,6 +566,7 @@ def evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any
     fact_ids = {str(row.get("fact_id")) for row in fact_rows if row.get("fact_id")}
     code_locus_count = 0
     verified_locus_count = 0
+    findings_before_loci = len(findings)
     for row in fact_rows:
         fact_id = str(row.get("fact_id") or "")
         loci = [locus for locus in row.get("code_loci", []) if isinstance(locus, dict)]
@@ -574,6 +606,7 @@ def evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any
                 continue
             verified_locus_count += 1
 
+    code_loci_clean = len(findings) == findings_before_loci
     dag_edges = [row for row in dag.get("edges", []) if isinstance(row, dict)]
     unknown_edge_refs: list[str] = []
     for edge in dag_edges:
@@ -599,8 +632,16 @@ def evaluate(input_dir: Path, _public_root: Path, source_manifest: dict[str, Any
         numeric_claims=numeric_claims,
     )
 
+    doctrine_checks_pass = decide(
+        "doctrine_fact_exercise_outcome",
+        input_finding_count == 0,
+        numeric_checks_clean,
+        fact_count_matches,
+        code_loci_clean,
+        not unknown_edge_refs,
+    )
     return {
-        "status": PASS if not findings else "blocked",
+        "status": PASS if doctrine_checks_pass else "blocked",
         "fact_count": len(fact_rows),
         "expected_fact_count": expected_count,
         "code_locus_count": code_locus_count,
@@ -655,7 +696,10 @@ def evaluate_negative_case(
     public_root = public_root_for_path(source_input)
     source_manifest = validate_source_manifest(source_input, SPEC, public_root=public_root)
     findings.extend(source_manifest.get("findings", []))
+    source_findings_count = len(findings)
     payloads = _semantic_case_payloads(source_input, findings)
+    payloads_clean = len(findings) == source_findings_count
+    findings_before_mutation = len(findings)
 
     if case_id == "wrong_fact_count":
         assertions = payloads["fact_assertions.json"]
@@ -700,9 +744,18 @@ def evaluate_negative_case(
         for name, payload in payloads.items():
             _write_json(case_input / name, payload)
         exercise = evaluate(case_input, public_root, source_manifest)
-    findings.extend(exercise.get("findings", []))
+    mutation_recognized = len(findings) == findings_before_mutation
+    exercise_findings = exercise.get("findings", [])
+    findings.extend(exercise_findings)
+    negative_path_passes = decide(
+        "doctrine_mutated_exercise_outcome",
+        source_findings_count == 0,
+        payloads_clean,
+        mutation_recognized,
+        not exercise_findings,
+    )
     return {
-        "status": PASS if not findings else "blocked",
+        "status": PASS if negative_path_passes else "blocked",
         "error_codes": sorted(
             {
                 str(row.get("error_code"))

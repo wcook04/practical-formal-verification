@@ -22,6 +22,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from plectis.rattle import decide, is_u32, verified
+
 from microcosm_core.private_state_scan import (
     PASS,
     load_forbidden_classes,
@@ -499,15 +501,13 @@ def _fresh_authorization_bundle_receipt(
         return None
     if not isinstance(payload, dict):
         return None
-    if payload.get("schema_version") != (
-        "exported_governed_mutation_authorization_bundle_validation_result_v1"
+    if not decide(
+        "governed_cached_metadata_eligible",
+        payload.get("schema_version") == "exported_governed_mutation_authorization_bundle_validation_result_v1",
+        payload.get("organ_id") == ORGAN_ID,
+        payload.get("status") == PASS,
+        payload.get("input_mode") == "exported_governed_mutation_authorization_bundle",
     ):
-        return None
-    if payload.get("organ_id") != ORGAN_ID:
-        return None
-    if payload.get("status") != PASS:
-        return None
-    if payload.get("input_mode") != "exported_governed_mutation_authorization_bundle":
         return None
     if payload.get("command") != command:
         return None
@@ -515,9 +515,11 @@ def _fresh_authorization_bundle_receipt(
     existing_basis = payload.get("freshness_basis")
     if not isinstance(existing_basis, dict):
         return None
-    if existing_basis.get("basis_digest") != basis["basis_digest"]:
-        return None
-    if basis["missing_path_count"]:
+    if not decide(
+        "governed_cached_basis_current",
+        existing_basis.get("basis_digest") == basis["basis_digest"],
+        not basis["missing_path_count"],
+    ):
         return None
     reused = dict(payload)
     reused["freshness_basis"] = basis
@@ -1143,6 +1145,12 @@ def _public_receipt_ref_result(refs: list[str], *, public_root: Path) -> dict[st
     }
 
 
+@verified
+def _proof_cell_metadata_is_public(row) -> bool:
+    return (row.get("body_redacted") is True and row.get("private_ref_metadata_only") is True
+            and row.get("proof_body_exported") is False)
+
+
 def _proof_row_has_public_evidence(
     row: dict[str, Any],
     *,
@@ -1161,9 +1169,7 @@ def _proof_row_has_public_evidence(
     if (
         not evidence_refs
         or not validator_refs
-        or row.get("body_redacted") is not True
-        or row.get("private_ref_metadata_only") is not True
-        or row.get("proof_body_exported") is not False
+        or not _proof_cell_metadata_is_public(row)
     ):
         return False
     if public_root is None:
@@ -1667,9 +1673,10 @@ def _visible_allowing_verdict_count(
     notable helpers are `get` and `_verdict_row_resolves_proof`.
     """
     count = 0
+    bounded = type(refs) is list and is_u32(len(refs))
     for ref in refs:
         row = verdict_index.get(ref, {})
-        if (
+        qualifies = (
             str(row.get("proposal_id") or "") == proposal_id
             and row.get("visible_to_receipt") is True
             and row.get("hidden_policy_vote") is not True
@@ -1683,7 +1690,10 @@ def _visible_allowing_verdict_count(
                     public_root=public_root,
                 )
             )
-        ):
+        )
+        if bounded:
+            count = decide("count_visible_allowing_verdict", count, qualifies)
+        elif qualifies:
             count += 1
     return count
 
@@ -1759,6 +1769,16 @@ def _proposal_has_evidence(
     return False
 
 
+@verified
+def _claims_standing_credential_authority(row) -> bool:
+    return row.get("standing_credential_claimed") is True or row.get("authorization_basis") == "standing_credential"
+
+
+@verified
+def _reports_policy_after_execution(row) -> bool:
+    return row.get("policy_evaluated_before_execution") is not True or row.get("executed_before_policy") is True
+
+
 def _validate_proposal_row(
     row: dict[str, Any],
     *,
@@ -1807,9 +1827,7 @@ def _validate_proposal_row(
         if field not in row or row.get(field) is None
     ]
 
-    if row.get("standing_credential_claimed") is True or row.get(
-        "authorization_basis"
-    ) == "standing_credential":
+    if _claims_standing_credential_authority(row):
         reasons.append("standing_credential_authority")
         _record(
             findings,
@@ -1820,9 +1838,7 @@ def _validate_proposal_row(
             subject_id=proposal_id,
             subject_kind=subject_kind,
         )
-    if row.get("policy_evaluated_before_execution") is not True or row.get(
-        "executed_before_policy"
-    ) is True:
+    if _reports_policy_after_execution(row):
         reasons.append("policy_after_execution")
         _record(
             findings,
@@ -1855,9 +1871,11 @@ def _validate_proposal_row(
             subject_id=proposal_id,
             subject_kind=subject_kind,
         )
-    if row.get("irreversible_side_effect") is True or (
-        side_effect_class in {"scoped_config_write", "rollback"}
-        and not rollback_ref
+    if decide(
+        "flags_irreversible_proposal",
+        row.get("irreversible_side_effect") is True,
+        side_effect_class in {"scoped_config_write", "rollback"},
+        bool(rollback_ref),
     ):
         reasons.append("irreversible_mutation")
         _record(
@@ -1882,20 +1900,26 @@ def _validate_proposal_row(
             subject_id=proposal_id,
             subject_kind=subject_kind,
         )
-    if (
-        not proof_refs
-        or not declared_evidence_chain_hash
-        or declared_evidence_chain_hash != derived_evidence_chain_hash
-        or not _proposal_has_evidence(proof_refs, proof_index, proposal_id)
-        or _visible_allowing_verdict_count(
+    declared_chain_matches = (
+        bool(declared_evidence_chain_hash)
+        and declared_evidence_chain_hash == derived_evidence_chain_hash
+    )
+    public_proof = bool(proof_refs) and declared_chain_matches and _proposal_has_evidence(
+        proof_refs, proof_index, proposal_id
+    )
+    has_consensus_evidence = False
+    if public_proof:
+        verdict_count = _visible_allowing_verdict_count(
             verdict_refs,
             verdict_index,
             proposal_id,
             proof_index,
             public_root=public_root,
         )
-        < 2
-    ):
+        has_consensus_evidence = decide(
+            "supports_mutation_consensus", public_proof, declared_chain_matches, min(verdict_count, 0xFFFFFFFF)
+        )
+    if not has_consensus_evidence:
         reasons.append("consensus_without_evidence")
         if declared_evidence_chain_hash != derived_evidence_chain_hash:
             reasons.append("evidence_chain_hash_mismatch")
@@ -2198,10 +2222,11 @@ def validate_mutation_proposals(
         if row["side_effect_class"] in {"scoped_config_write", "rollback"}
     ]
     action_classes = {row["action_class"] for row in authorized}
-    floor_blocked = (
-        len(authorized) != 3
-        or not set(REQUIRED_ACTION_CLASSES).issubset(action_classes)
-        or len(write_or_rollback) != 2
+    floor_blocked = not decide(
+        "governed_proposal_floor_present",
+        len(authorized) == 3,
+        set(REQUIRED_ACTION_CLASSES).issubset(action_classes),
+        len(write_or_rollback) == 2,
     )
     positive_findings = [row for row in rows if row["reason_codes"]]
     if floor_blocked and not positive_findings:
@@ -2215,7 +2240,11 @@ def validate_mutation_proposals(
             )
         )
     return {
-        "status": PASS if not floor_blocked and not positive_findings else "blocked",
+        "status": PASS if decide(
+            "governed_proposal_stage_ready",
+            not floor_blocked,
+            not positive_findings,
+        ) else "blocked",
         "proposal_count": len(rows),
         "authorized_mutation_count": len(authorized),
         "write_or_rollback_count": len(write_or_rollback),
@@ -3114,22 +3143,30 @@ def _build_result(
     )
     error_codes = sorted({str(row["error_code"]) for row in findings})
     bundle_manifest = payloads.get("bundle_manifest", {})
+    evidence_ready = decide(
+        "governed_evidence_stages_pass",
+        projection["status"] == PASS,
+        auth_policy["status"] == PASS,
+        proof_cells["status"] == PASS,
+        verdicts["status"] == PASS,
+        proposals["status"] == PASS,
+    )
+    effects_ready = decide(
+        "governed_effect_stages_pass",
+        governed_records["status"] == PASS,
+        side_effects["status"] == PASS,
+        rollbacks["status"] == PASS,
+        cold_replay["status"] == PASS,
+    )
     status = (
         PASS
-        if not missing
-        and private_scan["blocking_hit_count"] == 0
-        and projection["status"] == PASS
-        and auth_policy["status"] == PASS
-        and proof_cells["status"] == PASS
-        and verdicts["status"] == PASS
-        and proposals["status"] == PASS
-        and governed_records["status"] == PASS
-        and side_effects["status"] == PASS
-        and rollbacks["status"] == PASS
-        and cold_replay["status"] == PASS
-        and (
-            input_mode != "exported_governed_mutation_authorization_bundle"
-            or source_modules["status"] == PASS
+        if decide(
+            "governed_authorization_report_ready",
+            not missing,
+            private_scan["blocking_hit_count"] == 0,
+            evidence_ready,
+            effects_ready,
+            input_mode != "exported_governed_mutation_authorization_bundle" or source_modules["status"] == PASS,
         )
         else "blocked"
     )

@@ -1,0 +1,43 @@
+// bridge_phase_continuity_runtime
+fn bridge_heartbeat_stale(status_stale: bool, age_present: bool, age_seconds: u32) -> bool
+    ensures { result ≡ (status_stale || (age_present && ltb 300 age_seconds)) }
+{
+    if status_stale { return true; }
+    if !age_present { return false; }
+    age_seconds > 300
+}
+
+// concurrency_mission_control
+fn concurrency_owner_stale(has_session_id: bool, reports_stale: bool, reports_other: bool) -> bool
+    ensures { result ≡ (has_session_id && (reports_stale && (not reports_other))) }
+{
+    if !has_session_id { return false; }
+    if reports_other { return false; }
+    reports_stale
+}
+
+// durable_agent_work_landing_replay
+fn landing_missing_head_advance(claimed_landed: bool, unchanged_head: bool) -> bool
+    ensures { result ≡ (claimed_landed && unchanged_head) }
+{
+    if !claimed_landed { return false; }
+    unchanged_head
+}
+
+// mission_transaction_work_spine
+fn recommend_broad_checkpoint(suspected_secret: bool, operator_authorized: bool, broad_requested: bool) -> bool
+    ensures { result ≡ ((not suspected_secret) && operator_authorized && broad_requested) }
+{
+    if suspected_secret { return false; }
+    if !operator_authorized { return false; }
+    broad_requested
+}
+
+// semantic_singleflight_dedup_runtime
+fn should_attach_to_run(running: bool, pid_alive: bool, startup_pending: bool) -> bool
+    ensures { result ≡ (running && (pid_alive || startup_pending)) }
+{
+    if !running { return false; }
+    if pid_alive { return true; }
+    startup_pending
+}
