@@ -482,8 +482,11 @@ def validate_index_rattle(index):
     validate_program_files(index)
     if "computations" in index["rattle"]:
         slugs = [row["proof_id"].split("::")[-1] for row in index["nodes"]["proof"]]
-        slugs += [row["core_id"] for row in index.get("explorer", {}).get("cores", [])]
-        _require(sorted(slugs) == sorted(index["rattle"]["computations"]), "computation coverage")
+        if "explorer" in index:
+            slugs += [row["core_id"] for row in index["explorer"].get("cores", [])]
+            _require(sorted(slugs) == sorted(index["rattle"]["computations"]), "computation coverage")
+        else:  # The shared computations are recorded in the explorer section, which an older index lacks.
+            _require(set(slugs) <= set(index["rattle"]["computations"]), "computation coverage")
 
 
 def _named_counts(counts):
