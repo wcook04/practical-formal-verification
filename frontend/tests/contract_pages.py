@@ -1,8 +1,9 @@
 """Open every contract page once, at phone width by default, and check what the page works out.
 
 For each contract: no error in the console, nothing wider than the window, the
-page runs the function (or says why it cannot), and for the first recorded
-example the page's result is the recorded one and every rule holds.
+page runs the function (or says why it cannot), for the first recorded example
+the page's result is the recorded one and every rule holds, and every case of
+the rule is named on the picture or directly beside it.
 
     python frontend/tests/contract_pages.py --base http://127.0.0.1:8767
 """
@@ -22,6 +23,8 @@ READ = """() => {
   const wide = past.slice(-1).map((e) => `${e.tagName.toLowerCase()}.${e.getAttribute('class') ?? ''} "${e.textContent.trim().slice(0, 40)}"`).join();
   return { wide, live: Boolean(document.querySelector('.ins-coding .ins-code')), result: words('.ins-result__value'),
     rules: [...document.querySelectorAll('.ins-rule__state')].map((e) => e.textContent), clauses: document.querySelectorAll('.ins-rule').length,
+    cases: (document.querySelector('.pic')?.dataset.cases ?? '').split(' ').filter(Boolean),
+    named: [...document.querySelectorAll('.pic__names [data-case], .pic__cases li[data-case]')].filter((e) => e.textContent.trim() && !/undefined|NaN/.test(e.textContent)).map((e) => e.dataset.case),
     picture: document.querySelector('.pic__fill')?.getBoundingClientRect().height ?? 0, edge };
 }"""
 
@@ -81,6 +84,9 @@ async def main(argv=None):
                             faults.append(f"{name}: the page gives {got['result']}, the record {want}")
                         if set(got["rules"]) != {"holds"} or not got["clauses"]:
                             faults.append(f"{name}: rules {got['rules']}")
+                        nameless = [k for k in got["cases"] if k not in got["named"]]
+                        if nameless or not got["cases"]:
+                            faults.append(f"{name}: cases {nameless or 'none'} not named on the picture")
                     if got["edge"] > 0:
                         faults.append(f"{name}: {got['edge']} px wider than the window: {got['wide']}")
                 except Exception as error:  # noqa: BLE001 - a page that fails is the finding

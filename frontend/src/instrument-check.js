@@ -55,11 +55,10 @@ export function compileBody(contract) {
 }
 
 /**
- * compileRules(contract) -> (values, result) => the place of the first
- * `ensures` clause that is false, or -1 when all of them hold. A clause about
- * every whole number is tried at the points rattle-eval.js tries.
+ * termsOf(contract) -> (node) => (values) => value: one part of a rule as a
+ * closure over the inputs in their order, the result after them.
  */
-export function compileRules(contract) {
+export function termsOf(contract) {
   const n = contract.inputs.length;
   const place = new Map(contract.inputs.map((x, i) => [x.name, i]));
   place.set('result', n);
@@ -92,6 +91,16 @@ export function compileRules(contract) {
       default: throw new SyntaxError(`Rattle text: cannot work out "${e.op}"`);
     }
   };
+  return expr;
+}
+
+/**
+ * compileRules(contract) -> (values, result) => the place of the first
+ * `ensures` clause that is false, or -1 when all of them hold. A clause about
+ * every whole number is tried at the points rattle-eval.js tries.
+ */
+export function compileRules(contract) {
+  const expr = termsOf(contract);
   const rules = contract.ensures.map((c) => expr(c.clause));
   return (values, result) => {
     const E = [...values, result];

@@ -9,13 +9,33 @@
 import { numberField, playerBar, truthSwitch } from './controls.js';
 import { h, put } from './dom.js';
 import { closePop, openPopover, term } from './glossary.js';
+import { wrongAt } from './instrument-check.js';
+import { standsFor } from './views/contractparts.js';
 import { answerWords, caseAt, clauseHere, linesOf, long, num, ruleWords, show, stopsAt, textOf, traceOf, unreached } from './instrument-words.js';
 import { EASE, makePlayer, reduced, tween } from './motion.js';
 import { inputPicture } from './pictures.js';
+import { casesOfRule } from './pictures-regions.js';
 import { checkClauses, domainOf, parseContract, runContract, tokensOf } from './rattle-eval.js';
 import { mutants } from './rattle-mutants.js';
+import { ruleModel } from './thumb-layout.js';
 
 const CONTROL = new Set(['if', 'else', 'return']), WORDS = new Set(['fn', 'ensures', 'let', 'true', 'false', 'cond', 'not']), CALLS = new Set(['leb', 'ltb', 'eqb', 'min']);
+/** The words of Rattle's rules that are not everyday ones. */
+const MEANS = {
+  leb: ['leb a b', 'True exactly when a ≤ b.'], ltb: ['ltb a b', 'True exactly when a < b.'], eqb: ['eqb a b', 'True exactly when a and b are the same.'],
+  cond: ['cond t a b', 'Gives a when t is true, and b when t is false.'], min: ['min a b', 'The smaller of a and b.'],
+  '≡': ['a ≡ b', 'The two sides are the same.'], '×': ['a × b', 'Both hold.'], '→': ['a → b', 'Whenever a holds, b holds too.'],
+};
+/** A symbol of the rule that says what it means when it is pointed at or pressed. */
+function explain(el, t) {
+  const [form, line] = MEANS[t];
+  let timer = 0;
+  el.classList.add('ins-means');
+  const open = (pinned) => openPopover(el, [h('p', { class: 'pop__term' }, h('code', {}, form)), h('p', { class: 'pop__line' }, line)], pinned ? { pinned } : undefined);
+  el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') timer = setTimeout(() => { if (el.isConnected) open(false); }, 420); });
+  el.addEventListener('pointerleave', () => { clearTimeout(timer); });
+  el.addEventListener('click', () => { clearTimeout(timer); open(true); });
+}
 const plural = (n, one, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
 /** A long name that may break after an underscore. */
 const broken = (name) => name.split(/(?<=_)/).flatMap((part, i) => (i ? [h('wbr'), part] : [part]));
@@ -42,7 +62,7 @@ function paintOf(tokens, i, inputs) {
  *   meanings    name -> { plain, note(value) }: what each input stands for
  * Returns the parts for the page to place, and destroy().
  */
-export function instrument({ contract, start = 1, examples, kind, meanings = new Map(), question = '', codeHead = null, codeFoot = null, helpers = '' }) {
+export function instrument({ contract, start = 1, examples, kind, meanings = new Map(), question = '', codeHead = null, codeFoot = null, helpers = '', plan = null, marks = [], breakHref = null }) {
   const names = new Set(contract.inputs.map((x) => x.name));
   const sets = examples.map((e) => e.inputs);
   const swaps = mutants(contract);
@@ -52,7 +72,9 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
   const bodyFrom = contract.body[0].at, bodyTo = contract.body.at(-1).end;
   const bodyLines = [contract.body[0].line, Math.max(...canRun)];
 
-  let given = opening(), active = contract, change = null, verdict = null, run = null, checks = null, trace = [], picked = -1;
+  // The rule's cases, taken in the order the picture splits on them.
+  const cases = casesOfRule(contract, ruleModel(contract).order, { say: plan?.say });
+  let given = opening(), before = null, active = contract, change = null, verdict = null, run = null, checks = null, trace = [], picked = -1;
 
   /** The example to open on: one that is accepted, or gives a number, by the longest way through. */
   function opening() {
@@ -80,9 +102,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
   const resultValue = h('output', { class: 'ins-result__value' });
   const resultWords = h('span', { class: 'ins-result__words' });
   const resultRow = h('tr', { class: 'ins-result' }, h('th', { scope: 'row' }, 'Result'), h('td', {}, resultWords, resultValue));
-  const size = domainOf(contract).size, bits = domainOf(contract).bits;
-  const unit = contract.inputs.length === 1 ? (wordInputs ? 'whole numbers' : 'values') : contract.inputs.length === 2 && wordInputs === 2 ? 'pairs' : 'combinations';
-  const domainEl = h('p', { class: 'ins-domain' }, 'No ', term('precondition'), ': proved for every input, ', bits > 11 ? ['2', h('sup', {}, String(bits))] : num(Number(size)), ` ${unit} in all. The Python that supplies them is tested and has no proof.`);
+  const domainEl = h('p', { class: 'ins-domain' }, 'No ', term('precondition'), ': the function has a result on every input.');
   const chips = examples.map((e, i) => h('button', { type: 'button', class: 'ins-chip', role: 'radio', tabindex: '-1', onclick: () => set({ ...e.inputs }, { travel: true }) }, String(i + 1)));
   const chipBox = h('div', { class: 'ins-chips', role: 'radiogroup', 'aria-label': 'Load a worked example', onkeydown: (e) => {
     const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -103,7 +123,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
   const answer = h('p', { class: 'ctp-answer' });
   const says = new Map([...meanings].filter(([, m]) => m.says).map(([name, m]) => [name, m.says]));
   function drawAnswer() {
-    const a = answerWords(contract, given, run, { says, question });
+    const a = answerWords(contract, given, run, { says, question, plan });
     const value = h('b', { class: 'ctp-answer__value' }, a.value), on = a.on.map((w) => (w.code ? h('code', {}, w.code) : w));
     put(answer, change ? h('span', { class: 'ctp-answer__changed' }, 'With the changed symbol: ') : null, a.first ? [value, on.some((w) => typeof w === 'string' && w.startsWith(' is ')) ? ': ' : ', with ', on] : [on, ': ', value]);
   }
@@ -116,7 +136,8 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
   const tokens = tokensOf(contract.text);
   const at2swaps = new Map();
   for (const m of swaps) { if (!at2swaps.has(m.at)) at2swaps.set(m.at, []); at2swaps.get(m.at).push(m); }
-  const lineEls = [], tokenEls = new Map(), traceEls = new Map(), symbols = [];
+  const stands = new Map(marks.map((n) => [n.at, n.words]));
+  const lineEls = [], ruleTokens = [], tokenEls = new Map(), traceEls = new Map(), symbols = [];
   const byLine = new Map();
   tokens.forEach((k, i) => { if (!byLine.has(k.line)) byLine.set(k.line, []); byLine.get(k.line).push([k, i]); });
   const ruleAt = new Map(contract.ensures.map((e, i) => [e.line ?? contract.text.slice(0, e.at ?? e.clause.at).split('\n').length - 1, i]));
@@ -131,8 +152,12 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
       const list = at2swaps.get(k.at);
       const el = list ? h('button', { type: 'button', class: `ins-sym ${cls}`, tabindex: '-1', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': `${k.t}, line ${start + n}: change this symbol`, onclick: () => openChoices(el, k) }, k.t) : h('span', { class: cls }, k.t.length > 40 ? k.t.split(/(?<=_)/).flatMap((part, j) => (j ? [h('wbr'), part] : [part])) : k.t);
       if (list) symbols.push(el);
+      if (k.at < bodyFrom && contract.ensures.some((e) => k.at >= e.clause.at && k.at < e.clause.end)) { ruleTokens.push({ at: k.at, el }); if (Object.hasOwn(MEANS, k.t)) explain(el, k.t); }
       if (k.at >= bodyFrom && k.at < bodyTo) tokenEls.set(k.at, { el, t: k.t });
-      text.append(el);
+      // A closing bracket, comma or semicolon stays on the line of what it closes.
+      const held = text.lastChild?.classList?.contains('ct-held') && at === k.at && /^[;),]$/.test(k.t) ? text.lastChild : null;
+      if (held) held.append(el);
+      else text.append(list || stands.has(k.at) ? h('span', { class: 'ct-held' }, el, stands.has(k.at) ? standsFor(stands.get(k.at)) : null) : el);
       at = k.at + k.t.length;
     }
     gapTo(starts[n] + line.length);
@@ -165,6 +190,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
   /* The rules ------------------------------------------------------------------- */
   const n = contract.ensures.length;
   const space = domainOf(contract).size;
+  const cases1 = cases;
   const ruleRows = contract.ensures.map((e) => {
     const w = ruleWords(contract, e);
     const from = contract.text.slice(0, e.clause.at).split('\n').length - 1, to = contract.text.slice(0, e.clause.end).split('\n').length - 1;
@@ -173,10 +199,12 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     const cases = w.cases?.map((c) => h('tr', {}, h('td', { class: `ins-case__value${textOf(c.value).length < 20 ? ' is-short' : ''}` }, said(c.value)), h('td', {}, c.when ? ['when ', said(c.when)] : 'otherwise')));
     const state = h('span', { class: 'ins-rule__state' });
     const sides = h('p', { class: 'ins-rule__sides' });
-    const words = h('p', { class: `ins-rule__words${cases ? ' ins-rule__words--case' : ''}` }, said(w.words));
+    const all = cases1?.ensure === contract.ensures.indexOf(e) ? cases1.together : null;
+    const words = h('p', { class: `ins-rule__words${cases ? ' ins-rule__words--case' : ''}` }, !all ? said(w.words) : all.list.length === 1 ? said(['The result is true exactly when ', ...all.list[0].words, '.']) : `The result is true exactly when ${!all.every ? 'at least one of these holds' : all.list.length === 2 ? 'both of these hold' : `all of these ${num(all.list.length)} hold`}.`);
+    const parts = all && all.list.length > 1 ? all.list.map((p) => ({ ...p, el: h('li', {}, h('span', { class: 'ins-part__state', 'aria-hidden': 'true' }), h('span', {}, said(p.words)), h('span', { class: 'sr-only' })) })) : null;
     const el = h('li', { class: 'ins-rule', onpointerenter: () => flash(true), onpointerleave: () => flash(false) },
-      h('p', { class: 'ins-rule__head' }, state, e.name ? h('code', {}, broken(e.name)) : null, h('span', { class: 'ins-rule__line' }, lines)), words, sides);
-    return { el, state, sides, words, cases, w, e, lines };
+      h('p', { class: 'ins-rule__head' }, state, e.name ? h('code', {}, broken(e.name)) : null, h('span', { class: 'ins-rule__line' }, lines)), words, parts ? h('ul', { class: 'ins-parts' }, parts.map((p) => p.el)) : null, sides);
+    return { el, parts, state, sides, words, cases, w, e, lines };
   });
   const rules = h('section', { id: 's-checks', class: 'ins-rules', 'aria-labelledby': 'h-checks' },
     h('h2', { id: 'h-checks', class: 'ins-h' }, n === 1 ? 'The rule, on these inputs' : `The ${n} rules, on these inputs`),
@@ -186,10 +214,37 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     h('p', { class: 'ins-note' }, 'The result is given by the first case that applies. The marked case applies to the inputs in the table.'),
     h('table', { class: 'ins-cases' }, h('tbody', {}, r.cases))])) : null;
 
-  const picture = inputPicture({ contract, examples: sets, given, kind, under: loads, onPick: (next, { animate }) => set(next, { travel: animate, from: 'picture' }) });
+  /* A case, wherever it is written ------------------------------------------------ */
+  // Its region on the picture, its part of the `ensures` clause and its row
+  // among the rules are lit together, whichever of them is pointed at.
+  const main1 = cases ? ruleRows[cases.ensure] : null;
+  function lightCases(ids) {
+    const list = ids === null || ids < 0 ? [] : [ids].flat().map((i) => cases.cases[i]);
+    const on = (at) => list.some((c) => c.nodes.some((k) => at >= k.at && at < k.end));
+    for (const t of ruleTokens) t.el.classList.toggle('is-case', on(t.at));
+    main1?.cases?.forEach((tr, i) => tr.classList.toggle('is-lit', list.some((c) => c.row === i)));
+    main1?.parts?.forEach((p, i) => p.el.classList.toggle('is-lit', list.some((c) => c.row === i || c.rest)));
+  }
+  const idsOf = (row) => cases.cases.flatMap((c, i) => (c.row === row ? [i] : []));
+  const lead = (el, ids) => { el.addEventListener('pointerenter', () => { picture.light(ids); lightCases(ids); }); el.addEventListener('pointerleave', () => { picture.light(null); lightCases(null); }); };
+  if (cases) {
+    main1.cases?.forEach((tr, i) => lead(tr, idsOf(i)));
+    main1.parts?.forEach((p, i) => lead(p.el, idsOf(i)));
+    // In the code the narrowest part that belongs to a case counts.
+    for (const t of ruleTokens) {
+      const spans = cases.cases.flatMap((c, i) => c.nodes.filter((k) => t.at >= k.at && t.at < k.end).map((k) => [k.end - k.at, i]));
+      if (!spans.length) continue;
+      const least = Math.min(...spans.map(([w]) => w));
+      lead(t.el, spans.filter(([w]) => w === least).map(([, i]) => i));
+    }
+  }
+
+  const picture = inputPicture({ contract, examples: sets, given, kind, rule: cases, plan, onCase: lightCases, under: loads, onPick: (next, { animate }) => set(next, { travel: animate, from: 'picture' }) });
 
   /* Drawing one run ----------------------------------------------------------------- */
   function set(next, { travel = false, from = 'control' } = {}) {
+    // Inputs set by hand while a symbol is changed are the reader's own, and stay.
+    if (change) before = null;
     given = next;
     work();
     for (const x of contract.inputs) if (controls.get(x.name).value !== given[x.name]) controls.get(x.name).set(given[x.name]);
@@ -203,7 +258,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     const stop = stopsAt(active, run);
     if (stop !== null) { if (trace.at(-1)?.line === stop) trace.pop(); trace.push({ line: stop, why: '', kind: 'stop', names: [] }); }
     picked = sets.findIndex((s) => contract.inputs.every((x) => s[x.name] === given[x.name]));
-    for (const [name, el] of notes) el.textContent = meanings.get(name).note(given[name]) ?? '';
+    for (const [name, el] of notes) el.textContent = meanings.get(name).note(given[name], given) ?? '';
     chips.forEach((c, i) => { const on = i === picked; c.setAttribute('aria-checked', String(on)); c.tabIndex = on || (picked < 0 && !i) ? 0 : -1; });
     drawCode();
     player.recount(trace.length + 1, trace.length);
@@ -245,6 +300,11 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
         const here = clauseHere(contract, r.e, c, { ...given, result: run.result });
         put(r.sides, here.said !== undefined ? here.said : ['rule gives ', h('b', {}, show(here.required)), ', function gives ', h('b', {}, show(here.returned))]);
       }
+      r.parts?.forEach((p) => {
+        const holds = checks[i].seen.get(p.node), ok = holds === undefined ? null : holds !== p.no;
+        const state = ok === null ? '' : ok ? 'holds' : 'does not hold';
+        p.el.dataset.state = ok === null ? 'unread' : ok ? 'yes' : 'no'; p.el.lastElementChild.textContent = state ? `, ${state} here` : ', not needed here';
+      });
       if (r.cases) {
         const at = run.problem ? -1 : caseAt(r.w.cases, c.seen), one = r.w.cases[at];
         r.cases.forEach((tr, k) => tr.classList.toggle('is-here', k === at));
@@ -257,7 +317,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
       if (run.problem) return `The changed function has no result here: ${tidy(run.problem)}.`;
       const bad = checks.filter((c) => c.holds === false).length;
       return bad ? `The ${change ? 'changed ' : ''}function returns ${show(run.result)}, and ${n === 1 ? 'the rule is' : `${num(bad)} of the ${n} rules ${bad === 1 ? 'is' : 'are'}`} broken.`
-        : `The function returns ${show(run.result)}, and ${n === 1 ? 'the rule holds' : `all ${n} rules hold`}.`;
+        : `The function returns ${show(run.result)}, and ${n === 1 ? 'the rule holds' : n === 2 ? 'both rules hold' : `all ${n} rules hold`}.`;
     }
     const t = trace[i], line = `Line ${start + t.line}`;
     if (t.kind === 'stop') return `${line} has no result: ${tidy(run.problem)}.`;
@@ -357,6 +417,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
 
   async function apply(index) {
     const mine = ++asked;
+    if (!change) before = given;
     change = swaps[index];
     active = parseContract(change.text, '');
     active.helpers = new Map([...contract.helpers, [active.name, active]]);
@@ -364,8 +425,10 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     verdict = null;
     root.classList.add('is-changed');
     work(); drawChange();
-    const out = await trial(index);
+    const out = { ...await trial(index) };
     if (mine !== asked) return;
+    // Inputs that some Python value gives come first.
+    if (plan && out.counter && !out.caught.length) { const found = reachable(index); out.sent = Boolean(found); if (found) out.counter = found; }
     verdict = out;
     chips.forEach((c, i) => c.toggleAttribute('data-broken', out.caught.includes(i)));
     if (out.counter) { given = out.counter; for (const x of contract.inputs) controls.get(x.name).set(given[x.name]); }
@@ -374,10 +437,22 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     picture.change(active);
     drawChange(); countChips();
   }
+  /** Inputs that a Python value gives and on which this change breaks the rule, or null. */
+  const known = new Map();
+  function reachable(index) {
+    if (known.has(index)) return known.get(index);
+    const other = parseContract(swaps[index].text, '');
+    other.helpers = new Map([...contract.helpers, [other.name, other]]);
+    const numbers = [...new Set([...`${contract.text} ${swaps[index].text}`.matchAll(/\b\d+\b/g)].map((m) => Number(m[0])))];
+    const E = plan.find(wrongAt(contract, other), numbers), found = E && Object.fromEntries(contract.inputs.map((x, i) => [x.name, E[i]]));
+    known.set(index, found);
+    return found;
+  }
   function restore() {
     asked += 1;
     if (!change) return;
-    change = null; active = contract; verdict = null;
+    if (before) { given = before; for (const x of contract.inputs) controls.get(x.name).set(given[x.name]); picture.set(given); }
+    before = null; change = null; active = contract; verdict = null;
     root.classList.remove('is-changed');
     chips.forEach((c) => c.removeAttribute('data-broken'));
     work(); picture.change(null); drawChange(); countChips();
@@ -387,7 +462,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     chipWords.textContent = verdict ? (verdict.caught.length ? `${num(total - verdict.caught.length)} of ${num(total)} still pass` : `${total === 1 ? 'It still passes' : `all ${num(total)} still pass`}`) : total === 1 ? 'pick it to load it' : 'pick one to load it';
     chips.forEach((c, i) => c.setAttribute('aria-label', `Example ${i + 1}: ${contract.inputs.map((x) => `${x.name} ${show(sets[i][x.name])}`).join(', ')}, result ${show(examples[i].result)}${verdict?.caught.includes(i) ? '. The changed function breaks the rule here' : ''}`));
   }
-  const missedList = () => tally?.filter((t) => t.missed && t.broken) ?? [];
+  const missedList = () => { const list = tally?.filter((t) => t.missed && t.broken) ?? []; return plan ? [...list.filter((t) => reachable(t.index)), ...list.filter((t) => !reachable(t.index))] : list; };
   /** A changed symbol between the two it stands among: "a > 1440". */
   function slipWords(m) {
     const i = tokens.findIndex((k) => k.at === m.at), near = (k) => (k && k.line === m.line && !'{};'.includes(k.t) ? k.t : '');
@@ -417,7 +492,9 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
           quiet ? ` For ${num(quiet)}, no input that breaks a rule was found.` : '',
           missed.length ? h('b', {}, ` ${num(missed.length)} pass${missed.length === 1 ? 'es' : ''} every worked example and still break${missed.length === 1 ? 's' : ''} ${n === 1 ? 'the' : 'a'} rule:`) : ''] : `${plural(swaps.length, 'one-symbol change')} can be made here. Trying ${swaps.length === 1 ? 'it' : 'each one'} on the worked example${total === 1 ? '' : 's'}…`),
         missed.length ? h('div', { class: 'ins-slips' }, missed.slice(0, 6).map(({ index }) => { const m = swaps[index]; return h('button', { type: 'button', class: 'ins-slip', 'aria-label': `Line ${start + m.line}: change ${m.from} to ${m.to || 'nothing'}`, onclick: () => apply(index) }, h('span', {}, `line ${start + m.line}`), h('code', {}, slipWords(m))); }),
-          missed.length > 6 ? h('span', { class: 'ins-slips__more' }, `and ${num(missed.length - 6)} more`) : null) : null);
+          missed.length > 6 ? h('span', { class: 'ins-slips__more' }, `and ${num(missed.length - 6)} more`) : null) : null,
+        plan && missed.length && !missed.some((t) => reachable(t.index)) ? h('p', { class: 'ins-note' }, `${missed.length === 1 ? 'It breaks' : 'They break'} the rule only on inputs that no Python value gives.`) : null,
+        breakHref ? h('p', { class: 'ins-change__more' }, h('a', { href: breakHref, 'data-route': '' }, 'Open this function in Break it')) : null);
       return;
     }
     const before = texts[change.line], after = change.text.split('\n')[change.line];
@@ -430,7 +507,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
       if (verdict.counter) parts.push(h('p', { class: 'ins-verdict' }, 'Rattle would reject this function: ', run.problem ? 'it must have a result on every input.' : n === 1 ? 'the rule is false of it on the input shown.' : `${(() => { const f = checks.filter((c) => c.holds === false).length; return f === 1 ? `one of its ${num(n)} rules is` : `${num(f)} of its ${num(n)} rules are`; })()} false of it on the input shown.`));
       else parts.push(h('p', { class: 'ins-verdict ins-verdict--quiet' }, verdict.complete ? `This change is harmless: the result keeps ${n === 1 ? 'the rule' : 'every rule'} on all ${long(space)} inputs.` : `No input that breaks a rule was found, in ${num(verdict.tried)} tried.`));
       parts.push(h('p', { class: 'ins-change__lead' }, h('b', {}, kept === total ? (total === 1 ? 'The worked example still passes.' : `All ${num(total)} worked examples still pass.`) : `${num(kept)} of the ${num(total)} worked examples still pass.`),
-        verdict.counter ? run.problem ? ` On ${brief()} the changed function has no result: ${tidy(run.problem)}.` : [' On ', brief(), ' the changed function gives ', h('b', { class: 'is-broken' }, show(run.result)), requires()] : null));
+        verdict.counter ? run.problem ? ` On ${brief()} the changed function has no result: ${tidy(run.problem)}.` : [' On ', brief(), ' the changed function gives ', h('b', { class: 'is-broken' }, show(run.result)), requires(), verdict.sent === false ? ' No Python value gives these inputs, so the component would not show it. The proof still covers them.' : ''] : null));
     }
     parts.push(h('div', { class: 'ins-diff', role: 'img', 'aria-label': `Line ${start + change.line}: ${change.from} became ${change.to || 'nothing'}` }, diff('−', before, col, change.from.length), diff('+', after, col, change.to.length)));
     put(changeBody, parts);
@@ -446,6 +523,6 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
   // The element that holds the parts: values fly across it from one to another.
   let root = h('div'), roomed = 0;
   work(); countChips(); drawChange();
-  return { attach(el) { root = el; new ResizeObserver(() => { if (roomBeside() !== roomed) { roomed = roomBeside(); drawCode(); showStep(player.state.at); } }).observe(editor); }, answer, inputs, code, rules, inWords, loads, picture: picture.el, set, get given() { return given; }, get result() { return run.result; }, resultAt: (i) => runContract(contract, sets[i]).result,
+  return { attach(el) { root = el; new ResizeObserver(() => { if (roomBeside() !== roomed) { roomed = roomBeside(); drawCode(); showStep(player.state.at); } }).observe(editor); }, answer, inputs, code, rules, inWords, loads, picture: picture.el, draw: () => { picture.draw(); drawChange(); }, set, get given() { return given; }, get result() { return run.result; }, resultAt: (i) => runContract(contract, sets[i]).result,
     destroy() { asked += 1; player.destroy(); picture.destroy(); worker?.terminate(); flights.forEach((f) => { f.run.cancel(); f.el.remove(); }); closePop(); } };
 }

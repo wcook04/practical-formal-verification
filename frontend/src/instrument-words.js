@@ -111,7 +111,7 @@ function implied(e) {
  * with the value it must have, so a page can mark the one that applies.
  */
 function casesOf(e, types, given = [], path = []) {
-  if (e.op !== 'cond') return [{ when: given.length ? join(given, ' and ') : null, value: isTruth(e, types) ? holds(e, types) : amount(e, types), path }];
+  if (e.op !== 'cond') return [{ node: e, when: given.length ? join(given, ' and ') : null, value: isTruth(e, types) ? holds(e, types) : amount(e, types), path }];
   const [c, a, b] = e.args;
   const said = holds(c, types);
   const when = c.op === '||' ? paren(said) : said;
@@ -172,6 +172,9 @@ function settledBy(e, seen) {
 }
 const capital = ([first, ...rest]) => (typeof first === 'string' ? [first.charAt(0).toUpperCase() + first.slice(1), ...rest] : [first, ...rest]);
 
+/** One part of a rule in words, as the page writes it: a statement (`no`: its opposite) or a number. */
+export const partWords = (contract, e, no = false) => { const types = typesOf(contract); return isTruth(e, types) && e.op !== 'name' && e.op !== 'bool' || no || (e.op === 'name' && isTruth(e, types)) ? holds(e, types, no) : amount(e, types); };
+
 /** The case that gives the value on this run, from checkClauses' `seen`. */
 export function caseAt(cases, seen) {
   return cases ? cases.findIndex((c) => c.path.every(([node, want]) => seen.get(node) === want)) : -1;
@@ -219,7 +222,7 @@ export function because(e, seen, room = LONG) {
     const stops = e.op === '||';
     const settled = parts.filter((p) => seen.has(p)).at(-1);
     if (seen.get(e) === stops) return because(settled, seen, room);
-    return stops ? `none of the ${parts.length} parts is true` : `all ${parts.length} parts are true`;
+    return stops ? `none of the ${parts.length} parts is true` : parts.length === 2 ? 'both parts are true' : `all ${parts.length} parts are true`;
   }
   if (e.op === '!') return because(e.args[0], seen, room);
   return whole;
@@ -300,7 +303,7 @@ export const inputWords = (contract, inputs) => contract.inputs.map((x) => `${x.
 
 /** Units, for the contracts whose recorded claim names them. */
 const minute = (v) => (v < 1440 ? `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}` : `minute ${num(v)}, past the end of the day,`);
-const UNITS = { affinity_clock_distance: { input: minute, result: (v) => `${num(v)} minute${v === 1 ? '' : 's'}` } };
+export const UNITS = { affinity_clock_distance: { input: minute, result: (v) => `${num(v)} minute${v === 1 ? '' : 's'}` } };
 
 /**
  * The answer to the page's question on one set of inputs:
@@ -309,7 +312,7 @@ const UNITS = { affinity_clock_distance: { input: minute, result: (v) => `${num(
  *   says    name -> (value) => words for an input that stands for a Python value
  *   run     the run on these inputs, from runContract
  */
-export function answerWords(contract, inputs, run, { says = new Map(), question = '' } = {}) {
+export function answerWords(contract, inputs, run, { says = new Map(), question = '', plan = null } = {}) {
   const units = UNITS[contract.name];
   const one = (x) => says.get(x.name)?.(inputs[x.name]) ?? [{ code: x.name }, ` = ${show(inputs[x.name])}`];
   const join = (list) => list.flatMap((words, i) => (i ? [i === list.length - 1 ? ' and ' : ', ', ...words] : words));
@@ -320,6 +323,8 @@ export function answerWords(contract, inputs, run, { says = new Map(), question 
   const read = new Set();
   for (const e of run.seen?.keys() ?? []) if (e.op === 'name') read.add(e.name);
   const used = contract.inputs.filter((x) => read.has(x.name));
+  // A compiled predicate's numbers are read back into the Python values behind them.
+  if (plan) { const words = plan.values(contract.inputs.map((x) => inputs[x.name]), used.map((x) => x.name)); if (words.length <= 3) return { value, first: true, on: join(words) }; }
   if (used.length <= 4) return { value, first: yes, on: join((used.length ? used : contract.inputs).map(one)) };
   // With more, the last one read is named when changing it alone turns the answer.
   const last = yes && [...read].at(-1), x = contract.inputs.find((k) => k.name === last);
