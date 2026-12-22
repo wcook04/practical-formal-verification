@@ -46,9 +46,13 @@ def main(argv=None):
         page = new()
         page.goto(f"{base}/components/{MCP}", wait_until="load")
         page.wait_for_selector(".prog__tie")
-        text = page.locator(".prog__items").inner_text()
+        text = page.locator(".prog__contract").inner_text()
         check("the first screen names a proved contract and its exact rule",
-              page.locator(".prog__rule").first.bounding_box()["y"] < 790 and "ensures" in text, text[:200])
+              page.locator(".prog__ens").bounding_box()["y"] < 790 and "ensures" in text, text[:200])
+        cut = """() => [...document.querySelectorAll('.prog__ens, .prog__box')].flatMap((box) => { const b = box.getBoundingClientRect();
+          return [...box.querySelectorAll('.dafny__text')].flatMap((t) => { const r = document.createRange(); r.selectNodeContents(t); return [...r.getClientRects()]; })
+            .filter((r) => [b.top, b.bottom].some((y) => r.top < y - 4 && r.bottom > y + 4)).map((r) => [box.className, r.top - b.top, b.height]); })"""
+        check("no line of code is cut through at the edge of its box", not page.evaluate(cut), page.evaluate(cut)[:3])
         last = page.locator(".prog__item").last.bounding_box()
         check("the first screen has every row, and the code open at a calling line",
               last["y"] + last["height"] <= 790 and page.locator(".prog__box .is-now").is_visible() and page.locator(".prog__ens").is_visible(), str(last))
@@ -96,8 +100,9 @@ def main(argv=None):
         got = json.load(urllib.request.urlopen(f"{base}/api/v1/components/{MCP}"))["data"]
         asked = [r.get("question") for r in got["rattle"]["rules"]]
         if got.get("does"):
-            check("the sentence that says what the program does stands under its title, and the longer description lower down",
-                  page.locator(".cp-lede").inner_text().strip() == got["does"] and page.locator("#s-limits .cp-plain").count() == 1)
+            lede = page.locator(".cp-lede").inner_text().strip()
+            check("why the program is needed and what it does stand under its title, and the rest of the description lower down",
+                  lede.endswith(f"This component {got['does'][0].lower()}{got['does'][1:]}") and len(page.locator("#s-plain .cp-rest").inner_text()) > 100, lede)
         if all(asked):
             shown = [t.strip() for t in page.locator(".prog__item:not(.kind--dafny) .prog__q").all_inner_texts()]
             check("every contract leads with its question", sorted(shown) == sorted(asked) and f"{len(asked)} questions" in page.locator(".prog__heads").inner_text(), f"{shown[:2]}")
@@ -108,6 +113,7 @@ def main(argv=None):
             page.wait_for_timeout(1300)
             now = page.locator(".secbar a[aria-current]")
             check(f"“{name}” is marked once the page is there", now.count() == 1 and now.inner_text().startswith(name), now.all_inner_texts())
+        check("a link to a closed line opens it", page.locator("#s-rattle[open]").count() == 1 and page.locator("#s-records[open]").count() == 1)
 
         # ---- Long names, long files ---------------------------------------------------------
         for one in ("agent_route_observability_runtime", "formal_math_readiness_gate", "batch10_governance_compilers_capsule"):
@@ -210,10 +216,10 @@ def main(argv=None):
         slow.wait_for_selector("#s-contract")
         slow.wait_for_selector(".prog__item")
         check("the page is drawn before the text of the rules and files is here",
-              slow.locator(".prog__item").count() == 9 and slow.locator(".prog__item:not(.kind--dafny) .prog__clause").count() == 0)
+              slow.locator(".prog__item").count() == 9 and slow.locator(".prog__contract .prog__ens").count() == 0)
         slow.evaluate("window.give()")
-        slow.wait_for_selector(".prog__item:not(.kind--dafny) .prog__clause")
-        check("and the drawing takes the text in when it comes", slow.locator("figure.prog").count() == 1 and "ensures" in slow.locator(".prog__rule").nth(1).inner_text())
+        slow.wait_for_selector(".prog__contract .prog__ens")
+        check("and the drawing takes the text in when it comes", slow.locator("figure.prog").count() == 1 and "ensures" in slow.locator(".prog__ens").inner_text())
 
         # ---- Reduced motion ------------------------------------------------------------------
         still = new(reduced_motion="reduce")

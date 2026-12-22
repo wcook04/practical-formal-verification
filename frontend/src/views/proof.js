@@ -7,7 +7,7 @@
 // saved results of the component.
 
 import { ApiError, apiPath, getEnvelope } from '../api.js';
-import { copyButton, h, keyGlyph, put } from '../dom.js';
+import { copyButton, fold, h, keyGlyph, put } from '../dom.js';
 import { getModel } from '../data.js';
 import { CORE_NAMES, count, proofShortName, setLabels, sourceHref } from '../evidence.js';
 import { segmented } from '../controls.js';
@@ -243,7 +243,7 @@ export async function mountProof(root, { id, url, signal }) {
       h('div', {}, h('h3', { class: 'pg-sub' }, 'Not covered by the proof'), h('ul', { class: 'pg-list' }, sentences(p.limits).map((t) => h('li', {}, t)),
         h('li', {}, 'Whether these statements say what the computation should do. No independent review of them is recorded.'),
         h('li', {}, 'A new run of Dafny. This page shows the result saved with the source, and checks that the generated Python still matches it by SHA-256.')))));
-  const runs = component?.receipts.length ? section('runs', 'Saved results of the component that calls it', h('p', { class: 'pg-note' }, `Runs of ${component.title}, newest first. They exercise the generated Python together with the rest of the component.`), runsStrip(component.receipts, source)) : null;
+  const runs = component?.receipts.length ? fold('Saved results of the component that calls it', { id: 's-runs', note: count(component.receipts.length, 'result') }, h('p', { class: 'pg-note' }, `Runs of ${component.title}, newest first. They exercise the generated Python together with the rest of the component.`), runsStrip(component.receipts, source)) : null;
   const admitted = !kernel && p.admitted.length ? section('routes', `The ${p.admitted.length} reruns it accepts or refuses`,
     h('p', { class: 'pg-note' }, 'One for each component. Nothing is rerun on this page.'),
     h('ul', { class: 'pf-admitted' }, p.admitted.map((a) => h('li', {}, h('a', { href: `/components/${encodeURIComponent(a.componentId)}`, 'data-route': '' }, model.byId.get(a.componentId)?.title || a.componentId))))) : null;
@@ -256,7 +256,8 @@ export async function mountProof(root, { id, url, signal }) {
   put(page, top, h('header', { class: 'pf-intro' }, claim, recorded, facts),
     h('div', { class: 'pf-first' }, bench, h('div', { class: 'pf-right' }, proved, broken, wide)),
     bar.el,
-    h('div', { class: 'pf-below' }, section('source', 'The Dafny source', src.el), section('route', 'From Dafny to the Python that runs', route), trust, admitted, section('writeup', 'Write-up', writeup), runs));
+    h('div', { class: 'pf-below' }, section('source', 'The Dafny source', src.el), section('route', 'From Dafny to the Python that runs', route), trust, admitted,
+      h('div', { class: 'pf-folds' }, fold('The write-up saved with the proof', { id: 's-writeup' }, writeup), runs)));
   return () => { for (const stop of stops) stop(); };
 }
 

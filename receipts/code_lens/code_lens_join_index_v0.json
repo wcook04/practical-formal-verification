@@ -70977,7 +70977,7 @@
             "name": "flag_unchecked_test_pass",
             "outside": "The caller supplies comparisons against the fixture identifier and source, while other closeout findings and actual pytest execution remain outside the proof.",
             "proof_source": "formal/rattle/decisions/agent_reliability_and_safety.rt",
-            "question": "Does the report claim a test pass that its evidence does not back up?",
+            "question": "Does the report say a test passed without showing that it did?",
             "result": "bool",
             "source": "src/microcosm_core/organs/agent_closeout_faithfulness_audit.py",
             "symbol": "_semantic_closeout_contract_findings"
@@ -77078,7 +77078,7 @@
             "name": "governance_group_blocks_from_dependencies",
             "outside": "Python resolves group roles, terminal states and normalized upstream labels, applies the mutations and updates its count.",
             "proof_source": "formal/rattle/outcomes/import_projection_and_drift.rt",
-            "question": "Must this step be blocked because of steps that failed before it?",
+            "question": "Must this group of tasks stop because groups it waits for have failed?",
             "result": "bool",
             "source": "src/microcosm_core/organs/batch10_governance_compilers_capsule.py",
             "symbol": "_resolve_blocked_groups"
@@ -96916,7 +96916,7 @@
               "diagnostic_code_bound"
             ],
             "proof_source": "formal/rattle/values.rt",
-            "question": "Which date errors are there: a late cutoff, an end before the start, or both?",
+            "question": "Which is wrong: a forecast made too late, an event that ends before it starts, or both?",
             "result": "u32",
             "shared_implementation": null,
             "source": "src/microcosm_core/organs/finance_forecast_evaluation_spine.py",
@@ -187061,7 +187061,7 @@
       "formal/rattle/evidence/Rattle-replay-modes.csv"
     ],
     "source_sha256": {
-      "core/plain_words.json": "b2f14be7f83c1da325f10dcff23a381db1aaeb55cd9025bc6daacbc7aa806ef8",
+      "core/plain_words.json": "d831fb41c3ae68855071fd7fd8c72644bb7ffe4524b43b8dd0b081f2dbf2abfd",
       "formal/rattle/arithmetic.rt": "7c23537f334e7c58c7f61c99a071a156643d0a52a65a2e7e363166f0f734c509",
       "formal/rattle/behavior.json": "db6ea8c7b9bb6241468fc5c8f63b092e61121f7395656fc767e0ef2f843202b0",
       "formal/rattle/behavior/agent_reliability_and_safety.rt": "10752cf5c48a8a0968643d372e91f97ba376aef2c212366dabd781c5038bc92d",

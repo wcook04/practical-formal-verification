@@ -3,9 +3,9 @@
 `system-map-dark.png` is the README preview of the
 [Practical Formal Verification component explorer](https://wcook04.github.io/practical-formal-verification/explorer/),
 captured from this repository’s local explorer in dark mode on 22 December 2026
-at 1600 × 1000. The README's other picture, of one contract's page, is
-[`frontend/docs/contract-page.png`](../frontend/docs/contract-page.png), captured
-the same day at the same size. The filename is retained for existing README and validation
+at 1600 × 1000. The README's other picture, of the first step of How
+it works, is [`frontend/docs/how-it-works.png`](../frontend/docs/how-it-works.png),
+captured the same day. The filename is retained for existing README and validation
 consumers. It shows the actual interface, not an illustration of inferred
 relationships. The linked public copy may carry a different snapshot revision.
 

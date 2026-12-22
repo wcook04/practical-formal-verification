@@ -4,9 +4,26 @@
 
 import { contractGlyph, h, svg } from '../dom.js';
 import { familyName } from '../evidence.js';
+import { withTerms } from '../glossary.js';
 import { pieces } from '../lists.js';
 import { tokensOf } from '../rattle-eval.js';
 import { KINDS } from '../rattle.js';
+
+/** A sentence with its terms marked, in which a full stop or comma never starts a line without its word. */
+export const sentence = (text) => withTerms(text).reduce((out, part) => {
+  const stop = typeof part === 'string' && out.at(-1) instanceof Node ? /^[.,;:]/.exec(part)?.[0] : null;
+  if (!stop) return [...out, part];
+  return [...out.slice(0, -1), h('span', { class: 'nobr' }, out.at(-1), stop), part.slice(1)];
+}, []);
+
+/** The page's sticky parts stand under the header, which has two rows on a narrow window. Returns what stops it. */
+export function underHeader(page) {
+  const header = document.querySelector('.topbar');
+  if (!header) return () => {};
+  const watch = new ResizeObserver(() => page.style.setProperty('--topbar-h', `${getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0}px`));
+  watch.observe(header);
+  return () => watch.disconnect();
+}
 
 /** A family's name as the map writes it: "Entry and reveal". */
 export const familyWords = familyName;
@@ -50,6 +67,24 @@ export function searchBox({ id, value, label, placeholder, onSearch }) {
   /** Search for what stands in the box now, without the wait. */
   const now = () => { clearTimeout(wait); onSearch(input.value); };
   return { input, now, el: h('div', { class: 'lb-find' }, h('label', { class: 'sr-only', for: id }, label), input), stop: () => clearTimeout(wait) };
+}
+
+/**
+ * On a narrow window the filters wait behind one button beside the search box.
+ * `picks` are the listboxes; `mark(n)` says how many are set; `focus(key)`
+ * gives the keyboard to one of them, or to the button while they are closed.
+ */
+export function filterButton(picks) {
+  const n = h('span', { class: 'lb-more__n figures' });
+  const el = h('button', { type: 'button', class: 'lb-more', 'aria-expanded': 'false', onclick: () => {
+    const open = el.closest('.lb').classList.toggle('is-open');
+    el.setAttribute('aria-expanded', String(open));
+  } }, 'Filter', n);
+  return {
+    el,
+    mark(set, any = set > 0) { n.textContent = set ? String(set) : ''; el.closest('.lb')?.classList.toggle('is-active', any); },
+    focus(key) { const b = picks[key]?.querySelector('button'); (b?.getClientRects().length ? b : el).focus({ preventScroll: true }); },
+  };
 }
 
 /** Mark the row a reader has come back to; the mark fades by itself. */

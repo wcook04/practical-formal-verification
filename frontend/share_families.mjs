@@ -15,11 +15,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { changedBy } from './src/break-model.js';
 import { FAMILY_ORDER } from './src/evidence.js';
-import { DAY } from './src/guide-geometry.js';
-import { STOPS, WRONG, countMarks, emptyDay, rowRunner, sampleDay } from './src/guide-plane.js';
-import { missedChange } from './src/guide-stage.js';
+import { FACTS, START, makeReport, verdictOf } from './src/report.js';
 import { bandLayout, drawBand } from './src/map/cloth-plait.js';
 import { reachabilityLab } from './src/proof-graphs.js';
 import { parseContract, runContract } from './src/rattle-eval.js';
@@ -36,7 +33,7 @@ const say = (out, at, face, colour) => at.lines.forEach((l, i) => write(out, fac
 /** The words of each picture. Where a page of page_heads.py says the same, these are its words. */
 export const wordsOf = (n) => ({
   map: `${n.programs} Python programs, drawn line by line`,
-  guide: 'How one small function is proved for every input',
+  guide: `How ${n.programs} Python programs use ${n.contracts} proved functions`,
   break: 'Change one symbol and see where the answer is wrong',
   catalogue: `${n.programs} Python programs and the proved functions they call`,
   contracts: `${n.contracts} contracts, each proved for every possible input`,
@@ -196,25 +193,23 @@ export function createFamilies(cards, { folder }) {
       return out;
     },
 
-    // Every pair of times in a day: the examples as dots, and in red the pairs where the changed function is wrong.
+    // The report the page opens on: four statements about it, each true or false, and what the proved function returns.
     guide() {
-      const side = 480, x0 = RIGHT - side, y0 = 48, { out } = page('guide', [[72, 4]], { width: x0 - LEFT - 40, top: y0 });
-      const contract = parsed('affinity_clock_distance'), examples = contracts.affinity_clock_distance.cases.map((c) => ({ a: c.arguments[0], b: c.arguments[1] }));
-      const { change } = missedChange(contract, examples), day = emptyDay();
-      for (const _ of sampleDay(rowRunner(contract), rowRunner(changedBy(contract, change)), day));
-      const { wrong, stops } = countMarks(day.marks), kind = inks.kinds.values, every = DAY / side, steps = 40;
-      const ramp = (low, mid, high) => Array.from({ length: steps }, (_, i) => { const t = i / (steps - 1); return t < 0.5 ? mix(low, mid, t * 2) : mix(mid, high, t * 2 - 1); });
-      const right = ramp(mix(inks.ground, kind, 0.3), mix(inks.ground, kind, 0.9), mix(kind, inks.ink, 0.86)), red = mix(inks.ground, inks.dafny, 0.92);
-      const most = 720;
-      for (let y = 0; y < side; y += 1) for (let x = 0; x < side; x += 1) {
-        const i = (DAY - 1 - y * every) * DAY + x * every, bad = day.marks[i] === WRONG || day.marks[i] === STOPS;
-        // Threads as on the pages: along one side of the square's middle line and up the other.
-        const thread = (x + y < side ? y : x) % 6 === 0, c = bad ? ((x + y) % 14 < 4 ? mix(red, inks.ground, 0.5) : red) : mix(right[Math.round((Math.min(most, day.answers[i]) / most) * (steps - 1))], inks.ground, thread ? 0.22 : 0);
-        out.px[(y0 + y) * out.w + x0 + x] = pack(c);
-      }
-      const inside = examples.filter(({ a, b }) => a < DAY && b < DAY);
-      for (const { a, b } of inside) { const x = x0 + (a + 0.5) / every, y = y0 + side - (b + 0.5) / every; out.disc(x, y, 12, inks.ground); out.disc(x, y, 9, inks.ink); }
-      note(out, `With one symbol changed, these examples still pass and ${number(wrong + stops)} answers are wrong.`, 0, x0 - LEFT - 56, inks.ink, 32, y0 + side);
+      const x0 = 600, { out } = page('guide', [[66, 4]], { width: x0 - LEFT - 60, top: 48 });
+      const rule = contracts.flag_unchecked_test_pass, report = makeReport({ ...rule, contract_text: { text: rule.text, line_start: 0 }, input_order: rule.input_order || Object.keys(rule.inputs) });
+      const put2 = (words, x, y, ink, size, face = 'sans') => write(out, face, words, size, x, y, ink);
+      put2('An AI agent’s report', x0, 98, inks.ink, 38, 'serif');
+      FACTS.forEach((f, i) => {
+        const y = 152 + i * 52, on = START[f.name], ground = on ? inks.kinds.predicates : mix(inks.ground, inks.ink, 0.3);
+        out.disc(x0 + 12, y, 12, ground); out.rect(x0 + 12, y - 12, x0 + 36, y + 12, ground); out.disc(x0 + 36, y, 12, ground);
+        out.disc(x0 + (on ? 36 : 12), y, 8, on ? inks.ground : inks.ink);
+        put2(f.says, x0 + 64, y + 9, on ? inks.ink : inks.soft, 27);
+      });
+      out.rect(x0, 360, RIGHT, 361, mix(inks.ground, inks.ink, 0.35));
+      const { flagged } = verdictOf(report, START);
+      put2(flagged ? 'Flagged' : 'Not flagged', x0, 424, flagged ? inks.dafny : inks.ink, 56, 'serif');
+      put2(`The function returned ${flagged}.`, x0, 470, inks.soft, 27);
+      note(out, `Should this report be flagged? One of the functions answers that. It is proved to follow its rule for all ${2 ** FACTS.length} combinations.`, 0, x0 - LEFT - 90, inks.ink, 32, 470);
       return out;
     },
 

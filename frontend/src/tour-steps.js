@@ -6,54 +6,37 @@
 // opens its definition (glossary.js). Things are named by the engine's keys,
 // never by where they stand on the drawing.
 
-import { parseContract, runContract } from './rattle-eval.js';
-import { breaksAt, judge, mutants } from './rattle-mutants.js';
+import { LATE, START_NUMBER, makeForecast } from './forecast.js';
 import { contractHref } from './rattle.js';
 
-/** The contract the walk opens. "How it works" explains the same one by hand. */
-export const SHOWN = { contract: 'affinity_clock_distance', component: 'batch11_saturation_engines_capsule' };
+/** The contract the walk opens, the one of step 3 of "How it works". */
+export const SHOWN = { contract: 'forecast_split_finding_code', component: 'finance_forecast_evaluation_spine' };
 
 const nf = (v) => v.toLocaleString('en-GB');
 const known = (...values) => values.every((v) => Number.isFinite(v));
 const some = (v) => known(v) && v > 0;
 
-/** How many combinations of inputs a contract has: two for each Boolean, 4,294,967,296 for each whole number. */
-export function combinations(inputs) {
-  const types = Object.values(inputs || {});
-  if (!types.length || !types.every((t) => t === 'bool' || t === 'u32')) return null;
-  return 2n ** BigInt(types.reduce((bits, t) => bits + (t === 'bool' ? 1 : 32), 0));
-}
+/** "Runs thirteen checks." as a sentence about a named program: "The program “Name” runs thirteen checks." */
+const runs = (title, does) => `${title ? `The program “${title}”` : 'It'} ${does[0].toLowerCase()}${does.slice(1)}`;
 
-/** "Runs thirteen checks." as a sentence about a program: "It runs thirteen checks." */
-const runs = (does) => `It ${does[0].toLowerCase()}${does.slice(1)}`;
-
-/** The pair of times "How it works" opens with: twenty past midnight and twenty to midnight. */
-const PAIR = { a: 20, b: 1420 };
-const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+/** The dates "How it works" shows, as the program passes them: a cutoff nine days after the event has ended. */
+const DATES = { cutoff: START_NUMBER + LATE.cutoff, start: START_NUMBER, end: START_NUMBER + LATE.end };
 
 /**
- * The change of one symbol the walk tells of, the same as on "How it works":
- * a minus on the line that goes round midnight, turned into a plus.
- * Every worked example still passes, and PAIR gets an answer the rule does
+ * The change of one word the walk tells of, the same as on "How it works".
+ * Every worked example still passes, and DATES gets an answer the rule does
  * not allow. Worked out from the served text; null when that is no longer so.
  */
 export function missedMistake(rule) {
-  const text = rule?.contract_text?.text;
-  if (!text || !rule.cases?.length) return null;
+  if (!rule?.contract_text?.text || !rule.cases?.length) return null;
   try {
-    const contract = parseContract(text);
-    const names = rule.input_order || rule.arguments;
-    const examples = rule.cases.map((c) => Object.fromEntries(names.map((n, i) => [n, c.arguments[i]])));
-    const line = contract.lines.findIndex((l) => l.includes('return 1440 - (b - a)'));
-    const found = mutants(contract).filter((m) => m.line === line && m.from === '-' && m.to === '+')
-      .map((change) => ({ change, verdict: judge(contract, change, examples) })).find(({ verdict }) => verdict.missed);
-    const broken = found && breaksAt(contract, found.verdict.changed, PAIR);
-    if (!broken || broken.problem) return null;
-    const { change } = found;
+    const model = makeForecast({ ...rule, input_order: rule.input_order || rule.arguments }), { written, changed } = model.results(LATE);
+    if (written === changed) return null;
+    const { change, contract: { text } } = model;
     const start = text.lastIndexOf('\n', change.at) + 1, end = text.indexOf('\n', change.at);
     return {
-      examples: examples.length, inputs: PAIR, proved: runContract(contract, PAIR).result, changed: broken.result,
-      code: { before: text.slice(start, change.at).trimStart(), from: change.from, to: change.to, after: text.slice(change.at + change.from.length, end) },
+      examples: model.examples.length, marked: model.dots.length, proved: written, changed,
+      code: { before: text.slice(start, change.at).trimStart(), from: change.from, to: change.to, after: text.slice(change.at + change.from.length, end).replace(/ \{ return.*$/, '') },
     };
   } catch { return null; }
 }
@@ -80,7 +63,6 @@ export function walkSteps(model, rule, { pending = false } = {}) {
   const has = home?.rattle?.rules?.some((r) => r.name === SHOWN.contract);
   const inside = model?.totals?.linkedKernels, outside = model?.totals?.cores;
   const program = `component:${SHOWN.component}`, at = `contract:${SHOWN.contract}`;
-  const pairs = combinations(rule?.inputs);
   const wrong = missedMistake(rule);
   const computation = model?.kernels?.find((k) => k.componentId);
   const whole = totals.components_proved_end_to_end;
@@ -100,7 +82,7 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       id: 'contracts',
       title: `${nf(totals.contracts)} proved functions`,
       caption: 'lit where Python calls them',
-      say: ['Each coloured mark in a program is a line of Python that calls a small function, and ', ['rattle', 'Rattle'], ', a program prover, has proved that the function follows its written rule for every input.'],
+      say: ['Each coloured mark is a line of Python that calls one. ', ['rattle', 'Rattle'], ', a program prover, has proved that each function follows its written rule for every input', some(totals.shared_contracts) ? `; ${nf(totals.shared_contracts)} are in the shared code, the band across the map.` : '.'],
       light: ['contracts', 'shared'], fly: 'all', ring: 'all',
       small: { picture: 'towers', look: 'used' },
     },
@@ -109,23 +91,23 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       title: 'One program',
       caption: `${nf(own)} proved functions`,
       // What the program does is its own recorded sentence.
-      say: [home.does ? `${runs(home.does)} A` : 'This is its whole Python code, small: a', ' line joins each proved function to the place that uses it.'],
+      say: [home.does ? `${runs(home.title, home.does)} A` : `This is the whole Python code of ${home.title ? `“${home.title}”` : 'one program'}, small: a`, ' line joins each proved function to the place that uses it.'],
       light: [program], fly: program, ring: program, share: 0.9, level: 'program',
     },
     has && {
       id: 'contract',
-      title: 'One rule, drawn',
-      caption: 'minutes between two times',
-      say: ['Each spot is a pair of inputs, lighter where the answer is larger; the dots are ', ['example', 'worked examples'],
-        ...(pairs === null ? ['.'] : [', and the proof covers all ', { number: nf(pairs) }, ' pairs.'])],
-      light: [at], fly: at, ring: 'all', share: 0.9, level: 'contract', inputs: PAIR,
+      title: 'One of the functions',
+      caption: 'are a forecast’s dates right?',
+      say: ['It takes the cutoff (the last day whose news a forecaster could use) and the event’s first and last day. It returns 0 if those dates are fine, or 1, 2 or 3 for the errors named in the picture.'],
+      picture: 'dates', look: 'written',
+      light: [at], fly: at, ring: 'all', share: 0.9, level: 'contract', inputs: DATES,
     },
     has && (wrong || (pending && !rule)) && {
       id: 'mistake',
-      title: 'A mistake that passes',
-      caption: 'a minus changed to plus',
-      say: wrong ? [`The changed function still passes all ${nf(wrong.examples)} worked examples, but for ${clock(wrong.inputs.a)} and ${clock(wrong.inputs.b)} it returns ${nf(wrong.changed)} minutes instead of ${nf(wrong.proved)}, so Rattle would reject it.`] : [],
-      code: wrong?.code, inputs: PAIR, picture: 'mistake',
+      title: 'One word typed wrongly',
+      caption: 'and every example still passes',
+      say: wrong ? ['Suppose someone types cutoff instead of start. All ', nf(wrong.examples), ' ', ['example', 'worked examples'], `${some(wrong.marked) && wrong.marked < wrong.examples ? `, ${nf(wrong.marked)} of them marked here,` : ''} still give the right answer, but for the dates in red the function is wrong, and Rattle would reject it.`] : [],
+      code: wrong?.code, inputs: DATES, picture: 'dates', look: 'changed',
       light: [at], fly: at, ring: 'all', share: 0.9, level: 'contract',
     },
     some(inside) && some(outside) && some(totals.shared_contracts) && {
@@ -143,12 +125,12 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       id: 'limit',
       title: 'What isn’t proved',
       caption: 'the rest of the Python',
-      say: [`Only the small functions and the Dafny computations are proved: ${nf(uses)} of the ${nf(functions)} Python functions call a small one, and `,
+      say: [`The proofs are about the functions written in Rattle and Dafny. Of the ${nf(functions)} functions in the Python programs, ${nf(uses)} call one of those in Rattle, and `,
         whole === 0 ? 'no program is proved ' : `${nf(whole)} of the ${nf(components)} programs are proved `, ['endtoend', 'end to end'], '.'],
       light: ['components'], layer: 'limit', fly: 'all', ring: 'all', small: { picture: 'towers', look: 'limit' },
       doors: [
-        { href: '/guide', words: 'See how it works', main: true },
-        has && { href: contractHref(SHOWN.contract, '/'), words: 'Try the clock contract' },
+        { href: '/guide', words: 'How it works', main: true },
+        has && { href: contractHref(SHOWN.contract, '/'), words: 'The forecast function' },
       ].filter(Boolean),
     },
   ].filter(Boolean);

@@ -16,11 +16,12 @@ import { INPUT_NAMES } from './input-names.js';
 
 export const CHOSEN = [
   {
-    name: 'affinity_clock_distance',
-    question: 'How far apart are two times of day?',
-    says: 'It takes two times of day, in minutes after midnight, and returns the shorter way round the clock between them.',
-    x: 'a', y: 'b', words: INPUT_NAMES.affinity_clock_distance, home: [0, 0, 2160],
-    change: [12, '>=', '>', 0],
+    name: 'forecast_split_finding_code',
+    question: 'Are this forecast’s dates right?',
+    says: 'This function takes three dates, each as a number: the cutoff, which is the last day whose news the forecaster could use, and the first and last day of an event. It returns 1 if the cutoff is not before the event starts, 2 if the event ends before it starts, 3 for both and 0 for neither. A missing date is 0, and is left out of the comparisons.',
+    x: 'cutoff', y: 'end', words: INPUT_NAMES.forecast_split_finding_code, held: { start: 10 }, home: [0, 0, 16],
+    change: [9, 'start', 'cutoff', 0],
+    every: (N) => (N * (N - 1n) * (N - 2n)) / 6n,
   },
   {
     name: 'credits_retrieval_hit',
@@ -53,13 +54,6 @@ export const CHOSEN = [
     change: [8, 'width', 'length', 0],
   },
   {
-    name: 'governance_computed_negative_case_total',
-    question: 'What is the new total?',
-    says: 'It adds a group of cases to a running total, and stops at the largest number it can hold instead of running over.',
-    x: 'total', y: 'observed_cases', words: INPUT_NAMES.governance_computed_negative_case_total, held: { computed: true }, home: [0, 0, 8],
-    change: [9, 'observed_cases', 'total', 0],
-  },
-  {
     name: 'worker_utf8_report_prefix',
     question: 'Where can this text be cut without splitting a letter?',
     says: 'A letter can take up to four bytes in UTF-8. Given a place to cut and the bytes round it, this moves the cut back to the start of a letter.',
@@ -73,6 +67,13 @@ export const CHOSEN = [
     says: 'It gives a decimal number its place in line among the whole numbers, so that later comparisons need only whole numbers.',
     x: 'magnitude', words: INPUT_NAMES.project_float_rank, home: [0, 0, 24],
     change: [15, '>=', '>', 0],
+  },
+  {
+    name: 'affinity_clock_distance',
+    question: 'How far apart are two times of day?',
+    says: 'It takes two times of day, in minutes after midnight, and returns the shorter way round the clock between them.',
+    x: 'a', y: 'b', words: INPUT_NAMES.affinity_clock_distance, home: [0, 0, 2160],
+    change: [12, '>=', '>', 0],
   },
 ];
 

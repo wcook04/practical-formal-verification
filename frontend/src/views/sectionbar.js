@@ -32,11 +32,13 @@ export function sectionBar(items, { label = 'On this page' } = {}) {
     if (!target || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     held = i;
+    if (target.tagName === 'DETAILS') target.open = true;
     target.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
     history.replaceState(history.state, '', `#${list[i].id}`);
     // The next Tab goes on from the section.
-    target.setAttribute('tabindex', '-1');
-    target.focus({ preventScroll: true });
+    const stop = target.tagName === 'DETAILS' ? target.querySelector('summary') : target;
+    if (stop === target) target.setAttribute('tabindex', '-1');
+    stop.focus({ preventScroll: true });
     ask();
   }));
   const keys = (e) => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key)) release(); };

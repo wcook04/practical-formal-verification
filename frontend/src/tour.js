@@ -17,9 +17,8 @@ import { apiPath, getEnvelope } from './api.js';
 import { h, svg } from './dom.js';
 import { closePop, term } from './glossary.js';
 import { EASE, reduced, tween } from './motion.js';
-import { thumbModel } from './thumbs.js';
-import { EDGE, cardPlace, dimPath, isSheet, keyAction, leaderOf, litBox, roomOf, spring, stepFrom } from './tour-logic.js';
-import { makeMistake } from './tour-mistake.js';
+import { EDGE, cardPlace, dimPath, isFoot, isSheet, keyAction, leaderOf, litBox, roomOf, spring, stepFrom } from './tour-logic.js';
+import { makeDates } from './tour-dates.js';
 import { SHOWN, spoken, walkSteps } from './tour-steps.js';
 import { makeTowers } from './tour-towers.js';
 
@@ -60,8 +59,8 @@ export function mountTour(root, { engine, data, onStart = null, onEnd = null }) 
    */
   function picture(id) {
     if (!(id in kept)) {
-      if (id === 'mistake' && !rule) return null;
-      try { kept[id] = id === 'mistake' ? makeMistake(rule) : makeTowers(data); kept[id].ready.catch(() => { delete kept[id]; }); } catch { kept[id] = null; }
+      if (id === 'dates' && !rule) return null;
+      try { kept[id] = id === 'dates' ? makeDates(rule) : makeTowers(data); kept[id].ready.catch(() => { delete kept[id]; }); } catch { kept[id] = null; }
     }
     return kept[id];
   }
@@ -143,7 +142,7 @@ function open({ root, engine, steps: read, picture, record, done }) {
     const now = at;
     card.style.minHeight = '';
     card.style.width = '';
-    card.dataset.mode = isSheet(view()) ? 'sheet' : 'side';
+    card.dataset.mode = isSheet(view()) ? 'sheet' : isFoot(view()) ? 'foot' : 'side';
     const rect = canvas.getBoundingClientRect();
     // Over the panel the card is never wider than the panel leaves it.
     if (rect.left > 330 && rect.left < card.offsetWidth + 2 * EDGE) card.style.width = `${Math.floor(rect.left - 2 * EDGE)}px`;
@@ -153,8 +152,10 @@ function open({ root, engine, steps: read, picture, record, done }) {
     at = now;
     write(stop(at));
     tallest = Math.max(...heights);
-    common = Math.max(...heights.slice(0, -1), 0);
+    // Along the foot every card has one height, and the drawing the rest of the window.
+    common = card.dataset.mode === 'foot' ? tallest : Math.max(...heights.slice(0, -1), 0);
     card.style.minHeight = `${common}px`;
+    clearFoot();
   }
 
   // On a small window the drawing takes all of it for the length of the walk. The
@@ -162,11 +163,21 @@ function open({ root, engine, steps: read, picture, record, done }) {
   // before or during the walk, waits until the end.
   const small = matchMedia('(max-width: 899px), (max-height: 560px)');
   const none = { top: 0, right: 0, bottom: 0, left: 0 }, { setInsets } = engine;
+  const wide = () => small.matches || isFoot({ width: innerWidth, height: innerHeight });
   let spreads = false, covered = null;
+  /** The room at the foot that the card takes from the drawing. */
+  function clearFoot() {
+    const low = spreads && card.dataset.mode === 'foot', foot = low ? `${tallest + 2 * EDGE + 8}px` : '0px';
+    doc.classList.toggle('is-touring-foot', low);
+    if (doc.style.getPropertyValue('--tour-foot') === foot) return;
+    doc.style.setProperty('--tour-foot', foot);
+    engine.resize?.();
+  }
   function spread(on) {
     if (on === spreads) return;
     spreads = on;
     doc.classList.toggle('is-touring-wide', on);
+    if (!on) { doc.style.removeProperty('--tour-foot'); doc.classList.remove('is-touring-foot'); }
     engine.resize?.();
     if (on) {
       covered = engine.insets?.() || none;
@@ -182,7 +193,7 @@ function open({ root, engine, steps: read, picture, record, done }) {
   const view = () => ({ width: innerWidth, height: innerHeight, top: spreads ? 0 : Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) });
   const area = () => { const r = canvas.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
   // The frame stands a little outside the drawing where the page leaves room for it, so that nothing drawn at an edge touches it.
-  const rim = () => (spreads ? 5 : -7);
+  const rim = () => (spreads && card.dataset.mode !== 'foot' ? 5 : -7);
   /** Where the light should be. The whole drawing is lit with its scales and names, and so is anything that has landed with no place of its own. */
   function wanted() {
     if (!place) return null;
@@ -245,7 +256,7 @@ function open({ root, engine, steps: read, picture, record, done }) {
     landed.then(() => {
       if (shut || mine !== flight) return;
       landedAt = at;
-      if (step.picture === 'mistake') veil(step, mine, jump);
+      if (step.picture === 'dates') veil(step, mine, jump);
       follow(jump ? 0 : 520);
       ring.replaceChildren(h('span', { class: 'tour-ring__pulse' }));
     });
@@ -256,24 +267,15 @@ function open({ root, engine, steps: read, picture, record, done }) {
   function unveil() { shown = null; own.hidden = true; own.replaceChildren(); }
   /** Give the picture the lit part as it is now; drawn anew only when that has another size. */
   function fitOwn(it, id) {
-    const room = roomOf(area(), place.insets, view(), rim()), map = id === 'mistake' ? drawn(room) : null, size = JSON.stringify([room.width, room.height, map]);
+    const room = roomOf(area(), place.insets, view(), rim()), size = JSON.stringify([room.width, room.height]);
     Object.assign(own.style, { left: `${room.left}px`, top: `${room.top}px`, width: `${room.width}px`, height: `${room.height}px` });
-    if (shown?.it !== it || shown.size !== size) it.stand({ width: room.width, height: room.height }, map);
+    if (shown?.it !== it || shown.size !== size) it.stand({ width: room.width, height: room.height });
     shown = { id, it, size };
-  }
-  /** Where the map's own picture of the contract stands in the lit part, and how much one side of it covers. */
-  function drawn(room) {
-    const it = root.querySelector('.cloth-view[data-picture]'), over = it?.parentElement.getBoundingClientRect(), covers = thumbModel(SHOWN.contract)?.plane?.xScale;
-    if (!it || !covers) return null;
-    const [x, y, side] = it.dataset.picture.split(' ').map(Number);
-    return { x: over.left + x - room.left, y: over.top + y - room.top, side, covers: covers.hi - covers.lo + 1 };
   }
   async function veil(step, mine, jump) {
     const it = picture(step.picture);
     if (!it) return;
     await it.ready.catch(() => null);
-    // The map draws where it has just landed first, since this picture takes its place from it.
-    if (step.picture === 'mistake') await new Promise((go) => { requestAnimationFrame(() => requestAnimationFrame(go)); });
     if (shut || mine !== flight) return;
     const first = shown?.it !== it;
     if (first) { own.replaceChildren(it.el); own.hidden = false; }
@@ -331,7 +333,7 @@ function open({ root, engine, steps: read, picture, record, done }) {
   const onFocus = (event) => { if (!card.contains(event.target) && !event.target.closest?.('.pop')) next.focus({ preventScroll: true }); };
   function onResize() {
     clearTimeout(settle);
-    spread(small.matches);
+    spread(wide());
     draw(false);
     // The drawing refits itself to the new window first.
     settle = setTimeout(() => { if (!shut) { measure(); show({ jump: true }); } }, 140);
@@ -358,7 +360,7 @@ function open({ root, engine, steps: read, picture, record, done }) {
     for (const el of held) el.inert = false;
     doc.classList.remove('is-touring');
     const resized = spreads;
-    if (root.isConnected) spread(false); else { doc.classList.remove('is-touring-wide'); engine.setInsets = setInsets; }
+    if (root.isConnected) spread(false); else { doc.classList.remove('is-touring-wide', 'is-touring-foot'); doc.style.removeProperty('--tour-foot'); engine.setInsets = setInsets; }
     engine.hold(false);
     for (const layer of LAYERS) engine.setLayer?.(layer, false);
     const parts = [own, dim, ring, card];
@@ -387,7 +389,7 @@ function open({ root, engine, steps: read, picture, record, done }) {
   }
 
   doc.classList.add('is-touring');
-  spread(small.matches);
+  spread(wide());
   // Under full screen only what is inside the shown element can be seen.
   (document.fullscreenElement || document.body).append(own, dim, ring, card);
   const top = canvas.getBoundingClientRect();

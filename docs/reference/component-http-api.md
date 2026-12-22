@@ -552,8 +552,8 @@ the components that call at least one contract of a kind (`decisions`,
 `predicates`, `outcomes` or `values`); it combines with the other filters and
 with `q`.
 
-`question` is one plain question per contract, for example "How far apart are
-two times of day?". It is on every record that has `claim`: `rules[]` of a
+`question` is one plain question per contract, for example "Does the
+report say a test passed without showing that it did?". It is on every record that has `claim`: `rules[]` of a
 component and of a shared host, `rule_index[]` of `/api/v1/rattle`, and the
 rule's own route; `/api/v1/rattle/texts` has it too. `does` is one plain
 sentence per component, on the rows of `/api/v1/components` and of both

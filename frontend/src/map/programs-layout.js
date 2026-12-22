@@ -32,7 +32,7 @@ export function stack(want, tall, weight) {
 /** Lines in one column. A longer program goes on in the next column. */
 export const MAXN = 3700;
 /** Names above the strips are measured for slots this many pixels apart. */
-export const HEAD = 4;
+export const HEAD = 1;
 /** Characters across a program's strip. */
 export const COLUMNS = 92;
 
@@ -103,6 +103,12 @@ export function createLayout({ programs: P, families: F }) {
   /** What a program's name needs above it, for one width of slot; between two measured widths, between them. */
   function head(p, s) {
     if (!headOf || p.aside) return 0;
+    const own = namesAt(s), family = home.name * 2.28 + 10;
+    return own < 1 ? lerp(family, own > 0 ? headAt(p, s) : family, own) : headAt(p, s);
+  }
+  /** Under 50 pixels a program is too narrow for its name; the name of its family stands over it instead. */
+  const namesAt = (s) => smooth(s, 50, 54);
+  function headAt(p, s) {
     const v = clamp(s, 32, 200) / HEAD, at = (k) => { const key = `${p.i}|${k}`; let h = home.heads.get(key); if (h === undefined) home.heads.set(key, h = headOf(p, k * HEAD)); return h; };
     return lerp(at(Math.floor(v)), at(Math.ceil(v)), v - Math.floor(v));
   }
@@ -131,7 +137,7 @@ export function createLayout({ programs: P, families: F }) {
     G.off = c.X - (G.x[c.p] + G.w[c.p] * c.fx);
     const f = nearness(c.s), t = G.t;
     G.f = f; G.share = share(c.s);
-    const free0 = (home.gy0 - home.sky) / MAXN, bandF = 18, countF = 20;
+    const free0 = (home.gy0 - home.sky) / MAXN, bandF = 18, countF = 32;
     let gyF = home.gy0, high = home.r0, freeF = free0;
     if (f > 0) { // near a family, its own programs and longest strip set the scales
       const seen = P.map((p) => { const x0 = G.off + G.x[p.i]; return smooth((Math.min(W, x0 + G.w[p.i]) - Math.max(0, x0)) / G.w[p.i], 0, 0.9); });
@@ -461,5 +467,5 @@ export function createLayout({ programs: P, families: F }) {
     const top = (p.aside ? v.y : lineY(g, p, b, 1)) - 3, foot = v.y + v.h + 3;
     return g.f > 0.4 || p.aside || !Number.isFinite(cells) ? [[top, foot]] : [[top, g.ground + 1], [cells - 2, foot]];
   }
-  return { resize, slots, geometry, boxes, lineY, columnOf, cells, marks, threads, frames, head, homeCam, familyCam, programCam, lineCam, contractCam, railCam, railAt, stops: STOPS, held, zoomed, panned, scrolled, reading, cardsOf: cards, refit, long, rested, forget: () => home.cards?.clear(), between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
+  return { resize, slots, geometry, namesAt, boxes, lineY, columnOf, cells, marks, threads, frames, head, homeCam, familyCam, programCam, lineCam, contractCam, railCam, railAt, stops: STOPS, held, zoomed, panned, scrolled, reading, cardsOf: cards, refit, long, rested, forget: () => home.cards?.clear(), between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
 }

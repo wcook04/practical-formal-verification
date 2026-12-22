@@ -1,103 +1,79 @@
-// The guide's figures: geometry, the picture of every pair of times, and the
-// lines of code it shows, checked against the files they were copied from.
+// How it works: the two examples it is told with, and the lines of code it
+// shows, compared with the files they were copied from.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DAY, apart, arcPath, hhmm, minuteAt, minutesOf, pairToXY, pointAt, shortWay, splay, stageLayout, wholeWidthKm, xyToPair, AXIS } from '../src/guide-geometry.js';
-import { NONE, countMarks, emptyDay, ramp, paintAnswers, paintMarks, rowRunner, sampleDay } from '../src/guide-plane.js';
-import { BECAME, EXCERPTS, GENERATED_FILE, ranAs } from '../src/guide-source.js';
-import { parseContract, runContract } from '../src/rattle-eval.js';
-import { mutants } from '../src/rattle-mutants.js';
+import { FAIR, LATE, RANGE, START_NUMBER, dateOf, makeForecast } from '../src/forecast.js';
+import { callFrames } from '../src/guide-path.js';
+import { callValues, linesRun } from '../src/guide-route.js';
+import { BECAME, EXCERPTS, GENERATED_FILE, PYTHON_FILE, ranAs } from '../src/guide-source.js';
+import { runContract } from '../src/rattle-eval.js';
+import { FACTS, START, makeReport, verdictOf } from '../src/report.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const lines = (path) => readFileSync(root + path, 'utf8').split('\n');
-const values = lines('formal/rattle/values.rt');
-const START = 44;
-const text = values.slice(START - 1, 63).join('\n');
-const contract = parseContract(text);
-const change = mutants(contract).find((m) => m.line === 59 - START && m.from === '-' && m.to === '+' && text.slice(0, m.at).endsWith('return 1440 - (b '));
-const changed = parseContract(text.slice(0, change.at) + '+' + text.slice(change.at + 1));
+const section = JSON.parse(lines('receipts/code_lens/code_lens_join_index_v0.json').join('\n')).rattle;
+/** A contract's record as the API serves it. */
+function served(name) {
+  const row = [...Object.values(section.components), ...section.shared].flatMap((o) => o.rules).find((r) => r.name === name), d = { ...row, ...section.rule_details[name] };
+  const order = d.input_order || Object.keys(d.inputs);
+  return { ...d, input_order: order, cases: d.cases.map((c) => ({ arguments: c.slice(0, order.length), result: c[order.length] })) };
+}
+const report = makeReport(served('flag_unchecked_test_pass'));
+const forecast = makeForecast(served('forecast_split_finding_code'));
+const all = Array.from({ length: 16 }, (_, bits) => Object.fromEntries(FACTS.map((f, i) => [f.name, Boolean(bits & (8 >> i))])));
 
-test('a minute turns into a direction and back', () => {
-  for (const m of [0, 1, 359, 360, 720, 1080, 1439]) { const [x, y] = pointAt(0, 100, m); assert.equal(minuteAt(x, y), m); }
-  assert.equal(hhmm(0), '00:00'); assert.equal(hhmm(1439), '23:59'); assert.equal(hhmm(1440), '24:00');
+test('the switches are the function\u2019s inputs, and the page opens on a report that is flagged', () => {
+  assert.deepEqual(FACTS.map((f) => f.name), report.contract.inputs.map((i) => i.name));
+  assert.deepEqual(verdictOf(report, START), { flagged: true, why: 'The report says the test passed, but it doesn\u2019t say that anyone looked at the test\u2019s result.' });
+  // The same report is the program's own bad example.
+  const bad = lines(PYTHON_FILE).join('\n');
+  assert.match(bad, /unchecked_pass_claim/);
 });
 
-test('the short way is what the function returns, and it knows when midnight is crossed', () => {
-  for (const [a, b] of [[20, 1420], [0, 720], [0, 721], [1439, 1], [600, 600], [1200, 180], [180, 1200]]) {
-    const way = shortWay(a, b);
-    assert.equal(way.minutes, runContract(contract, { a, b }).result);
-    assert.equal(way.minutes, apart(a, b));
-    assert.equal((a + way.turn * way.minutes + DAY) % DAY, b);
-    assert.equal(way.midnight, way.minutes !== Math.abs(a - b));
-  }
-  assert.equal(arcPath(100, 50, 10, 0), '');
+test('of the 16 combinations, eight say the test passed and seven of those are flagged', () => {
+  const says = all.filter((s) => s.claims_pass), flagged = all.filter((s) => verdictOf(report, s).flagged);
+  assert.deepEqual([says.length, flagged.length, flagged.every((s) => s.claims_pass)], [8, 7, true]);
+  assert.equal(new Set(report.examples.map((e) => JSON.stringify(e.inputs))).size, 5);
+  for (const s of all) assert.match(verdictOf(report, s).why, /^The report .*\.$/);
 });
 
-test('two labels are pushed apart, and only when they are close', () => {
-  const [a, b] = splay(20, 1420, 200);
-  assert.ok(Math.abs(apart(a, b) - 200) < 1e-9);
-  assert.deepEqual(splay(0, 720, 200), [0, 720]);
+test('the lines the page shades are the ones that ran, and the values are Python\u2019s', () => {
+  const real = lines('formal/rattle/decisions/agent_reliability_and_safety.rt');
+  report.contract.lines.forEach((line, i) => assert.equal(line, real[report.start - 1 + i]));
+  assert.deepEqual(linesRun(report, START), [13, 14, 15]);
+  assert.deepEqual(linesRun(report, { ...START, claims_pass: false }), [13, 13]);
+  // In the program the third value is read only when the names agree.
+  assert.equal(callValues({ ...START, node_matches: false, status_checked: true })[315], 'False');
 });
 
-test('a point on the square is its pair, at any size', () => {
-  for (const side of [292, 498, 1061]) for (const [a, b] of [[0, 0], [1439, 1439], [180, 1200], [1, 1438]]) assert.deepEqual(xyToPair(...pairToXY(a, b, side), side), [a, b]);
-  assert.deepEqual(xyToPair(-40, 9999, 500), [0, 0]);
-  assert.ok(Math.abs(wholeWidthKm(498) - 393) < 1);
+test('the changed word passes all nine worked examples and is wrong for the dates the page names', () => {
+  assert.equal(forecast.examples.length, 9);
+  for (const e of forecast.examples) for (const c of [forecast.contract, forecast.changed]) assert.equal(runContract(c, e.inputs).result, e.result);
+  assert.deepEqual([forecast.change.from, forecast.change.to], ['start', 'cutoff']);
+  assert.deepEqual(forecast.results(LATE), { written: 1, changed: 3 });
+  assert.deepEqual(forecast.results(FAIR), { written: 0, changed: 0 });
+  assert.deepEqual([START_NUMBER, dateOf(0), dateOf(LATE.cutoff), dateOf(LATE.end)], [739283, '1 February', '10 March', '1 March']);
 });
 
-test('one minute is said as one', () => {
-  assert.deepEqual([0, 1, 2, 719].map(minutesOf), ['0 minutes', '1 minute', '2 minutes', '719 minutes']);
-});
-
-test('clock, square and readout never overlap', () => {
-  for (const [w, h] of [[340, 0], [358, 0], [760, 560], [850, 640], [900, 700], [1700, 1180], [1558, 1170], [1195, 830], [1000, 460]]) {
-    const { stacked, side, plane, clock, read } = stageLayout(w, h, true, true);
-    assert.ok(plane.x + AXIS.left + side + AXIS.right <= w + 1, `the square fits ${w}`);
-    if (stacked) assert.ok(clock.y >= plane.y + AXIS.top + side + AXIS.bottom && read.x >= clock.x + clock.box);
-    else assert.ok(clock.x + clock.box <= plane.x && read.y >= clock.y + clock.box && read.w <= plane.x);
-  }
-});
-
-test('the row evaluator agrees with the page’s evaluator', () => {
-  const into = new Float64Array(DAY);
-  for (const c of [contract, changed]) {
-    const row = rowRunner(c);
-    for (const b of [0, 1, 719, 720, 721, 1000, 1260, 1439]) {
-      row(b, into);
-      for (let a = 0; a < DAY; a += 7) { const r = runContract(c, { a, b }); assert.equal(into[a], r.problem ? NONE : r.result, `${a}, ${b}`); }
-    }
+test('the red part of the picture is exactly where the two answers differ', () => {
+  for (let cutoff = RANGE.x[0]; cutoff <= RANGE.x[1]; cutoff += 1) for (let end = RANGE.y[0]; end <= RANGE.y[1]; end += 1) {
+    const { written, changed } = forecast.results({ cutoff, end });
+    assert.equal(written !== changed, end >= 0 && cutoff > end, `${cutoff}, ${end}`);
+    assert.equal(written, (cutoff >= 0 ? 1 : 0) + (end < 0 ? 2 : 0));
   }
 });
 
-test('every pair of a day: the changed line gets 258,121 wrong, all in one corner', () => {
-  const day = emptyDay();
-  for (const _ of sampleDay(rowRunner(contract), rowRunner(changed), day)) { /* one row a step */ }
-  const n = countMarks(day.marks);
-  assert.deepEqual([n.wrong, n.stops, n.wrong + n.stops], [129240, 128881, 258121]);
-  assert.equal(n.same + n.wrong + n.stops, 2073600);
-  for (let b = 0; b < DAY; b += 11) for (let a = 0; a < DAY; a += 11) {
-    const bad = a > 0 && b > a + 720;
-    assert.equal(day.marks[b * DAY + a], !bad ? 0 : a + b > DAY ? 2 : 1);
+test('about one combination of three numbers in six gets a wrong answer', () => {
+  // The same change in a world of N numbers instead of 2^32: every combination tried.
+  const N = 40; let wrong = 0;
+  for (let cutoff = 0; cutoff < N; cutoff += 1) for (let start = 0; start < N; start += 1) for (let end = 0; end < N; end += 1) {
+    if (runContract(forecast.contract, { cutoff, start, end }).result !== runContract(forecast.changed, { cutoff, start, end }).result) wrong += 1;
   }
-  // The picture: only wrong pairs are painted over, and a longer answer is a lighter ink.
-  const inks = ramp([40, 20, 10], [180, 80, 20], [250, 240, 230]), px = new Int32Array(DAY * DAY), over = new Int32Array(DAY * DAY);
-  const light = (v) => (v & 255) + ((v >> 8) & 255) + ((v >> 16) & 255);
-  paintAnswers(px, day, inks);
-  paintMarks(over, day, inks, [0, 0, 0], [255, 0, 0]);
-  const at = (a, b) => (DAY - 1 - b) * DAY + a;
-  assert.ok(light(px[at(0, 720)]) > light(px[at(0, 360)]) && light(px[at(0, 360)]) > light(px[at(5, 5)]));
-  assert.equal(over[at(0, 1000)], 0);
-  assert.notEqual(over[at(180, 1200)], 0);
-});
-
-test('the nine worked examples all pass on the changed function', () => {
-  const nine = [[0, 0, 0], [0, 720, 720], [0, 721, 719], [0, 1439, 1], [1439, 1, 2], [720, 0, 720], [721, 0, 719], [1440, 0, 0], [4294967295, 1, 0]];
-  for (const [a, b, result] of nine) for (const c of [contract, changed]) assert.equal(runContract(c, { a, b }).result, result);
-  assert.equal(runContract(contract, { a: 180, b: 1200 }).result, 420);
-  assert.equal(runContract(changed, { a: 180, b: 1200 }).result, 60);
+  assert.equal(wrong, (N * (N - 1) * (N - 2)) / 6);
+  assert.ok(Math.abs(wrong / N ** 3 - 1 / 6) < 0.02);
 });
 
 test('every line of code on the page is in the repository, at its line number', () => {
@@ -107,15 +83,15 @@ test('every line of code on the page is in the repository, at its line number', 
   }
 });
 
-test('each generated line comes from one proved line, and the step that runs is one of them', () => {
-  const all = Object.values(BECAME).flat();
+test('each line of the Python copy comes from one proved line, and the step that runs is one of them', () => {
   const { start, lines: shown } = EXCERPTS.generated;
-  assert.deepEqual([...all].sort((a, b) => a - b), shown.map((_, i) => start + i));
+  assert.deepEqual(Object.values(BECAME).flat().sort((a, b) => a - b), shown.map((_, i) => start + i));
   const real = lines(GENERATED_FILE);
-  for (const [a, b] of [[120, 960], [960, 120], [100, 200], [200, 100], [1440, 0]]) {
-    for (const s of runContract(contract, { a, b }).steps) {
-      const line = real[ranAs(START + s.line, s.kind) - 1].trim();
-      assert.ok(line.startsWith(s.kind === 'if' ? 'if ' : 'return '), `${line} is a ${s.kind}`);
+  for (const s of all) {
+    for (const step of report.run(s).steps) {
+      const line = real[ranAs(report.start + step.line, step.kind) - 1].trim();
+      assert.ok(line.startsWith(step.kind === 'if' ? 'if ' : 'return '), `${line} is a ${step.kind}`);
     }
+    assert.ok(callFrames(report, s).frames.every((f) => f.words.endsWith('.')));
   }
 });

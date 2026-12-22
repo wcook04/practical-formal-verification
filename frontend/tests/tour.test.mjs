@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cardPlace, dimPath, holePath, isSheet, keyAction, leaderOf, litBox, overlap, roomOf, spring, stepFrom } from '../src/tour-logic.js';
-import { SHOWN, combinations, missedMistake, spoken, walkSteps } from '../src/tour-steps.js';
+import { cardPlace, dimPath, holePath, isFoot, isSheet, keyAction, leaderOf, litBox, overlap, roomOf, spring, stepFrom } from '../src/tour-logic.js';
+import { SHOWN, missedMistake, spoken, walkSteps } from '../src/tour-steps.js';
 
 const components = Array.from({ length: 5 }, (_, i) => ({ id: i ? `c${i}` : SHOWN.component, does: 'Runs a few small checks.', family: `f${i % 2}`, rattle: { contracts: 3 + i, rules: i ? [] : [{ name: SHOWN.contract }] } }));
 const model = {
@@ -15,7 +15,7 @@ const model = {
 const section = JSON.parse(readFileSync(new URL('../../receipts/code_lens/code_lens_join_index_v0.json', import.meta.url), 'utf8')).rattle;
 const { cases, ...details } = section.rule_details[SHOWN.contract];
 const kept = [...Object.values(section.components), ...section.shared].flatMap((o) => o.rules).find((r) => r.name === SHOWN.contract);
-const rule = { ...kept, ...details, cases: (cases || kept.cases).map((row) => ({ arguments: row.slice(0, 2), result: row[2] })) };
+const rule = { ...kept, ...details, cases: (cases || kept.cases).map((row) => ({ arguments: row.slice(0, 3), result: row[3] })) };
 const ids = (steps) => steps.map((s) => s.id);
 const ALL = ['components', 'contracts', 'component', 'contract', 'mistake', 'dafny', 'limit'];
 
@@ -27,10 +27,12 @@ test('the walk has seven stops and takes every number from the data', () => {
   assert.equal(steps[1].title, '1,234 proved functions');
   assert.equal(steps[2].caption, '3 proved functions');
   assert.equal(spoken(steps[2]), 'It runs a few small checks. A line joins each proved function to the place that uses it.');
-  assert.match(spoken(steps[3]), /the proof covers all 18,446,744,073,709,551,616 pairs\.$/);
+  assert.match(spoken(walkSteps({ ...model, byId: new Map([[SHOWN.component, { ...components[0], title: 'Weigh forecasts' }]]) }, rule)[2]), /^The program “Weigh forecasts” runs a few small checks\./);
+  assert.match(spoken(steps[3]), /^It takes the cutoff \(/);
+  assert.match(spoken(steps[3]), /returns 0 if those dates are fine, or 1, 2 or 3 for the errors named in the picture\.$/);
   assert.equal(steps[5].title, '5 larger computations');
   assert.match(spoken(steps[5]), /3 computations are in programs and 2 in the shared code\.$/);
-  assert.match(spoken(steps[6]), /40 of the 1,900 Python functions call a small one, and no program is proved end to end\.$/);
+  assert.match(spoken(steps[6]), /Of the 1,900 functions in the Python programs, 40 call one of those in Rattle, and no program is proved end to end\.$/);
   // No digit is typed into the stops themselves.
   const other = walkSteps({ ...model, rattle: { totals: { contracts: 7, shared_contracts: 7, bodies_with_contract: 7, function_bodies: 7, components_proved_end_to_end: 0 } } }, { ...rule, inputs: { a: 'bool' } });
   for (const s of other) assert.doesNotMatch(`${s.title} ${s.caption} ${spoken(s)}`, /\b(88|877|824|53|16|615|2,978)\b/);
@@ -50,7 +52,7 @@ test('titles have at most four words, captions five, and each stop says one sent
 test('the pictures change with the sentences, and the two stops about one contract stand in one place', () => {
   const [components, contracts, , contract, mistake, dafny, limit] = walkSteps(model, rule);
   for (const key of ['fly', 'level', 'share', 'inputs', 'ring']) assert.deepEqual(mistake[key], contract[key], key);
-  assert.equal(mistake.picture, 'mistake');
+  assert.deepEqual([contract.picture, contract.look, mistake.picture, mistake.look], ['dates', 'written', 'dates', 'changed']);
   assert.deepEqual([dafny.layer, limit.layer], ['rings', 'limit']);
   // A phone draws all the programs in one row, each time in its own way.
   assert.deepEqual([components, contracts, limit].map((s) => [s.small.picture, s.small.look]), [['towers', 'programs'], ['towers', 'used'], ['towers', 'limit']]);
@@ -78,15 +80,14 @@ test('a stop is left out when the data does not carry its number', () => {
   assert.deepEqual(ids(walkSteps({ components, byId: new Map(), totals: {}, rattle: null }, null)), ['components']);
 });
 
-test('the mistake is a real one: every worked example passes, and one pair of times gives an answer the rule rules out', () => {
+test('the mistake is a real one: every worked example passes, and one forecast gets an answer the rule rules out', () => {
   const m = missedMistake(rule);
   assert.equal(m.examples, rule.cases.length);
-  assert.equal(m.proved, 40);
-  assert.notEqual(m.changed, m.proved);
-  assert.equal(`${m.code.before}${m.code.from}${m.code.after}`, 'return 1440 - (b - a);');
-  assert.match(spoken(walkSteps(model, rule)[4]), /for 00:20 and 23:40 it returns 0 minutes instead of 40, so Rattle would reject it\.$/);
+  assert.deepEqual([m.proved, m.changed], [1, 3]);
+  assert.equal(`${m.code.before}${m.code.from}${m.code.after}`, 'if end != 0 && end < start');
+  assert.match(spoken(walkSteps(model, rule)[4]), /All 9 worked examples, 4 of them marked here, still give the right answer, but for the dates in red the function is wrong, and Rattle would reject it\.$/);
   // Without that line there is nothing to tell, and the stop is left out.
-  assert.equal(missedMistake({ ...rule, contract_text: { text: rule.contract_text.text.replace('1440 - (b - a);', '40;') } }), null);
+  assert.equal(missedMistake({ ...rule, contract_text: { text: rule.contract_text.text.replace('end < start { return 3; }', 'end < 5 { return 3; }') } }), null);
   assert.equal(missedMistake(null), null);
 });
 
@@ -94,13 +95,6 @@ test('if a component is ever proved end to end the last stop says so', () => {
   const m = structuredClone({ ...model, byId: null });
   m.rattle.totals.components_proved_end_to_end = 2;
   assert.match(spoken(walkSteps(m, null).at(-1)), /2 of the 5 programs are proved end to end\.$/);
-});
-
-test('input combinations: two for a Boolean, 2^32 for a whole number', () => {
-  assert.equal(combinations({ a: 'bool', b: 'bool' }), 4n);
-  assert.equal(combinations({ a: 'u32', b: 'bool' }), 8589934592n);
-  assert.equal(combinations({ a: 'text' }), null);
-  assert.equal(combinations(null), null);
 });
 
 test('moving on, back, past the ends, and the keys', () => {
@@ -140,6 +134,16 @@ test('the card never covers the light, at any size, and its foot never moves', (
     }
     assert.equal(feet.size, 1, `the buttons hold still at ${view.width}x${view.height}`);
   }
+});
+
+test('a window too narrow for the card beside the whole map has the card along its foot', () => {
+  const card = { width: 960, height: 190 };
+  for (const [width, height] of [[1000, 700], [1280, 690]]) {
+    const view = { width, height, top: 0 }, at = cardPlace(view, { left: 0, top: 0, width, height: height - 222 }, card);
+    assert.ok(isFoot(view)); assert.equal(at.mode, 'foot');
+    assert.deepEqual([at.insets.left, at.insets.right, at.insets.bottom], [0, 0, 0], 'the drawing keeps its whole width and ends above the card');
+  }
+  for (const [width, height] of [[1440, 790], [2560, 1313], [844, 390], [820, 1100]]) assert.ok(!isFoot({ width, height }));
 });
 
 test('the light has a least size and nothing to show off the map', () => {

@@ -15,13 +15,13 @@ const ICONS = {
 
 // Each gloss is the served description of the kind in a few words.
 const ENTRIES = {
-  decisions: ['decisions', 'a yes-or-no choice'], predicates: ['compiled predicates', 'a true-or-false test'], outcomes: ['outcome rules', 'whether a stage passed'],
-  values: ['computed values', 'a number from a formula'], shared: ['in shared code', 'outside any one program'], dafny: ['larger computations', 'proved in Dafny'],
+  decisions: ['decisions', 'a yes-or-no choice'], predicates: ['predicates', 'a true-or-false test'], outcomes: ['outcomes', 'does a step pass?'],
+  values: ['values', 'a number from a formula'], shared: ['in shared code', 'counted separately'], dafny: ['larger computations', 'proved in Dafny'],
 };
 const SHORT = { decisions: 'decisions', predicates: 'predicates', outcomes: 'outcomes', values: 'values', shared: 'shared', dafny: 'in Dafny' };
 const SHORT_ONE = { decisions: 'decision', predicates: 'predicate', outcomes: 'outcome', values: 'value' };
 
-const ONE = { decisions: 'decision', predicates: 'compiled predicate', outcomes: 'outcome rule', values: 'computed value', dafny: 'larger computation' };
+const ONE = { decisions: 'decision', predicates: 'predicate', outcomes: 'outcome', values: 'value', dafny: 'larger computation' };
 const nameFor = (id, n) => (n === 1 && ONE[id]) || ENTRIES[id][0];
 
 export function makeStrip({ onKind, onHint, onZoom, onWhole, onFull, onView }) {
@@ -39,10 +39,13 @@ export function makeStrip({ onKind, onHint, onZoom, onWhole, onFull, onView }) {
   const tool = (name, label, run, attrs = {}) => h('button', { type: 'button', class: 'mtool', 'aria-label': label, title: label, onclick: run, ...attrs }, icon(ICONS[name]));
   const whole = h('button', { type: 'button', class: 'mtool mtool--word', 'data-tool': 'whole', disabled: true, onclick: onWhole }, h('span', {}, 'Whole map'));
   const full = tool('full', 'Full screen', onFull, { 'data-tool': 'full', 'aria-pressed': 'false' });
-  const views = [['principles', 'Design rules'], ['about', 'About this map']].map(([id, text]) => h('button', { type: 'button', class: 'mtool mtool--word', 'data-view': id, 'aria-pressed': 'false', disabled: true, onclick: () => onView(id) }, h('span', {}, text)));
+  const views = [['about', 'About this map']].map(([id, text]) => h('button', { type: 'button', class: 'mtool mtool--word', 'data-view': id, 'aria-pressed': 'false', disabled: true, onclick: () => onView(id) }, h('span', {}, text)));
   const tools = h('div', { class: 'mtools', role: 'group', 'aria-label': 'Map view' }, whole, tool('out', 'Zoom out', () => onZoom(-1), { 'data-tool': 'out' }), tool('in', 'Zoom in', () => onZoom(1), { 'data-tool': 'in' }), full, views);
   const kinds = h('div', { class: 'mkey__kinds', role: 'group', 'aria-label': 'What the marks mean. Press one to light all of its kind' }, [...buttons.values()]);
-  const el = h('div', { class: 'mkey' }, lead, kinds);
+  // On a phone the whole map comes first and the key is one line until it is pressed.
+  const open = h('button', { type: 'button', class: 'mkey__open', 'aria-expanded': 'false', onclick: () => { const on = el.classList.toggle('is-open'); open.setAttribute('aria-expanded', String(on)); } },
+    ['decisions', 'predicates', 'outcomes', 'values'].map((id) => h('i', { class: `mkind__sign kind--${id}`, 'aria-hidden': 'true' })), h('span', {}, 'What the colours mean'));
+  const el = h('div', { class: 'mkey' }, open, lead, kinds);
   // At rest the first entry says how many proved functions are on the screen,
   // and where: all of them, one family's, or one program's.
   let here = { contracts: 877, href: '/contracts', where: 'each for every possible input' };
@@ -53,7 +56,7 @@ export function makeStrip({ onKind, onHint, onZoom, onWhole, onFull, onView }) {
   let totals = {};
   return {
     el, tools,
-    /** Count what is on the screen: { kinds, contracts, href, where }. A kind with none there is dimmed. */
+    /** Count what is on the screen: { kinds, contracts, href, where }. A kind with none there is not shown, and the others stay where they are. */
     fill(next) {
       here = next;
       totals = next.kinds;

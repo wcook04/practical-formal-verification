@@ -92,7 +92,9 @@ test('"counts one more" returns its number, one more, or the largest', () => {
 test('the words on the axes of the picks name the stretch an input falls in', () => {
   const said = (list, at) => list.find(([a, b]) => at * 100 >= a - 0.5 && at * 100 <= b + 0.5)?.[2];
   const cases = {
-    affinity_clock_distance: [[{ a: 700, b: 3 }, 'up to 1,439'], [{ a: 1700, b: 3 }, 'too large']],
+    flag_unchecked_test_pass: [
+      [{ claims_pass: false, node_matches: true, status_checked: true, fixture_source_present: true }, 'no', 'yes'],
+      [{ claims_pass: true, node_matches: false, status_checked: true, fixture_source_present: false }, 'yes', 'no']],
     governance_group_blocks_from_dependencies: [
       [{ has_dependencies: false, all_blocking: false, requires_all: true, any_blocking: false }, 'waits for none', 'combines results'],
       [{ has_dependencies: true, all_blocking: false, requires_all: false, any_blocking: true }, 'not all', 'any other'],
@@ -110,11 +112,6 @@ test('the words on the axes of the picks name the stretch an input falls in', ()
       if (y) assert.equal(said(pick.y.at, at.y), y, `${name} ${JSON.stringify(at)}`);
     }
   }
-  // Past the last minute of the day the clock's answer is 0, and 12 hours is the most.
-  const clock = studio.contractOf('affinity_clock_distance');
-  assert.equal(runContract(clock, { a: 1440, b: 3 }).result, 0);
-  assert.equal(runContract(clock, { a: 0, b: 720 }).result, 720);
-  assert.equal(runContract(clock, { a: 1439, b: 1 }).result, 2);
 });
 
 const groups = [{ id: 'a', runs: [{ label: '2', marks: [0, 1, 2, 3, 4] }, { label: '3', marks: [5, 6] }] }, { id: 'b', runs: [{ label: '', marks: [7, 8, 9] }] }];

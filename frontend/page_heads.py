@@ -25,8 +25,8 @@ PAGES = {
     "": ("88 Python programs, drawn line by line",
          "828 of their 180,643 lines use a small function proved in Rattle to follow its written rule for every "
          "input. Those lines are lit, and every rule is drawn beneath.", "map"),
-    "guide": ("How one small function is proved for every input",
-              "The function works out how far apart two times of day are. Change it, run its worked examples, and read the three rules Rattle proved about it.", "guide"),
+    "guide": ("How 88 Python programs use 877 proved functions",
+              "Follow one AI agent’s report through a Python program and a function that is proved to follow a written rule, then see a one-word mistake that nine worked examples don’t show.", "guide"),
     "break": ("Change one symbol and see where the answer is wrong",
               "Some changes pass every worked example. The picture then shows the inputs where the changed function is wrong, out of every input there is.",
               "break"),
@@ -34,7 +34,7 @@ PAGES = {
                   "Each program drawn from its first line to its last, with the lines that call proved functions and "
                   "the pictures of their rules.", "catalogue"),
     "contracts": ("877 contracts, each proved for every possible input",
-                  "A contract is a small function and a rule that says what it must return. All 877 rules, one "
+                  "A contract is a small function and one or more rules about what it must return. All 877, one "
                   "picture each.", "contracts"),
     "coverage": ("No Python function body is itself proved. 615 of 2,978 call a function that is.",
                  "What was proved, tested, rerun or trusted without proof in each of the 88 programs.", "coverage"),

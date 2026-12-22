@@ -5,6 +5,7 @@
 //   INPUT_NAMES[contract]?.[input]   words, or undefined where none are written
 
 export const INPUT_NAMES = {
+  forecast_split_finding_code: { cutoff: 'last day whose news the forecast could use', start: 'day the event starts', end: 'day the event ends' },
   affinity_clock_distance: { a: 'first time, in minutes', b: 'second time, in minutes' },
   credits_retrieval_hit: { hits: 'results found', needed: 'results needed' },
   spatial_placeable_actor_growth: { desired: 'pieces asked for', occupied: 'cells already taken', capacity: 'cells on the board' },
