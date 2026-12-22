@@ -451,5 +451,15 @@ export function createLayout({ programs: P, families: F }) {
     return cam.vz > cardsAt(cam).vz * 1.05 ? { level: 'lines', p: P[cam.p], line: Math.round(cam.L) } : { level: 'program', p: P[cam.p], line: null };
   }
 
-  return { resize, slots, geometry, boxes, lineY, columnOf, cells, marks, threads, head, homeCam, familyCam, programCam, lineCam, contractCam, railCam, railAt, stops: STOPS, held, zoomed, panned, scrolled, reading, cardsOf: cards, refit, long, rested, forget: () => home.cards?.clear(), between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
+  /**
+   * From where to where a frame round a program goes. On the whole map the
+   * braid and the names of the families stand between the code and the
+   * contracts, so each has a frame of its own; nearer, one frame holds both.
+   * It starts at the code: the names above belong to the programs beside it too.
+   */
+  function frames(g, p, b, cells, v) {
+    const top = (p.aside ? v.y : lineY(g, p, b, 1)) - 3, foot = v.y + v.h + 3;
+    return g.f > 0.4 || p.aside || !Number.isFinite(cells) ? [[top, foot]] : [[top, g.ground + 1], [cells - 2, foot]];
+  }
+  return { resize, slots, geometry, boxes, lineY, columnOf, cells, marks, threads, frames, head, homeCam, familyCam, programCam, lineCam, contractCam, railCam, railAt, stops: STOPS, held, zoomed, panned, scrolled, reading, cardsOf: cards, refit, long, rested, forget: () => home.cards?.clear(), between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
 }

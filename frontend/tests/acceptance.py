@@ -633,7 +633,7 @@ def controls_checks(browser, base, check, out):
     page.goto(f"{base}/coverage", wait_until="load")
     page.wait_for_selector("h1", timeout=60000)
     page.keyboard.press("/")
-    page.wait_for_selector("dialog[open] input[type=search]", timeout=30000)
+    page.wait_for_selector("dialog[open] .msearch__input", timeout=30000)
     page.keyboard.type("budget")
     page.wait_for_selector("dialog[open] [role=option]", timeout=60000)
     page.screenshot(path=str(out / "search-panel.png"))

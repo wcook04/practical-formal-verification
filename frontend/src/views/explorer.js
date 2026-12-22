@@ -319,12 +319,14 @@ export async function mountExplorer(root, { url, navigate: goPage, signal, pushP
     if (!box || !words || box.left > r.right || box.left + box.width < r.left || box.top > r.bottom || box.top + box.height < r.top) { hover.hide(); return; }
     hover.over(words, box);
   }
+  // Near a family every program has its name, its length and its number of contracts written at it.
+  const written = (key) => S.place.level === 'family' && key.startsWith('comp:');
   // What the arrow keys reached is named beside it. Beside a program its name
   // is the heading and every contract has its question next to it already.
   let keyed = '';
   function nameKeyed() {
     if (!keyed) return;
-    const box = ['whole', 'family'].includes(S.place.level) && document.activeElement === canvas ? map?.boxOf(keyed) : null, words = box && label(model, lookup(model, keyed));
+    const box = ['whole', 'family'].includes(S.place.level) && !written(keyed) && document.activeElement === canvas ? map?.boxOf(keyed) : null, words = box && label(model, lookup(model, keyed));
     // To the right of it, clear of its own threads.
     if (words) hover.at(words, box.left + box.width + 56, box.top - 16); else hover.hide();
   }
@@ -341,7 +343,9 @@ export async function mountExplorer(root, { url, navigate: goPage, signal, pushP
     const line = Number.isFinite(info?.line) && thing.type !== 'contract' ? ` Line ${info.line.toLocaleString('en-GB')}.` : '';
     const top = S.side.at(-1);
     const chosen = top && !isView(top) ? lookup(model, top) : lookup(model, S.chosen);
-    hover.at({ ...words, fact: `${words.fact}${line && words.fact && !/\.$/.test(words.fact) ? '.' : ''}${line}`, relation: relation(model, thing, chosen) }, Number.isFinite(info?.x) ? info.x : pointer.x, Number.isFinite(info?.y) ? info.y : pointer.y);
+    const tie = relation(model, thing, chosen);
+    if (o.type === 'component' && thing === o && !tie && written(`comp:${o.id}`)) { hover.hide(); return; }
+    hover.at({ ...words, fact: `${words.fact}${line && words.fact && !/\.$/.test(words.fact) ? '.' : ''}${line}`, relation: tie }, Number.isFinite(info?.x) ? info.x : pointer.x, Number.isFinite(info?.y) ? info.y : pointer.y);
   }
   stage.addEventListener('pointermove', (e) => { keyed = ''; pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
   stage.addEventListener('pointerleave', () => hover.hide());

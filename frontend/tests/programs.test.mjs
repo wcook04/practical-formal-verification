@@ -108,6 +108,18 @@ test('something that covers the left makes the whole view narrower, not cut', ()
   assert.ok(G.off >= 350); assert.ok(G.off + G.total <= 1440 - L.home.right + 1);
 });
 
+test('the frame round a program never crosses the braid or the names of the families', () => {
+  const { L, programs } = small(), round = (cam, p) => { const { G, b, cells } = boxesAt(L, cam, p), y = L.lineY(G, p, b, 1); return { G, y, cells, spans: L.frames(G, p, b, Math.min(...cells.map((c) => c.y)), { x: b.x, y: y - 40, w: b.w, h: 400 }) }; };
+  for (const p of programs) if (!p.aside) {
+    const { G, spans, cells } = round(L.homeCam(), p);
+    assert.equal(spans.length, 2);
+    assert.ok(spans[0][1] <= G.ground + 1, 'the frame of the code ends at its foot');
+    assert.ok(spans[1][0] >= Math.min(...cells.map((c) => c.y)) - 2, 'the frame of the contracts starts at the first of them');
+    const close = round(L.familyCam(p.family), p);
+    assert.equal(close.spans.length, 1);
+    near(close.spans[0][0], close.y - 3);
+  }
+});
 test('names keep their initials and their commas', () => {
   assert.equal(nameOf('mcp_count_json_ids'), 'MCP count JSON IDs');
   assert.equal(phrase('Import, Projection & Drift'), 'Import, projection and drift');

@@ -163,8 +163,17 @@ export function createScene(host) {
       host.request();
     }, { ms: 200 });
   }
-  /** From each lit line of one program out and round to its cell. */
+  /** Where the braid and the names of the families stand, from the foot of the code to the top of the cloth. */
+  const between = () => [G.ground + 1, G.ground + G.band - 3];
+  /** From each lit line of one program out and round to its cell, behind the braid and the names. */
   function belongs() {
+    if (!held.size) return;
+    const [y0, y1] = between();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, y0); ctx.rect(0, y1, W, H - y1); ctx.clip();
+    bends();
+    ctx.restore();
+  }
+  function bends() {
     for (const [i, on] of held) {
       const q = seen.find((v) => v.p.i === i), a = on * (1 - smooth(G.f, 0.05, 0.4)); if (!q || a <= 0) continue;
       const { p, b, c, m } = q, left = b.x + b.w / 2 > W * 0.86, side = left ? -1 : 1, one = D.items.get(host.hover) || null, snap = host.size.dpr || 1;
@@ -369,7 +378,9 @@ export function createScene(host) {
     }
     const near = smooth(G.s, 34, 50), top = G.ground + lerp(q.plait + 10, 2, G.f);
     if (near < 1) for (const f of D.families) if (!f.aside) {
-      ctx.globalAlpha = (1 - near) * Math.max(0.35, host.lit(f.key));
+      // The family of the program that is lit keeps its name.
+      const mine = Math.max(0, ...[...held].map(([i, on]) => (D.programs[i].family === f.id && !D.programs[i].aside ? on : 0)));
+      ctx.globalAlpha = (1 - near) * Math.max(0.35, mine, host.lit(f.key));
       const x = G.off + G.fx.get(f.id).x;
       f.lines.forEach((s, k) => text(s, x, top + q.name * (1 + k * 1.14), { size: q.name, weight: 600, face: 'serif', color: host.hover === f.key ? ink.accent : ink.ink }));
     }
@@ -595,12 +606,16 @@ export function createScene(host) {
     ctx.globalAlpha = 1;
   }
 
+  /** Round a program: its code and its contracts each in a frame while the braid and the names stand between them, and one frame closer in. It starts at the code, so it never cuts the name of the program beside it. */
+  function frame(v, { p, b, c }) {
+    for (const [y0, y1] of L.frames(G, p, b, Math.min(...c.map((o) => pictureBox(o).y)), v)) ctx.strokeRect(v.x - 1, y0, v.w + 2, y1 - y0);
+  }
   /** Round what is under the pointer or chosen, and from a cell up to its line. */
   function outline() {
     for (const key of new Set([host.chosen, host.hover])) {
       if (!key) continue;
       const own = G.t < 0.4 && seen.find((v) => v.p.key === key);
-      if (own) { const v = boxOf(G.cam, key); ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.5; if (key === host.chosen) ctx.strokeRect(v.x - 1, v.y - 3, v.w + 2, v.h + 6); continue; }
+      if (own) { const v = boxOf(G.cam, key); ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.5; if (key === host.chosen) frame(v, own); continue; }
       const r = D.items.get(key), q = r && seen.find((v) => v.p.i === r.p);
       if (!q || G.t > 0.4) continue;
       const cell = pictureBox(q.c.find((v) => v.r === r)), y = q.m.at.get(r), x = q.b.sx + L.columnOf(q.p, r.line) * q.b.colw;

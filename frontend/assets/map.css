@@ -258,7 +258,7 @@ html.is-map-fullscreen .topbar { display: none; }
 .lift.is-on .lift__done { background: var(--accent); box-shadow: 0 0 9px color-mix(in oklab, var(--accent) 75%, transparent); }
 .lift.is-on .lift__says { border-color: var(--accent); }
 .explorer.is-lifting .explorer__stage { cursor: ns-resize; }
-html.is-touring .lift { visibility: hidden; }
+html.is-touring .lift, html.is-touring .lift .lift__says { visibility: hidden; }
 @media (min-width: 2000px) { .lift { width: 58px; --cab: 34px; } .lift__stop i { margin: 0 calc((58px - 10px) / 2); } .lift__lit i { width: 16px; margin-left: -8px; } }
 
 /* ---- The label by the pointer ------------------------------------------------------------------- */
