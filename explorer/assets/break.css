@@ -142,7 +142,9 @@ main > .page .bk-h { margin: 0; font-family: var(--font-serif); font-weight: 500
 .bk-cols p { margin: 0; max-width: 62ch; line-height: 1.55; color: var(--ink-soft); }
 
 /* One column: the code, its tests, then the picture straight under the lines that change. */
-@media (max-width: 1079.9px) { .bk-left { display: contents; } .bk-pane { order: 1; } .bk-tests { order: 2; } .bk-right { order: 3; } .bk-verdict { order: 4; min-height: 0; } }
+@media (max-width: 1079.9px) { .bk-left { display: contents; } .bk-pane { order: 1; } .bk-tests { order: 2; } .bk-verdict { order: 3; min-height: 8.5rem; } .bk-right { order: 4; } }
+.bk-tick { cursor: pointer; }
+.bk-tick[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: -2px; }
 @media (max-width: 600px) {
   .bk-tick { min-width: 32px; height: 30px; }
   .bk-pic { grid-template-columns: minmax(0, 1fr); }

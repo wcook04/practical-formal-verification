@@ -87,11 +87,13 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
   const cases = h('ol', { class: 'pic__cases' });
   const stage = h('div', { class: 'pic__stage', tabindex: '0', role: 'group', 'aria-roledescription': 'picture of the inputs' }, canvas, veil, over);
   const says = h('p', { class: 'pic__says' });
-  const readout = h('p', { class: 'pic__read', 'aria-live': 'polite' });
+  // Numbers that no Python value gives are said to be so, on a second line whose place is kept.
+  const readout = h('p', { class: plan ? 'pic__read pic__read--two' : 'pic__read', 'aria-live': 'polite' });
+  let room = { wide: 0, high: 0 };
   const legend = h('div', { class: 'pic__legend' });
   const tools = h('div', { class: 'pic__tools' });
   const title = h('h2', { class: 'sr-only' }, 'The rule, drawn over every input');
-  const el = h('figure', { class: 'pic', 'aria-label': 'Every input, coloured by the result' }, title, says, stage, cases, readout, legend, tools, under);
+  const el = h('figure', { class: 'pic', 'aria-label': 'Every input, coloured by the result' }, title, says, onPick ? h('p', { class: 'pic__hint' }, 'Press the picture to set the inputs.') : null, readout, stage, cases, legend, tools, under);
 
   // Which stretch of a plane to draw, and which inputs to hold still.
   const whole = { x: [0, U32_MAX], y: [0, U32_MAX] };
@@ -363,10 +365,12 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
     for (const n of names) {
       const g = svg('g', { 'data-case': n.case });
       const x = X1(n.x), y = Y1(n.y);
-      // Dark or light letters, whichever stand out; a plate where neither does.
+      // Dark or light letters, whichever stand out; a plate where neither does, and over the
+      // stripes of a changed function.
       const on = inkOn(x, y, n.w, n.h);
-      if (on.plate) g.append(plateAt(x, y, n.w + 12, n.h + 4)); else if (!changed) g.style.setProperty('--halo', on.halo);
-      g.style.fill = on.plate ? css(inks.ink) : on.ink;
+      const onPlate = on.plate || changed;
+      if (onPlate) g.append(plateAt(x, y, n.w + 12, n.h + 4)); else g.style.setProperty('--halo', on.halo);
+      g.style.fill = onPlate ? css(inks.ink) : on.ink;
       write(g, n.lines, x, y, n);
       labels.append(g);
     }
@@ -734,7 +738,12 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
     pointed = inputs && rule ? rule.find(values) : null;
     markNames(); onCase(pointed);
     put(readout, h('span', { class: 'pic__when' }, inputs ? 'Here' : 'In the table'), h('span', { class: 'pic__what' }, inputs ? blockWords(show1) : inputWords(contract, show1)), h('span', { class: 'pic__gives' }, bad ? 'should be ' : 'result ', h('b', {}, show(r))),
-      !real ? h('span', {}, 'no Python value gives these inputs') : null, bad ? h('span', { class: 'pic__bad' }, 'the changed function breaks ', rule1) : off ? h('span', { class: 'pic__bad' }, 'outside the part drawn') : null);
+      !real ? h('span', {}, 'no Python value gives these inputs') : null, bad ? h('span', { class: 'pic__bad' }, 'breaks ', rule1) : off ? h('span', { class: 'pic__bad' }, 'outside the part drawn') : null);
+    // A longer reading takes a second line and the room stays, so the picture never jumps under the pointer.
+    const wide = readout.clientWidth;
+    if (wide !== room.wide) { room = { wide, high: 0 }; readout.style.minHeight = ''; }
+    const high = readout.clientHeight;
+    if (wide && high > room.high) { room.high = high; readout.style.minHeight = `${high}px`; }
   }
   /** A pointed-at block names the whole stretch it stands for. */
   function blockWords(inputs) {
@@ -753,15 +762,18 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
     for (const l of model.levels) if (l.kind === 'cut' && l.cells.some((c) => [at[l.name], given[l.name]].every((v) => v >= c.from && v <= c.to))) at[l.name] = given[l.name];
     return at;
   };
-  stage.addEventListener('pointerdown', (e) => { const at = e.button === 0 && inputsAt(e); if (!at) return; dragging = e.pointerType !== 'touch' && Boolean(model.plane); if (dragging) stage.setPointerCapture(e.pointerId); if (e.pointerType !== 'touch') onPick(at, { animate: !model.plane }); });
+  let swipe = null;
+  stage.addEventListener('pointerdown', (e) => { const at = e.button === 0 && inputsAt(e); if (!at) return; dragging = e.pointerType !== 'touch' && Boolean(model.plane); swipe = e.pointerType === 'touch' && model.plane ? e.clientX : null; if (dragging) stage.setPointerCapture(e.pointerId); if (e.pointerType !== 'touch') onPick(at, { animate: !model.plane }); });
   stage.addEventListener('click', (e) => { if (e.pointerType === 'touch') { const at = inputsAt(e); if (at) onPick(at, { animate: true }); } });
   stage.addEventListener('pointermove', (e) => {
     const at = inputsAt(e);
     stage.toggleAttribute('data-over', Boolean(at));
     if (!at) { if (hovered) { hovered = null; say(null); } return; }
+    // A finger that goes sideways sets the inputs too; up and down it scrolls the page.
+    if (swipe !== null && Math.abs(e.clientX - swipe) > 8) { swipe = null; dragging = true; stage.setPointerCapture(e.pointerId); }
     if (dragging) onPick(at, { animate: false }); else if (e.pointerType !== 'touch') { hovered = at; say(at); }
   });
-  for (const name of ['pointerup', 'pointercancel']) stage.addEventListener(name, () => { dragging = false; });
+  for (const name of ['pointerup', 'pointercancel']) stage.addEventListener(name, () => { dragging = false; swipe = null; });
   stage.addEventListener('pointerleave', () => { hovered = null; stage.removeAttribute('data-over'); say(null); });
   stage.addEventListener('keydown', (e) => {
     const by = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', 1], ArrowDown: ['y', -1] }[e.key];

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Walkthrough validation, proved in Dafny · Practical Formal Verification</title>
   <meta name="description" content="A normalized walkthrough is accepted exactly when its positive rational budget is at most ten minutes and all step and distinct-reference floors hold.">
@@ -47,6 +47,7 @@
   <link rel="preload" as="fetch" crossorigin href="../api/v1/overview-map.json">
   <link rel="modulepreload" href="../src/base.js">
   <link rel="modulepreload" href="../src/dom.js">
+  <link rel="modulepreload" href="../src/shortcuts.js">
   <link rel="modulepreload" href="../src/views/proof.js">
   <link rel="modulepreload" href="../src/api.js">
   <link rel="modulepreload" href="../src/data.js">
@@ -104,6 +105,8 @@
         <a href="../catalogue" data-route data-nav="catalogue">Components</a>
         <a href="../contracts" data-route data-nav="contracts">Contracts</a>
         <a href="../coverage" data-route data-nav="coverage">Coverage</a>
+        <button type="button" class="topbar__tool topbar__tool--find" data-open-find aria-label="Search programs and contracts" title="Search (press /)"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10ZM10.7 10.7 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <button type="button" class="topbar__tool topbar__tool--keys" data-open-controls aria-label="Mouse and keys" title="Mouse and keys (press ?)">?</button>
         <button type="button" class="theme-toggle" role="switch" aria-checked="false" aria-label="Dark theme" data-theme-toggle>
           <span class="theme-toggle__track"><span class="theme-toggle__knob"></span></span>
         </button>
@@ -119,8 +122,8 @@
 <p>Trusted: Trusted host supplies normalized observations; adapter, isolated worker, Dafny, compiler and runtime remain trusted.</p>
 <p>Limits: Observed numeric conversion and host reference locality are trusted; the theorem does not establish elapsed time, file existence or command execution.</p>
 <ul>
-<li><a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/components/walkthrough_validation/WalkthroughValidation.dfy">formal/components/walkthrough_validation/WalkthroughValidation.dfy</a>, Evaluate</li>
-<li><a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/components/walkthrough_validation/WalkthroughValidation.dfy">formal/components/walkthrough_validation/WalkthroughValidation.dfy</a>, OverBudgetCannotBeDeclared</li>
+<li><a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/components/walkthrough_validation/WalkthroughValidation.dfy">formal/components/walkthrough_validation/WalkthroughValidation.dfy</a>, Evaluate</li>
+<li><a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/components/walkthrough_validation/WalkthroughValidation.dfy">formal/components/walkthrough_validation/WalkthroughValidation.dfy</a>, OverBudgetCannotBeDeclared</li>
 </ul>
 <p><a href="../api/v1/proofs/proof~3a~3adafny~3a~3awalkthrough_validation.json">The whole record (JSON)</a></p>
 <p>The drawings on this page need JavaScript. Its text is above, and <a href="../llms.txt">llms.txt</a> says where the data files are.</p>

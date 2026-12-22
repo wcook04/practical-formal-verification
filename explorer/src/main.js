@@ -13,6 +13,7 @@
 
 import { at, routePath } from './base.js';
 import { announce, clear, h } from './dom.js';
+import { startShortcuts } from './shortcuts.js';
 // Each route owns its data and labels. A catalogue visit does not download
 // the map engine or wait for unrelated overview metadata.
 const pages = {
@@ -246,6 +247,7 @@ toggle.addEventListener('click', () => {
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
 });
 syncToggle();
+startShortcuts({ navigate });
 
 // The selected view loads its own snapshot or catalogue metadata. A reload
 // puts the reader back where they were.

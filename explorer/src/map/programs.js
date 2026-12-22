@@ -163,8 +163,17 @@ export function createScene(host) {
       host.request();
     }, { ms: 200 });
   }
-  /** From each lit line of one program out and round to its cell. */
+  /** Where the braid and the names of the families stand, from the foot of the code to the top of the cloth. */
+  const between = () => [G.ground + 1, G.ground + G.band - 3];
+  /** From each lit line of one program out and round to its cell, behind the braid and the names. */
   function belongs() {
+    if (!held.size) return;
+    const [y0, y1] = between();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, y0); ctx.rect(0, y1, W, H - y1); ctx.clip();
+    bends();
+    ctx.restore();
+  }
+  function bends() {
     for (const [i, on] of held) {
       const q = seen.find((v) => v.p.i === i), a = on * (1 - smooth(G.f, 0.05, 0.4)); if (!q || a <= 0) continue;
       const { p, b, c, m } = q, left = b.x + b.w / 2 > W * 0.86, side = left ? -1 : 1, one = D.items.get(host.hover) || null, snap = host.size.dpr || 1;
@@ -369,7 +378,9 @@ export function createScene(host) {
     }
     const near = smooth(G.s, 34, 50), top = G.ground + lerp(q.plait + 10, 2, G.f);
     if (near < 1) for (const f of D.families) if (!f.aside) {
-      ctx.globalAlpha = (1 - near) * Math.max(0.35, host.lit(f.key));
+      // The family of the program that is lit keeps its name.
+      const mine = Math.max(0, ...[...held].map(([i, on]) => (D.programs[i].family === f.id && !D.programs[i].aside ? on : 0)));
+      ctx.globalAlpha = (1 - near) * Math.max(0.35, mine, host.lit(f.key));
       const x = G.off + G.fx.get(f.id).x;
       f.lines.forEach((s, k) => text(s, x, top + q.name * (1 + k * 1.14), { size: q.name, weight: 600, face: 'serif', color: host.hover === f.key ? ink.accent : ink.ink }));
     }
@@ -595,12 +606,16 @@ export function createScene(host) {
     ctx.globalAlpha = 1;
   }
 
+  /** Round a program: its code and its contracts each in a frame while the braid and the names stand between them, and one frame closer in. It starts at the code, so it never cuts the name of the program beside it. */
+  function frame(v, { p, b, c }) {
+    for (const [y0, y1] of L.frames(G, p, b, Math.min(...c.map((o) => pictureBox(o).y)), v)) ctx.strokeRect(v.x - 1, y0, v.w + 2, y1 - y0);
+  }
   /** Round what is under the pointer or chosen, and from a cell up to its line. */
   function outline() {
     for (const key of new Set([host.chosen, host.hover])) {
       if (!key) continue;
       const own = G.t < 0.4 && seen.find((v) => v.p.key === key);
-      if (own) { const v = boxOf(G.cam, key); ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.5; if (key === host.chosen) ctx.strokeRect(v.x - 1, v.y - 3, v.w + 2, v.h + 6); continue; }
+      if (own) { const v = boxOf(G.cam, key); ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.5; if (key === host.chosen) frame(v, own); continue; }
       const r = D.items.get(key), q = r && seen.find((v) => v.p.i === r.p);
       if (!q || G.t > 0.4) continue;
       const cell = pictureBox(q.c.find((v) => v.r === r)), y = q.m.at.get(r), x = q.b.sx + L.columnOf(q.p, r.line) * q.b.colw;
@@ -611,6 +626,8 @@ export function createScene(host) {
   }
 
   /* ---- What is where ------------------------------------------------------------------ */
+  /** From the names of the functions to the end of the source: the rest of a program's room is empty ground. */
+  const besideText = (b, x) => x >= b.sx - Math.max(46, (1 - b.u) * (b.nameW + 30)) && x <= b.sx + b.sw + 10;
   function pick(cam, x, y, slop = 4) {
     if (!L || cam.o > 0.5) return null;
     const g = L.geometry(cam), q = L.home, o = g.f < 0.05 ? call.box : null;
@@ -633,12 +650,15 @@ export function createScene(host) {
     const m = L.marks(g, p, b); let best = null, least = Math.max(slop, m.high);
     for (const r of p.items) { const mx = b.sx + L.columnOf(p, r.line) * b.colw, d = Math.abs(m.at.get(r) - y); if (x >= mx - 3 && x <= mx + b.sw + 12 && d <= least) { least = d; best = r; } }
     if (best) return { key: best.key, part: told(best, 'mark'), line: best.line, file: best.file };
+    if (g.t > 0.5 && !besideText(b, x)) return null;
     if (y > g.ground) return { key: p.key, part: 'name' };
     const col = clamp(Math.floor((x - b.sx) / (b.colw || 1e9)), 0, p.m - 1);
     const line = Math.floor((y - L.lineY(g, p, b, g.t > 0.5 ? 1 : col * MAXN + 1)) / b.sy) + 1 + (g.t > 0.5 ? 0 : col * MAXN);
     if (line < 1 || line > p.n) return g.t < 0.5 && y < g.ground && line < 1 ? { key: p.key, part: 'above' } : null;
-    const f = p.files.findLast((v) => line > v.from);
-    return { key: p.key, part: 'source', line, file: f.id };
+    // A press on a function's name goes to its first line.
+    const from = g.t > 0.5 && x < b.sx - 4 ? sources.get(p.i)?.functions?.filter((v) => v.a <= line && v.z >= line).at(-1)?.a : null, to = from || line;
+    const f = p.files.findLast((v) => to > v.from);
+    return { key: p.key, part: 'source', line: to, file: f.id };
   }
   function boxOf(cam, key) {
     if (!L) return null;
@@ -674,12 +694,17 @@ export function createScene(host) {
     const v = L.place(cam), p = v.p;
     return { level: v.level, family: p && !p.aside ? p.family : null, comp: p?.comp && v.level !== 'family' ? p.id : null, contract: v.level === 'contract' ? cam.c : null, line: v.line, owner: p?.aside && v.level !== 'family' && v.level !== 'whole' ? p.key : null };
   }
-  function next(cam, key, dx, dy) {
+  /** The neighbour of a thing. `wide`: at a family the step goes from family to family, not between its programs. */
+  function next(cam, key, dx, dy, { wide = false } = {}) {
     if (!L) return null;
-    const v = L.place(cam), r = D.items.get(key), p = r ? D.programs[r.p] : D.byKey.get(key) || v.p || D.programs[0];
-    if (v.level === 'family' && dx) { const fs = D.families.filter((f) => !f.aside), k = fs.findIndex((f) => f.id === p.family); return fs[clamp(k + dx, 0, fs.length - 1)].key; }
+    const v = L.place(cam), r = D.items.get(key), mine = r ? D.programs[r.p] : D.byKey.get(key), p = mine || v.p || D.programs[0];
+    // Nothing chosen yet: the first program there is, of everything or of the family in view.
+    if (!wide && !mine && (v.level === 'whole' || v.level === 'family')) { const there = D.programs.filter((o) => !o.aside && (v.level === 'whole' || o.family === (v.p || p).family)); return there.at(dx < 0 || dy < 0 ? -1 : 0).key; }
+    if (wide && v.level === 'family' && dx) { const fs = D.families.filter((f) => !f.aside), k = fs.findIndex((f) => f.id === p.family); return fs[clamp(k + dx, 0, fs.length - 1)].key; }
+    // Beside the text a step down is to the next contract below the line in view.
+    if (dy && v.level === 'lines' && !(r && Math.abs(r.line - v.line) < 2)) return (dy > 0 ? p.items.find((o) => o.line > v.line) : p.items.findLast((o) => o.line < v.line))?.key || null;
     if (dy) { const list = v.level === 'whole' ? [...p.stack, ...p.computed] : p.items, k = r ? list.indexOf(r) : dy > 0 ? -1 : list.length; return list[clamp(k + dy, 0, list.length - 1)]?.key || null; }
-    const all = D.programs.filter((o) => o.aside === p.aside), k = all.indexOf(p);
+    const all = D.programs.filter((o) => o.aside === p.aside && (v.level !== 'family' || o.family === p.family)), k = all.indexOf(p);
     return all[clamp(k + dx, 0, all.length - 1)].key;
   }
 
@@ -695,13 +720,22 @@ export function createScene(host) {
     ready, resize, palette, draw, pick, boxOf, cameraFor, placeOf, next,
     home: (o) => (L ? L.homeCam(o?.insets) : { p: 0, fx: 0, s: 1, vz: 1, L: 1, X: 0, Y: 0, l: 0, r: 0, o: 0, c: null }),
     isHome: (cam) => !L || cam.s < L.home.s0 + 0.01,
+    /** The view as a place on the lift's rail, for the program it is of or, from afar, the one asked for. */
+    lift(cam, key) {
+      if (!L) return null;
+      const v = L.place(cam), r = D.items.get(key), asked = r ? D.programs[r.p] : D.byKey.get(key), g = L.geometry(cam), mid = W / 2;
+      const near = () => D.programs.filter((o) => !o.aside).reduce((a, o) => { const d = (q) => Math.abs(g.off + g.x[q.i] + g.w[q.i] / 2 - mid); return d(o) < d(a) ? o : a; });
+      const inside = ['program', 'lines', 'contract'].includes(v.level), p = inside ? v.p : asked && (v.level === 'whole' || asked.family === v.p?.family) ? asked : v.level === 'family' && v.p && !v.p.aside ? v.p : near();
+      return { v: L.railAt(cam), stops: L.stops, level: v.level, key: p.key, family: p.aside ? null : `family:${p.family}`, lines: p.n, line: clamp(Math.round(v.line || 1), 1, p.n), marks: p.items.map((o) => ({ at: (o.line - 1) / Math.max(1, p.n - 1), kind: o.kind })) };
+    },
+    liftCam(v, key, insets) { const r = D?.items.get(key), p = r ? D.programs[r.p] : D?.byKey.get(key); return p ? L.railCam(v, p.i, insets) : null; },
     between: (a, b) => (L ? L.between(a, b) : { ms: 1, at: () => ({ ...b }) }),
     zoomed: (cam, k, x, y) => (L ? L.zoomed(cam, k, x, y) : cam),
     panned: (cam, dx, dy) => (L ? L.panned(cam, dx, dy) : cam),
-    scrolled: (cam, dx, dy) => (!L ? null : L.reading(cam) || L.long(cam) ? L.panned(cam, 0, -dy) : Math.abs(dx) > Math.abs(dy) * 1.2 ? L.panned(cam, -dx, 0) : null),
+    scrolled: (cam, dx, dy) => (!L ? null : L.reading(cam) || L.long(cam) ? L.scrolled(cam, -dy) : Math.abs(dx) > Math.abs(dy) * 1.2 ? L.panned(cam, -dx, 0) : null),
     input: (event, cam, phase, spot) => (L && focus && cam.o > 0.5 ? focus.input(event, roomFor(cam), phase, spot) : false),
     give: (name, inputs) => { if (focus) focus.give?.(name, inputs); else { gift = [name, inputs]; bringFocus(); } },
-    rested: (cam) => (L ? L.rested(cam) : null),
+    rested: (cam, how) => (L ? L.rested(cam, how) : null),
     destroy() { destroyed = true; settle(); words.destroy(); focus?.destroy?.(); cloth.destroy?.(); },
   };
 }

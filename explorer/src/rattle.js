@@ -324,8 +324,10 @@ export function safeBack(value) {
 /** The words a back pill uses for where the reader came from. */
 export function backWords(from, fallback = 'where you were') {
   if (/^\/(\?|#|$)/.test(from)) return 'the map';
-  if (from.startsWith('/catalogue')) return 'all components';
-  if (from.startsWith('/contracts')) return 'all contracts';
+  if (/^\/(catalogue|contracts)(\?|#|$)/.test(from)) {
+    const kept = new URLSearchParams(from.split('#')[0].split('?')[1] || ''), what = from.startsWith('/catalogue') ? 'components' : 'contracts';
+    return kept.get('q') ? `your search for “${kept.get('q')}”` : [...kept.keys()].length ? `the ${what} you filtered` : `all ${what}`;
+  }
   if (from.startsWith('/coverage')) return 'the coverage page';
   if (from.startsWith('/guide')) return 'How it works';
   if (from.startsWith('/break')) return 'Break it';

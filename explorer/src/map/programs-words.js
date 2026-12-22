@@ -5,6 +5,8 @@
 import { clear, h } from '../dom.js';
 import { contractHref } from '../rattle.js';
 
+/** A card narrower than this says the question, the line and what is proved, and leaves the rule to the contract's own view. */
+const SLIM = 380;
 const nf = new Intl.NumberFormat('en-GB');
 const KIND = { decisions: 'Decision', predicates: 'Compiled predicate', outcomes: 'Outcome rule', values: 'Computed value', shared: 'Shared contract', dafny: 'Proved in Dafny', unknown: 'Contract' };
 
@@ -15,8 +17,8 @@ export function createWords(host, changed, stage) {
   let shown = null, cards = new Map(), claims = null, questions = null, pointed = null;
   // What the cards say is read by code that comes when the first card is made.
   let texts = false, read = null, asked = null, stop = () => {};
-  const begin = () => (asked ||= new Promise((done) => requestAnimationFrame(done)).then(() => Promise.all([import('../thumbs.js'), import('../program.js'), import('../proofclauses.js')])).then(([thumbs, program, proof]) => {
-    read = { ruleText: thumbs.ruleText, predicateTest: program.predicateTest, headline: proof.headline };
+  const begin = () => (asked ||= new Promise((done) => requestAnimationFrame(done)).then(() => Promise.all([import('../thumbs.js'), import('../program.js'), import('../proofclauses.js'), import('../views/contractparts.js')])).then(([thumbs, program, proof, parts]) => {
+    read = { ruleText: thumbs.ruleText, predicateTest: program.predicateTest, headline: proof.headline, rattleLine: parts.rattleLine };
     const look = () => { if (host.model.programs && !texts) { texts = Boolean(read.ruleText(host.model.components[0]?.rattle?.rules[0]?.name)); if (texts) again(); } };
     stop = thumbs.whenReady(look); look(); if (!texts) again();
   }).catch(() => { asked = null; }));
@@ -26,23 +28,22 @@ export function createWords(host, changed, stage) {
     b.addEventListener('click', () => b.dataset.key && host.go(b.dataset.key, { level: 'lines' }));
     return b;
   });
-  // A wheel over the words moves the drawing under them.
-  root.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    host.canvas.dispatchEvent(new WheelEvent('wheel', { deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode, ctrlKey: e.ctrlKey, metaKey: e.metaKey, clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true }));
-  }, { passive: false });
 
   function card(p, r) {
     const f = p.files.find((v) => v.id === r.file), dafny = r.kind === 'dafny';
     const name = h('button', { type: 'button', class: 'pw-name' }), own = h('span', { class: 'pw-own' });
-    name.addEventListener('click', () => host.go(r.key));
     const line = h('button', { type: 'button', class: 'pw-line' }, `line ${nf.format(r.fileLine)}${p.files.length > 1 ? ` of ${f.name}` : ''}`);
-    line.addEventListener('click', () => host.go(r.key, { level: 'lines' }));
     const claim = h('p', { class: 'pw-claim' }), rule = h('pre', { class: 'pw-rule' }), test = h('pre', { class: 'pw-test', hidden: true });
     const el = h('article', { class: `pw-card pw-card--${r.kind}` },
-      h('p', { class: 'pw-ask' }, name), h('p', { class: 'pw-head' }, h('span', { class: 'pw-kind' }, KIND[r.kind]), ' ', own, ' ', line, ' ', h('span', { class: 'pw-use' }, r.kind === 'predicates' ? 'this helper’s answer comes from the contract' : dafny ? 'runs the proved computation' : 'calls the contract')),
+      h('p', { class: 'pw-ask' }, name), h('p', { class: 'pw-head' }, h('span', { class: 'pw-kind' }, KIND[r.kind]), ' ', own, ' ', line),
       claim, test, rule,
       dafny ? h('a', { class: 'pw-open', href: `/proofs/${encodeURIComponent(r.name)}`, 'data-route': true }, 'Open the proof') : h('a', { class: 'pw-open', href: contractHref(r.name), 'data-route': true }, 'Open the contract'));
+    // The whole card opens its contract, but for its links and a stretch of text being selected. The keys then belong to the map.
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('a') || (!e.target.closest('button') && !window.getSelection()?.isCollapsed)) return;
+      host.go(r.key, line.contains(e.target) ? { level: 'lines' } : {});
+      host.canvas.focus?.({ preventScroll: true });
+    });
     return { el, name, own, claim, test, rule, r };
   }
   const dress = (el, scale) => { for (const v of ['grand', 'large', 'tight']) el.classList.toggle(`is-${v}`, scale === v); };
@@ -76,7 +77,7 @@ export function createWords(host, changed, stage) {
     if (said && c.claim.textContent !== said) c.claim.textContent = said;
     if (tests.has(c.r)) { c.test.textContent = tests.get(c.r); c.test.hidden = false; }
     if (dafny && read && !c.rule.firstChild) c.rule.append(...read.headline(c.r.name).map((v) => h('span', { class: 'pw-ensures' }, `ensures ${v.clause.replace(/\s+/g, ' ')}\n`)));
-    if (t && !c.rule.firstChild) c.rule.append(...t.ensures.map((v) => h('span', { class: 'pw-ensures' }, `ensures ${v}\n`)), h('span', { class: 'pw-body' }, t.body));
+    if (t && !c.rule.firstChild) c.rule.append(...t.ensures.map((v) => h('span', { class: 'pw-ensures' }, `ensures ${v}\n`)), h('span', { class: 'pw-body' }, t.body.split('\n').flatMap((line, i) => [i ? '\n' : '', ...read.rattleLine(line)])));
   }
 
   /**
@@ -92,7 +93,7 @@ export function createWords(host, changed, stage) {
     clear(bench);
     const list = p.items.map((r) => { const c = card(p, r); fill(c); bench.append(c.el); return c.el; });
     const measure = (size) => { for (const el of list) el.dataset.size = size; return list.map((el) => Math.ceil(el.getBoundingClientRect().height)); };
-    const total = (a) => a.reduce((n, v) => n + v, 0), wear = (scale, w) => { dress(bench, scale); for (const el of list) el.style.width = `${Math.floor(w)}px`; };
+    const total = (a) => a.reduce((n, v) => n + v, 0), wear = (scale, w) => { dress(bench, scale); for (const el of list) { el.style.width = `${Math.floor(w)}px`; el.classList.toggle('is-slim', w < SLIM); } };
     const { row, near, big } = stage();
     if (all) {
       const scale = big > 0.5 ? 'large' : 'plain', w = wide(0); wear(scale, w);
@@ -150,6 +151,7 @@ export function createWords(host, changed, stage) {
       if (el.style.width !== wide) el.style.width = wide;
       const says = lift ? 'both' : plan.size[k];
       if (el.dataset.size !== says) el.dataset.size = says;
+      el.classList.toggle('is-slim', plan.wide < SLIM);
       el.classList.toggle('is-raised', lift);
       el.classList.toggle('is-chosen', host.chosen === q.r.key);
       const y = lift ? raise(el, q, c, k, H - box.bottom - 6) : q.y;
@@ -162,6 +164,7 @@ export function createWords(host, changed, stage) {
       const b = more[k], show = !any && r && close;
       b.hidden = !show;
       if (show && b.dataset.key !== r.key) { b.dataset.key = r.key; b.textContent = `${k ? 'Next contract, line' : 'Contract before, line'} ${nf.format(r.fileLine)}: ${questions?.get(r.name) || r.label}`; }
+      if (show) b.style.maxWidth = `${Math.max(180, host.size.w - c[0].x - 24)}px`;
       if (show) b.style.transform = `translate(${c[0].x}px,${k ? H - 60 : box.top + 14}px)`;
     });
   }

@@ -22,7 +22,7 @@ import { flowList } from './contractparts.js';
 import { contractField } from './contract-field.js';
 import { contractPicks, specimen } from './contract-picks.js';
 import { failure } from './component.js';
-import { backToResults, familyWords, keepPlace, kindMark, marked, markedCode, rattleCode, searchBox, welcomeBack } from './listparts.js';
+import { backToResults, familyWords, keepList, keepPlace, kindMark, marked, markedCode, rattleCode, rowKeys, searchBox, welcomeBack } from './listparts.js';
 
 const PAGE = 60;
 // Words the empty page suggests. tests/acceptance.py searches for each of them.
@@ -153,7 +153,7 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
     // The heading folds away with the figure; the same filter in the bar takes the keyboard's place.
     onGroup: (key, id) => { state[key] = id; if (key === 'family') state.owner = ''; commit(); picks[key]?.querySelector('button')?.focus({ preventScroll: true }); },
   });
-  const kindButton = (k, words) => h('button', { type: 'button', class: `kk kind--${k}${words ? '' : ' kk--small'}`, 'data-kind': k, 'aria-pressed': 'false', onclick: () => { state.kind = state.kind === k ? '' : k; commit(); } },
+  const kindButton = (k, words) => h('button', { type: 'button', class: `kk kind--${k}${words ? '' : ' kk--small'}`, 'data-kind': k, 'aria-pressed': 'false', onclick: () => { state.kind = state.kind === k ? '' : k; commit(); if (!kindKey.getClientRects().length) picks.kind?.querySelector('button')?.focus({ preventScroll: true }); } },
     kindMark(k), h('span', { class: 'kk__name' }, kindTitle(k)), ' ', h('span', { class: 'kk__n figures' }), words ? h('span', { class: 'kk__plain' }, words) : null);
   const sharedOnly = kindsHere.filter((k) => !KINDS.includes(k));
   const kindKey = h('div', { class: 'kindkey', role: 'group', 'aria-label': 'Kinds of contract, press one to show only it' },
@@ -186,7 +186,7 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
   }
   function listRow(c) {
     const why = whyFound(c, words);
-    return h('li', { class: `row ctl-row kind--${c.kind}`, id: rowId(c.name) }, h('a', { href: hrefOf(c), 'data-route': '', onclick: () => { memory.last = c.name; } },
+    return h('li', { class: `row ctl-row kind--${c.kind}`, id: rowId(c.name) }, h('a', { href: hrefOf(c), 'data-route': '', onclick: () => { memory.last = c.name; keepOrder(); } },
       thumbs.thumbFor(c.name, { size: 40, label: false }),
       h('span', { class: `row__title${c.question ? ' is-question' : ''}` }, asks(c) === c.name ? markedCode(c.name, words) : marked(asks(c), words)),
       ruleLine(c),
@@ -275,10 +275,13 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
     memory.shown = shown;
     memory.last = '';
     history.replaceState(history.state, '', writeState(new URL(window.location.href), state).href);
-    const deep = listSection.getBoundingClientRect().top < bar.getBoundingClientRect().bottom;
     draw();
-    if (deep) backToResults(listSection, bar);
+    // The figure folds away while a filter is on, so where the results stand is read after the drawing.
+    if (active()) backToResults(listSection, bar);
+    keepOrder();
   }
+  /** The names in the order shown, for the contract page's steps to the one before and after. */
+  const keepOrder = () => keepList(`/contracts${queryOf(state)}`, hits.map((c) => c.name));
   function reset() {
     for (const k of KEYS) state[k] = '';
     search.input.value = '';
@@ -321,7 +324,8 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
     })), withTerms(`${number(n('every'))} of them have the same form: the answer is yes only when every condition is true. The other ${number(all.length - n('every'))} have a different form.`)); });
   }).catch((error) => { if (!signal?.aborted) field.fail(error); });
   if (cameTo) welcomeBack(document.getElementById(cameTo)?.closest('.ctl-row'));
-  return () => { search.stop(); field.destroy(); };
+  const keys = rowKeys(search, page, '.ctl-row > a');
+  return () => { keys(); search.stop(); field.destroy(); };
 }
 
 /** One part of the shared code: what it is for, then what is inside, which opens. */

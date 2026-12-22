@@ -165,23 +165,26 @@ const FIRST_REPEAT = 420, REPEAT = 70;
  * repeats, and the arrow keys step (Page Up and Down by ten). Text that is
  * not a whole number in range is put back when the field is left.
  */
-export function numberField({ value, min = 0, max = 4294967295, label, onChange, className = '' }) {
-  let now = value, timer = 0;
+export function numberField({ value, min = 0, max = 4294967295, label, onChange, className = '', by: unit = 1 }) {
+  let now = value, timer = 0, held = 0, typing = null;
   const clamp = (n) => Math.max(min, Math.min(max, n));
   const field = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', spellcheck: 'false', class: 'numfield__input', role: 'spinbutton', 'aria-label': label, 'aria-valuemin': min, 'aria-valuemax': max });
-  const change = (next) => { const n = clamp(next); if (n === now) return false; now = n; draw(); onChange?.(n); return true; };
+  const why = h('span', { class: 'numfield__why', role: 'status', hidden: true });
+  const change = (next) => { const n = clamp(next); if (n === now) return false; now = n; if (root.hasAttribute('data-bad')) judge(true); draw(); onChange?.(n); return true; };
   const stop = () => { clearTimeout(timer); timer = 0; };
   const hold = (by) => (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     change(now + by);
-    const again = (wait) => { timer = setTimeout(() => { if (change(now + by)) again(REPEAT); }, wait); };
+    held = 0;
+    // The longer it is held, the larger the steps.
+    const again = (wait) => { timer = setTimeout(() => { held += 1; if (change(now + by * 10 ** Math.min(6, Math.floor(held / 14)))) again(REPEAT); }, wait); };
     again(FIRST_REPEAT);
   };
   const stepper = (by, d, word) => h('button', { type: 'button', class: 'numfield__step', tabindex: '-1', 'aria-label': `${word} ${label}`, onpointerdown: hold(by), onpointerup: stop, onpointercancel: stop, onlostpointercapture: stop, onclick: (e) => { if (e.detail === 0) change(now + by); } }, icon(d));
-  const less = stepper(-1, 'M2.5 6h7', 'One less:'), more = stepper(1, 'M2.5 6h7M6 2.5v7', 'One more:');
-  const root = h('span', { class: `numfield ${className}`.trim(), role: 'group', 'aria-label': label }, less, field, more);
+  const less = stepper(-unit, 'M2.5 6h7', unit === 1 ? 'One less:' : `${unit} fewer:`), more = stepper(unit, 'M2.5 6h7M6 2.5v7', unit === 1 ? 'One more:' : `${unit} more:`);
+  const root = h('span', { class: `numfield ${className}`.trim(), role: 'group', 'aria-label': label }, less, field, more, why);
   function draw() {
     field.value = String(now);
     field.setAttribute('aria-valuenow', String(now));
@@ -193,16 +196,32 @@ export function numberField({ value, min = 0, max = 4294967295, label, onChange,
     if (/^\d+$/.test(text)) { const n = Number(text); if (n >= min && n <= max) { change(n); return true; } }
     return false;
   };
-  field.addEventListener('input', () => { const text = field.value; const ok = read(); root.toggleAttribute('data-bad', !ok); if (ok) field.value = text; });
-  field.addEventListener('blur', () => { root.removeAttribute('data-bad'); draw(); });
+  // What cannot be a value stays as it was typed, with the reason under it, and
+  // the value goes back to the one before the typing, never to a part of it.
+  function judge(ok) {
+    root.toggleAttribute('data-bad', !ok);
+    field.setAttribute('aria-invalid', String(!ok));
+    why.hidden = ok;
+    why.textContent = ok ? '' : `Type a whole number from ${min.toLocaleString('en-GB')} to ${max.toLocaleString('en-GB')}. Still using ${now.toLocaleString('en-GB')}.`;
+  }
+  field.addEventListener('focus', () => { typing = now; });
+  field.addEventListener('input', () => {
+    const text = field.value, ok = read();
+    if (!ok && text.trim() && typing !== null) change(typing);
+    field.value = text;
+    judge(ok || !text.trim());
+  });
+  field.addEventListener('blur', () => { typing = null; if (!root.hasAttribute('data-bad')) draw(); });
   field.addEventListener('keydown', (e) => {
-    const by = { ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
-    if (by === undefined && e.key !== 'Enter') return;
+    const bad = root.hasAttribute('data-bad'), by = { ArrowUp: e.shiftKey ? 10 : 1, ArrowDown: e.shiftKey ? -10 : -1, PageUp: 10, PageDown: -10 }[e.key];
+    if (by === undefined && e.key !== 'Enter' && !(e.key === 'Escape' && bad)) return;
     e.preventDefault();
-    if (by) change(now + by); else draw();
+    if (e.key === 'Enter' && bad) return;
+    if (by) change(now + by * unit);
+    judge(true); draw(); typing = now;
   });
   draw();
-  return withValue(root, () => now, (next) => { now = clamp(next); draw(); });
+  return withValue(root, () => now, (next) => { now = clamp(next); judge(true); draw(); });
 }
 
 /** Play or pause, with one step back and one step on: the buttons for motion.js makePlayer. */

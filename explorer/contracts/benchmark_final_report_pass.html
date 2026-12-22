@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T06:08:30+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;5c2f6a8242ae0f7240955137634a5b41f5e05374&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did the whole benchmark audit pass, with every planted cheat caught? · Practical Formal Verification</title>
   <meta name="description" content="benchmark_final_report_pass answers this, and is proved to follow its rule for every input. The emitted component report passes exactly when expected cases are confirmed, the scan is clear and all required validation…">
@@ -47,6 +47,7 @@
   <link rel="preload" as="fetch" crossorigin href="../api/v1/rattle/rules/benchmark_final_report_pass.json">
   <link rel="modulepreload" href="../src/base.js">
   <link rel="modulepreload" href="../src/dom.js">
+  <link rel="modulepreload" href="../src/shortcuts.js">
   <link rel="modulepreload" href="../src/views/contract.js">
   <link rel="modulepreload" href="../src/api.js">
   <link rel="modulepreload" href="../src/evidence.js">
@@ -60,6 +61,7 @@
   <link rel="modulepreload" href="../src/rattle.js">
   <link rel="modulepreload" href="../src/views/contractparts.js">
   <link rel="modulepreload" href="../src/views/component.js">
+  <link rel="modulepreload" href="../src/views/listparts.js">
   <link rel="modulepreload" href="../src/static-api.js">
   <link rel="modulepreload" href="../src/controls.js">
   <link rel="modulepreload" href="../src/instrument-check.js">
@@ -75,10 +77,12 @@
   <link rel="modulepreload" href="../src/program.js">
   <link rel="modulepreload" href="../src/views/programfigure.js">
   <link rel="modulepreload" href="../src/views/sectionbar.js">
+  <link rel="modulepreload" href="../src/lists.js">
   <link rel="modulepreload" href="../src/pictures-window.js">
   <link rel="modulepreload" href="../src/thumb-weave.js">
   <link rel="modulepreload" href="../src/thumb-studio.js">
   <link rel="modulepreload" href="../src/programpaint.js">
+  <link rel="modulepreload" href="../src/rule-line.js">
   <script type="module" src="../src/main.js"></script>
   <link rel="describedby" type="text/plain" href="../llms.txt">
 </head>
@@ -98,6 +102,8 @@
         <a href="../catalogue" data-route data-nav="catalogue">Components</a>
         <a href="../contracts" data-route data-nav="contracts">Contracts</a>
         <a href="../coverage" data-route data-nav="coverage">Coverage</a>
+        <button type="button" class="topbar__tool topbar__tool--find" data-open-find aria-label="Search programs and contracts" title="Search (press /)"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10ZM10.7 10.7 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <button type="button" class="topbar__tool topbar__tool--keys" data-open-controls aria-label="Mouse and keys" title="Mouse and keys (press ?)">?</button>
         <button type="button" class="theme-toggle" role="switch" aria-checked="false" aria-label="Dark theme" data-theme-toggle>
           <span class="theme-toggle__track"><span class="theme-toggle__knob"></span></span>
         </button>
@@ -109,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did the whole benchmark audit pass, with every planted cheat caught?</h1>
 <p>The emitted component report passes exactly when expected cases are confirmed, the scan is clear and all required validation stages pass.</p>
-<p>Function: <code>benchmark_final_report_pass</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/5c2f6a8242ae0f7240955137634a5b41f5e05374/formal/rattle/outcomes/agent_reliability_and_safety.rt#L1-L13">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 1 to 13</a>:</p>
+<p>Function: <code>benchmark_final_report_pass</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/outcomes/agent_reliability_and_safety.rt#L1-L13">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 1 to 13</a>:</p>
 <pre>// agent_benchmark_integrity_anti_gaming_replay
 fn benchmark_final_report_pass(negatives_matched: bool, scan_clear: bool, projection: bool, evaluator_policy: bool, benchmark_cases: bool, observations: bool, source_imports: bool, public_trace_validation: bool) -&gt; bool
     ensures { result ≡ (negatives_matched &amp;&amp; scan_clear &amp;&amp; projection &amp;&amp; evaluator_policy &amp;&amp; benchmark_cases &amp;&amp; observations &amp;&amp; source_imports &amp;&amp; public_trace_validation) }

@@ -138,6 +138,14 @@ export function term(id, text = null) {
     if (el.matches(':focus-visible')) openPopover(el, body());
   });
   el.addEventListener('blur', (e) => { if (openPop?.anchor === el && !openPop.box.contains(e.relatedTarget)) closePop(); });
+  // Once Enter has pinned the definition, Tab goes into it, and from its link back to where the word stands.
+  el.addEventListener('keydown', (e) => {
+    const link = e.key === 'Tab' && !e.shiftKey && openPop?.anchor === el && openPop.pinned && openPop.box.querySelector('a');
+    if (!link) return;
+    e.preventDefault();
+    link.focus();
+    link.addEventListener('keydown', (k) => { if (k.key !== 'Tab') return; quiet = el; closePop(); el.focus({ preventScroll: true }); if (k.shiftKey) k.preventDefault(); });
+  });
   el.addEventListener('click', () => {
     if (openPop?.anchor === el && openPop.pinned) closePop();
     else { clearTimeout(openTimer); openPopover(el, body(), { pinned: true }); }

@@ -1,6 +1,6 @@
 // The map's engine. It holds the canvas, the one frame loop, the pointer,
 // wheel and keys, what is chosen and lit, the flights between two views,
-// the way back up and the place in the address. What stands where, and how
+// the way back out and the place in the address. What stands where, and how
 // it is drawn, is the scene's business (programs.js): this file would serve
 // another drawing with the same methods.
 //
@@ -25,6 +25,7 @@ import { things } from './things.js';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const HOVER_REST = 0.3;
 const LEVEL_NUMBER = { whole: 0, family: 1, program: 2, lines: 3, contract: 4 };
+const MAC = /Mac|iP/.test(globalThis.navigator?.platform || '');
 const nameOfLevel = (l) => (typeof l === 'number' ? Object.keys(LEVEL_NUMBER)[l] : l) || undefined;
 
 /** The maker of the drawing for a phone, or for a wider window, read when it is first wanted. */
@@ -123,7 +124,7 @@ export function createMap(canvas, model, hooks = {}) {
   const help = document.createElement('p');
   help.className = 'sr-only';
   help.id = 'map-keys';
-  help.textContent = 'Left and right arrows go from one program to the next, up and down along its contracts. Enter goes closer, and then opens the page of the chosen thing. Escape goes back up. Plus and minus zoom, and 0 shows the whole map. The Programs and Contracts pages list everything that is drawn here.';
+  help.textContent = 'Left and right arrows go from one program to the next, up and down along its contracts. Enter goes closer, and then opens the page of the chosen thing. Escape goes back up. Plus and minus zoom, and 0 shows the whole map. The slider called How close the map is goes from the whole map to the last line of a program. A question mark opens the list of controls. The Programs and Contracts pages list everything that is drawn here.';
   for (const [name, value] of [['tabindex', '0'], ['role', 'application'], ['aria-roledescription', 'map'], ['aria-describedby', help.id], ['aria-label', `Map of ${count(model.components.length, 'Python program')} and the proved contracts they call`]]) canvas.setAttribute?.(name, value);
   overlay.after?.(help);
   const host = {
@@ -159,7 +160,7 @@ export function createMap(canvas, model, hooks = {}) {
   }
 
   /* ---- Where the reader is ------------------------------------------------------------ */
-  let told = null;
+  let told = null, opened = null;   // `opened`: the family the reader went to, on the way in
   const placeAt = (c = cam) => {
     const p = { level: 'whole', family: null, comp: null, contract: null, line: null, owner: null, ...scene.placeOf(c) };
     const host = !p.owner && p.contract ? all.get(`contract:${p.contract}`)?.host : null;
@@ -174,6 +175,7 @@ export function createMap(canvas, model, hooks = {}) {
     const p = place();
     if (!samePlace(p, told)) {
       told = p;
+      if (p.level === 'whole') opened = null; else if (p.level === 'family' && step) opened = p.family;
       aimHover();
       hooks.onPlace?.(p, { step });
     } else if (p.line !== told.line) {
@@ -232,13 +234,15 @@ export function createMap(canvas, model, hooks = {}) {
     }, { ms, ease: EASE.linear, done: () => { glide = null; settle(); } });
     glide = run;
   }
-  let settling = 0;
+  // Which way the hand last zoomed, and what was chosen when it came all the way out.
+  let settling = 0, outward = false, left = null;
   function settle() {
     clearTimeout(settling);
     settling = setTimeout(() => {
-      if (destroyed || flight || glide || pointers.size) return;
-      const to = scene.rested?.(cam);
+      if (destroyed || flight || glide || towed || pointers.size) return;
+      const to = scene.rested?.(cam, { out: outward, insets });
       if (to) move(to, { ms: 320, whole: scene.isHome?.(to) || false, step: false });
+      if (outward && selected && scene.isHome?.(to || cam)) { left = selected; select(null, { camera: false, source: 'view' }); }
       followPlace();
     }, 180);
   }
@@ -263,6 +267,7 @@ export function createMap(canvas, model, hooks = {}) {
   let isReady = false, later = null;
   function flyTo(key, { ms = 0, ...how } = {}) {
     if (!isReady) return new Promise((ok) => { later?.ok(false); later = { key, how, ok }; });
+    turn = { at: turn.at, asked: turn.asked, does: null, zoomed: -1e9, sum: 0 };   // what the wheel was doing is over
     makeRoom(how.insets);
     const to = targetFor(key, how);
     if (to) give(key, how.inputs);
@@ -313,7 +318,12 @@ export function createMap(canvas, model, hooks = {}) {
 
   /** What a press on a hit does: closer, one level at a time. */
   function press(hit) {
-    if (!hit) { if (selected) select(null, { source: 'pointer' }); return; }
+    if (!hit) {
+      const { level } = place();
+      // Beside a program there is nothing but the way out; a contract is left by its own controls.
+      if (!isPhone && (level === 'program' || level === 'lines')) up(); else if (selected && level !== 'contract') select(null, { source: 'pointer' });
+      return;
+    }
     const o = all.get(hit.key), here = place();
     if (!o) return;
     const inside = here.comp && all.owner(o) === here.comp && LEVEL_NUMBER[here.level] >= 2;
@@ -322,31 +332,38 @@ export function createMap(canvas, model, hooks = {}) {
     if (o.type === 'kernel' && inside && hit.line) { select(o.key, { source: 'pointer', level: 'lines', line: hit.line }); return; }
     select(o.key, { source: 'pointer' });
   }
-  /** One level back up. False when there is nowhere further to go. */
+  /**
+   * Where one step out goes: the key of the thing around this one, or '' for
+   * the whole map. A program opened straight from the whole map goes back
+   * there; its family comes between only when the reader opened the family.
+   */
+  function outOf(p = place()) {
+    if (p.level === 'contract' || p.level === 'lines') { const from = p.comp ? `comp:${p.comp}` : p.owner; return from && scene.cameraFor(from, { insets }) ? from : ''; }
+    return p.level === 'program' && p.family && (isPhone || opened === p.family) ? `family:${p.family}` : '';
+  }
+  /** One level back out. False when there is nowhere further to go. */
   function up() {
-    const p = place();
-    if (p.level === 'contract' || p.level === 'lines') {
-      const from = p.comp ? `comp:${p.comp}` : p.owner;
-      select(from && scene.cameraFor(from, { insets }) ? from : null, { camera: from ? true : 'fit', source: 'up' });
-      return true;
-    }
-    if (p.level === 'program' && p.family) { select(`family:${p.family}`, { source: 'up' }); return true; }
+    const p = place(), to = outOf(p), mine = selected && all.get(selected);
+    // The contract just left stays chosen beside its program.
+    if (to && mine?.type === 'contract' && p.comp && all.owner(mine) === p.comp && LEVEL_NUMBER[p.level] > 2) { select(selected, { source: 'up', level: 'program' }); return true; }
+    if (to) { select(to, { source: 'up' }); return true; }
     // Out of a level, a map that scrolls comes back where the reader left it.
     const above = p.level !== 'whole' ? scene.above?.(flight?.to || cam) : null;
     if (above) { select(null, { source: 'up' }); move(above, { whole: scene.isHome?.(above) || false }); return true; }
     if (p.level !== 'whole' || selected || !fitted) { select(null, { camera: 'fit', source: 'up' }); return true; }
     return false;
   }
-  function step(dx, dy) {
-    const from = selected && all.get(selected) ? selected : keyOf(place());
-    const to = scene.next(flight?.to || cam, from, dx, dy);
+  function step(dx, dy, how = {}) {
+    const from = selected && all.get(selected) ? selected : keyOf(place()) || left;
+    const to = scene.next(flight?.to || cam, from, dx, dy, how);
     if (!to || to === from) return false;
     const p = place(), o = all.get(to);
-    // On the whole map a key lights the next thing where it stands; Enter goes
-    // to it. Closer in, the view goes along and the level stays as it is.
-    select(to, { source: 'key', camera: p.level !== 'whole', level: o?.type === 'contract' ? (p.level === 'lines' || p.level === 'contract' ? p.level : 'program') : undefined });
+    // On the whole map and at a family a key lights the next thing where it
+    // stands; Enter goes to it. Closer in, the view goes along and the level stays.
+    select(to, { source: 'key', camera: !['whole', 'family'].includes(p.level) || o?.type === 'family', level: o?.type === 'contract' ? (p.level === 'lines' || p.level === 'contract' ? p.level : 'program') : undefined });
     return true;
   }
+  const along = (by) => { const p = place(); return p.level === 'contract' && p.comp ? [0, Math.sign(by)] : [Math.sign(by), 0]; };
   function goTo(where, { animate = true } = {}) {
     const p = typeof where === 'string' ? placeOf(where) : where?.key ? where : where ? { key: keyOf(where), level: where.level, line: where.line } : null;
     if (!p?.key || !all.get(p.key)) { selected = null; aim(); if (animate || !isReady) return fit(); makeRoom(); return jump(scene.home(), true); }
@@ -360,13 +377,18 @@ export function createMap(canvas, model, hooks = {}) {
   function jump(to, whole) { stopFlight(); if (!to) return Promise.resolve(false); cam = to; fitted = whole; tellView(); tellPlace(); request(); return Promise.resolve(true); }
 
   /* ---- Under the pointer ---------------------------------------------------------------------- */
+  /** The cursor over empty ground: a press there goes back out, or a drag moves the drawing. */
+  function resting() {
+    const { level } = place();
+    return isPhone || level === 'contract' ? '' : level === 'program' || level === 'lines' ? 'zoom-out' : fitted ? '' : 'grab';
+  }
   function setHover(o, source, at = null, hit = null) {
     const key = o ? o.key : null, line = hit?.line || null;
-    if (key === hover && line === (hoverLine?.line || null)) return;
+    if (key === hover && line === (hoverLine?.line || null)) { if (!key && canvas.style && source === 'pointer' && !drag) canvas.style.cursor = resting(); return; }
     const same = key === hover;
     hover = key; hoverBy = source;
     hoverLine = line && o ? { comp: all.owner(o), file: hit.file || null, line } : null;
-    if (canvas.style && source === 'pointer') canvas.style.cursor = key ? 'pointer' : '';
+    if (canvas.style && source === 'pointer') canvas.style.cursor = key ? 'pointer' : resting();
     // A note drawn on the map already says what a label at the pointer would.
     hooks.onHover?.(hit?.part === 'callout' ? null : o, { x: at?.x ?? null, y: at?.y ?? null, box: key ? boxOf(key) : null, cell: cellOf(o), line, file: hit?.file || null, part: hit?.part || null, source, same });
     if (!same) aimHover();
@@ -402,6 +424,7 @@ export function createMap(canvas, model, hooks = {}) {
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [x, y]);
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+      if (Math.abs(d - pinch.d) > 0.5) outward = d < pinch.d;
       handMove(scene.panned(scene.zoomed(cam, d / Math.max(1, pinch.d), cx, cy), cx - pinch.x, cy - pinch.y));
       pinch = { d, x: cx, y: cy }; moved = pinched = true;
       return;
@@ -416,7 +439,7 @@ export function createMap(canvas, model, hooks = {}) {
       if (dx || dy) handMove(scene.panned(cam, dx, dy));
       return;
     }
-    if (used(e, 'move')) { setHover(null, 'pointer'); return; }
+    if (used(e, 'move')) { setHover(null, 'pointer'); if (canvas.style) canvas.style.cursor = 'crosshair'; return; }
     if (e.pointerType === 'touch' || flight) return;
     const hit = scene.pick(cam, x, y, 3);
     setHover(hit ? all.get(hit.key) : null, 'pointer', { x: e.clientX, y: e.clientY }, hit);
@@ -426,7 +449,7 @@ export function createMap(canvas, model, hooks = {}) {
     pinch = null;
     drag = null;
     if (pointers.size === 1) { const [x, y] = [...pointers.values()][0]; drag = { x, y, x0: x, y0: y }; moved = true; }
-    if (!pointers.size && canvas.style) canvas.style.cursor = hover ? 'pointer' : '';
+    if (!pointers.size && canvas.style) canvas.style.cursor = hover ? 'pointer' : resting();
   };
   on(canvas, 'pointerup', (e) => {
     if (used(e, 'up') || !pointers.has(e.pointerId)) return;
@@ -437,18 +460,61 @@ export function createMap(canvas, model, hooks = {}) {
     const hit = scene.pick(cam, x, y, e.pointerType === 'touch' ? 12 : 4);
     const again = hit && last.key === hit.key && e.timeStamp - last.t < 380;
     last = { t: e.timeStamp || 0, key: hit?.key || null };
+    if (hit && (e.metaKey || (e.ctrlKey && !MAC))) { openAside(hit); return; }
+    // Two presses on a line of code choose a word there, as in an editor, and leave the page alone.
+    if (again && hit.part === 'source' && LEVEL_NUMBER[place().level] >= 2) return;
     if (again) { const o = all.get(hit.key); if (o) hooks.onOpen?.(o); return; }
     press(hit);
   });
+  /** A press with the middle button, or with Command or Ctrl held: the thing's page, in a tab of its own. */
+  function openAside(hit) { const o = hit && all.get(hit.key); if (o) hooks.onOpen?.(o, { aside: true }); }
+  on(canvas, 'auxclick', (e) => { if (held || e.button !== 1) return; e.preventDefault?.(); openAside(scene.pick(cam, ...spot(e), 4)); });
   on(canvas, 'pointercancel', release);
   on(canvas, 'pointerleave', (e) => { used(e, 'leave'); if (!pointers.size && hoverBy === 'pointer') setHover(null, 'pointer'); });
+  // One turn of the wheel, or one stroke of two fingers, does one thing until
+  // it pauses: it zooms, or it scrolls the text. Zooming in therefore stops at
+  // the text and never runs on into it, and turning back soon after comes back
+  // out. A turn that opened or left a contract is spent.
+  const PAUSE = 240, TURN_BACK = 2500, FIRM = 130, CLICKS = 1500;   // single clicks of a wheel add up
+  let turn = { at: -1e9, does: null, zoomed: -1e9, sum: 0 };
+  /** The scrolling box of the page under the wheel, when it can still go that way. */
+  const boxUnder = (e, dy) => { const box = e.target?.closest?.('.cloth-view'); return box && (dy > 0 ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : box.scrollTop > 0) ? box : null; };
   function wheel(e) {
     if (held) return;
-    if (e.cancelable !== false) e.preventDefault();
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? size.h : 1, dx = (e.deltaX || 0) * unit, dy = e.deltaY * unit, [x, y] = spot(e);
+    const at = e.timeStamp || performance.now(), asked = Boolean(e.ctrlKey || e.metaKey), fresh = !turn.does || at - turn.at > PAUSE || asked !== turn.asked;
+    if (!asked && (fresh || turn.does === 'box') && boxUnder(e, dy)) { turn = { ...turn, at, asked, does: 'box', sum: 0 }; return; }
+    if (e.cancelable !== false) e.preventDefault();
     setHover(null, 'pointer');
-    const read = !e.ctrlKey && !e.metaKey ? scene.scrolled?.(cam, dx, dy, x, y) : null;
-    handMove(read || scene.zoomed(cam, Math.exp(-clamp(dy, -160, 160) * (e.ctrlKey ? 0.011 : 0.003)), x, y));
+    if (isPhone) { outward = dy > 0; handMove((!asked && scene.scrolled?.(cam, dx, dy, x, y)) || scene.zoomed(cam, Math.exp(-clamp(dy, -160, 160) * (e.ctrlKey ? 0.011 : 0.003)), x, y)); return; }
+    if (flight && (fresh || turn.does !== 'spent')) { cam = flight.to; stopFlight(); }   // a new turn starts from where the view was going
+    const { level } = place(), text = !asked && (level === 'lines' || level === 'program') ? scene.scrolled?.(cam, dx, dy, x, y) : null;
+    if (fresh) {
+      const back = dy > 0 && !outward && at - turn.zoomed < TURN_BACK;
+      turn = { at, asked, zoomed: turn.zoomed, sum: at - turn.at < CLICKS ? turn.sum : 0, does: text && !back ? 'read' : 'zoom' };
+    }
+    turn.at = at;
+    if (turn.does === 'spent' || turn.does === 'box') return;
+    if (turn.does === 'read') {
+      const still = !text || text === cam;
+      if (!still) { turn.moved = true; turn.zoomed = -1e9; turn.sum = 0; handMove(text); return; }
+      // At the foot of the file a new turn goes on out of it.
+      if (dy <= 0 || turn.moved) return;
+      turn.sum += dy;
+      if (turn.sum >= FIRM) { up(); turn.does = 'spent'; }
+      return;
+    }
+    // A stroke sideways moves the drawing along, near or far.
+    if (!asked && Math.abs(dx) > Math.abs(dy) * 1.2) { handMove(scene.panned(cam, -dx, 0)); return; }
+    outward = dy > 0;
+    turn.zoomed = at;
+    if (level === 'contract') { turn.sum = outward ? turn.sum + dy : 0; if (turn.sum >= FIRM) { up(); turn.does = 'spent'; } return; }
+    // Beside a program, in on a contract opens it.
+    if (level === 'program' && !outward) {
+      const hit = scene.pick(cam, x, y, 0), o = hit && ['cell', 'callout'].includes(hit.part) ? all.get(hit.key) : null;
+      if (o?.type === 'contract' && all.owner(o) === place().comp) { turn.sum -= dy; if (turn.sum >= FIRM) { select(o.key, { source: 'pointer', level: 'contract' }); turn.does = 'spent'; } return; }
+    }
+    handMove(scene.zoomed(cam, Math.exp(-clamp(dy, -160, 160) * (e.ctrlKey ? 0.011 : 0.004)), x, y));
   }
   on(canvas, 'wheel', wheel, { passive: false });
   on(overlay, 'wheel', wheel, { passive: false });
@@ -457,11 +523,17 @@ export function createMap(canvas, model, hooks = {}) {
     if (used(e, 'key')) { e.preventDefault(); return; }
     const arrow = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
     const middle = [size.w / 2, size.h / 2];
-    if (arrow) step(...arrow);
+    // At a contract the arrows set its inputs, so one pressed before its picture is ready goes nowhere else.
+    if (arrow && place().level === 'contract') { /* not yet */ }
+    else if (arrow) step(...arrow);
     else if (e.key === 'Enter') closer();
     else if (e.key === '+' || e.key === '=') zoomBy(1.5);
     else if (e.key === '-' || e.key === '_') zoomBy(1 / 1.5);
-    else if (e.key === '0' || e.key === 'Home') select(null, { camera: 'fit', source: 'key' });
+    else if ((e.key === 'Home' || e.key === 'End') && place().comp && LEVEL_NUMBER[place().level] >= 2) {
+      // The first or the last line of the program; at a contract neither means anything.
+      const { comp, level } = place(), facts = scene.lift?.(cam, `comp:${comp}`);
+      if (level !== 'contract' && facts) travel(e.key === 'Home' ? facts.stops.lines : 1, { key: `comp:${comp}`, animate: true, step: true });
+    } else if (e.key === '0' || e.key === 'Home') select(null, { camera: 'fit', source: 'key' });
     else if (e.key === 'PageDown' || e.key === 'PageUp') { const to = scene.scrolled?.(cam, 0, (e.key === 'PageDown' ? 0.8 : -0.8) * size.h, ...middle); if (!to) return; handMove(to); } else return;
     e.preventDefault();
   });
@@ -469,15 +541,33 @@ export function createMap(canvas, model, hooks = {}) {
   function closer() {
     const p = place(), o = selected && all.get(selected);
     if (!o) { step(1, 0); return; }
-    if (o.type === 'contract') { if (p.level === 'contract') hooks.onOpen?.(o); else select(o.key, { source: 'key', level: p.level === 'whole' && o.comp ? 'program' : 'contract' }); return; }
+    if (o.type === 'contract') { if (p.level === 'contract') hooks.onOpen?.(o); else select(o.key, { source: 'key', level: ['whole', 'family'].includes(p.level) && o.comp ? 'program' : 'contract' }); return; }
     if (o.type === 'component' && p.comp === o.id && LEVEL_NUMBER[p.level] >= 2) { hooks.onOpen?.(o); return; }
     if (o.type === 'family') { step(1, 0); return; }
     if (o.type === 'component') { select(o.key, { source: 'key' }); return; }
     hooks.onOpen?.(o);
   }
   function zoomBy(f, { x = size.w / 2, y = size.h / 2 } = {}) {
+    outward = f < 1;
+    if (outward && place().level === 'contract') { up(); return Promise.resolve(true); }
     const to = scene.zoomed(flight?.to || cam, f, x, y);
     return move(to, { ms: 260, whole: scene.isHome?.(to) || false, step: false }).then((ok) => { if (ok) settle(); return ok; });
+  }
+
+  /* ---- The lift ------------------------------------------------------------------------------------- */
+  let towed = 0;
+  const lift = () => (isPhone ? null : scene.lift?.(cam, selected || left) || null);
+  /** Go to a place on the lift's rail, 0 the whole map to 1 the last line of `key`. */
+  function travel(v, { key, animate = false, step = false } = {}) {
+    const to = scene.liftCam?.(v, key, insets);
+    if (!to) return;
+    outward = false;
+    if (scene.isHome?.(to) && selected) { left = selected; select(null, { camera: false, source: 'view' }); }
+    clearTimeout(towed); towed = 0;
+    if (animate) { move(to, { whole: scene.isHome?.(to) || false, step }).then((ok) => { if (ok) followPlace(); }); return; }
+    // Under the hand it goes at once, and nothing else moves the view until the hand rests.
+    towed = setTimeout(() => { towed = 0; if (!destroyed && !flight) followPlace(); }, 320);
+    handMove(to);
   }
 
   /* ---- Boxes, layers ------------------------------------------------------------------------------ */
@@ -615,8 +705,13 @@ export function createMap(canvas, model, hooks = {}) {
   const address = () => hashOf(place(), selected || '');
 
   return {
-    select, flyTo, fit, up, goTo, place, boxOf, setLayer, zoomBy, view,
-    step: (by) => step(Math.sign(by), 0),
+    /** The whole map, where the reader left it when the drawing scrolls. */
+    home() { const to = place().level !== 'whole' ? scene.above?.(flight?.to || cam) : null; return to ? move(to, { whole: scene.isHome?.(to) || false, step: false }) : fit(); },
+    select, flyTo, fit, up, outOf, goTo, place, lift, travel, boxOf, setLayer, zoomBy, view,
+    /** The one before or after: the next family, the next program or, at a contract, the next contract of its program. */
+    step: (by) => step(...along(by), { wide: true }),
+    /** What a step before or after would reach, or null at an end. */
+    beside(by) { const from = selected && all.get(selected) ? selected : keyOf(place()) || left, to = scene.next(cam, from, ...along(by), { wide: true }), p = place(); return to && to !== from && to !== keyOf({ ...p, contract: null }) && to !== `comp:${p.comp}` ? to : null; },
     address, hash: address,
     focus: (key) => flyTo(key),
     ready: Promise.resolve(scene.ready),
@@ -655,7 +750,7 @@ export function createMap(canvas, model, hooks = {}) {
       destroyed = true;
       stopFlight();
       for (const r of [fade, openRun, ...Object.values(layerRuns)]) r?.cancel();
-      clearTimeout(settling); clearTimeout(lineTimer); clearTimeout(spotTimer);
+      clearTimeout(settling); clearTimeout(lineTimer); clearTimeout(spotTimer); clearTimeout(towed);
       if (frameId) cancelAnimationFrame(frameId);
       frameId = 0;
       observer?.disconnect();
