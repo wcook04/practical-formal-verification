@@ -5,6 +5,8 @@
 // it is put back where it was, so nothing under the reader's eye changes place.
 
 import { h } from '../../dom.js';
+import { PHONE } from '../../map/place.js';
+import { liftRoom } from './lift.js';
 
 const BAR = 52;
 
@@ -15,7 +17,7 @@ export function makeFold(explorer, { cover, engine, onUp, onFind, busy }) {
   const find = h('button', { type: 'button', class: 'mfindbtn', 'aria-label': 'Search programs and contracts', onclick: onFind });
   const bar = h('div', { class: 'mbar', hidden: true }, up, name, find);
   explorer.append(bar);
-  let folded = false, top = 0, bottom = 0, timer = 0, y = 0;
+  let folded = false, top = 0, bottom = 0, left = 0, timer = 0, y = 0;
 
   const down = new Set();    // the fingers on the page
   let lifted = -1e9;
@@ -27,10 +29,11 @@ export function makeFold(explorer, { cover, engine, onUp, onFind, busy }) {
   /** Tell the drawing what covers it, and keep the same thing under the same place on the screen. */
   function inset(next, low = bottom) {
     const map = engine();
-    if (!map || (next === top && low === bottom)) return;
+    const beside = liftRoom();
+    if (!map || (next === top && low === bottom && beside === left)) return;
     const { cam, fitted } = map.view(), by = next - top;
-    top = next; bottom = low;
-    map.setInsets({ top, right: 0, bottom, left: 0 });
+    top = next; bottom = low; left = beside;
+    map.setInsets({ top, right: 0, bottom, left });
     if (cam.y > 0) map.setView({ cam: { ...cam, y: Math.max(0, cam.y + by) }, fitted }, { animate: false });
   }
   function place() {
@@ -59,6 +62,8 @@ export function makeFold(explorer, { cover, engine, onUp, onFind, busy }) {
     if (!narrow.matches) { bar.hidden = true; explorer.classList.remove('is-folded'); inset(0); } else { inset(tall()); place(); }
   };
   narrow.addEventListener('change', again);
+  const wide = matchMedia('(min-width: 2000px)'), phone = matchMedia(PHONE);
+  for (const m of [wide, phone]) m.addEventListener('change', again);
   explorer.addEventListener('pointerdown', press, { passive: true });
   addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
   explorer.classList.toggle('is-over', narrow.matches);
@@ -71,6 +76,6 @@ export function makeFold(explorer, { cover, engine, onUp, onFind, busy }) {
     /** A new place: its own head comes back when the drawing stands at its top. */
     show(words, upTo) { name.textContent = words; up.setAttribute('aria-label', upTo); up.title = upTo; },
     covered(low) { inset(narrow.matches ? top : 0, low); },
-    destroy() { clearTimeout(timer); heights.disconnect(); narrow.removeEventListener('change', again); removeEventListener('pointerup', lift); removeEventListener('pointercancel', lift); },
+    destroy() { clearTimeout(timer); heights.disconnect(); for (const m of [narrow, wide, phone]) m.removeEventListener('change', again); removeEventListener('pointerup', lift); removeEventListener('pointercancel', lift); },
   };
 }

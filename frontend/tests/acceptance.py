@@ -243,7 +243,13 @@ def map_checks(browser, base, check, out):
     check("arrow and Enter go to a program, and the next one is a button away", first != second and "#o=comp%3A" in page.url, f"{first}, then {second}")
     page.locator(".explorer canvas").focus()
     page.keyboard.press("Escape")
+    level("whole")
+    check("Escape from a program opened on the whole map goes back to the whole map", "at=" not in page.url, page.url)
+    page.go_back()
+    level("program")
+    page.locator(".mcrumbs button").nth(1).click()
     level("family")
+    page.wait_for_timeout(700)
     family = title()
     totals = page.evaluate("[...document.querySelectorAll('.mkind:not([data-kind=dafny]) [data-n]')].reduce((n, e) => n + Number(e.textContent), 0)")
     lead = int(page.locator(".mkey__lead b").inner_text())
@@ -564,6 +570,157 @@ def walk_checks(browser, base, check, out):
         ctx.close()
 
 
+def controls_checks(browser, base, check, out):
+    """The lift, the keys that work on every page, and the ways on from a contract and a list."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 790}, color_scheme="dark", reduced_motion="reduce")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
+    def level(name):
+        page.wait_for_function("l => document.querySelector('.explorer')?.dataset.level === l", arg=name, timeout=30000)
+
+    def at():
+        return int(page.locator(".lift__cabin").get_attribute("aria-valuenow"))
+
+    # The lift, by dragging, by the wheel once pressed, and by keys.
+    page.goto(f"{base}/#o=comp%3Aagent_benchmark_integrity_anti_gaming_replay", wait_until="load")
+    level("program")
+    page.wait_for_selector(".lift:not([hidden])", timeout=60000)
+    box, rail = page.locator(".lift__cabin").bounding_box(), page.locator(".lift__rail").bounding_box()
+    x = box["x"] + box["width"] / 2
+    page.mouse.move(x, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(x, rail["y"] + rail["height"] * 0.8, steps=8)
+    page.mouse.up()
+    level("lines")
+    check("dragging the lift down goes to the code of the same program", at() > 60 and "agent_benchmark_integrity" in page.url, f"{at()}, {page.url}")
+    box = page.locator(".lift__cabin").bounding_box()
+    page.mouse.click(x, box["y"] + box["height"] / 2)
+    check("a press lights the lift", page.locator(".lift.is-on").count() == 1)
+    page.mouse.move(700, 450)
+    for _ in range(40):
+        page.mouse.wheel(0, -120)
+        page.wait_for_timeout(16)
+        if page.locator(".explorer").get_attribute("data-level") == "whole":
+            break
+    level("whole")
+    check("with the lift lit, the wheel travels from the code to the whole map", at() < 13, at())
+    page.locator(".lift__cabin").focus()
+    page.keyboard.press("Escape")
+    check("Escape lets go of the lift", page.locator(".lift.is-on").count() == 0)
+    page.keyboard.press("End")
+    level("lines")
+    check("End on the lift goes to the last line", at() == 100, at())
+
+    # The arrows name what they reach, and Down in the code is the next contract below.
+    page.goto("about:blank")
+    page.goto(f"{base}/", wait_until="load")
+    page.wait_for_function("document.querySelector('.mhead__line b')", timeout=60000)
+    page.locator(".explorer canvas").first.focus()
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function("[...document.querySelectorAll('.mlabel:not([hidden])')].some((e) => /A Python program of/.test(e.textContent))", timeout=20000)
+    check("an arrow key names the program it reached, and the address follows", "#o=comp%3A" in page.url, page.url)
+    page.goto("about:blank")
+    page.goto(f"{base}/#o=comp%3Abelief_state_process_reward_replay&at=lines&line=1951", wait_until="load")
+    level("lines")
+    page.locator(".explorer canvas").first.focus()
+    page.keyboard.press("ArrowDown")
+    page.wait_for_function("Number(new URLSearchParams(location.hash.slice(1)).get('line')) > 1951", timeout=20000)
+    check("Down in the code goes to the next contract below", "contract%3A" in page.url, page.url)
+
+    # One journey by the wheel is one entry in the history, so Back undoes it.
+    page.goto("about:blank")
+    page.goto(f"{base}/", wait_until="load")
+    page.wait_for_function("document.querySelector('.mhead__line b')", timeout=60000)
+    level("whole")
+    page.mouse.move(700, 400)
+    before = page.evaluate("history.length")
+    for _ in range(40):
+        page.mouse.wheel(0, -100)
+        page.wait_for_timeout(40)
+        if page.locator(".explorer").get_attribute("data-level") != "whole":
+            break
+    page.wait_for_timeout(800)
+    closer, added = page.locator(".explorer").get_attribute("data-level"), page.evaluate("history.length") - before
+    page.go_back()
+    level("whole")
+    check("Back after scrolling in returns to the whole map", closer != "whole" and added == 1, f"{closer}, {added} entries")
+
+    # The same from a program chosen on the whole map, down to its code by the lift; a reload keeps the place too.
+    page.locator(".explorer canvas").first.focus()
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function("location.hash.endsWith('&at=whole')", timeout=20000)
+    chosen = page.url
+    page.locator(".lift__cabin").focus()
+    page.keyboard.press("End")
+    level("lines")
+    page.wait_for_timeout(800)
+    check("the lift goes down into the program chosen on the whole map", chosen.split("#")[1].split("&")[0] in page.url, f"{chosen}, {page.url}")
+    page.go_back()
+    level("whole")
+    check("Back from the code returns to the whole map, with the program still chosen", page.url == chosen, f"{chosen}, {page.url}")
+    page.reload(wait_until="load")
+    page.wait_for_function("document.querySelector('.mhead__line b')", timeout=60000)
+    page.wait_for_timeout(800)
+    check("a reload keeps the whole map and the chosen program", page.locator(".explorer").get_attribute("data-level") == "whole" and page.url == chosen, page.url)
+
+    # Search and the list of controls on another page, and the switch for the single keys.
+    page.goto(f"{base}/coverage", wait_until="load")
+    page.wait_for_selector("h1", timeout=60000)
+    page.keyboard.press("/")
+    page.wait_for_selector("dialog[open] .msearch__input", timeout=30000)
+    page.keyboard.type("budget")
+    page.wait_for_selector("dialog[open] [role=option]", timeout=60000)
+    page.screenshot(path=str(out / "search-panel.png"))
+    page.keyboard.press("Enter")
+    page.wait_for_function("!location.pathname.endsWith('/coverage')", timeout=30000)
+    check("the search on another page opens what it found, on the map where it has no page", "#o=host%3Abudget" in page.url, page.url)
+    page.goto(f"{base}/coverage", wait_until="load")
+    page.wait_for_selector("h1", timeout=60000)
+    page.keyboard.press("?")
+    page.wait_for_selector("#single-keys", timeout=30000)
+    page.screenshot(path=str(out / "controls-list.png"))
+    page.locator("#single-keys").uncheck()
+    page.keyboard.press("Escape")
+    page.keyboard.press("?")
+    page.wait_for_timeout(400)
+    check("the switch turns the single keys off", page.locator("dialog[open]").count() == 0)
+    page.evaluate("localStorage.removeItem('pfv-single-keys')")
+
+    # A number out of range stays as typed, says why and changes nothing.
+    page.goto(f"{base}/contracts/affinity_clock_distance", wait_until="load")
+    page.wait_for_selector(".ctp-answer", timeout=60000)
+    field, answer = page.locator(".numfield__input").first, page.locator(".ctp-answer")
+    before = answer.inner_text()
+    field.fill("5000000000")
+    check("a number too large stays as typed, with the limits, and the answer is unchanged",
+          field.input_value() == "5000000000" and "4,294,967,295" in page.locator(".numfield__why").first.inner_text() and answer.inner_text() == before, answer.inner_text())
+    field.fill("700")
+    page.keyboard.press("Tab")
+    page.wait_for_url(re.compile(r"in=700\."), timeout=10000)
+    changed = answer.inner_text()
+    page.reload(wait_until="load")
+    page.wait_for_function("t => document.querySelector('.ctp-answer')?.innerText === t", arg=changed, timeout=60000)
+    check("the inputs are kept in the address", changed != before, changed)
+
+    # A list by keyboard: to a row, into it, on to the next, and back to the row.
+    page.goto(f"{base}/contracts?q=record&kind=decisions", wait_until="load")
+    page.wait_for_selector(".ctl-row", timeout=60000)
+    page.locator("#ct-find").focus()
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowDown")
+    row = page.evaluate("document.activeElement.closest('.ctl-row')?.id")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".ctp-steps__at", timeout=60000)
+    check("a contract opened from a search says where it stands in it", page.locator(".ctp-steps__at").inner_text().startswith("2 of ") and "Back to your search" in page.locator(".back-pill").inner_text(), page.locator(".ctp-steps__at").inner_text())
+    page.go_back()
+    page.wait_for_function("id => document.activeElement?.closest('.ctl-row')?.id === id", arg=row, timeout=60000)
+    check("Back puts the keyboard on the row that was opened", bool(row), row)
+    check("no script errors while using the controls", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+
 def list_checks(browser, base, check, out):
     """The lists of contracts and components, and the coverage chart, used as a reader uses them."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, color_scheme="dark", reduced_motion="reduce")
@@ -836,7 +993,7 @@ def contract_instrument(page, base, check) -> None:
           "Rattle would reject this function" in verdict and "All 9 worked examples still pass" in verdict
           and page.locator(".ins-rule.is-broken").count() >= 1 and "Striped" in text(".pic__says"), verdict[:300])
     check("showing the mistake moves nothing on the page", page.evaluate(frame) == rest, f"{rest} {page.evaluate(frame)}")
-    page.locator(".ins-back").click()
+    page.locator(".ins-back").first.click()
     page.wait_for_timeout(300)
     check("putting it back restores the inputs the reader had", page.evaluate("[...document.querySelectorAll('#s-inputs input')].map((e) => e.value)") == mine, str(mine))
     check("the function can be opened in Break it", page.locator(".ins-change__more a").get_attribute("href").endswith("/break?of=affinity_clock_distance&from=%2Fcontracts%2Faffinity_clock_distance"))
@@ -850,7 +1007,7 @@ def contract_instrument(page, base, check) -> None:
     page.keyboard.press("Enter")
     page.wait_for_selector(".ins-diff")
     check("a symbol can be changed from the keyboard alone", page.locator(".ins-sym.is-changed").count() == 1)
-    page.locator(".ins-back").click()
+    page.locator(".ins-back").first.click()
 
     served = page.evaluate("async (u) => (await (await fetch(u)).json()).data", f"{base}/api/v1/rattle/rules/affinity_clock_distance")
     if served.get("question"):
@@ -1345,6 +1502,9 @@ def main(argv=None):
 
         # 11. How it works, worked by hand.
         guide_checks(browser, base, check, args.out)
+
+        # 12. The lift, the keys and the panels that every page shares.
+        controls_checks(browser, base, check, args.out)
 
         check("no script errors on any page", not errors, "; ".join(errors[:3]))
         browser.close()

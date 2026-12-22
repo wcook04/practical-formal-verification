@@ -94,6 +94,38 @@ code, .code { font-family: var(--font-mono); font-size: 0.86em; }
 .topbar__links a { color: var(--ink-soft); font-size: 0.9rem; white-space: nowrap; }
 .topbar__links a[aria-current="page"] { color: var(--ink); font-weight: 600; }
 .topbar__links a:hover { color: var(--accent); text-decoration: none; }
+.topbar__tool { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: 0 -0.35rem; padding: 0; border: 1px solid transparent; border-radius: var(--r-pill); background: none; color: var(--ink-soft); font: inherit; font-size: 1rem; font-weight: 650; line-height: 1; cursor: pointer; }
+.topbar__tool--keys { border-color: var(--rule-control); }
+.topbar__tool:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 7%, transparent); }
+/* The map has a search box of its own, and a phone has no keys to list. */
+html.is-explorer .topbar__tool--find { display: none; }
+@media (max-width: 600px), (hover: none) and (pointer: coarse) { .topbar__tool--keys { display: none; } }
+
+/* A panel over the page: the search, and the list of controls. */
+.panel { --from-top: clamp(16px, 9vh, 110px); width: min(640px, calc(100vw - 32px)); max-height: min(760px, calc(100dvh - var(--from-top) - 20px)); margin: var(--from-top) auto auto; padding: 0; border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 12px 40px rgb(0 0 0 / 0.28); overflow: hidden; }
+.panel::backdrop { background: color-mix(in oklab, var(--page) 55%, transparent); }
+.panel__in { display: flex; flex-direction: column; max-height: inherit; box-sizing: border-box; padding: 16px 22px 20px; overflow-y: auto; overscroll-behavior: contain; }
+.panel__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+.panel__head h2 { margin: 0; font-size: 1.25rem; }
+.panel__close { width: 34px; height: 34px; margin-right: -8px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); font: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.panel__close:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 7%, transparent); }
+.panel--find .msearch { flex: none; min-height: 44px; }
+.panel--find .msearch__key { display: none; }
+.finder__note { margin: 12px 0 0; color: var(--muted); font-size: var(--fs-small); }
+.panel--find:has(.msearch.has-text) .finder__note { display: none; }
+.finder__results { margin-top: 10px; }
+.finder__results:empty { display: none; }
+.panel--keys:has(.keys__group + .keys__group) { width: min(940px, calc(100vw - 32px)); }
+.keys { columns: 2 380px; column-gap: 36px; }
+.keys__group { break-inside: avoid; margin-bottom: 18px; }
+.keys__group h3 { margin: 0 0 6px; font-size: var(--fs-body); }
+.keys__group dl { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr); gap: 0 16px; margin: 0; font-size: var(--fs-meta); line-height: 1.42; }
+.keys__group :is(dt, dd) { margin: 0; padding: 7px 0; border-top: 1px solid var(--home-line, var(--rule-strong)); }
+.keys__group dt { font-weight: 600; } .keys__group dd { color: var(--ink-soft); }
+.panel kbd { display: inline-block; min-width: 1.1em; padding: 0 6px; border: 1px solid var(--rule-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--page); font-family: var(--font-sans); font-size: 0.93em; font-weight: 600; line-height: 1.45; text-align: center; white-space: nowrap; }
+.keys__switch { display: flex; align-items: center; gap: 10px; min-height: 28px; padding-top: 12px; border-top: 1px solid var(--rule-strong); font-size: var(--fs-meta); cursor: pointer; }
+.keys__switch input { width: 18px; height: 18px; accent-color: var(--accent); }
+
 .theme-toggle {
   flex: none; display: inline-flex; align-items: center; margin: 0; padding: 0;
   border: 0; background: none; cursor: pointer; line-height: 0;
@@ -916,7 +948,9 @@ main .dafny .tok-o { color: var(--vs-op); font-weight: 400; }
   .topbar__links a { font-size: 0.875rem; }
   /* The switch sits beside the name, so five links share the second line. */
   .topbar__inner { position: relative; }
-  .topbar .fam-lockup { padding-right: 56px; }
+  .topbar .fam-lockup { padding-right: 96px; }
+  html.is-explorer .topbar .fam-lockup { padding-right: 56px; }
+  .topbar__tool--find { position: absolute; top: 0.35rem; right: 70px; width: 36px; height: 36px; margin: 0; }
   .topbar__links { justify-content: space-between; }
   .topbar__links .theme-toggle { position: absolute; top: 0.55rem; right: 16px; }
 }
@@ -924,9 +958,12 @@ main .dafny .tok-o { color: var(--vs-op); font-weight: 400; }
    screen reader still hears the whole name. */
 @media (max-width: 430px) {
   .topbar__links { gap: 0 9px; }
+  html:not(.is-explorer) .topbar .fam-lockup__name { font-size: 0.9rem; }
+  html:not(.is-explorer) .topbar .fam-lockup { padding-right: 88px; }
+  .topbar__tool--find { right: 66px; width: 32px; }
   .topbar__rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (max-width: 374px) { .topbar__links a { font-size: 0.8125rem; } }
+@media (max-width: 374px) { .topbar__links a { font-size: 0.8125rem; } html:not(.is-explorer) .topbar .fam-lockup__name { font-size: 0.78rem; } }
 @media (max-width: 339px) { .topbar__links { flex-wrap: wrap; justify-content: flex-start; gap: 0 14px; } }
 .pg-side dl.facts:not(.facts--stack) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @container (min-width: 1500px) { .pg-cols--3 .pg-cols { grid-template-columns: minmax(0, 1fr); } }

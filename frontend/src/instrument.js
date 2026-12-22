@@ -62,7 +62,7 @@ function paintOf(tokens, i, inputs) {
  *   meanings    name -> { plain, note(value) }: what each input stands for
  * Returns the parts for the page to place, and destroy().
  */
-export function instrument({ contract, start = 1, examples, kind, meanings = new Map(), question = '', codeHead = null, codeFoot = null, helpers = '', plan = null, marks = [], breakHref = null }) {
+export function instrument({ contract, start = 1, examples, kind, meanings = new Map(), question = '', codeHead = null, codeFoot = null, helpers = '', plan = null, marks = [], breakHref = null, onState = null }) {
   const names = new Set(contract.inputs.map((x) => x.name));
   const sets = examples.map((e) => e.inputs);
   const swaps = mutants(contract);
@@ -250,7 +250,10 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     for (const x of contract.inputs) if (controls.get(x.name).value !== given[x.name]) controls.get(x.name).set(given[x.name]);
     picture.set(given, { animate: travel });
     if (from !== 'control') closePop();
+    tell();
   }
+  /** The inputs and the change as they stand, for the page's address. */
+  const tell = () => onState?.({ inputs: contract.inputs.map((x) => given[x.name]), change: change ? change.index : null });
   function work() {
     run = runContract(active, given);
     checks = checkClauses(contract, given, run.result);
@@ -418,7 +421,8 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
   async function apply(index) {
     const mine = ++asked;
     if (!change) before = given;
-    change = swaps[index];
+    change = { ...swaps[index], index };
+    tell();
     active = parseContract(change.text, '');
     active.helpers = new Map([...contract.helpers, [active.name, active]]);
     active.missing = contract.missing;
@@ -455,7 +459,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     before = null; change = null; active = contract; verdict = null;
     root.classList.remove('is-changed');
     chips.forEach((c) => c.removeAttribute('data-broken'));
-    work(); picture.change(null); drawChange(); countChips();
+    work(); picture.change(null); drawChange(); countChips(); tell();
   }
   function countChips() {
     const total = examples.length;
@@ -479,11 +483,18 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     if (w && changeBody.scrollHeight > boxed.h) { boxed.h = changeBody.scrollHeight; changeBody.style.minHeight = `${boxed.h}px`; }
   }
   function fillChange() {
+    // The button pressed is drawn anew: the keyboard stays on the one in its place.
+    const inHead = headDo.contains(document.activeElement), inBody = changeBody.contains(document.activeElement);
+    fillParts();
+    if ((inHead && !headDo.contains(document.activeElement)) || (inBody && !changeBody.contains(document.activeElement))) (inHead ? headDo : changeBody).querySelector('button')?.focus({ preventScroll: true });
+  }
+  function fillParts() {
     const total = examples.length;
     const missed = missedList();
     const at = change ? missed.findIndex((t) => t.index === change.index) : -1;
-    const another = missed.length > (at < 0 ? 0 : 1) ? h('button', { type: 'button', class: 'ins-miss', onclick: () => apply(missed[(at + 1) % missed.length].index) }, at < 0 ? 'Show me a wrong change that passes' : 'Show me another') : null;
-    put(headDo, change ? h('button', { type: 'button', class: 'ins-back', onclick: () => { restore(); symbols.find((s) => s.tabIndex === 0)?.focus({ preventScroll: true }); } }, 'Put it back') : null, another);
+    const another = missed.length > (at < 0 ? 0 : 1) ? () => h('button', { type: 'button', class: 'ins-miss', onclick: () => apply(missed[(at + 1) % missed.length].index) }, at < 0 ? 'Show me a wrong change that passes' : 'Show me another') : null;
+    const undo = () => h('button', { type: 'button', class: 'ins-back', onclick: (e) => { const near = changeBody.contains(e.currentTarget); restore(); if (!near) symbols.find((s) => s.tabIndex === 0)?.focus({ preventScroll: true }); } }, 'Put it back');
+    put(headDo, change ? undo() : null, another?.());
     if (!change) {
       const quiet = tally?.filter((t) => t.missed && !t.broken).length ?? 0, noticed = tally ? tally.length - missed.length - quiet : 0;
       put(changeBody, h('p', { class: 'ins-change__lead' }, h('b', {}, 'Change one symbol.'), ' Press any underlined symbol in the function to put another in its place.'),
@@ -500,7 +511,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     const before = texts[change.line], after = change.text.split('\n')[change.line];
     const diff = (sign, line, from, len) => h('div', { class: `ins-diff__line ins-diff__line--${sign === '−' ? 'old' : 'new'}` }, h('span', { 'aria-hidden': 'true' }, sign), h('span', { class: 'dafny__no' }, String(start + change.line)), h('code', {}, line.slice(0, from).trimStart(), h('mark', {}, line.slice(from, from + len)), line.slice(from + len)));
     const col = change.at - starts[change.line];
-    const parts = [];
+    const parts = [h('p', { class: 'ins-change__do' }, undo(), another?.())];
     if (!verdict) parts.push(h('p', { class: 'ins-verdict' }, 'Trying inputs…'));
     else {
       const kept = total - verdict.caught.length;
@@ -523,6 +534,6 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
   // The element that holds the parts: values fly across it from one to another.
   let root = h('div'), roomed = 0;
   work(); countChips(); drawChange();
-  return { attach(el) { root = el; new ResizeObserver(() => { if (roomBeside() !== roomed) { roomed = roomBeside(); drawCode(); showStep(player.state.at); } }).observe(editor); }, answer, inputs, code, rules, inWords, loads, picture: picture.el, draw: () => { picture.draw(); drawChange(); }, set, get given() { return given; }, get result() { return run.result; }, resultAt: (i) => runContract(contract, sets[i]).result,
+  return { attach(el) { root = el; new ResizeObserver(() => { if (roomBeside() !== roomed) { roomed = roomBeside(); drawCode(); showStep(player.state.at); } }).observe(editor); }, answer, inputs, code, rules, inWords, loads, picture: picture.el, draw: () => { picture.draw(); drawChange(); }, set, apply, changes: swaps.length, get given() { return given; }, get result() { return run.result; }, resultAt: (i) => runContract(contract, sets[i]).result,
     destroy() { asked += 1; player.destroy(); picture.destroy(); worker?.terminate(); flights.forEach((f) => { f.run.cancel(); f.el.remove(); }); closePop(); } };
 }

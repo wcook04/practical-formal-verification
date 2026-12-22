@@ -9,7 +9,7 @@
 // map is addressable as /#o=<key>; the words searched for stand in ?q=.
 
 import { ApiError, apiPath, getEnvelope } from '../api.js';
-import { STATIC_EXPORT } from '../base.js';
+import { STATIC_EXPORT, at as sitePath } from '../base.js';
 import { getModel } from '../data.js';
 import { announce, h, put, svg } from '../dom.js';
 import { count, setLabels } from '../evidence.js';
@@ -21,6 +21,7 @@ import { makeHead } from './map/head.js';
 import { hoverLabel } from './map/hoverlabel.js';
 import { searchBox } from './map/searchbox.js';
 import { makeFold } from './map/fold.js';
+import { makeLift } from './map/lift.js';
 import { makeSheet } from './map/sheet.js';
 import { SIDE_TYPES, addressFor, hashFor, keyInHash, lookup, mapBack, nextSide, placeFor, stepBack } from './map/state.js';
 import { makeStrip } from './map/strip.js';
@@ -47,7 +48,7 @@ const isView = (entry) => entry?.startsWith('view:');
 const idle = (run) => (window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 2500 }) : setTimeout(run, 600));
 const cut = (text, n) => (text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text);
 
-export async function mountExplorer(root, { url, navigate, signal, pushPlace = null }) {
+export async function mountExplorer(root, { url, navigate: goPage, signal, pushPlace = null }) {
   const at = new URL(url || window.location.href);
   const S = { query: at.searchParams.get('q') || '', side: [], kind: null, check: null, place: placeFor(null), chosen: '', fitted: true, found: null, rows: null };
   let model = null, map = null, walk = null, waiting = false, walkReady = null, modelIs = null;
@@ -77,7 +78,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     onText: (text) => { S.query = text; if (text) wantIndex(); },
     onFound: ({ keys: found }) => { S.found = found; if (model) { draw(); relight(); address(); } },
     onPreview: (key) => preview(key),
-    onPick: (key) => { finding(false); clearSearch(); search.input.blur(); go(key, { from: 'search' }); },
+    onPick: (key) => { finding(false); clearSearch(); go(key, { from: 'search' }); canvas.focus({ preventScroll: true }); },
     onFocus: wantIndex,
     listLink: (q) => {
       if (!S.rows || !lists) return null;
@@ -100,6 +101,10 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     stage, side, strip.el);
   root.append(explorer);
   const hover = hoverLabel();
+  const lift = makeLift(stage, {
+    engine: () => map, nameOf: (key) => label(model, lookup(model, key))?.name || '', total: () => model?.components.length ?? 88,
+    onHold: (on) => { explorer.classList.toggle('is-lifting', on); hover.hide(); announce(on ? 'The wheel now moves the lift' : 'The wheel is back with the map'); },
+  });
   const fold = makeFold(explorer, {
     cover: [top, strip.el], engine: () => map, busy: () => Boolean(walk?.running),
     onUp: () => (S.place.level === 'whole' ? map?.fit() : map?.up()),
@@ -121,12 +126,15 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     sheet.destroy();
     fold.destroy();
     hover.destroy();
+    lift.destroy();
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('plectis:find', onFind);
     window.removeEventListener('plectis:place', onReturn);
   };
   signal?.addEventListener('abort', dispose, { once: true });
   if (signal?.aborted) { dispose(); return dispose; }
   document.addEventListener('keydown', onKey);
+  window.addEventListener('plectis:find', onFind);
   window.addEventListener('plectis:place', onReturn);
 
   /* ---- What the parts read ---------------------------------------------------- */
@@ -145,6 +153,9 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     get model() { return model; },
     go, hover: (key) => preview(key),
     lookup: (key) => lookup(model, key),
+    beside: (by) => map?.beside(by) || null,
+    // The way back to this program at the line now read.
+    here: (id) => (S.place.level === 'lines' && S.place.comp === id && S.place.line ? `/#o=${encodeURIComponent(`comp:${id}`)}&at=lines&line=${S.place.line}` : ''),
     rule: (name) => once(`rule:${name}`, () => getEnvelope(apiPath('rattle', 'rules', name), { signal }).then((env) => same(env, 'contract'))),
     rules: () => rattle().then((d) => d.rule_index || []),
     view: (name) => openView(name),
@@ -194,13 +205,23 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     draw(); relight(); hover.hide();
     if (say) announce(`${label(model, o)?.name || ''} chosen`);
   }
-  function goWhole() {
+  function goWhole({ back = false } = {}) {
     closeSide({ keep: true });
     S.chosen = '';
     S.kind = null;
     moving += 1; map?.select(null, { emit: false, camera: false }); moving -= 1;
-    map?.fit();
+    if (back) map?.home(); else map?.fit();
     draw(); relight();
+  }
+  // Travel by the wheel or the lift is one step in the history, however many
+  // levels it crosses, so Back returns to where the reader set off.
+  let went = -1e9, stood = keyInHash(window.location.hash) && !/&at=whole/.test(window.location.hash) ? '' : 'whole ';
+  function setsOff(place) {
+    const now = performance.now(), at = `${place.level} ${place.comp || place.family || ''}`, moved = at !== stood, first = now - went > 1500;
+    if (moved && !returning) went = now;
+    const known = stood !== '';
+    stood = at;
+    return moved && first && known;
   }
   /** The drawing stands somewhere new. `step` when the reader went there, not while scrolling. */
   function moveTo(place, step) {
@@ -210,7 +231,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     explorer.dataset.level = place.level;
     head.show(page, place);
     strip.fill(countsAt(model, place));
-    address({ push: step });
+    address({ push: step || setsOff(place) });
   }
 
   /* ---- The card at the side -------------------------------------------------------- */
@@ -298,19 +319,35 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     if (!box || !words || box.left > r.right || box.left + box.width < r.left || box.top > r.bottom || box.top + box.height < r.top) { hover.hide(); return; }
     hover.over(words, box);
   }
+  // Near a family every program has its name, its length and its number of contracts written at it.
+  const written = (key) => S.place.level === 'family' && key.startsWith('comp:');
+  // What the arrow keys reached is named beside it. Beside a program its name
+  // is the heading and every contract has its question next to it already.
+  let keyed = '';
+  function nameKeyed() {
+    if (!keyed) return;
+    const box = ['whole', 'family'].includes(S.place.level) && !written(keyed) && document.activeElement === canvas ? map?.boxOf(keyed) : null, words = box && label(model, lookup(model, keyed));
+    // To the right of it, clear of its own threads.
+    if (words) hover.at(words, box.left + box.width + 56, box.top - 16); else hover.hide();
+  }
+  canvas.addEventListener('blur', () => { if (keyed) { keyed = ''; hover.hide(); } });
   const pointer = { x: 0, y: 0 };
   function onHover(o, info) {
     if (!o || info?.source === 'key' || walk?.running || matchMedia('(pointer: coarse)').matches) { if (info?.source !== 'api') hover.hide(); return; }
+    // Beside the text everything is named already, and the lift names itself.
     if (info?.source === 'api') return;
+    if (S.place.level === 'lines' || lift.on) { hover.hide(); return; }
     const thing = o.type === 'component' && info?.cell ? lookup(model, `contract:${info.cell.name || o.comp.rattle.rules[info.cell.index]?.name}`) || o : o;
     const words = label(model, thing);
     if (!words) return;
     const line = Number.isFinite(info?.line) && thing.type !== 'contract' ? ` Line ${info.line.toLocaleString('en-GB')}.` : '';
     const top = S.side.at(-1);
     const chosen = top && !isView(top) ? lookup(model, top) : lookup(model, S.chosen);
-    hover.at({ ...words, fact: `${words.fact}${line && words.fact && !/\.$/.test(words.fact) ? '.' : ''}${line}`, relation: relation(model, thing, chosen) }, Number.isFinite(info?.x) ? info.x : pointer.x, Number.isFinite(info?.y) ? info.y : pointer.y);
+    const tie = relation(model, thing, chosen);
+    if (o.type === 'component' && thing === o && !tie && written(`comp:${o.id}`)) { hover.hide(); return; }
+    hover.at({ ...words, fact: `${words.fact}${line && words.fact && !/\.$/.test(words.fact) ? '.' : ''}${line}`, relation: tie }, Number.isFinite(info?.x) ? info.x : pointer.x, Number.isFinite(info?.y) ? info.y : pointer.y);
   }
-  stage.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
+  stage.addEventListener('pointermove', (e) => { keyed = ''; pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
   stage.addEventListener('pointerleave', () => hover.hide());
 
   /* ---- The address, and going back ------------------------------------------------------ */
@@ -331,17 +368,27 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     const key = keyInHash(hash);
     const o = key ? lookup(model, key) : null;
     if (!o || !SIDE_TYPES.has(o.type)) closeSide({ keep: true });
-    if (!o) goWhole();
+    if (!o) goWhole({ back: true });
     else if (/&at=/.test(hash)) map.goTo(hash);
     else go(key, { from: 'map' });
     returning = false;
+    went = -1e9;   // the next journey, however soon, is a step of its own
   }
   function onReturn(e) { if (!model || !map) return; e.preventDefault(); goToAddress(window.location.hash); }
+  // The search asked for from anywhere is this page's own box.
+  function onFind(e) { e.preventDefault(); if (!walk?.running) finding(true); }
   function onKey(e) {
     if (e.defaultPrevented || walk?.running || document.querySelector('dialog[open]')) return;
     const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
-    if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); finding(true); return; }
+    // With nothing else in hand the arrows belong to the map, wherever the last press was.
+    if (/^Arrow/.test(e.key) && [document.body, root].includes(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      canvas.focus({ preventScroll: true });
+      canvas.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, bubbles: true, cancelable: true }));
+      return;
+    }
     if (e.key !== 'Escape') return;
+    if (lift.on) { e.preventDefault(); lift.hold(false); return; }
     const what = stepBack(S);
     if (typing && !S.query) { e.target.blur(); if (explorer.classList.contains('is-finding')) { finding(false); findBtn.focus(); e.preventDefault(); return; } }
     if (!what) return;
@@ -356,6 +403,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   /* ---- Drawing what the page shows --------------------------------------------------------- */
   function draw() {
     const q = Boolean(S.query.trim());
+    lift.show();   // a program chosen on the whole map moves nothing, and is where the lift goes down
     results.hidden = !q;
     explorer.classList.toggle('is-searching', q);
     explorer.classList.toggle('has-lit', Boolean(S.kind));
@@ -397,7 +445,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     waiting = false;
     if (destroyed) return;
     head.waiting(false);
-    if (!ready?.running && !ready?.start()) navigate('/guide');
+    if (!ready?.running && !ready?.start()) goPage('/guide');
   }
 
   /* ---- Reading the data, then the drawing ----------------------------------------------------- */
@@ -414,7 +462,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   } catch (error) {
     if (destroyed) return () => {};
     modelIs(false);
-    put(status, errorBlock(error, () => navigate(window.location.href, { replace: true })));
+    put(status, errorBlock(error, () => goPage(window.location.href, { replace: true })));
     return dispose;
   }
   if (destroyed) return () => {};
@@ -433,28 +481,33 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
     onHover,
     onSelect: (o, how = {}) => {
       if (moving || how.source === 'api') return;
-      if (!o) { S.chosen = ''; draw(); relight(); return; }
+      if (!o) { S.chosen = ''; draw(); relight(); address(); return; }
       const mine = lookup(model, o.key) || o;
       if (S.kind) S.kind = null;
       if (SIDE_TYPES.has(mine.type)) openSide(mine.key, 'map');
       // The drawing itself says what the keyboard reached.
       arrive(mine, { say: how.source !== 'key' && how.source !== 'up' });
+      keyed = how.source === 'key' ? o.key : ''; nameKeyed();
+      // The address follows a choice that leaves the view where it is. A choice that moves it says so itself, first.
+      queueMicrotask(() => { if (!destroyed) address(); });
     },
     onPlace: (place, { step = false } = {}) => { if (destroyed) return; moveTo(place, step && !returning); draw(); relight(); },
-    onOpen: (o) => {
+    onOpen: (o, { aside = false } = {}) => {
+      const navigate = aside ? (href) => window.open(sitePath(href), '_blank', 'noopener') : goPage;
       const from = new URLSearchParams({ from: mapBack(o.key) });
       if (o.type === 'component') navigate(`/components/${encodeURIComponent(o.id)}?${from}`);
       if (o.type === 'contract') navigate(contractHref(o.id, mapBack(o.key)));
       if (o.type === 'kernel') navigate(`/proofs/${encodeURIComponent(o.id)}?${from}`);
       if (o.type === 'core') navigate(`/proofs/${encodeURIComponent(o.core.proofId || o.id)}?${from}`);
     },
-    onView: ({ fitted, k, cam }) => { fold.moved(cam); S.fitted = fitted !== false; strip.fitted(S.fitted && S.place.level === 'whole'); if (S.zoom !== k) { S.zoom = k; hover.hide(); } },
+    onView: ({ fitted, k, cam }) => { fold.moved(cam); lift.show(); S.fitted = fitted !== false; strip.fitted(S.fitted && S.place.level === 'whole'); if (S.zoom !== k) { S.zoom = k; hover.hide(); } nameKeyed(); },
   });
   revealPlayed = true;
   modelIs(true);
-  Promise.resolve(map.ready).then(() => { if (!destroyed) { head.show(page, S.place); strip.fill(countsAt(model, S.place)); draw(); } }).catch((error) => { if (!destroyed) { put(status, errorBlock(error, () => navigate(window.location.href, { replace: true }))); status.hidden = false; } });
+  Promise.resolve(map.ready).then(() => { if (!destroyed) { head.show(page, S.place); strip.fill(countsAt(model, S.place)); draw(); } }).catch((error) => { if (!destroyed) { put(status, errorBlock(error, () => goPage(window.location.href, { replace: true }))); status.hidden = false; } });
   watch.observe(stage);
   fold.start();
+  Promise.resolve(map.ready).then(() => { if (!destroyed) lift.show(); }).catch(() => {});
   if (S.query.trim()) { wantIndex(); search.draw(); }
   // An older address named a family among filters; it opens that family's place.
   const family = at.searchParams.get('family');

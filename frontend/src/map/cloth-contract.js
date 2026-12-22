@@ -39,7 +39,7 @@ export function createContractView(host, cloth) {
   over.style.visibility = 'hidden';
   host.overlay.append(root, over);
   // The words over the canvas are the page's own: a press there is not one on the map.
-  for (const type of ['pointerdown', 'pointermove', 'wheel']) root.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
+  for (const type of ['pointerdown', 'pointermove']) root.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
   const stop = whenReady(() => { if (open && !open.model) host.request(); });
 
   const measured = new Map();
@@ -125,7 +125,7 @@ export function createContractView(host, cloth) {
           return h('div', {}, h('dt', {}, h('code', {}, x.name), from ? h('small', {}, 'from ', h('code', {}, sourceCode(from))) : namesOf(name)[x.name] ? h('small', {}, namesOf(name)[x.name]) : null), h('dd', {}, open.values.get(x.name)));
         })),
         h('div', { class: 'cloth-view__answer' }, h('span', {}, 'Answer'), open.result, h('a', { href: contractHref(name), 'data-route': '' }, 'Open the contract')),
-        h('p', { class: 'cloth-view__note' }, host.narrow ? 'Worked out on this page for the inputs at the box. Touch the picture to move the box.' : 'Worked out on this page for the inputs at the box. Move over the picture, or use the arrow keys.')),
+        h('p', { class: 'cloth-view__note' }, host.narrow ? 'Worked out on this page for the inputs at the box. Touch the picture to move the box.' : 'Worked out on this page for the inputs at the box. Move over the picture and press to keep a place, or use the arrow keys.')),
       h('div', { class: 'cloth-view__code' }, code, h('p', { class: 'cloth-view__note' }, 'The marked lines ran for these inputs.')),
       examples(name, model));
     open.fit = null;
@@ -344,12 +344,14 @@ export function createContractView(host, cloth) {
   }
 
   /* ---- Using it --------------------------------------------------------------------- */
-  let held = false;
+  // A press on the picture keeps the inputs there, so the reader can move away to the answer; a press on the same spot lets them follow the pointer again.
+  let held = false, kept = false, from = null;
   function input(event, box, phase = event.type, spot = null) {
     if (!open?.model || !open.L) return false;
     if (event.type === 'keydown') {
       const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
       if (!by || event.altKey || event.metaKey || event.ctrlKey) return false;
+      kept = true;
       move(step(open.model, open.given, ...by));
       return true;
     }
@@ -357,8 +359,9 @@ export function createContractView(host, cloth) {
     if (/up|cancel/.test(event.type)) { const was = held; held = false; return was; }
     const at = spot ?? (({ left, top }) => [event.clientX - left, event.clientY - top])(host.canvas.getBoundingClientRect());
     const inside = point(at, box, true);
-    if (event.type === 'pointerdown') held = inside;
+    if (event.type === 'pointerdown' && inside) { held = true; kept = !(kept && from && Math.hypot(at[0] - from[0], at[1] - from[1]) < 5); from = at; }
     if (!inside && !held) return false;
+    if (kept && !held) return true;
     point(at, box);
     return true;
   }
@@ -370,6 +373,6 @@ export function createContractView(host, cloth) {
     return u >= 0 && u < 1 && v >= 0 && v < 1;
   }
   const height = (name, box) => { if (open?.name !== name || !open.model) return box.h; const L = layoutOf(under(box)); return under(box).y - box.y + L.bottom + 26 + said(L, box).length * 16 + root.offsetHeight; };
-  function close() { if (asked?.name === open?.name) asked = null; open = null; held = false; root.hidden = true; over.style.visibility = 'hidden'; }
+  function close() { if (asked?.name === open?.name) asked = null; open = null; held = false; kept = false; from = null; root.hidden = true; over.style.visibility = 'hidden'; }
   return { draw, input, point, height, give, close, get given() { return open?.given ?? null; }, destroy() { stop(); root.remove(); over.remove(); } };
 }

@@ -3,7 +3,9 @@
 .programs-words { position: absolute; inset: 0; pointer-events: none; overflow: hidden; font-family: var(--font-sans); }
 .programs-words[hidden], .pw-card[hidden], .pw-more[hidden] { display: none; }
 .pw-card { position: absolute; left: 0; top: 0; box-sizing: border-box; color: var(--ink-soft); --pw-ink: var(--ink-soft); }
-.pw-card > *, .pw-more { pointer-events: auto; }
+.pw-card, .pw-more { pointer-events: auto; }
+.pw-card { cursor: pointer; }
+.pw-card:hover .pw-name { color: var(--accent); }
 .pw-card--decisions { --pw-ink: var(--kind-decisions-ink); }
 .pw-card--predicates { --pw-ink: var(--kind-predicates-ink); }
 .pw-card--outcomes { --pw-ink: var(--kind-outcomes-ink); }
@@ -23,17 +25,23 @@
 .pw-test { margin: 2px 0 0; font: 12.5px/17px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-soft); user-select: text; }
 .pw-ensures { color: var(--pw-ink); }
 .pw-open { display: inline-flex; align-items: center; min-height: 24px; margin-top: 6px; font-size: 13.5px; }
-.pw-use { color: var(--muted); }
 /* What a card says, from least to most: asked, said, rule, both, full. */
-.pw-test[hidden], .pw-card:not([data-size="both"]) .pw-test, .pw-card:not([data-size="full"]) :is(.pw-use, .pw-body, .pw-open),
+.pw-test[hidden], .pw-card:not([data-size="both"]) .pw-test, .pw-card:not([data-size="full"]) :is(.pw-body, .pw-open),
 .pw-card:is([data-size="asked"], [data-size="said"]) .pw-rule, .pw-card[data-size="asked"] :is(.pw-claim, .pw-kind, .pw-own),
 .pw-card--asks:not([data-size="full"]) .pw-claim { display: none; }
 .pw-card:is([data-size="rule"], [data-size="both"]) .pw-rule { margin-top: 2px; }
 .pw-card[data-size="asked"] :is(.pw-ask, .pw-head) { display: inline; margin: 0 8px 0 0; }
 .pw-card[data-size="asked"] { font-size: 15.5px; line-height: 20px; }
-.pw-card[data-size="full"] .pw-ask { font-size: 19px; line-height: 24px; margin-bottom: 4px; }
+/* Beside the text the name of the function is on the lit line already. */
+.pw-card--asks[data-size="full"] .pw-own, .is-slim[data-size="full"] .pw-rule { display: none; }
+.pw-card[data-size="full"] .pw-ask { font-size: 18px; line-height: 23px; margin-bottom: 3px; }
+.pw-card[data-size="full"] .pw-name:hover { text-decoration: none; }
+.pw-card[data-size="full"] .pw-rule { margin-top: 10px; width: fit-content; max-width: 100%; box-sizing: border-box; padding: 8px 14px; border-radius: var(--r-md); background: var(--vs-bg); color: var(--vs-fg); line-height: 1.5; }
+.pw-card[data-size="full"] .pw-ensures { display: none; }
+.pw-card--dafny[data-size="full"] .pw-ensures { display: inline; }
+.pw-rule .tok-k { color: var(--vs-keyword); font-weight: 400; } .pw-rule .tok-t { color: var(--vs-type); } .pw-rule .tok-f { color: var(--vs-fn); } .pw-rule .tok-n { color: var(--vs-num); } .pw-rule .tok-o { color: var(--vs-op); font-weight: 400; } .pw-rule .tok-c { color: var(--vs-comment); }
 .pw-card[data-size="full"] .pw-claim { margin-top: 7px; }
-.pw-more { position: absolute; left: 0; top: 0; min-height: 36px; padding: 6px 14px; border: 1px solid var(--rule-control); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 600 14px/1.3 var(--font-sans); cursor: pointer; }
+.pw-more { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: absolute; left: 0; top: 0; min-height: 36px; padding: 6px 14px; border: 1px solid var(--rule-control); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 600 14px/1.3 var(--font-sans); cursor: pointer; }
 .pw-more:hover { border-color: var(--accent); color: var(--accent); }
 /* Cards are measured here, out of sight, before the drawing leaves room for them. */
 .programs-words--bench { visibility: hidden; }
@@ -53,7 +61,8 @@
 .is-large .pw-head { font-size: 14px; line-height: 20px; }
 .is-large .pw-rule, .is-large .pw-test { font-size: 13.5px; line-height: 19px; }
 .is-large .pw-claim { font-size: 15px; line-height: 20px; }
-.is-grand .pw-ask, .is-large .pw-card[data-size="full"] .pw-ask { font-size: 24px; line-height: 30px; }
+.is-grand .pw-ask { font-size: 24px; line-height: 30px; }
+.is-large .pw-card[data-size="full"] .pw-ask { font-size: 22px; line-height: 28px; }
 .is-grand .pw-head { font-size: 16px; line-height: 23px; margin-top: 2px; }
 .is-grand .pw-rule, .is-grand .pw-test, .is-large .pw-card[data-size="full"] .pw-rule { font-size: 14.5px; line-height: 21px; }
 .is-grand .pw-claim, .is-large .pw-card[data-size="full"] :is(.pw-claim, .pw-head) { font-size: 16px; line-height: 22px; }

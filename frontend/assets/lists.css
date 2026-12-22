@@ -19,6 +19,7 @@ mark.hit { background: var(--select-bg); color: var(--ink); border-radius: 2px; 
 .lb-pick .choice__button { min-height: 36px; }
 .lb-pick.is-set .choice__button { border-color: var(--ink-soft); background: color-mix(in oklab, var(--ink) 9%, var(--surface)); font-weight: 600; }
 .lb-pick.is-set .choice__prefix { font-weight: 400; }
+.choice__button .lb-mark { margin-right: 6px; }
 .lb-mark { display: inline-flex; flex: none; align-self: center; color: var(--ct-ink); }
 .lb-mark svg { width: 11px; height: 11px; }
 .lb-count { margin: 0 0 0 auto; padding-left: 6px; font-size: var(--fs-meta); font-weight: 600; color: var(--ink); white-space: nowrap; }

@@ -108,6 +108,18 @@ test('something that covers the left makes the whole view narrower, not cut', ()
   assert.ok(G.off >= 350); assert.ok(G.off + G.total <= 1440 - L.home.right + 1);
 });
 
+test('the frame round a program never crosses the braid or the names of the families', () => {
+  const { L, programs } = small(), round = (cam, p) => { const { G, b, cells } = boxesAt(L, cam, p), y = L.lineY(G, p, b, 1); return { G, y, cells, spans: L.frames(G, p, b, Math.min(...cells.map((c) => c.y)), { x: b.x, y: y - 40, w: b.w, h: 400 }) }; };
+  for (const p of programs) if (!p.aside) {
+    const { G, spans, cells } = round(L.homeCam(), p);
+    assert.equal(spans.length, 2);
+    assert.ok(spans[0][1] <= G.ground + 1, 'the frame of the code ends at its foot');
+    assert.ok(spans[1][0] >= Math.min(...cells.map((c) => c.y)) - 2, 'the frame of the contracts starts at the first of them');
+    const close = round(L.familyCam(p.family), p);
+    assert.equal(close.spans.length, 1);
+    near(close.spans[0][0], close.y - 3);
+  }
+});
 test('names keep their initials and their commas', () => {
   assert.equal(nameOf('mcp_count_json_ids'), 'MCP count JSON IDs');
   assert.equal(phrase('Import, Projection & Drift'), 'Import, projection and drift');
@@ -126,4 +138,20 @@ test('files, uses and computations join to their component; shared files stand a
   assert.deepEqual(D.programs.filter((p) => p.aside).map((p) => p.key), ['host:json', 'core:views']);
   assert.equal(D.facts.lines, 15); assert.equal(D.facts.lit, 2);
   assert.deepEqual(D.facts.of('a'), { lines: 15, lit: 2, contracts: 2, computations: 1, files: ['a.py', 'b.py'] });
+});
+
+test('the lift: each place on the rail gives a view, and that view stands at the same place', () => {
+  const { L, programs } = small();
+  for (const p of programs.filter((q) => !q.aside && q.n > 400)) for (const v of [0, 0.05, 0.13, 0.2, 0.26, 0.31, 0.36, 0.5, 0.75, 1]) near(L.railAt(L.railCam(v, p.i)), v, 0.012);
+});
+test('the lift: its stops are the whole map, the family, the program and line 1, in that order', () => {
+  const { L, programs } = small(), p = programs[2], level = (v) => L.place(L.railCam(v, p.i)).level;
+  assert.deepEqual(Object.values(L.stops), Object.values(L.stops).toSorted((a, b) => a - b));
+  assert.deepEqual(['whole', 'family', 'program', 'lines'].map((k) => level(L.stops[k])), ['whole', 'family', 'program', 'lines']);
+  assert.equal(level(1), 'lines');
+});
+test('the text moved past its last line is the same view, so the wheel can leave it', () => {
+  const { L, programs } = small(), end = L.railCam(1, programs[0].i);
+  assert.equal(L.scrolled(end, -400), end);
+  assert.notEqual(L.scrolled(end, 400), end);
 });

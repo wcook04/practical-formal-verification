@@ -43,9 +43,12 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
   const doors = [
     h('button', { type: 'button', class: 'btn btn--ink', onclick: onWalk, onpointerenter: onWarm }, 'Take the walk'),
     h('a', { class: 'btn', href: '/break', 'data-route': '', title: 'Change one symbol of a proved function and run its worked examples' }, 'Break a function')];
-  const step = (by, word, arrow) => h('button', { type: 'button', class: 'mstep', 'aria-label': word, title: word, onclick: () => onStep(by) }, arrow);
+  // Each arrow names what it goes to, and is dimmed at either end.
+  const step = (by, word, arrow, to) => h('button', { type: 'button', class: 'mstep', 'aria-label': to ? `${word}: ${to}` : `Nothing ${word.toLowerCase()}`, title: to ? `${word}: ${to}` : '', 'aria-disabled': to ? null : 'true', onclick: () => to && onStep(by) }, arrow);
   const facts = h('p', { class: 'mhead__facts figures' });
-  const words = h('div', { class: 'mhead__words' }, crumbs, h('div', { class: 'mhead__row' }, title, facts));
+  const words = h('div', { class: 'mhead__words' }, h('div', { class: 'mhead__over' }, crumbs, facts), h('div', { class: 'mhead__row' }, title));
+
+  const beside = (page, by) => { const key = page.beside?.(by); return key ? label(page.model, page.lookup(key))?.name || '' : ''; };
 
   let run = 0;
 
@@ -82,7 +85,7 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
       };
       put(crumbs, h('ol', {}, h('li', {}, h('button', { type: 'button', class: 'linkish', onclick: onWhole }, `All ${model.components.length} programs`)),
         steps.map((s) => h('li', {}, h('button', { type: 'button', class: 'linkish', onclick: () => onGo(s.key) }, name(s.key))))));
-      const steppers = [step(-1, 'The one before', '←'), step(1, 'The one after', '→')];
+      const steppers = [step(-1, 'Before', '←', beside(page, -1)), step(1, 'After', '→', beside(page, 1))];
       if (level === 'family') {
         const members = model.components.filter((c) => c.family === place.family);
         const contracts = members.reduce((n, c) => n + (c.rattle?.contracts || 0), 0);
@@ -134,7 +137,7 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
         comp.kernelId ? [', ', h('button', { type: 'button', class: 'linkish', onclick: () => onGo(`kernel:${comp.kernelId}`) }, '1 computation proved in Dafny')] : null,
         model.programs?.of?.(comp.id) ? `, ${count(model.programs.of(comp.id).lines, 'line')} of Python` : null);
       put(line, comp.does);
-      put(acts, steppers, link(`/components/${encodeURIComponent(comp.id)}?${new URLSearchParams({ from: mapBack(`comp:${comp.id}`) })}`, 'Open its page', 'btn btn--ink'));
+      put(acts, steppers, link(`/components/${encodeURIComponent(comp.id)}?${new URLSearchParams({ from: page.here?.(comp.id) || mapBack(`comp:${comp.id}`) })}`, 'Open its page', 'btn btn--ink'));
     },
   };
 }

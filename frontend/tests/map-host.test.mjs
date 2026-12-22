@@ -221,15 +221,19 @@ test('presses go closer one level at a time, and up() comes back the same way', 
   assert.deepEqual([f.map.place().level, f.map.place().line], ['lines', 7], 'a press on the source opens it at that line');
   const levels = [];
   while (f.map.up()) { f.settle(); levels.push(f.map.place().level); assert.ok(levels.length < 6); }
-  assert.deepEqual(levels, ['program', 'family', 'whole']);
+  assert.deepEqual(levels, ['program', 'whole'], 'a family the reader never opened is not on the way out');
   assert.equal(f.map.selectedKey(), null);
   assert.ok(f.map.isFitted());
   assert.ok(places.every(([, step]) => step), 'each was a step the page can put in the history');
 });
 
-test('empty ground lets go of the choice and leaves the view', (t) => {
+test('empty ground beside a program goes back out, and on the whole map lets go of the choice', (t) => {
   const f = fixture(t);
   f.map.select('comp:a'); f.settle();
+  f.press(500); f.settle();
+  assert.equal(f.map.place().level, 'whole');
+  assert.equal(f.map.selectedKey(), null);
+  f.map.select('comp:a', { camera: false }); f.settle();
   const before = JSON.stringify(f.map.view());
   f.press(500); f.settle();
   assert.equal(f.map.selectedKey(), null);
@@ -480,6 +484,8 @@ test('the address names the place and leads back to it', (t) => {
   assert.equal(f.map.place().level, 'whole');
   f.map.goTo(there); f.settle();
   assert.deepEqual([f.map.place().contract, f.map.selectedKey()], ['a_two', 'contract:a_two']);
+  f.map.goTo('#o=comp%3Aa&at=whole'); f.settle();
+  assert.deepEqual([f.map.place().level, f.map.selectedKey(), f.map.hash()], ['whole', 'comp:a', '#o=comp%3Aa&at=whole'], 'the whole map with a program chosen has an address of its own');
   f.map.goTo('#o=comp%3Agone'); f.settle();
   assert.equal(f.map.place().level, 'whole', 'an address for something no longer there shows the whole map');
 });

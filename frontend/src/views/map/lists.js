@@ -60,7 +60,7 @@ export function aboutView(page) {
       ['A red ring', 'A larger computation, written and proved in Dafny. The program runs Python generated from it.'],
     ].map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])),
     head('Moving about'),
-    h('p', { class: 'mc__small' }, 'Press a family, a program or a cell to go in, and Escape to come back out a step. Scroll or pinch to zoom. The arrow keys move to the neighbour, + and − zoom, 0 shows everything, and / starts a search.'),
+    h('p', { class: 'mc__small' }, 'Press a family, a program or a cell to go in, and Escape to come back out a step. Scroll or pinch to zoom, and drag the lift at the left to go from the whole map to any line of a program. Press ? for the full list of mouse and key controls.'),
     head('Also on this map'),
     h('div', { class: 'mfolds' },
       row('Design rules', String(t.axioms + t.principles + t.failures), () => page.view('principles')),

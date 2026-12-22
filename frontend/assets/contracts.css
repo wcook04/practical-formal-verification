@@ -384,6 +384,7 @@ main > .page .ct-cases:not(.ct-paired) td.ct-expect, main > .page .ct-cases:not(
 .ct-cards__more[open] > summary { margin-bottom: 0; }
 @media (max-width: 760px) { .ct-inputlist { columns: 1 !important; } }
 .ct-card__in .ct-cat { display: block; }
+.ctl-row, .cat-row { scroll-margin: 150px 0 24px; }
 @media (max-width: 760px) { main .ctp-top .back-pill { max-width: 100%; white-space: normal; height: auto; line-height: 1.35; padding-top: 6px; padding-bottom: 6px; } }
 .ct-card__in dd, .ct-card__in .ct-cat { white-space: normal; overflow-wrap: break-word; }
 .ct-card__in .ct-word { margin-left: 0; margin-right: 0; }

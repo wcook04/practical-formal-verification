@@ -187,7 +187,7 @@ test('the way back accepts only this explorer\'s own pages', () => {
   assert.equal(safeBack('/components/abc_1#c-x'), '/components/abc_1#c-x');
   assert.equal(safeBack('/contracts?q=held&kind=values#c-held'), '/contracts?q=held&kind=values#c-held');
   assert.equal(safeBack('/#o=comp%3Aabc_1'), '/#o=comp%3Aabc_1', 'the map, with the reader\'s choice');
-  for (const [from, words] of [['/coverage?kind=values', 'the coverage page'], ['/guide#mistake', 'How it works'], ['/break?of=abc_1&change=3', 'Break it'], ['/contracts?q=held', 'all contracts'], ['/catalogue', 'all components'], ['/#o=comp%3Aabc_1', 'the map']]) {
+  for (const [from, words] of [['/coverage?kind=values', 'the coverage page'], ['/guide#mistake', 'How it works'], ['/break?of=abc_1&change=3', 'Break it'], ['/contracts?q=held', 'your search for “held”'], ['/contracts?kind=values', 'the contracts you filtered'], ['/contracts', 'all contracts'], ['/catalogue', 'all components'], ['/#o=comp%3Aabc_1', 'the map']]) {
     assert.equal(safeBack(from), from);
     assert.equal(backWords(from), words);
   }
