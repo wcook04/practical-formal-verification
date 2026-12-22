@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Do the actions, verdicts, effects and undo records all pass their checks? · Practical Formal Verification</title>
   <meta name="description" content="sandbox_report_reported_stages_pass answers this, and is proved to follow its rule for every input. All independently reported reported evidence valid must pass for this group to satisfy public report admission.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Do the actions, verdicts, effects and undo records all pass their checks?</h1>
 <p>All independently reported reported evidence valid must pass for this group to satisfy public report admission.</p>
-<p>Function: <code>sandbox_report_reported_stages_pass</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/outcomes/agent_reliability_and_safety.rt#L279-L288">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 279 to 288</a>:</p>
+<p>Function: <code>sandbox_report_reported_stages_pass</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/agent_reliability_and_safety.rt#L279-L288">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 279 to 288</a>:</p>
 <pre>// agent_sandbox_policy_escape_replay
 fn sandbox_report_reported_stages_pass(actions: bool, verdicts: bool, effects: bool, rollbacks: bool, cold_replay: bool) -&gt; bool
     ensures { result ≡ (actions &amp;&amp; verdicts &amp;&amp; effects &amp;&amp; rollbacks &amp;&amp; cold_replay) }

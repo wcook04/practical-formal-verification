@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many copied lists have a fix for every mistake, once this one is counted? · Practical Formal Verification</title>
   <meta name="description" content="count_source_backed_route_validation answers this, and is proved to follow its rule for every input. A copied registry validation advances the source-backed tally by one for a declared source-backed validation and…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many copied lists have a fix for every mistake, once this one is counted?</h1>
 <p>A copied registry validation advances the source-backed tally by one for a declared source-backed validation and otherwise leaves it unchanged, with saturation at the word limit.</p>
-<p>Function: <code>count_source_backed_route_validation</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/values.rt#L284-L292">formal/rattle/values.rt, lines 284 to 292</a>:</p>
+<p>Function: <code>count_source_backed_route_validation</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/values.rt#L284-L292">formal/rattle/values.rt, lines 284 to 292</a>:</p>
 <pre>// routing_anti_patterns_registry
 fn count_source_backed_route_validation(running: u32, observed: bool) -&gt; u32
     ensures exact { result ≡ cond (observed &amp;&amp; ltb running 4294967295) (running + 1) running }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Do the program’s name, input and claim agree in every record of the run? · Practical Formal Verification</title>
   <meta name="description" content="replay_identity answers this, and is proved to follow its rule for every input. Require every nonempty registry field and agreement between registry, runner, receipt and observation identities.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Do the program’s name, input and claim agree in every record of the run?</h1>
 <p>Require every nonempty registry field and agreement between registry, runner, receipt and observation identities.</p>
-<p>Function: <code>replay_identity</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/shared.rt#L143-L157">formal/rattle/shared.rt, lines 143 to 157</a>:</p>
+<p>Function: <code>replay_identity</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/shared.rt#L143-L157">formal/rattle/shared.rt, lines 143 to 157</a>:</p>
 <pre>// replay
 fn replay_identity(component: bool, input_label: bool, evidence: bool, claim: bool, row_id: bool, runner_id: bool, receipt_id: bool, input_matches: bool, evidence_matches: bool, claim_matches: bool) -&gt; bool
     ensures { result ≡ (component &amp;&amp; input_label &amp;&amp; evidence &amp;&amp; claim &amp;&amp; row_id &amp;&amp; runner_id &amp;&amp; receipt_id &amp;&amp; input_matches &amp;&amp; evidence_matches &amp;&amp; claim_matches) }

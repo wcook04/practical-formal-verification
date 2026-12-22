@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does this exported set hold at least one accepted pattern and pass every check? · Practical Formal Verification</title>
   <meta name="description" content="pattern_bundle_ready answers this, and is proved to follow its rule for every input. The exported pattern binding bundle reports pass exactly when its scan and source imports pass, validation and route-readiness errors…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does this exported set hold at least one accepted pattern and pass every check?</h1>
 <p>The exported pattern binding bundle reports pass exactly when its scan and source imports pass, validation and route-readiness errors are absent, a binding is accepted and any route-readiness projection passes.</p>
-<p>Function: <code>pattern_bundle_ready</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/outcomes/architecture_and_navigation.rt#L147-L153">formal/rattle/outcomes/architecture_and_navigation.rt, lines 147 to 153</a>:</p>
+<p>Function: <code>pattern_bundle_ready</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/architecture_and_navigation.rt#L147-L153">formal/rattle/outcomes/architecture_and_navigation.rt, lines 147 to 153</a>:</p>
 <pre>// pattern_binding_contract
 fn pattern_bundle_ready(scan_clear: bool, validation_clear: bool, route_rules_clear: bool, binding_accepted: bool, source_imports_passed: bool, route_readiness_satisfied: bool) -&gt; bool
     ensures { result ≡ (scan_clear &amp;&amp; validation_clear &amp;&amp; route_rules_clear &amp;&amp; binding_accepted &amp;&amp; source_imports_passed &amp;&amp; route_readiness_satisfied) }

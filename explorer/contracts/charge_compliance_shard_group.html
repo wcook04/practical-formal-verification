@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many notes have been picked from this topic, counting this one? · Practical Formal Verification</title>
   <meta name="description" content="charge_compliance_shard_group answers this, and is proved to follow its rule for every input. Charges the selected shard&#x27;s concept-group occupancy once. Later selection uses the updated count to enforce diversity.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many notes have been picked from this topic, counting this one?</h1>
 <p>Charges the selected shard&#x27;s concept-group occupancy once. Later selection uses the updated count to enforce diversity.</p>
-<p>Function: <code>charge_compliance_shard_group</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/values.rt#L171-L178">formal/rattle/values.rt, lines 171 to 178</a>:</p>
+<p>Function: <code>charge_compliance_shard_group</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/values.rt#L171-L178">formal/rattle/values.rt, lines 171 to 178</a>:</p>
 <pre>// batch8_compliance_pipeline_capsule
 fn charge_compliance_shard_group(used: u32) -&gt; u32
     ensures exact { result ≡ cond (eqb used 4294967295) 4294967295 (used + 1) }

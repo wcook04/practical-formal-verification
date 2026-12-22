@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How much of the byte budget is used after trying to add one more section? · Practical Formal Verification</title>
   <meta name="description" content="packed_total answers this, and is proved to follow its rule for every input. One packing step adds an item to the running total exactly when the sum fits the budget and otherwise leaves the total unchanged.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How much of the byte budget is used after trying to add one more section?</h1>
 <p>One packing step adds an item to the running total exactly when the sum fits the budget and otherwise leaves the total unchanged. An over-budget total stays unchanged and an in-budget total stays in budget.</p>
-<p>Function: <code>packed_total</code>. Kind: packing. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/packing.rt#L1-L10">formal/rattle/packing.rt, lines 1 to 10</a>:</p>
+<p>Function: <code>packed_total</code>. Kind: packing. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/packing.rt#L1-L10">formal/rattle/packing.rt, lines 1 to 10</a>:</p>
 <pre>// One step of the ordered packing loop. The host may supply any u32 state.
 // Over-budget states stay unchanged. An in-budget state stays in budget.
 fn packed_total(used: u32, item: u32, budget: u32) -&gt; u32

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Was the cautious document cleared, with its risky phrases read as disclaimers? · Practical Formal Verification</title>
   <meta name="description" content="accept_release_boundary_witness answers this, and is proved to follow its rule for every input. The release-language capsule accepts its safe fixture as boundary-only exactly when the gate reports that status, at least…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Was the cautious document cleared, with its risky phrases read as disclaimers?</h1>
 <p>The release-language capsule accepts its safe fixture as boundary-only exactly when the gate reports that status, at least one boundary phrase was observed, and zero active blockers were reported.</p>
-<p>Function: <code>accept_release_boundary_witness</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/decisions/import_projection_and_drift.rt#L27-L33">formal/rattle/decisions/import_projection_and_drift.rt, lines 27 to 33</a>:</p>
+<p>Function: <code>accept_release_boundary_witness</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/decisions/import_projection_and_drift.rt#L27-L33">formal/rattle/decisions/import_projection_and_drift.rt, lines 27 to 33</a>:</p>
 <pre>// batch12_release_claim_language_gate
 fn accept_release_boundary_witness(reports_boundary_only: bool, boundary_hits: u32, active_blockers: u32) -&gt; bool
     ensures { result ≡ (reports_boundary_only &amp;&amp; (ltb 0 boundary_hits &amp;&amp; eqb active_blockers 0)) }

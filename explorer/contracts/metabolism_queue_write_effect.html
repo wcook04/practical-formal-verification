@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>What should this queue request do: claim a job, start a run or record its end? · Practical Formal Verification</title>
   <meta name="description" content="metabolism_queue_write_effect answers this, and is proved to follow its rule for every input. The queue write protocol chooses no effect for an ineligible operation, claims a ready queued or recoverable job, starts a…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>What should this queue request do: claim a job, start a run or record its end?</h1>
 <p>The queue write protocol chooses no effect for an ineligible operation, claims a ready queued or recoverable job, starts a run for a known job state, and either records the completion alone or also finalizes the job as completed or failed according to the exit result.</p>
-<p>Function: <code>metabolism_queue_write_effect</code>. Kind: protocol. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/effects.rt#L37-L63">formal/rattle/effects.rt, lines 37 to 63</a>:</p>
+<p>Function: <code>metabolism_queue_write_effect</code>. Kind: protocol. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/effects.rt#L37-L63">formal/rattle/effects.rt, lines 37 to 63</a>:</p>
 <pre>// queue
 fn metabolism_queue_write_effect(operation: u32, state: u32, claim_ready: bool, run_present: bool, finalize: bool, succeeded: bool) -&gt; u32
     ensures exact {

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does this character count as blank space in a JSON Lines file? · Practical Formal Verification</title>
   <meta name="description" content="jsonl_blank_codepoint answers this, and is proved to follow its rule for every input. A code point is ignorable in a whitespace-only physical JSONL row exactly when it belongs to the whitespace ranges used by Python&#x27;s…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does this character count as blank space in a JSON Lines file?</h1>
 <p>A code point is ignorable in a whitespace-only physical JSONL row exactly when it belongs to the whitespace ranges used by Python&#x27;s edge stripping.</p>
-<p>Function: <code>jsonl_blank_codepoint</code>. Kind: protocol. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/effects.rt#L24-L35">formal/rattle/effects.rt, lines 24 to 35</a>:</p>
+<p>Function: <code>jsonl_blank_codepoint</code>. Kind: protocol. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/effects.rt#L24-L35">formal/rattle/effects.rt, lines 24 to 35</a>:</p>
 <pre>// json
 fn jsonl_blank_codepoint(codepoint: u32) -&gt; bool
     ensures { result ≡ ((leb 9 codepoint &amp;&amp; leb codepoint 13) || (leb 28 codepoint &amp;&amp; leb codepoint 32) || eqb codepoint 133 || eqb codepoint 160 || eqb codepoint 5760 || (leb 8192 codepoint &amp;&amp; leb codepoint 8202) || eqb codepoint 8232 || eqb codepoint 8233 || eqb codepoint 8239 || eqb codepoint 8287 || eqb codepoint 12288) }

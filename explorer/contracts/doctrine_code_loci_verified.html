@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does every code location cited for a fact check out? · Practical Formal Verification</title>
   <meta name="description" content="doctrine_code_loci_verified answers this, and is proved to follow its rule for every input. The code-locus evidence row passes when at least one locus exists and the verified locus count exactly matches the total.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does every code location cited for a fact check out?</h1>
 <p>The code-locus evidence row passes when at least one locus exists and the verified locus count exactly matches the total.</p>
-<p>Function: <code>doctrine_code_loci_verified</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/decisions/architecture_and_navigation.rt#L18-L24">formal/rattle/decisions/architecture_and_navigation.rt, lines 18 to 24</a>:</p>
+<p>Function: <code>doctrine_code_loci_verified</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/decisions/architecture_and_navigation.rt#L18-L24">formal/rattle/decisions/architecture_and_navigation.rt, lines 18 to 24</a>:</p>
 <pre>// doctrine_fact_claim_audit
 fn doctrine_code_loci_verified(locus_count: u32, verified_count: u32) -&gt; bool
     ensures { result ≡ (ltb 0 locus_count &amp;&amp; eqb verified_count locus_count) }

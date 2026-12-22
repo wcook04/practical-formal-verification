@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Is the data feed ready, up to date and on target, with nothing blocking it? · Practical Formal Verification</title>
   <meta name="description" content="fresh_green_feed answers this, and is proved to follow its rule for every input. A readiness artifact yields a green feed when it reports ready, has no blockers, reports zero days of staleness and meets its positive…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Is the data feed ready, up to date and on target, with nothing blocking it?</h1>
 <p>A readiness artifact yields a green feed when it reports ready, has no blockers, reports zero days of staleness and meets its positive target count.</p>
-<p>Function: <code>fresh_green_feed</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/decisions/research_and_science_replays.rt#L1-L8">formal/rattle/decisions/research_and_science_replays.rt, lines 1 to 8</a>:</p>
+<p>Function: <code>fresh_green_feed</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/decisions/research_and_science_replays.rt#L1-L8">formal/rattle/decisions/research_and_science_replays.rt, lines 1 to 8</a>:</p>
 <pre>// batch12_market_dashboard_read_model_capsule
 fn fresh_green_feed(ready: bool, has_blockers: bool, zero_staleness: bool, target_count: u32, success_count: u32) -&gt; bool
     ensures { result ≡ (ready &amp;&amp; ((not has_blockers) &amp;&amp; (zero_staleness &amp;&amp; (ltb 0 target_count &amp;&amp; leb target_count success_count)))) }

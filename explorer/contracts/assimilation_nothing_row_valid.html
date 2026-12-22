@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does this “nothing to improve” record show what was checked and when to look again? · Practical Formal Verification</title>
   <meta name="description" content="assimilation_nothing_row_valid answers this, and is proved to follow its rule for every input. A row counts as a nothing-to-refine receipt for its organ when its receipt and organ are identified, it declares that…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does this “nothing to improve” record show what was checked and when to look again?</h1>
 <p>A row counts as a nothing-to-refine receipt for its organ when its receipt and organ are identified, it declares that result, and it records stewardship, a next-lane check, and a re-entry condition.</p>
-<p>Function: <code>assimilation_nothing_row_valid</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/behavior/architecture_and_navigation.rt#L53-L62">formal/rattle/behavior/architecture_and_navigation.rt, lines 53 to 62</a>:</p>
+<p>Function: <code>assimilation_nothing_row_valid</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/behavior/architecture_and_navigation.rt#L53-L62">formal/rattle/behavior/architecture_and_navigation.rt, lines 53 to 62</a>:</p>
 <pre>// pattern_assimilation_step
 fn assimilation_nothing_row_valid(has_identity: bool, result_matches: bool, stewardship_checked: bool, lane_checked: bool, has_reentry: bool) -&gt; bool
     ensures { result ≡ (has_identity &amp;&amp; result_matches &amp;&amp; stewardship_checked &amp;&amp; lane_checked &amp;&amp; has_reentry) }

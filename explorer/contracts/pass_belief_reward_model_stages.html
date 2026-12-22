@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Do the beliefs, feedback, rewards and reruns all pass their checks? · Practical Formal Verification</title>
   <meta name="description" content="pass_belief_reward_model_stages answers this, and is proved to follow its rule for every input. Accepts the modeled evidence only when all nine independent validators report success.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Do the beliefs, feedback, rewards and reruns all pass their checks?</h1>
 <p>Accepts the modeled evidence only when all nine independent validators report success.</p>
-<p>Function: <code>pass_belief_reward_model_stages</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/outcomes/agent_reliability_and_safety.rt#L442-L448">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 442 to 448</a>:</p>
+<p>Function: <code>pass_belief_reward_model_stages</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/agent_reliability_and_safety.rt#L442-L448">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 442 to 448</a>:</p>
 <pre>// belief_state_process_reward_replay
 fn pass_belief_reward_model_stages(projection_passed: bool, policy_passed: bool, episodes_passed: bool, beliefs_passed: bool, feedback_passed: bool, rewards_passed: bool, trajectories_passed: bool, cold_replay_passed: bool, semantics_passed: bool) -&gt; bool
     ensures { result ≡ (projection_passed &amp;&amp; (policy_passed &amp;&amp; (episodes_passed &amp;&amp; (beliefs_passed &amp;&amp; (feedback_passed &amp;&amp; (rewards_passed &amp;&amp; (trajectories_passed &amp;&amp; (cold_replay_passed &amp;&amp; semantics_passed)))))))) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many copied files are intact and in the right place, once this one is counted? · Practical Formal Verification</title>
   <meta name="description" content="tally_readiness_source_copy answers this, and is proved to follow its rule for every input. Add a public source copy to the readiness count exactly when it exists, the target and path match their manifest, and the…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many copied files are intact and in the right place, once this one is counted?</h1>
 <p>Add a public source copy to the readiness count exactly when it exists, the target and path match their manifest, and the source comparison did not fail. The kernel saturates at the word limit.</p>
-<p>Function: <code>tally_readiness_source_copy</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/values.rt#L1177-L1188">formal/rattle/values.rt, lines 1177 to 1188</a>:</p>
+<p>Function: <code>tally_readiness_source_copy</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/values.rt#L1177-L1188">formal/rattle/values.rt, lines 1177 to 1188</a>:</p>
 <pre>// formal_math_readiness_gate
 fn tally_readiness_source_copy(count: u32, exists: bool, target_matches: bool, path_matches: bool, source_ok: bool) -&gt; u32
     ensures exact { result ≡ cond (exists &amp;&amp; target_matches &amp;&amp; path_matches &amp;&amp; source_ok &amp;&amp; ltb count 4294967295) (count + 1) count }

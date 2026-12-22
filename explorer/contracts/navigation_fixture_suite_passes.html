@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Were all the good routes accepted and all the bad ones rejected? · Practical Formal Verification</title>
   <meta name="description" content="navigation_fixture_suite_passes answers this, and is proved to follow its rule for every input. The navigation fixture suite passes when both case groups are nonempty, all positives pass, all negatives are observed…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Were all the good routes accepted and all the bad ones rejected?</h1>
 <p>The navigation fixture suite passes when both case groups are nonempty, all positives pass, all negatives are observed, and every required negative case is present.</p>
-<p>Function: <code>navigation_fixture_suite_passes</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/behavior/architecture_and_navigation.rt#L33-L42">formal/rattle/behavior/architecture_and_navigation.rt, lines 33 to 42</a>:</p>
+<p>Function: <code>navigation_fixture_suite_passes</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/behavior/architecture_and_navigation.rt#L33-L42">formal/rattle/behavior/architecture_and_navigation.rt, lines 33 to 42</a>:</p>
 <pre>// navigation_fitness_benchmark
 fn navigation_fixture_suite_passes(has_positives: bool, has_negatives: bool, positives_pass: bool, negatives_observed: bool, required_negatives_present: bool) -&gt; bool
     ensures { result ≡ (has_positives &amp;&amp; has_negatives &amp;&amp; positives_pass &amp;&amp; negatives_observed &amp;&amp; required_negatives_present) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did the search find every fact the proof needed, and did the proof pass? · Practical Formal Verification</title>
   <meta name="description" content="credits_retrieval_hit answers this, and is proved to follow its rule for every input. The harness classifies a run as a retrieval hit exactly when the proof passes, at least one premise is needed, and the hit count…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did the search find every fact the proof needed, and did the proof pass?</h1>
 <p>The harness classifies a run as a retrieval hit exactly when the proof passes, at least one premise is needed, and the hit count reaches the needed premise count.</p>
-<p>Function: <code>credits_retrieval_hit</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/decisions/formal_math_and_proof.rt#L129-L136">formal/rattle/decisions/formal_math_and_proof.rt, lines 129 to 136</a>:</p>
+<p>Function: <code>credits_retrieval_hit</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/decisions/formal_math_and_proof.rt#L129-L136">formal/rattle/decisions/formal_math_and_proof.rt, lines 129 to 136</a>:</p>
 <pre>// ring2_premise_retrieval_precision_recall_harness
 fn credits_retrieval_hit(hits: u32, needed: u32, proof_passed: bool) -&gt; bool
     ensures { result ≡ (proof_passed &amp;&amp; ltb 0 needed &amp;&amp; leb needed hits) }

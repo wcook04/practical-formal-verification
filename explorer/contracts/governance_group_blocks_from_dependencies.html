@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Must this step be blocked because of steps that failed before it? · Practical Formal Verification</title>
   <meta name="description" content="governance_group_blocks_from_dependencies answers this, and is proved to follow its rule for every input. A nonterminal group with dependencies is set to blocked when all upstream states block for synthesis or…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Must this step be blocked because of steps that failed before it?</h1>
 <p>A nonterminal group with dependencies is set to blocked when all upstream states block for synthesis or evaluation, and when any blocks for other roles.</p>
-<p>Function: <code>governance_group_blocks_from_dependencies</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/outcomes/import_projection_and_drift.rt#L33-L38">formal/rattle/outcomes/import_projection_and_drift.rt, lines 33 to 38</a>:</p>
+<p>Function: <code>governance_group_blocks_from_dependencies</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/import_projection_and_drift.rt#L33-L38">formal/rattle/outcomes/import_projection_and_drift.rt, lines 33 to 38</a>:</p>
 <pre>// batch10_governance_compilers_capsule
 fn governance_group_blocks_from_dependencies(has_dependencies: bool, requires_all: bool, all_blocking: bool, any_blocking: bool) -&gt; bool
     ensures { result ≡ (has_dependencies &amp;&amp; ((requires_all &amp;&amp; all_blocking) || ((not requires_all) &amp;&amp; any_blocking))) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did real text give key phrases and names, and filler words give none? · Practical Formal Verification</title>
   <meta name="description" content="pass_batch6_keyphrase_exercise answers this, and is proved to follow its rule for every input. The keyphrase exercise passes when phrases remain, they are not solely stopwords, and salient phrase salvage succeeds.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did real text give key phrases and names, and filler words give none?</h1>
 <p>The keyphrase exercise passes when phrases remain, they are not solely stopwords, and salient phrase salvage succeeds.</p>
-<p>Function: <code>pass_batch6_keyphrase_exercise</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/outcomes/import_projection_and_drift.rt#L276-L283">formal/rattle/outcomes/import_projection_and_drift.rt, lines 276 to 283</a>:</p>
+<p>Function: <code>pass_batch6_keyphrase_exercise</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/import_projection_and_drift.rt#L276-L283">formal/rattle/outcomes/import_projection_and_drift.rt, lines 276 to 283</a>:</p>
 <pre>// batch6_unsurfaced_primitives_capsule
 fn pass_batch6_keyphrase_exercise(phrases_found: bool, only_stopwords: bool, salvage_present: bool) -&gt; bool
     ensures { result ≡ (phrases_found &amp;&amp; (not only_stopwords) &amp;&amp; salvage_present) }

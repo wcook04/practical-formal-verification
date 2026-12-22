@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did the source and input stay the same, and was the same result saved? · Practical Formal Verification</title>
   <meta name="description" content="replay_snapshots answers this, and is proved to follow its rule for every input. Require matching source, input and public payload snapshots with all required identities and a saved receipt.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did the source and input stay the same, and was the same result saved?</h1>
 <p>Require matching source, input and public payload snapshots with all required identities and a saved receipt.</p>
-<p>Function: <code>replay_snapshots</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/shared.rt#L159-L172">formal/rattle/shared.rt, lines 159 to 172</a>:</p>
+<p>Function: <code>replay_snapshots</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/shared.rt#L159-L172">formal/rattle/shared.rt, lines 159 to 172</a>:</p>
 <pre>// replay
 fn replay_snapshots(source: bool, before: bool, after: bool, input_present: bool, input_equal: bool, payload_present: bool, payload_equal: bool, digest: bool, receipt: bool) -&gt; bool
     ensures { result ≡ (source &amp;&amp; before &amp;&amp; after &amp;&amp; input_present &amp;&amp; input_equal &amp;&amp; payload_present &amp;&amp; payload_equal &amp;&amp; digest &amp;&amp; receipt) }

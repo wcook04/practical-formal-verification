@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Is this the planted case where a test is refused for lack of SciPy? · Practical Formal Verification</title>
   <meta name="description" content="observe_forecast_hln_negative_case answers this, and is proved to follow its rule for every input. The negative forecast case adds the typed HLN refusal code exactly when it is the designated negative case and the…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Is this the planted case where a test is refused for lack of SciPy?</h1>
 <p>The negative forecast case adds the typed HLN refusal code exactly when it is the designated negative case and the observed witness refuses due to the unavailable SciPy distribution.</p>
-<p>Function: <code>observe_forecast_hln_negative_case</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/outcomes/research_and_science_replays.rt#L117-L123">formal/rattle/outcomes/research_and_science_replays.rt, lines 117 to 123</a>:</p>
+<p>Function: <code>observe_forecast_hln_negative_case</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/research_and_science_replays.rt#L117-L123">formal/rattle/outcomes/research_and_science_replays.rt, lines 117 to 123</a>:</p>
 <pre>// finance_forecast_evaluation_spine
 fn observe_forecast_hln_negative_case(hln_case: bool, reported_refusal: bool, expected_reason: bool) -&gt; bool
     ensures { result ≡ (hln_case &amp;&amp; reported_refusal &amp;&amp; expected_reason) }

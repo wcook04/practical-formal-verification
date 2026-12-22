@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Can the last standards report be reused because its input files have not changed? · Practical Formal Verification</title>
   <meta name="description" content="reuse_standards_diagnostics_digest answers this, and is proved to follow its rule for every input. Allows reuse of the parsed bundle report only when the current dependency digest matches the saved digest and no…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Can the last standards report be reused because its input files have not changed?</h1>
 <p>Allows reuse of the parsed bundle report only when the current dependency digest matches the saved digest and no required dependency is missing.</p>
-<p>Function: <code>reuse_standards_diagnostics_digest</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/outcomes/architecture_and_navigation.rt#L213-L219">formal/rattle/outcomes/architecture_and_navigation.rt, lines 213 to 219</a>:</p>
+<p>Function: <code>reuse_standards_diagnostics_digest</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/architecture_and_navigation.rt#L213-L219">formal/rattle/outcomes/architecture_and_navigation.rt, lines 213 to 219</a>:</p>
 <pre>// standards_meta_diagnostics
 fn reuse_standards_diagnostics_digest(digest_matches: bool, dependencies_present: bool) -&gt; bool
     ensures { result ≡ (digest_matches &amp;&amp; dependencies_present) }

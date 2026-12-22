@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did an empty test choice still leave at least one test to run? · Practical Formal Verification</title>
   <meta name="description" content="body_batch7_macro_engines_capsule_macro_report_has_fallback_tests answers this, and is proved to follow its rule for every input. Recognize the empty-selection fallback only when the report supplies a positive numeric…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did an empty test choice still leave at least one test to run?</h1>
 <p>Recognize the empty-selection fallback only when the report supplies a positive numeric test count.</p>
-<p>Function: <code>body_batch7_macro_engines_capsule_macro_report_has_fallback_tests</code>. Kind: a test compiled from the Python. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/predicates.rt#L410-L416">formal/rattle/predicates.rt, lines 410 to 416</a>:</p>
+<p>Function: <code>body_batch7_macro_engines_capsule_macro_report_has_fallback_tests</code>. Kind: a test compiled from the Python. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/predicates.rt#L410-L416">formal/rattle/predicates.rt, lines 410 to 416</a>:</p>
 <pre>// batch7_macro_engines_capsule
 fn body_batch7_macro_engines_capsule_macro_report_has_fallback_tests(v0: u32, v1: u32) -&gt; bool
     ensures { result ≡ ((((eqb v0 1) || (eqb v0 2) || (eqb v0 7) || (eqb v0 8)) || ((eqb v0 3) || (eqb v0 9))) &amp;&amp; (ltb 1 v1)) }

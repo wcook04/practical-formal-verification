@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many files copied for the security fix have no faults, once this one is counted? · Practical Formal Verification</title>
   <meta name="description" content="patch_report_verified_module_total answers this, and is proved to follow its rule for every input. The kernel adds one to the verified-row total when the supplied finding count is unchanged after checking a…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many files copied for the security fix have no faults, once this one is counted?</h1>
 <p>The kernel adds one to the verified-row total when the supplied finding count is unchanged after checking a copied-source manifest row, capped at the u32 maximum.</p>
-<p>Function: <code>patch_report_verified_module_total</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/values.rt#L686-L694">formal/rattle/values.rt, lines 686 to 694</a>:</p>
+<p>Function: <code>patch_report_verified_module_total</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/values.rt#L686-L694">formal/rattle/values.rt, lines 686 to 694</a>:</p>
 <pre>// agentic_vulnerability_discovery_patch_proof_replay
 fn patch_report_verified_module_total(total: u32, findings_before: u32, findings_after: u32) -&gt; u32
     ensures exact { result ≡ cond (eqb findings_before findings_after &amp;&amp; ltb total 4294967295) (total + 1) total }

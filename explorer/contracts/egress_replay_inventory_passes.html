@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did every good reply pass and every faulty one get caught? · Practical Formal Verification</title>
   <meta name="description" content="egress_replay_inventory_passes answers this, and is proved to follow its rule for every input. The fixture audit passes when at least one positive case is supplied, the negative cases include the required inventory and…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did every good reply pass and every faulty one get caught?</h1>
 <p>The fixture audit passes when at least one positive case is supplied, the negative cases include the required inventory and both sets of cases meet expectations.</p>
-<p>Function: <code>egress_replay_inventory_passes</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/behavior/agent_reliability_and_safety.rt#L107-L115">formal/rattle/behavior/agent_reliability_and_safety.rt, lines 107 to 115</a>:</p>
+<p>Function: <code>egress_replay_inventory_passes</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/behavior/agent_reliability_and_safety.rt#L107-L115">formal/rattle/behavior/agent_reliability_and_safety.rt, lines 107 to 115</a>:</p>
 <pre>// egress_self_compliance_audit
 fn egress_replay_inventory_passes(has_positives: bool, positives_pass: bool, negatives_complete: bool, negatives_pass: bool) -&gt; bool
     ensures { result ≡ (has_positives &amp;&amp; (positives_pass &amp;&amp; (negatives_complete &amp;&amp; negatives_pass))) }

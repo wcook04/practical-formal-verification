@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does this test case have an ID and name a 16-bit WAV file to read? · Practical Formal Verification</title>
   <meta name="description" content="accept_wav_reference_metadata answers this, and is proved to follow its rule for every input. A byte reference case passes the identification and format checks exactly when it has a case ID, an audio reference, a WAV…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does this test case have an ID and name a 16-bit WAV file to read?</h1>
 <p>A byte reference case passes the identification and format checks exactly when it has a case ID, an audio reference, a WAV container and int16 samples.</p>
-<p>Function: <code>accept_wav_reference_metadata</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/behavior/import_projection_and_drift.rt#L84-L92">formal/rattle/behavior/import_projection_and_drift.rt, lines 84 to 92</a>:</p>
+<p>Function: <code>accept_wav_reference_metadata</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/behavior/import_projection_and_drift.rt#L84-L92">formal/rattle/behavior/import_projection_and_drift.rt, lines 84 to 92</a>:</p>
 <pre>// batch8_audio_level_rms_port
 fn accept_wav_reference_metadata(has_case_id: bool, has_audio_reference: bool, wav_container: bool, int16_format: bool) -&gt; bool
     ensures { result ≡ (has_case_id &amp;&amp; has_audio_reference &amp;&amp; wav_container &amp;&amp; int16_format) }

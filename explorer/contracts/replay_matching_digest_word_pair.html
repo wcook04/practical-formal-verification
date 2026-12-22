@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many of these two pieces of the hash match, counting from the first? · Practical Formal Verification</title>
   <meta name="description" content="replay_matching_digest_word_pair answers this, and is proved to follow its rule for every input. For two successive words from each observed receipt digest, returns zero if the first pair differs, one if only the…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many of these two pieces of the hash match, counting from the first?</h1>
 <p>For two successive words from each observed receipt digest, returns zero if the first pair differs, one if only the second pair differs, and two if both pairs agree.</p>
-<p>Function: <code>replay_matching_digest_word_pair</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/values.rt#L944-L954">formal/rattle/values.rt, lines 944 to 954</a>:</p>
+<p>Function: <code>replay_matching_digest_word_pair</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/values.rt#L944-L954">formal/rattle/values.rt, lines 944 to 954</a>:</p>
 <pre>// replay
 fn replay_matching_digest_word_pair(first_saved: u32, first_read: u32, second_saved: u32, second_read: u32) -&gt; u32
     ensures exact { result ≡ cond (eqb first_saved first_read) (cond (eqb second_saved second_read) 2 1) 0 }

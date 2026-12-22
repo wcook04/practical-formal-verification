@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Are the memory files all present and unchanged since the last saved check? · Practical Formal Verification</title>
   <meta name="description" content="reuse_quarantine_report_digest answers this, and is proved to follow its rule for every input. Allows reuse of the parsed bundle report only when the current dependency digest matches the saved digest and no required…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Are the memory files all present and unchanged since the last saved check?</h1>
 <p>Allows reuse of the parsed bundle report only when the current dependency digest matches the saved digest and no required dependency is missing.</p>
-<p>Function: <code>reuse_quarantine_report_digest</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/outcomes/agent_reliability_and_safety.rt#L666-L672">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 666 to 672</a>:</p>
+<p>Function: <code>reuse_quarantine_report_digest</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/agent_reliability_and_safety.rt#L666-L672">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 666 to 672</a>:</p>
 <pre>// sleeper_memory_poisoning_quarantine_replay
 fn reuse_quarantine_report_digest(digest_matches: bool, dependencies_present: bool) -&gt; bool
     ensures { result ≡ (digest_matches &amp;&amp; dependencies_present) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:11:46+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;795e30388e4f2c0245fd300fd345bfb81ca780d7&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Was an outside action attempted, or not ruled out, despite a block? · Practical Formal Verification</title>
   <meta name="description" content="flag_blocked_output_action answers this, and is proved to follow its rule for every input. A public sanitized output report gets a blocked-action finding exactly when its recorded verdict is block and its…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Was an outside action attempted, or not ruled out, despite a block?</h1>
 <p>A public sanitized output report gets a blocked-action finding exactly when its recorded verdict is block and its action-attempt field is anything other than explicit false.</p>
-<p>Function: <code>flag_blocked_output_action</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/795e30388e4f2c0245fd300fd345bfb81ca780d7/formal/rattle/behavior/agent_reliability_and_safety.rt#L117-L123">formal/rattle/behavior/agent_reliability_and_safety.rt, lines 117 to 123</a>:</p>
+<p>Function: <code>flag_blocked_output_action</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/behavior/agent_reliability_and_safety.rt#L117-L123">formal/rattle/behavior/agent_reliability_and_safety.rt, lines 117 to 123</a>:</p>
 <pre>// indirect_prompt_injection_information_flow_policy_replay
 fn flag_blocked_output_action(blocked_verdict: bool, explicit_no_attempt: bool) -&gt; bool
     ensures { result ≡ (blocked_verdict &amp;&amp; (not explicit_no_attempt)) }
