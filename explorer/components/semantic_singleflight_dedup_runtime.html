@@ -2,10 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-21T19:34:33+00:00&quot;,&quot;snapshot_revision&quot;:&quot;abbafc581a66bd47dfce9c7e06febe99775abd944a13645dfa70d0ab47731e65&quot;,&quot;source_commit&quot;:&quot;bab6adf26036f3eebe7537cc217aa226d2ccae72&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Practical formal verification · Plectis</title>
-  <meta name="description" content="A map of the Plectis system: which of its computations and Python functions are proved, by a computer, to follow written rules, how the proved code reaches the parts that use it, and what nothing has checked yet.">
+  <title>Deduplicate matching local command runs · Practical Formal Verification</title>
+  <meta name="description" content="Tests, on example commands, that a repeated command runs once and its answer is shared. It calls 8 functions proved in Rattle.">
+  <link rel="canonical" href="https://wcook04.github.io/practical-formal-verification/explorer/components/semantic_singleflight_dedup_runtime">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Practical Formal Verification">
+  <meta property="og:url" content="https://wcook04.github.io/practical-formal-verification/explorer/components/semantic_singleflight_dedup_runtime">
+  <meta property="og:title" content="Deduplicate matching local command runs">
+  <meta property="og:description" content="Tests, on example commands, that a repeated command runs once and its answer is shared. It calls 8 functions proved in Rattle.">
+  <meta property="og:image" content="https://wcook04.github.io/practical-formal-verification/explorer/share/components/semantic_singleflight_dedup_runtime.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f0e2">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1526">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -22,10 +32,48 @@
   <link rel="preload" href="../assets/fonts/plectis-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/tokens.css">
   <link rel="stylesheet" href="../assets/app.css">
+  <link rel="stylesheet" href="../assets/controls.css">
   <link rel="stylesheet" href="../assets/contracts.css">
+  <link rel="stylesheet" href="../assets/instrument.css">
+  <link rel="stylesheet" href="../assets/lists.css">
+  <link rel="stylesheet" href="../assets/component.css">
+  <link rel="stylesheet" href="../assets/proof.css">
+  <link rel="stylesheet" href="../assets/guide.css">
+  <link rel="stylesheet" href="../assets/break.css">
   <link rel="stylesheet" href="../assets/map.css">
+  <link rel="stylesheet" href="../assets/programs.css">
+  <link rel="stylesheet" href="../assets/cloth.css">
+  <link rel="stylesheet" href="../assets/tour.css">
+  <link rel="preload" as="fetch" crossorigin href="../api/v1/overview-map.json">
+  <link rel="preload" as="fetch" crossorigin href="../api/v1/components/semantic_singleflight_dedup_runtime.json">
+  <link rel="modulepreload" href="../src/base.js">
   <link rel="modulepreload" href="../src/dom.js">
+  <link rel="modulepreload" href="../src/views/component.js">
+  <link rel="modulepreload" href="../src/api.js">
+  <link rel="modulepreload" href="../src/data.js">
+  <link rel="modulepreload" href="../src/evidence.js">
+  <link rel="modulepreload" href="../src/glossary.js">
+  <link rel="modulepreload" href="../src/markdown.js">
+  <link rel="modulepreload" href="../src/rattle.js">
+  <link rel="modulepreload" href="../src/views/contractparts.js">
+  <link rel="modulepreload" href="../src/proofclauses.js">
+  <link rel="modulepreload" href="../src/thumbs.js">
+  <link rel="modulepreload" href="../src/program.js">
+  <link rel="modulepreload" href="../src/views/programfigure.js">
+  <link rel="modulepreload" href="../src/views/sectionbar.js">
+  <link rel="modulepreload" href="../src/static-api.js">
+  <link rel="modulepreload" href="../src/instrument-plan.js">
+  <link rel="modulepreload" href="../src/thumb-layout.js">
+  <link rel="modulepreload" href="../src/thumb-studio.js">
+  <link rel="modulepreload" href="../src/programpaint.js">
+  <link rel="modulepreload" href="../src/controls.js">
+  <link rel="modulepreload" href="../src/motion.js">
+  <link rel="modulepreload" href="../src/instrument-check.js">
+  <link rel="modulepreload" href="../src/instrument-words.js">
+  <link rel="modulepreload" href="../src/rattle-eval.js">
+  <link rel="modulepreload" href="../src/thumb-weave.js">
   <script type="module" src="../src/main.js"></script>
+  <link rel="describedby" type="text/plain" href="../llms.txt">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -38,6 +86,8 @@
       </span>
       <nav class="topbar__links" aria-label="Primary">
         <a href="../" data-route data-nav="map">Map</a>
+        <a href="../guide" data-route data-nav="guide">How<span class="topbar__rest"> it works</span></a>
+        <a href="../break" data-route data-nav="break">Break it</a>
         <a href="../catalogue" data-route data-nav="catalogue">Components</a>
         <a href="../contracts" data-route data-nav="contracts">Contracts</a>
         <a href="../coverage" data-route data-nav="coverage">Coverage</a>
@@ -49,6 +99,24 @@
   </header>
   <main id="main" tabindex="-1"></main>
   <p class="sr-only" aria-live="polite" data-announce></p>
-  <noscript><p style="padding:24px">The component explorer needs JavaScript to draw the map.</p></noscript>
+  <noscript><div class="page">
+<h1>Deduplicate matching local command runs</h1>
+<p>Tests, on example commands, that a repeated command runs once and its answer is shared.</p>
+<p>Exercises command-run deduplication using keys derived from inputs and environment.</p>
+<h2>8 proved contracts are called in this component</h2>
+<ul>
+<li><a href="../contracts/should_attach_to_run">Is the same command already running or starting, so that this request can wait? (should_attach_to_run)</a></li>
+<li><a href="../contracts/reuses_completed_singleflight">Can the finished answer from an earlier run of this command be reused? (reuses_completed_singleflight)</a></li>
+<li><a href="../contracts/body_semantic_singleflight_dedup_runtime_singleflight_observed_positive_case">Is this a normal example that worked as expected? (body_semantic_singleflight_dedup_runtime_singleflight_observed_positive_case)</a></li>
+<li><a href="../contracts/body_semantic_singleflight_dedup_runtime_singleflight_observed_negative_case">Is this a broken example that was caught as expected? (body_semantic_singleflight_dedup_runtime_singleflight_observed_negative_case)</a></li>
+<li><a href="../contracts/singleflight_observes_completed_reuse">When the same command was asked for twice, did it run only once? (singleflight_observes_completed_reuse)</a></li>
+<li><a href="../contracts/singleflight_observes_leader_result">Did the first request run the command itself and get the expected output? (singleflight_observes_leader_result)</a></li>
+<li><a href="../contracts/singleflight_replay_report_ready">Did every normal and broken example of sharing a run end as expected? (singleflight_replay_report_ready)</a></li>
+<li><a href="../contracts/count_matched_singleflight_observation">How many examples of this kind ended as expected, once this one is counted? (count_matched_singleflight_observation)</a></li>
+</ul>
+<p><a href="../api/v1/components/semantic_singleflight_dedup_runtime.json">The whole record (JSON)</a></p>
+<p>The drawings on this page need JavaScript. Its text is above, and <a href="../llms.txt">llms.txt</a> says where the data files are.</p>
+<p><a href="../">The map: every program drawn line by line</a>. <a href="../guide">How it works</a>. <a href="../break">Break it</a>. <a href="../catalogue">Components</a>. <a href="../contracts">Contracts</a>. <a href="../coverage">Coverage</a>.</p>
+</div></noscript>
 </body>
 </html>

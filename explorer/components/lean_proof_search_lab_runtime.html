@@ -2,10 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-21T19:34:33+00:00&quot;,&quot;snapshot_revision&quot;:&quot;abbafc581a66bd47dfce9c7e06febe99775abd944a13645dfa70d0ab47731e65&quot;,&quot;source_commit&quot;:&quot;bab6adf26036f3eebe7537cc217aa226d2ccae72&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Practical formal verification · Plectis</title>
-  <meta name="description" content="A map of the Plectis system: which of its computations and Python functions are proved, by a computer, to follow written rules, how the proved code reaches the parts that use it, and what nothing has checked yet.">
+  <title>Lean Proof Search Lab · Practical Formal Verification</title>
+  <meta name="description" content="Searches for proofs of two tiny logic statements, has Lean check them and rejects cheats. It calls 7 functions proved in Rattle.">
+  <link rel="canonical" href="https://wcook04.github.io/practical-formal-verification/explorer/components/lean_proof_search_lab_runtime">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Practical Formal Verification">
+  <meta property="og:url" content="https://wcook04.github.io/practical-formal-verification/explorer/components/lean_proof_search_lab_runtime">
+  <meta property="og:title" content="Lean Proof Search Lab">
+  <meta property="og:description" content="Searches for proofs of two tiny logic statements, has Lean check them and rejects cheats. It calls 7 functions proved in Rattle.">
+  <meta property="og:image" content="https://wcook04.github.io/practical-formal-verification/explorer/share/components/lean_proof_search_lab_runtime.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f0e2">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1526">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -22,10 +32,48 @@
   <link rel="preload" href="../assets/fonts/plectis-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/tokens.css">
   <link rel="stylesheet" href="../assets/app.css">
+  <link rel="stylesheet" href="../assets/controls.css">
   <link rel="stylesheet" href="../assets/contracts.css">
+  <link rel="stylesheet" href="../assets/instrument.css">
+  <link rel="stylesheet" href="../assets/lists.css">
+  <link rel="stylesheet" href="../assets/component.css">
+  <link rel="stylesheet" href="../assets/proof.css">
+  <link rel="stylesheet" href="../assets/guide.css">
+  <link rel="stylesheet" href="../assets/break.css">
   <link rel="stylesheet" href="../assets/map.css">
+  <link rel="stylesheet" href="../assets/programs.css">
+  <link rel="stylesheet" href="../assets/cloth.css">
+  <link rel="stylesheet" href="../assets/tour.css">
+  <link rel="preload" as="fetch" crossorigin href="../api/v1/overview-map.json">
+  <link rel="preload" as="fetch" crossorigin href="../api/v1/components/lean_proof_search_lab_runtime.json">
+  <link rel="modulepreload" href="../src/base.js">
   <link rel="modulepreload" href="../src/dom.js">
+  <link rel="modulepreload" href="../src/views/component.js">
+  <link rel="modulepreload" href="../src/api.js">
+  <link rel="modulepreload" href="../src/data.js">
+  <link rel="modulepreload" href="../src/evidence.js">
+  <link rel="modulepreload" href="../src/glossary.js">
+  <link rel="modulepreload" href="../src/markdown.js">
+  <link rel="modulepreload" href="../src/rattle.js">
+  <link rel="modulepreload" href="../src/views/contractparts.js">
+  <link rel="modulepreload" href="../src/proofclauses.js">
+  <link rel="modulepreload" href="../src/thumbs.js">
+  <link rel="modulepreload" href="../src/program.js">
+  <link rel="modulepreload" href="../src/views/programfigure.js">
+  <link rel="modulepreload" href="../src/views/sectionbar.js">
+  <link rel="modulepreload" href="../src/static-api.js">
+  <link rel="modulepreload" href="../src/instrument-plan.js">
+  <link rel="modulepreload" href="../src/thumb-layout.js">
+  <link rel="modulepreload" href="../src/thumb-studio.js">
+  <link rel="modulepreload" href="../src/programpaint.js">
+  <link rel="modulepreload" href="../src/controls.js">
+  <link rel="modulepreload" href="../src/motion.js">
+  <link rel="modulepreload" href="../src/instrument-check.js">
+  <link rel="modulepreload" href="../src/instrument-words.js">
+  <link rel="modulepreload" href="../src/rattle-eval.js">
+  <link rel="modulepreload" href="../src/thumb-weave.js">
   <script type="module" src="../src/main.js"></script>
+  <link rel="describedby" type="text/plain" href="../llms.txt">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -38,6 +86,8 @@
       </span>
       <nav class="topbar__links" aria-label="Primary">
         <a href="../" data-route data-nav="map">Map</a>
+        <a href="../guide" data-route data-nav="guide">How<span class="topbar__rest"> it works</span></a>
+        <a href="../break" data-route data-nav="break">Break it</a>
         <a href="../catalogue" data-route data-nav="catalogue">Components</a>
         <a href="../contracts" data-route data-nav="contracts">Contracts</a>
         <a href="../coverage" data-route data-nav="coverage">Coverage</a>
@@ -49,6 +99,23 @@
   </header>
   <main id="main" tabindex="-1"></main>
   <p class="sr-only" aria-live="polite" data-announce></p>
-  <noscript><p style="padding:24px">The component explorer needs JavaScript to draw the map.</p></noscript>
+  <noscript><div class="page">
+<h1>Lean Proof Search Lab</h1>
+<p>Searches for proofs of two tiny logic statements, has Lean check them and rejects cheats.</p>
+<p>This lab runs bounded symbolic search on small Lean propositions and checks candidate proofs with Lean.</p>
+<h2>7 proved contracts are called in this component</h2>
+<ul>
+<li><a href="../contracts/accept_lab_failure">Was this planted cheat rejected, and for the reason expected? (accept_lab_failure)</a></li>
+<li><a href="../contracts/accept_lean_lab_suite">Did every honest proof search pass, and every planted cheat get rejected? (accept_lean_lab_suite)</a></li>
+<li><a href="../contracts/body_lean_proof_search_lab_runtime_expects_passing_lab_fixture">Is this proof search one that is supposed to succeed? (body_lean_proof_search_lab_runtime_expects_passing_lab_fixture)</a></li>
+<li><a href="../contracts/body_lean_proof_search_lab_runtime_reports_failed_lab_fixture">Did this proof search end in failure? (body_lean_proof_search_lab_runtime_reports_failed_lab_fixture)</a></li>
+<li><a href="../contracts/accept_lean_positive_fixture">Did this honest proof search succeed, as it was expected to? (accept_lean_positive_fixture)</a></li>
+<li><a href="../contracts/accept_lean_standalone_bundle">Are the lab’s three required files, including its README, all present? (accept_lean_standalone_bundle)</a></li>
+<li><a href="../contracts/fold_lean_lab_fixture_success">How many lab cases turned out as expected, once this one is counted? (fold_lean_lab_fixture_success)</a></li>
+</ul>
+<p><a href="../api/v1/components/lean_proof_search_lab_runtime.json">The whole record (JSON)</a></p>
+<p>The drawings on this page need JavaScript. Its text is above, and <a href="../llms.txt">llms.txt</a> says where the data files are.</p>
+<p><a href="../">The map: every program drawn line by line</a>. <a href="../guide">How it works</a>. <a href="../break">Break it</a>. <a href="../catalogue">Components</a>. <a href="../contracts">Contracts</a>. <a href="../coverage">Coverage</a>.</p>
+</div></noscript>
 </body>
 </html>

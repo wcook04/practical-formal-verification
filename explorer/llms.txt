@@ -1,0 +1,40 @@
+# Practical Formal Verification: the component explorer
+
+> 88 Python programs. They and the code they share call 877 small functions, each proved in Rattle to follow a written rule for every possible input. 16 larger computations are proved in Dafny. Every page here also has its record as a JSON file.
+
+Paths are relative to https://wcook04.github.io/practical-formal-verification/explorer/
+
+## Pages
+
+- [The map: every program drawn line by line](https://wcook04.github.io/practical-formal-verification/explorer/)
+- [How it works](https://wcook04.github.io/practical-formal-verification/explorer/guide)
+- [Break it](https://wcook04.github.io/practical-formal-verification/explorer/break)
+- [Components](https://wcook04.github.io/practical-formal-verification/explorer/catalogue)
+- [Contracts](https://wcook04.github.io/practical-formal-verification/explorer/contracts)
+- [Coverage](https://wcook04.github.io/practical-formal-verification/explorer/coverage)
+
+## Data files
+
+Each file is `{"schema_version", "snapshot_revision", "data"}`. All files of one publication carry the same `snapshot_revision`.
+
+- [api/v1/index.json](https://wcook04.github.io/practical-formal-verification/explorer/api/v1/index.json): what the records are, and the filters of the component list.
+- [api/v1/overview.json](https://wcook04.github.io/practical-formal-verification/explorer/api/v1/overview.json): every component with the names of its contracts (`components[].rattle.rule_names`), the Dafny proofs and the shared code.
+- [api/v1/rattle.json](https://wcook04.github.io/practical-formal-verification/explorer/api/v1/rattle.json): totals, the prover's version, the results of its checks, and the contracts in shared code.
+- [api/v1/rattle/texts.json](https://wcook04.github.io/practical-formal-verification/explorer/api/v1/rattle/texts.json): the source text of every contract in one file.
+- `api/v1/rattle/rules/<contract>.json`: one contract: the question it answers, written for readers (`question`), the rule as recorded (`claim`), its Rattle source with file and lines (`contract_text`), the Python made from it (`generated_python`), the worked examples (`cases`) and what the proof does not cover (`outside`).
+- `api/v1/components/<component>.json`: one program: what it does in one sentence (`does`), its summary, source files, contracts, checks and saved results.
+- `api/v1/proofs/<proof>.json` and `api/v1/cores/<name>.json`: one Dafny computation: the statement, its inputs, what is trusted, and the exact clauses.
+- [api/v1/programs.json](https://wcook04.github.io/practical-formal-verification/explorer/api/v1/programs.json) and `api/v1/programs/source/<module>.json`: the source text of the programs, by module.
+- [api/v1/coverage.json](https://wcook04.github.io/practical-formal-verification/explorer/api/v1/coverage.json): what was proved, tested and rerun, and what was not.
+- [api/v1/graph.json](https://wcook04.github.io/practical-formal-verification/explorer/api/v1/graph.json): every record and every typed link between two records.
+
+In a file name, any character of an identifier outside `A-Z a-z 0-9 _ . -` is written as `~` and its hexadecimal code: `:` is `~3a`.
+
+Example: `curl -s https://wcook04.github.io/practical-formal-verification/explorer/api/v1/rattle/rules/benchmark_citations_ok.json`
+
+## How to read a claim
+
+- "Proved in Rattle" is about one small function and its `ensures` clauses, for every combination of its inputs. The Python around the call is tested, and has no proof.
+- By default Python runs a version generated from the proved source. The generator is tested, and has no proof.
+- "Proved in Dafny" is about the computation named in the record, under the assumptions written beside it.
+- These files are saved records. Reading one runs no prover. The repository says how to run them again: https://github.com/wcook04/practical-formal-verification

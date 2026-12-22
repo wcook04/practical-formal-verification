@@ -2,10 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-21T19:34:33+00:00&quot;,&quot;snapshot_revision&quot;:&quot;abbafc581a66bd47dfce9c7e06febe99775abd944a13645dfa70d0ab47731e65&quot;,&quot;source_commit&quot;:&quot;bab6adf26036f3eebe7537cc217aa226d2ccae72&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Practical formal verification · Plectis</title>
-  <meta name="description" content="A map of the Plectis system: which of its computations and Python functions are proved, by a computer, to follow written rules, how the proved code reaches the parts that use it, and what nothing has checked yet.">
+  <title>88 Python programs, drawn line by line · Practical Formal Verification</title>
+  <meta name="description" content="828 of their 180,643 lines use a small function proved in Rattle to follow its written rule for every input. Those lines are lit, and every rule is drawn beneath.">
+  <link rel="canonical" href="https://wcook04.github.io/practical-formal-verification/explorer/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Practical Formal Verification">
+  <meta property="og:url" content="https://wcook04.github.io/practical-formal-verification/explorer/">
+  <meta property="og:title" content="88 Python programs, drawn line by line">
+  <meta property="og:description" content="828 of their 180,643 lines use a small function proved in Rattle to follow its written rule for every input. Those lines are lit, and every rule is drawn beneath.">
+  <meta property="og:image" content="https://wcook04.github.io/practical-formal-verification/explorer/assets/share/map.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f0e2">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1526">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -22,10 +32,53 @@
   <link rel="preload" href="assets/fonts/plectis-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/tokens.css">
   <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/controls.css">
   <link rel="stylesheet" href="assets/contracts.css">
+  <link rel="stylesheet" href="assets/instrument.css">
+  <link rel="stylesheet" href="assets/lists.css">
+  <link rel="stylesheet" href="assets/component.css">
+  <link rel="stylesheet" href="assets/proof.css">
+  <link rel="stylesheet" href="assets/guide.css">
+  <link rel="stylesheet" href="assets/break.css">
   <link rel="stylesheet" href="assets/map.css">
+  <link rel="stylesheet" href="assets/programs.css">
+  <link rel="stylesheet" href="assets/cloth.css">
+  <link rel="stylesheet" href="assets/tour.css">
+  <link rel="preload" as="fetch" crossorigin href="api/v1/overview-map.json">
+  <link rel="preload" as="fetch" crossorigin href="api/v1/programs.json">
+  <link rel="modulepreload" href="src/base.js">
   <link rel="modulepreload" href="src/dom.js">
+  <link rel="modulepreload" href="src/views/explorer.js">
+  <link rel="modulepreload" href="src/api.js">
+  <link rel="modulepreload" href="src/data.js">
+  <link rel="modulepreload" href="src/evidence.js">
+  <link rel="modulepreload" href="src/frame.js">
+  <link rel="modulepreload" href="src/map/host.js">
+  <link rel="modulepreload" href="src/map/programs.js">
+  <link rel="modulepreload" href="src/rattle.js">
+  <link rel="modulepreload" href="src/views/map/head.js">
+  <link rel="modulepreload" href="src/views/map/hoverlabel.js">
+  <link rel="modulepreload" href="src/views/map/searchbox.js">
+  <link rel="modulepreload" href="src/views/map/fold.js">
+  <link rel="modulepreload" href="src/views/map/sheet.js">
+  <link rel="modulepreload" href="src/views/map/state.js">
+  <link rel="modulepreload" href="src/views/map/strip.js">
+  <link rel="modulepreload" href="src/views/readout.js">
+  <link rel="modulepreload" href="src/static-api.js">
+  <link rel="modulepreload" href="src/motion.js">
+  <link rel="modulepreload" href="src/map/color.js">
+  <link rel="modulepreload" href="src/map/place.js">
+  <link rel="modulepreload" href="src/map/things.js">
+  <link rel="modulepreload" href="src/programpaint.js">
+  <link rel="modulepreload" href="src/map/cloth.js">
+  <link rel="modulepreload" href="src/map/programs-data.js">
+  <link rel="modulepreload" href="src/map/programs-layout.js">
+  <link rel="modulepreload" href="src/map/programs-words.js">
+  <link rel="modulepreload" href="src/glossary.js">
+  <link rel="modulepreload" href="src/map/cloth-sign.js">
+  <link rel="modulepreload" href="src/map/cloth-plait.js">
   <script type="module" src="src/main.js"></script>
+  <link rel="describedby" type="text/plain" href="llms.txt">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -38,6 +91,8 @@
       </span>
       <nav class="topbar__links" aria-label="Primary">
         <a href="./" data-route data-nav="map">Map</a>
+        <a href="guide" data-route data-nav="guide">How<span class="topbar__rest"> it works</span></a>
+        <a href="break" data-route data-nav="break">Break it</a>
         <a href="catalogue" data-route data-nav="catalogue">Components</a>
         <a href="contracts" data-route data-nav="contracts">Contracts</a>
         <a href="coverage" data-route data-nav="coverage">Coverage</a>
@@ -49,6 +104,120 @@
   </header>
   <main id="main" tabindex="-1"></main>
   <p class="sr-only" aria-live="polite" data-announce></p>
-  <noscript><p style="padding:24px">The component explorer needs JavaScript to draw the map.</p></noscript>
+  <noscript><div class="page">
+<h1>88 Python programs, drawn line by line</h1>
+<p>828 of their 180,643 lines use a small function proved in Rattle to follow its written rule for every input. Those lines are lit, and every rule is drawn beneath.</p>
+<ul>
+<li><a href="components/agent_benchmark_integrity_anti_gaming_replay">Benchmark integrity replay</a></li>
+<li><a href="components/agent_closeout_faithfulness_audit">Audit claims about a completed task</a></li>
+<li><a href="components/agent_memory_temporal_conflict_replay">Replay memory updates and conflicts</a></li>
+<li><a href="components/agent_monitor_redteam_falsification_replay">Check monitor verdicts against adversarial probes</a></li>
+<li><a href="components/agent_route_observability_runtime">Validate recorded agent routes</a></li>
+<li><a href="components/agent_sabotage_scheming_monitor_replay">Replay monitor evidence and counterfactuals</a></li>
+<li><a href="components/agent_sandbox_policy_escape_replay">Replay sandbox policy decisions</a></li>
+<li><a href="components/agentic_vulnerability_discovery_patch_proof_replay">Replay a synthetic patch evidence chain</a></li>
+<li><a href="components/annex_knowledge_routing">Rank a small catalogue by keyword overlap</a></li>
+<li><a href="components/batch10_cold_eval_honesty_capsule">Run a small route-comparison simulation</a></li>
+<li><a href="components/batch10_governance_compilers_capsule">Exercise governance and compiler checks</a></li>
+<li><a href="components/batch10_live_source_drift_capsule">Check copied source for drift</a></li>
+<li><a href="components/batch11_saturation_engines_capsule">Exercise a collection of source-backed checks</a></li>
+<li><a href="components/batch12_market_dashboard_read_model_capsule">Check a market dashboard read model</a></li>
+<li><a href="components/batch12_prediction_market_board_capsule">Check prediction-market row aggregation</a></li>
+<li><a href="components/batch12_release_claim_language_gate">Test a release claim-language gate</a></li>
+<li><a href="components/batch4_proof_authority_runtime">Inspect proof and authority boundaries</a></li>
+<li><a href="components/batch5_authority_systems_capsule">Exercise receipt and execution safeguards</a></li>
+<li><a href="components/batch6_unsurfaced_primitives_capsule">Exercise text, policy and timing primitives</a></li>
+<li><a href="components/batch7_demo_take_console_capsule">Check Demo Take capture contracts</a></li>
+<li><a href="components/batch7_macro_engines_capsule">Run selected macro-engine exercises</a></li>
+<li><a href="components/batch7_oracle_sibling_capsule">Exercise Oracle indexing and repair planning</a></li>
+<li><a href="components/batch7_secondary_runtime_capsule">Synthetic market primitives: stock momentum and order books</a></li>
+<li><a href="components/batch8_audio_level_rms_port">Calculate a normalized audio level</a></li>
+<li><a href="components/batch8_compliance_pipeline_capsule">Check copied compliance and pipeline helpers</a></li>
+<li><a href="components/batch8_policy_engines_capsule">Exercise three policy decisions</a></li>
+<li><a href="components/batch8_structural_theses_capsule">Test a structural-thesis family with losses and controls</a></li>
+<li><a href="components/batch8_tools_tail_primitives_capsule">Exercise four copied tooling primitives</a></li>
+<li><a href="components/batch8_validator_checker_capsule">Inspect validator source and available checker exercises</a></li>
+<li><a href="components/batch9_macro_engines_capsule">Exercise ten workflow checks</a></li>
+<li><a href="components/belief_state_process_reward_replay">Replay a process-reward record with verifier feedback</a></li>
+<li><a href="components/bounded_autonomy_campaign_packet">Draft a bounded campaign packet</a></li>
+<li><a href="components/bridge_campaign_dag_validation">Validate a campaign dependency graph</a></li>
+<li><a href="components/bridge_phase_continuity_runtime">Check a synthetic bridge continuation</a></li>
+<li><a href="components/certificate_kernel_execution_lab">Run a small Lean certificate lab</a></li>
+<li><a href="components/cognitive_operator_registry">Validate a registry of reusable reasoning procedures</a></li>
+<li><a href="components/cold_reader_route_map">Check quickstart commands and their references</a></li>
+<li><a href="components/concurrency_mission_control">Replay concurrent-work ownership cases</a></li>
+<li><a href="components/corpus_readiness_mathlib_absence_gate">Check corpus readiness and a Mathlib absence case</a></li>
+<li><a href="components/derived_fact_provider_runtime">Resolve facts from a fixture registry</a></li>
+<li><a href="components/doctrine_fact_claim_audit">Audit fact references and numeric claims</a></li>
+<li><a href="components/durable_agent_work_landing_replay">Recorded work landing: check the evidence</a></li>
+<li><a href="components/egress_self_compliance_audit">Audit example agent responses</a></li>
+<li><a href="components/engine_room_demo">Run the Engine Room fixture composition</a></li>
+<li><a href="components/executable_doctrine_grammar">Validate standards and paper-module grammar</a></li>
+<li><a href="components/finance_forecast_evaluation_spine">Evaluate synthetic forecast losses</a></li>
+<li><a href="components/finite_erdos_denominator_certificate_strike">Check a finite denominator and multiplicative order</a></li>
+<li><a href="components/formal_evidence_cell_anchor_resolver">Resolve evidence cells to public source anchors</a></li>
+<li><a href="components/formal_math_lean_proof_witness">Run a Lean and Lake proof witness</a></li>
+<li><a href="components/formal_math_premise_retrieval">Rank public premise metadata for a query</a></li>
+<li><a href="components/formal_math_readiness_gate">Formal Math Readiness Gate</a></li>
+<li><a href="components/formal_math_verifier_trace_repair_loop">Formal Math Verifier Trace Repair Loop</a></li>
+<li><a href="components/generated_projection_drift_runtime">Generated Projection Drift Runtime</a></li>
+<li><a href="components/indirect_prompt_injection_information_flow_policy_replay">Indirect Prompt-Injection Information-Flow Replay</a></li>
+<li><a href="components/lean_proof_search_lab_runtime">Lean Proof Search Lab</a></li>
+<li><a href="components/lean_std_premise_index">Lean/Std Premise Index</a></li>
+<li><a href="components/macro_projection_import_protocol">Projection Import Protocol</a></li>
+<li><a href="components/materials_chemistry_closed_loop_lab_safety_replay">Materials Chemistry Simulator Safety Replay</a></li>
+<li><a href="components/mathematical_strategy_atlas_hypothesis_scorer">Mathematical Strategy Atlas</a></li>
+<li><a href="components/mcp_tool_authority_replay">MCP Tool Authority Replay</a></li>
+<li><a href="components/mechanistic_interpretability_circuit_attribution_replay">Circuit attribution replay</a></li>
+<li><a href="components/metabolism_queue_reconciliation">Queue reconciliation in a temporary SQLite store</a></li>
+<li><a href="components/mission_transaction_work_spine">Work-landing transaction replay</a></li>
+<li><a href="components/navigation_fitness_benchmark">Route-packet fitness benchmark</a></li>
+<li><a href="components/navigation_hologram_route_plane">Navigation route-plane validation</a></li>
+<li><a href="components/pattern_assimilation_step">Pattern assimilation closeout check</a></li>
+<li><a href="components/pattern_binding_contract">Pattern binding validation</a></li>
+<li><a href="components/prediction_oracle_reconciliation">Prediction and oracle reconciliation</a></li>
+<li><a href="components/proof_derived_governed_mutation_authorization">Governed mutation evidence replay</a></li>
+<li><a href="components/proof_diagnostic_evidence_spine">Check proof diagnostic evidence</a></li>
+<li><a href="components/provider_context_recipe_budget_policy">Pack context sections within a byte budget</a></li>
+<li><a href="components/public_reveal_walkthrough">Check a public walkthrough against its evidence</a></li>
+<li><a href="components/research_replication_rubric_artifact_replay">Check a research replication record</a></li>
+<li><a href="components/ring2_premise_retrieval_precision_recall_harness">Measure premise retrieval against labelled examples</a></li>
+<li><a href="components/routing_anti_patterns_registry">Validate a routing anti-pattern registry</a></li>
+<li><a href="components/self_ignorance_coverage_ledger">Compare known atlas coverage</a></li>
+<li><a href="components/semantic_singleflight_dedup_runtime">Deduplicate matching local command runs</a></li>
+<li><a href="components/sleeper_memory_poisoning_quarantine_replay">Check a memory quarantine and rollback record</a></li>
+<li><a href="components/spatial_world_model_counterfactual_simulation_replay">Compare a predicted transition with a toy gridworld</a></li>
+<li><a href="components/standards_meta_diagnostics">Standards coverage diagnostics</a></li>
+<li><a href="components/tactic_portfolio_availability_probe">Tactic availability from recorded probes</a></li>
+<li><a href="components/target_shape_tactic_routing_gate">Choose tactics for a target shape</a></li>
+<li><a href="components/tool_server_pressure_inventory">Classify tool-server process pressure</a></li>
+<li><a href="components/undeclared_library_prior_symbol_classifier">Classify undeclared library symbols</a></li>
+<li><a href="components/verifier_lab_execution_spine">Run the bounded verifier-lab execution spine</a></li>
+<li><a href="components/verifier_lab_kernel">Inspect the verifier-lab kernel</a></li>
+<li><a href="components/voice_to_doctrine_self_improvement_loop">Validate a lesson-to-owner record</a></li>
+<li><a href="components/world_model_projection_drift_control_room">Check projection-drift records</a></li>
+</ul>
+<h2>Larger computations proved in Dafny</h2>
+<ul>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Abudget_packing">Budget packing</a></li>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Adependency_reachability">Dependency reachability</a></li>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Aegress_policy">Egress policy</a></li>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Aevidence_diff">Evidence diff</a></li>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Ainformation_flow">Information flow</a></li>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Amcp_authority">MCP authority</a></li>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Anavigation_metrics">Navigation metrics</a></li>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Aownership_classification">Ownership classification</a></li>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Apremise_ranking">Premise ranking</a></li>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Asandbox_policy">Sandbox policy</a></li>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Atactic_selection">Tactic selection</a></li>
+<li><a href="proofs/proof%3A%3Adafny%3A%3Awalkthrough_validation">Walkthrough validation</a></li>
+<li><a href="proofs/compatibility">Compatibility check</a></li>
+<li><a href="proofs/repair">Repair planner</a></li>
+<li><a href="proofs/replay_admission">Replay checker</a></li>
+<li><a href="proofs/views">Public views</a></li>
+</ul>
+<p>The drawings on this page need JavaScript. Its text is above, and <a href="llms.txt">llms.txt</a> says where the data files are.</p>
+<p><a href="guide">How it works</a>. <a href="break">Break it</a>. <a href="catalogue">Components</a>. <a href="contracts">Contracts</a>. <a href="coverage">Coverage</a>.</p>
+</div></noscript>
 </body>
 </html>

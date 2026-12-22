@@ -2,8 +2,8 @@
 //
 // Harvested from the Plectis universe map (ai_workflow
 // tools/meta/dissemination/maths_site_assets/universe.js, parseColor,
-// rgbToOklab, oklabToRgb, mixOklab, overGround, groundIsDark and the glow
-// sprite, lines 160-232 and 825-883). A mark that drops back is mixed toward
+// rgbToOklab, oklabToRgb, mixOklab, overGround, groundIsDark,
+// lines 160-232 and 825-883). A mark that drops back is mixed toward
 // the ground's line tone in Oklab, as color-mix(in oklab, ...) does, so it
 // stays faded ink of its own hue rather than turning grey. Canvas cannot
 // evaluate color-mix, so the map reads plain colours from CSS and mixes here.
@@ -81,30 +81,4 @@ export function mixOklab(a, b, t, ground) {
 export function isDark(color) {
   const c = parseColor(color);
   return !!c && (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) < 0.35;
-}
-
-/* One soft disc per colour, drawn once: white light masked to the colour, so
-   its edge fades to nothing rather than through grey. */
-const sprites = new Map();
-export function glowSprite(color) {
-  if (sprites.has(color)) return sprites.get(color);
-  let sprite = typeof document !== 'undefined' ? document.createElement('canvas') : null;
-  const g = sprite && sprite.getContext ? sprite.getContext('2d') : null;
-  if (g && g.createRadialGradient) {
-    sprite.width = sprite.height = 64;
-    const light = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    light.addColorStop(0, 'rgba(255,255,255,1)');
-    light.addColorStop(0.28, 'rgba(255,255,255,0.55)');
-    light.addColorStop(0.62, 'rgba(255,255,255,0.13)');
-    light.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = light;
-    g.fillRect(0, 0, 64, 64);
-    g.globalCompositeOperation = 'source-in';
-    g.fillStyle = color;
-    g.fillRect(0, 0, 64, 64);
-  } else {
-    sprite = null;
-  }
-  sprites.set(color, sprite);
-  return sprite;
 }

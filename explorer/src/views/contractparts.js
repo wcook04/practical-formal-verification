@@ -10,6 +10,8 @@ import {
   CATEGORY_WORDS, KINDS, MODE_WORDS, categoryWord, contractHref, ensuresClause, exampleOf, kindCount, kindTitle, listWords, predicateSources, replayWords, rowId,
   pyRepr, sourceCode, typeWords, valueWords,
 } from '../rattle.js';
+import { numberWords } from '../instrument-plan.js';
+import { ruleModel } from '../thumb-layout.js';
 
 const KEYWORDS = new Set('fn ensures requires let if else return while for in match true false cond not mut'.split(' '));
 const PY_KEYWORDS = new Set('and or not is in None True False if else lambda for'.split(' '));
@@ -39,12 +41,25 @@ export function rattleLine(line, name = '', lang = 'rattle') {
   return out;
 }
 
+/** What a number in a contract's text stands for, printed small behind it. It is not part of the text and is not copied with it. */
+export const standsFor = (words) => h('span', { class: 'ct-stands' }, `= ${words.length > 30 ? `${words.slice(0, 28)}…` : words}`);
+
 /** Code in the editor look: monospace grid, line numbers, scrolling inside the block. */
-export function codeBlock(text, { start = 1, name = '', label = 'Rattle code', lang = 'rattle' } = {}) {
+export function codeBlock(text, { start = 1, name = '', label = 'Rattle code', lang = 'rattle', rule = null } = {}) {
+  // For a compiled predicate, `rule` puts beside each number what it stands for.
+  const notes = rule ? numberWords(rule, text) : [];
+  let from = 0;
   const lines = String(text || '').replace(/\n$/, '').split('\n');
+  const noted = (line) => {
+    const at = from, out = [];
+    let to = 0;
+    from += line.length + 1;
+    for (const n of notes) if (n.at >= at && n.end <= at + line.length) { out.push(...rattleLine(line.slice(to, n.at - at), name, lang), h('span', { class: 'ct-held' }, ...rattleLine(line.slice(n.at - at, n.end - at), name, lang), standsFor(n.words))); to = n.end - at; }
+    return [...out, ...rattleLine(line.slice(to), name, lang)];
+  };
   return h('pre', { class: 'dafny rt-code', tabindex: '0', 'aria-label': label }, h('code', {}, lines.map((line, i) => h('span', { class: 'dafny__line' },
     h('span', { class: 'dafny__no', 'aria-hidden': 'true' }, String(start + i)),
-    h('span', { class: 'dafny__text' }, rattleLine(line, name, lang))))));
+    h('span', { class: 'dafny__text' }, noted(line))))));
 }
 
 /** Headline figures: each a large number with a short label under it. */
@@ -103,20 +118,24 @@ export function inputsTable(rule, { sources = undefined } = {}) {
   if (rule.kind !== 'predicates') return table;
   const notes = [];
   if (from?.some((s) => s.mode === 'category')) {
-    const seen = new Set((rule.cases || []).flatMap((c) => (c.arguments || []).filter((v, i) => from[i]?.mode === 'category')));
-    const keyed = CATEGORY_WORDS.filter(([n]) => seen.has(n) || n === 0 || n === 7);
-    const named = [...seen].some((n) => n > 12);
-    notes.push(h('div', { class: 'ct-key' },
-      h('p', { class: 'small ct-key__lede' }, 'Python first sorts each value into a numbered category. The numbers in this contract\'s examples:'),
-      h('table', { class: 'table ct-table ct-keytable' },
-        h('thead', {}, h('tr', {}, h('th', { scope: 'col', class: 'num' }, 'Number'), h('th', { scope: 'col' }, 'The Python value is'))),
-        h('tbody', {}, keyed.map(([n, w]) => h('tr', {}, h('td', { class: 'num figures' }, String(n)), h('td', {}, w))),
-          named ? h('tr', {}, h('td', { class: 'num figures' }, '13+'), h('td', {}, 'one of the strings the expression compares against')) : null))));
+    notes.push(h('div', { class: 'ct-key' }, categoryKey(rule, from)));
   } else if (!from) {
-    notes.push(h('p', { class: 'small muted' }, `Python turns the values the expression reads into ${order.length === 1 ? 'this numbered input' : 'these numbered inputs'}. The records do not name the value behind each one, and the recorded examples do not settle it.`));
+    notes.push(h('p', { class: 'small muted' }, `Python turns the values the expression reads into ${order.length === 1 ? 'this numbered input' : 'these numbered inputs'}. The contract's own page names each one.`));
   }
   if (from) notes.push(h('p', { class: 'small muted ct-key__note' }, 'Which Python value each input stands for is read from the expression and matched against every recorded Python example.'));
   return [table, ...notes];
+}
+
+/** What each numbered category in a compiled predicate's examples stands for. */
+export function categoryKey(rule, from) {
+  const seen = new Set((rule.cases || []).flatMap((c) => (c.arguments || []).filter((v, i) => from[i]?.mode === 'category')));
+  const keyed = CATEGORY_WORDS.filter(([n]) => seen.has(n) || n === 0 || n === 7);
+  const named = [...seen].some((n) => n > 12);
+  return [h('p', { class: 'small ct-key__lede' }, 'Python first sorts each value into a numbered category. The numbers in this contract\'s examples:'),
+    h('table', { class: 'table ct-table ct-keytable' },
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col', class: 'num' }, 'Number'), h('th', { scope: 'col' }, 'The Python value is'))),
+      h('tbody', {}, keyed.map(([n, w]) => h('tr', {}, h('td', { class: 'num figures' }, String(n)), h('td', {}, w))),
+        named ? h('tr', {}, h('td', { class: 'num figures' }, '13+'), h('td', {}, 'one of the strings the expression compares against')) : null))];
 }
 
 /**
@@ -161,7 +180,7 @@ function rattleCell(v, source) {
 
 /** Wide windows get the table, narrow ones the cards; CSS shows one. */
 function dual(wide, cards) {
-  return h('div', { class: 'ct-dual' }, h('div', { class: 'ct-dual__wide' }, wide), h('div', { class: 'ct-dual__narrow' }, cards));
+  return h('div', { class: `ct-dual${cards ? '' : ' ct-dual--one'}` }, h('div', { class: 'ct-dual__wide' }, wide), cards ? h('div', { class: 'ct-dual__narrow' }, cards) : null);
 }
 
 /** Break points for Python in a narrow card: after an underscore, slash, comma, dot or opening bracket. */
@@ -244,7 +263,8 @@ export function examplesTable(cases, order = [], { resultLabel = 'Expected resul
     : src ? h('th', { scope: 'col', class: 'ct-arg num' }, h('span', { class: 'ct-th-words' }, sourceWords(src[i])), h('code', { class: 'th-code ct-th-code' }, c))
       : head(codeName(c, 'ct-th-field'), types[c] || null, `ct-arg${types[c] === 'bool' ? '' : ' num'}`));
   const valueAt = (r, c, j) => (positional ? (Array.isArray(r.args) ? r.args[j] : undefined) : r.args?.[c]);
-  const cards = cardList(rows.map((r, i) => h('li', { class: 'ct-card' },
+  // Up to three short columns fit a phone as a table; more are read one example at a time.
+  const cards = !python && cols.length <= 3 && cols.every((c) => c.length <= 14) ? null : cardList(rows.map((r, i) => h('li', { class: 'ct-card' },
     h('p', { class: 'ct-card__top' }, h('span', { class: 'ct-card__no' }, `Example ${start + i}`), typeof r.expected === 'boolean' ? boolMark(r.expected) : null),
     python ? cols.map((c, j) => cardPython(valueAt(r, c, j), r.fixture)) : cardInputs(cols, cols.map((c, j) => valueAt(r, c, j)), src),
     cardResult(resultLabel, r.expected))), label);
@@ -310,6 +330,53 @@ export function pairedExamplesTable(rule, links, sources) {
           order.map((_, j) => rattleCell((c.arguments || [])[j], sources[j])),
           resultCell(c.result));
       })))), cards);
+}
+
+/**
+ * What each number a compiled predicate takes stands for, from its input
+ * plan: the codes of a type, and the stretches of a size that the function
+ * tells apart.
+ */
+export function planKey(plan, contract) {
+  const model = ruleModel(contract), tags = plan.rows.filter((r) => r.operation === 'tag'), rest = plan.rows.filter((r) => r.operation !== 'tag');
+  const row = (n, words) => h('tr', {}, h('td', { class: 'num figures' }, n), h('td', {}, words));
+  const table = (...rows) => h('table', { class: 'table ct-table ct-keytable' }, h('thead', { class: 'sr-only' }, h('tr', {}, h('th', { scope: 'col' }, 'Number'), h('th', { scope: 'col' }, 'Python value'))), h('tbody', {}, rows));
+  const out = [];
+  if (tags.length) {
+    // Inputs that take the same codes share one table.
+    const kinds = new Map();
+    for (const t of tags) { const codes = plan.codes(t.input).filter(([v]) => plan.open(t.input, v)); const key = JSON.stringify(codes); if (!kinds.has(key)) kinds.set(key, { codes, of: [] }); kinds.get(key).of.push(t.input); }
+    for (const { codes, of } of kinds.values()) out.push(h('div', { class: 'ct-keypart' }, h('p', { class: 'ct-key__lede' }, of.length > 3 ? `${of.length} of the inputs, each the type of the value read:` : of.flatMap((n, i) => [i ? '; ' : '', h('code', {}, n), `, ${plan.about(n)}`])), table(codes.map(([v, , words]) => row(String(v), words)))));
+  }
+  for (const r of rest) {
+    const cells = model.levels.find((l) => l.kind === 'cut' && l.name === r.input)?.cells;
+    const said = r.operation === 'length' ? 'the number itself.' : `0 below zero, otherwise the number${r.operation === 'number_exact' ? '' : ` rounded ${r.operation === 'number_floor' ? 'down' : 'up'}`} plus one.`;
+    const n = (c) => (c.from === c.to ? big(c.from) : c.to >= 4294967295 ? `${big(c.from)} or more` : `${big(c.from)} to ${big(c.to)}`);
+    out.push(h('div', { class: 'ct-keypart' }, h('p', { class: 'ct-key__lede' }, h('code', {}, r.input), `, ${plan.about(r.input)}: ${said}`), cells && r.operation !== 'length' ? table(cells.map((c) => row(n(c), plan.cell(r.input, c.from, c.to)))) : null));
+  }
+  return h('div', { class: 'ct-keyparts' }, out);
+}
+
+/**
+ * A compiled predicate's examples in one table: the Python values, the
+ * numbers they become and the result. `unsent` counts the values that are not
+ * sent to the contract.
+ */
+export function planTable(rule, plan) {
+  const order = inputOrder(rule), params = rule.parameters || [], cases = rule.cases || [];
+  const read = (text) => ({ True: true, False: false, None: null })[text] ?? (/^-?\d+(\.\d+)?$/.test(text) ? Number(text) : String(text).replace(/^'(.*)'$/, '$1'));
+  const recorded = (E) => cases.some((c) => c.arguments.every((v, i) => v === E[i]));
+  const rows = (rule.python_cases || []).map((pc) => ({ pc, E: plan.encode(pc.fixture ? params.map(() => ({ [pc.fixture.field]: read(pc.fixture.value_python) })) : pc.arguments || [], params, recorded) }));
+  rows.sort((a, b) => Number(!a.E) - Number(!b.E));
+  const el = h('div', { class: 'table-frame ct-scroll ct-planframe', tabindex: '0', role: 'region', 'aria-label': 'Worked examples' },
+    h('table', { class: 'table ct-table ct-plan' },
+      h('thead', {}, h('tr', {}, params.map((p) => h('th', { scope: 'col' }, h('code', {}, p))), order.map((n) => h('th', { scope: 'col', class: 'ct-code' }, h('code', {}, n))), h('th', { scope: 'col' }, 'result'))),
+      h('tbody', {}, rows.map(({ pc, E }) => h('tr', {},
+        params.map((_, j) => pythonCell((pc.arguments || [])[j], pc.fixture)),
+        E ? order.map((n, i) => h('td', { class: 'ct-code' }, h('span', { class: 'ct-num figures' }, big(E[i])), h('span', { class: 'ct-sub' }, plan.one(n, E[i], E)))) : h('td', { class: 'ct-unsent', colspan: String(order.length) }, 'not sent to Rattle'),
+        h('td', {}, boolMark(pc.result)))))));
+  el.unsent = rows.filter((x) => !x.E).length;
+  return el;
 }
 
 /** The small mark for a contract off the component's ordinary run. */

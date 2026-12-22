@@ -2,10 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-21T19:34:33+00:00&quot;,&quot;snapshot_revision&quot;:&quot;abbafc581a66bd47dfce9c7e06febe99775abd944a13645dfa70d0ab47731e65&quot;,&quot;source_commit&quot;:&quot;bab6adf26036f3eebe7537cc217aa226d2ccae72&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Practical formal verification · Plectis</title>
-  <meta name="description" content="A map of the Plectis system: which of its computations and Python functions are proved, by a computer, to follow written rules, how the proved code reaches the parts that use it, and what nothing has checked yet.">
+  <title>Tactic availability from recorded probes · Practical Formal Verification</title>
+  <meta name="description" content="Reports which of Lean’s automatic proof methods worked, and how fast, from saved test records. It calls 10 functions proved in Rattle.">
+  <link rel="canonical" href="https://wcook04.github.io/practical-formal-verification/explorer/components/tactic_portfolio_availability_probe">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Practical Formal Verification">
+  <meta property="og:url" content="https://wcook04.github.io/practical-formal-verification/explorer/components/tactic_portfolio_availability_probe">
+  <meta property="og:title" content="Tactic availability from recorded probes">
+  <meta property="og:description" content="Reports which of Lean’s automatic proof methods worked, and how fast, from saved test records. It calls 10 functions proved in Rattle.">
+  <meta property="og:image" content="https://wcook04.github.io/practical-formal-verification/explorer/share/components/tactic_portfolio_availability_probe.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f0e2">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1526">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -22,10 +32,48 @@
   <link rel="preload" href="../assets/fonts/plectis-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/tokens.css">
   <link rel="stylesheet" href="../assets/app.css">
+  <link rel="stylesheet" href="../assets/controls.css">
   <link rel="stylesheet" href="../assets/contracts.css">
+  <link rel="stylesheet" href="../assets/instrument.css">
+  <link rel="stylesheet" href="../assets/lists.css">
+  <link rel="stylesheet" href="../assets/component.css">
+  <link rel="stylesheet" href="../assets/proof.css">
+  <link rel="stylesheet" href="../assets/guide.css">
+  <link rel="stylesheet" href="../assets/break.css">
   <link rel="stylesheet" href="../assets/map.css">
+  <link rel="stylesheet" href="../assets/programs.css">
+  <link rel="stylesheet" href="../assets/cloth.css">
+  <link rel="stylesheet" href="../assets/tour.css">
+  <link rel="preload" as="fetch" crossorigin href="../api/v1/overview-map.json">
+  <link rel="preload" as="fetch" crossorigin href="../api/v1/components/tactic_portfolio_availability_probe.json">
+  <link rel="modulepreload" href="../src/base.js">
   <link rel="modulepreload" href="../src/dom.js">
+  <link rel="modulepreload" href="../src/views/component.js">
+  <link rel="modulepreload" href="../src/api.js">
+  <link rel="modulepreload" href="../src/data.js">
+  <link rel="modulepreload" href="../src/evidence.js">
+  <link rel="modulepreload" href="../src/glossary.js">
+  <link rel="modulepreload" href="../src/markdown.js">
+  <link rel="modulepreload" href="../src/rattle.js">
+  <link rel="modulepreload" href="../src/views/contractparts.js">
+  <link rel="modulepreload" href="../src/proofclauses.js">
+  <link rel="modulepreload" href="../src/thumbs.js">
+  <link rel="modulepreload" href="../src/program.js">
+  <link rel="modulepreload" href="../src/views/programfigure.js">
+  <link rel="modulepreload" href="../src/views/sectionbar.js">
+  <link rel="modulepreload" href="../src/static-api.js">
+  <link rel="modulepreload" href="../src/instrument-plan.js">
+  <link rel="modulepreload" href="../src/thumb-layout.js">
+  <link rel="modulepreload" href="../src/thumb-studio.js">
+  <link rel="modulepreload" href="../src/programpaint.js">
+  <link rel="modulepreload" href="../src/controls.js">
+  <link rel="modulepreload" href="../src/motion.js">
+  <link rel="modulepreload" href="../src/instrument-check.js">
+  <link rel="modulepreload" href="../src/instrument-words.js">
+  <link rel="modulepreload" href="../src/rattle-eval.js">
+  <link rel="modulepreload" href="../src/thumb-weave.js">
   <script type="module" src="../src/main.js"></script>
+  <link rel="describedby" type="text/plain" href="../llms.txt">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -38,6 +86,8 @@
       </span>
       <nav class="topbar__links" aria-label="Primary">
         <a href="../" data-route data-nav="map">Map</a>
+        <a href="../guide" data-route data-nav="guide">How<span class="topbar__rest"> it works</span></a>
+        <a href="../break" data-route data-nav="break">Break it</a>
         <a href="../catalogue" data-route data-nav="catalogue">Components</a>
         <a href="../contracts" data-route data-nav="contracts">Contracts</a>
         <a href="../coverage" data-route data-nav="coverage">Coverage</a>
@@ -49,6 +99,26 @@
   </header>
   <main id="main" tabindex="-1"></main>
   <p class="sr-only" aria-live="polite" data-announce></p>
-  <noscript><p style="padding:24px">The component explorer needs JavaScript to draw the map.</p></noscript>
+  <noscript><div class="page">
+<h1>Tactic availability from recorded probes</h1>
+<p>Reports which of Lean’s automatic proof methods worked, and how fast, from saved test records.</p>
+<p>Summarizes recorded tactic availability, timing and environment.</p>
+<h2>10 proved contracts are called in this component</h2>
+<ul>
+<li><a href="../contracts/classify_missing_mathlib_failure">Did this proof method fail because it needs Mathlib and Mathlib was not there? (classify_missing_mathlib_failure)</a></li>
+<li><a href="../contracts/pass_reported_mathlib_probe">Does the test record show Lean loading Mathlib without an error? (pass_reported_mathlib_probe)</a></li>
+<li><a href="../contracts/body_tactic_portfolio_availability_probe_in_fast_latency_band">Did this proof method finish within 2.5 seconds? (body_tactic_portfolio_availability_probe_in_fast_latency_band)</a></li>
+<li><a href="../contracts/body_tactic_portfolio_availability_probe_in_moderate_latency_band">Did this proof method finish within 5 seconds? (body_tactic_portfolio_availability_probe_in_moderate_latency_band)</a></li>
+<li><a href="../contracts/body_tactic_portfolio_availability_probe_source_tactic_observation_missing">Is this proof method missing from the list of methods or from the test log? (body_tactic_portfolio_availability_probe_source_tactic_observation_missing)</a></li>
+<li><a href="../contracts/body_tactic_portfolio_availability_probe_projection_tactic_observation_missing">Is this proof method missing from the public table or from its source? (body_tactic_portfolio_availability_probe_projection_tactic_observation_missing)</a></li>
+<li><a href="../contracts/admit_tactic_availability_report">Does the report on which proof methods work agree with the test files behind it? (admit_tactic_availability_report)</a></li>
+<li><a href="../contracts/check_tactic_availability_cache_identity">Is this saved report a pass from this same check, in a format it can read? (check_tactic_availability_cache_identity)</a></li>
+<li><a href="../contracts/reuse_tactic_availability_by_mtime">Is the saved report at least as new as every file it was made from? (reuse_tactic_availability_by_mtime)</a></li>
+<li><a href="../contracts/sum_tactic_median_samples">What do the two middle timings add up to, before halving them for the median? (sum_tactic_median_samples)</a></li>
+</ul>
+<p><a href="../api/v1/components/tactic_portfolio_availability_probe.json">The whole record (JSON)</a></p>
+<p>The drawings on this page need JavaScript. Its text is above, and <a href="../llms.txt">llms.txt</a> says where the data files are.</p>
+<p><a href="../">The map: every program drawn line by line</a>. <a href="../guide">How it works</a>. <a href="../break">Break it</a>. <a href="../catalogue">Components</a>. <a href="../contracts">Contracts</a>. <a href="../coverage">Coverage</a>.</p>
+</div></noscript>
 </body>
 </html>

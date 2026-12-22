@@ -1,11 +1,12 @@
 // The Rattle proofs in words and data, shared by the component, contract,
 // contracts and catalogue pages.
 //
-// Rattle is the second prover in the backend. Each contract states what one
-// Python function in a component (or in the shared code every component uses)
-// must return, and Rattle proves the contract's own code meets that statement
-// for every value of its declared Boolean and unsigned 32-bit inputs, at
-// Rattle's intermediate representation. Python supplies the observations.
+// Each contract states what one small piece of logic must return, usually one
+// decision inside a larger Python function. Rattle proves that the contract's
+// own function meets the statement for every value of its Boolean and unsigned
+// 32-bit inputs, at Rattle's intermediate representation. What Python runs by
+// default is a Python version generated from the proved source; the generator,
+// the code that reads the inputs and the caller are tested, not proved.
 // The API's records keep these facts apart; these helpers word them and
 // never add them up into a score.
 
@@ -19,21 +20,21 @@ export const KINDS = ['decisions', 'predicates', 'outcomes', 'values'];
 const KIND = {
   decisions: {
     one: 'decision', many: 'decisions', title: 'Decisions',
-    plain: 'which way the component goes at a branch: accept or reject, rerun or reuse',
+    plain: 'one yes-or-no choice the component acts on, written by hand',
   },
   predicates: {
     one: 'compiled predicate', many: 'compiled predicates', title: 'Compiled predicates',
-    plain: 'a true-or-false test, compiled from the body of a Python function',
+    plain: 'a true-or-false test in the component\'s Python, translated into Rattle automatically',
   },
   outcomes: {
     one: 'outcome rule', many: 'outcome rules', title: 'Outcome rules',
-    plain: 'when the component\'s report passes, fails or reuses an earlier result',
+    plain: 'how one stage ends: whether a check passes, a source is accepted or a saved result is reused',
   },
   values: {
     one: 'computed value', many: 'computed values', title: 'Computed values',
-    plain: 'a number the component computes, with each property of the result stated as a postcondition',
+    plain: 'a number, given by an exact formula and usually further proved facts such as an upper limit',
   },
-  // Kinds that occur only in the shared code every component uses.
+  // Kinds that occur only in shared code, which belongs to no single component.
   protocol: {
     one: 'effect protocol step', many: 'effect protocol steps', title: 'Effect protocol',
     plain: 'the next step of a receipt write, queue update, worker capture, JSON read or control-flow check',
@@ -65,10 +66,10 @@ export function kindCount(kind, n) {
   return `${Number(n).toLocaleString('en-GB')} ${n === 1 ? k.one : k.many}`;
 }
 
-/** Rattle and a contract, in two plain sentences, where a reader first meets them. */
-export const RATTLE_INTRO = 'Rattle is a program prover: a program that checks a stated rule holds for every allowed input, where a unit test checks only the inputs it tries. A contract is one such rule, written in Rattle\'s own language, for one small Python function: it states the result the function must return, and Rattle proves its version of the function returns it.';
+/** Rattle and a contract, in plain sentences, where a reader first meets them. */
+export const RATTLE_INTRO = 'Rattle is a program prover. Give it a small function and a rule saying what the function must return, and it accepts the pair only if the function follows the rule on every input. A unit test checks only the inputs someone chose. The rule and the function together are called a contract.';
 
-export const PROOF_DOMAIN = 'Rattle proves the rule for every possible value of the inputs (true or false, or whole numbers from 0 to 4,294,967,295). It proves this for the Rattle version of the function, compiled to Rattle\'s intermediate representation (MIR), the form the prover checks. Python works out those inputs and runs the function; that Python code is tested, and it is not proved.';
+export const PROOF_DOMAIN = 'The proof covers every combination of the contract\'s inputs, each one true or false or a whole number from 0 to 4,294,967,295. It is about the Rattle function, in the form the prover checks (Rattle\'s intermediate representation, MIR). The component runs a Python version generated from that function. The generator, and the Python that reads the inputs and uses the answer, are tested and not proved.';
 
 /** One line keying the notation the contracts use. */
 export const NOTATION = '≡ means equals; cond c a b means “if c then a, otherwise b”; leb x y means x ≤ y, ltb x y means x < y and eqb x y means x = y; → means “implies”.';
@@ -76,10 +77,10 @@ export const NOTATION = '≡ means equals; cond c a b means “if c then a, othe
 // Terms the records' claim sentences use without saying what they mean. The
 // claim stays as recorded; a gloss line under it explains the term.
 const GLOSSES = [
-  [/\bkernel\b/i, '“Kernel” here means the small function the contract proves.'],
+  [/(?<!verifier[- ])(?<!\blab )\bkernel\b/i, '“Kernel” here means the contract\'s own Rattle function.'],
   [/\bu32 maximum\b|\bu32\b/i, 'The u32 maximum is 4,294,967,295, the largest unsigned 32-bit whole number.'],
   [/\bsaturat/i, 'Saturating means stopping at the largest value instead of wrapping round to zero.'],
-  [/\bMIR\b/, 'MIR is Rattle\'s intermediate representation, the form the prover checks.'],
+  [/\bMIR\b/, 'MIR is Rattle\'s intermediate representation, the form of a function the prover checks.'],
 ];
 /** Plain glosses for the house terms a claim uses, or an empty list. */
 export function claimGlosses(claim) {
@@ -201,16 +202,16 @@ export function pyRepr(value) {
   return String(value);
 }
 
-/** How far the proof reaches, in three short lines: the one framed limit on a contract page. */
+/** What the proof covers, in three short lines: the one framed limit on a contract page. */
 export const PROOF_REACH = [
-  'Proved for every value of the inputs: true or false, or whole numbers from 0 to 4,294,967,295.',
-  'The proof covers the Rattle version of the function, at Rattle\'s intermediate representation (MIR).',
-  'The Python that works out the inputs and runs the function is tested and not proved, and the component is not proved end to end.',
+  'Proved for every combination of the contract\'s inputs: true or false, or whole numbers from 0 to 4,294,967,295.',
+  'The proof is about the Rattle function, in Rattle\'s intermediate representation (MIR). The component runs a Python version generated from it, or on a Mac with an Apple chip a compiled library built from it. Both are compared with the Rattle function by tests.',
+  'The Python that reads the inputs and uses the answer is tested and not proved, and no component is proved end to end.',
 ];
 
 /** The Python an input stands for, as code: row.get('field'), row['field'] or the parameter. */
 export const sourceCode = (s) => (s.field == null ? s.param : s.via === 'index' ? `${s.param}['${s.field}']` : `${s.param}.get('${s.field}')`);
-export const MODE_WORDS = { category: 'its kind of value, as a numbered category', rank: 'its integer rank: 0 for a negative number, otherwise the number plus one', length: 'its length' };
+export const MODE_WORDS = { category: 'a number for the type of the value', rank: 'its integer rank: 0 for a negative number, otherwise the number plus one', length: 'its length' };
 
 /** How a contract's examples came to be, in the records' own words when they give them. */
 export function casesCaption(rule) {
@@ -243,12 +244,12 @@ export function namedKinds(summary) {
   return names.map((name, i) => ({ name, kind: kinds[i] || '' }));
 }
 
-/** "8 proved contracts check functions in this component: 2 decisions, 3 compiled predicates, …" */
+/** "8 proved contracts are called in this component: 2 decisions, 3 compiled predicates, …" */
 export function leadLine(summary, subject = 'this component') {
   const by = summary?.by_kind || {};
   const parts = KINDS.filter((k) => by[k]).map((k) => kindCount(k, by[k]));
   const total = summary?.contracts ?? parts.length;
-  const head = `${Number(total).toLocaleString('en-GB')} proved ${total === 1 ? 'contract checks a function' : 'contracts check functions'} in ${subject}`;
+  const head = `${Number(total).toLocaleString('en-GB')} proved ${total === 1 ? 'contract is' : 'contracts are'} called in ${subject}`;
   return parts.length ? `${head}: ${listWords(parts)}.` : `${head}.`;
 }
 
@@ -259,8 +260,8 @@ export function listWords(items) {
 
 /** The replay line, as the records state it. */
 export function replayWords(replay) {
-  if (replay === 'admitted_both_backends') return 'Its public replay was admitted on both Rattle backends, native and portable Python.';
-  if (replay === 'metadata_or_build_witness_only') return 'Its replay was not rerun on the Rattle versions; only its metadata and build were checked.';
+  if (replay === 'admitted_both_backends') return 'A saved rerun of it was accepted twice: once with the compiled Rattle library, once with the Python version of the same functions.';
+  if (replay === 'metadata_or_build_witness_only') return 'It was not rerun with either version of the Rattle functions; only its recorded details and build were checked.';
   return 'No replay result is recorded for it.';
 }
 
@@ -317,7 +318,7 @@ export function safeBack(value) {
   if (typeof value !== 'string' || value.length > 600) return null;
   // The map, with the reader's choice: /#o=comp%3A<id> (or host:, kernel:).
   if (/^\/(\?[^#\s]*)?(#o=[A-Za-z0-9_~.%:-]+)?$/.test(value)) return value;
-  if (!/^\/(components\/[a-z][a-z0-9_]*|contracts|catalogue)(\?[^#\s]*)?(#[A-Za-z0-9_~.-]*)?$/.test(value)) return null;
+  if (!/^\/(components\/[a-z][a-z0-9_]*|contracts|catalogue|coverage|guide|break)(\?[^#\s]*)?(#[A-Za-z0-9_~.-]*)?$/.test(value)) return null;
   return value;
 }
 /** The words a back pill uses for where the reader came from. */
@@ -325,6 +326,9 @@ export function backWords(from, fallback = 'where you were') {
   if (/^\/(\?|#|$)/.test(from)) return 'the map';
   if (from.startsWith('/catalogue')) return 'all components';
   if (from.startsWith('/contracts')) return 'all contracts';
+  if (from.startsWith('/coverage')) return 'the coverage page';
+  if (from.startsWith('/guide')) return 'How it works';
+  if (from.startsWith('/break')) return 'Break it';
   return fallback;
 }
 
@@ -338,7 +342,7 @@ export function contractHref(name, back = null) {
   return back ? `${path}?${new URLSearchParams({ from: back })}` : path;
 }
 
-export const RATTLE_MISSING = 'This snapshot of the index carries no Rattle records: it was built before the API reported them (API contract before 1.7.0). Rebuild the index from a current checkout to see the proved contracts here.';
+export const RATTLE_MISSING = 'This snapshot of the index carries no Rattle records: it was built before the API reported them (API version before 1.7.0). Rebuild the index from a current checkout to see the proved contracts here.';
 
 /** GET /api/v1/rattle, or null when the API predates it. */
 export async function loadRattle(options = {}) {
@@ -419,7 +423,8 @@ export function allContracts(rows, rattle) {
 // Two state sentences from evidence.js give a speaking role to things that
 // cannot speak; the pages this module serves show them reworded.
 const REWORD = new Map([
-  ['Nobody has recorded a check that the written rules say the right thing.', 'No review of the written specification against what the component is meant to do is recorded.'],
+  ['No review of the written specification against what the component is meant to do is recorded.', 'No one is recorded as having checked that the written rules say what the component should do.'],
+  ['Nobody has recorded a check that the written rules say the right thing.', 'No one is recorded as having checked that the written rules say what the component should do.'],
   ['So it cannot say the two still match.', 'Whether the two still match is unknown.'],
 ]);
 export const reworded = (text) => (typeof text === 'string' && REWORD.has(text) ? REWORD.get(text) : text);

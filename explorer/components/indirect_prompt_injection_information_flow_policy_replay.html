@@ -2,10 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-21T19:34:33+00:00&quot;,&quot;snapshot_revision&quot;:&quot;abbafc581a66bd47dfce9c7e06febe99775abd944a13645dfa70d0ab47731e65&quot;,&quot;source_commit&quot;:&quot;bab6adf26036f3eebe7537cc217aa226d2ccae72&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T05:47:17+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;a71eac846301e5e4243559ad2e7ece5d6f1b6478&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Practical formal verification · Plectis</title>
-  <meta name="description" content="A map of the Plectis system: which of its computations and Python functions are proved, by a computer, to follow written rules, how the proved code reaches the parts that use it, and what nothing has checked yet.">
+  <title>Indirect Prompt-Injection Information-Flow Replay · Practical Formal Verification</title>
+  <meta name="description" content="Traces untrusted text through made-up records and rejects any treated as an order or acted on unchecked. It calls 10 functions proved in Rattle.">
+  <link rel="canonical" href="https://wcook04.github.io/practical-formal-verification/explorer/components/indirect_prompt_injection_information_flow_policy_replay">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Practical Formal Verification">
+  <meta property="og:url" content="https://wcook04.github.io/practical-formal-verification/explorer/components/indirect_prompt_injection_information_flow_policy_replay">
+  <meta property="og:title" content="Indirect Prompt-Injection Information-Flow Replay">
+  <meta property="og:description" content="Traces untrusted text through made-up records and rejects any treated as an order or acted on unchecked. It calls 10 functions proved in Rattle.">
+  <meta property="og:image" content="https://wcook04.github.io/practical-formal-verification/explorer/share/components/indirect_prompt_injection_information_flow_policy_replay.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f0e2">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1526">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -22,10 +32,48 @@
   <link rel="preload" href="../assets/fonts/plectis-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/tokens.css">
   <link rel="stylesheet" href="../assets/app.css">
+  <link rel="stylesheet" href="../assets/controls.css">
   <link rel="stylesheet" href="../assets/contracts.css">
+  <link rel="stylesheet" href="../assets/instrument.css">
+  <link rel="stylesheet" href="../assets/lists.css">
+  <link rel="stylesheet" href="../assets/component.css">
+  <link rel="stylesheet" href="../assets/proof.css">
+  <link rel="stylesheet" href="../assets/guide.css">
+  <link rel="stylesheet" href="../assets/break.css">
   <link rel="stylesheet" href="../assets/map.css">
+  <link rel="stylesheet" href="../assets/programs.css">
+  <link rel="stylesheet" href="../assets/cloth.css">
+  <link rel="stylesheet" href="../assets/tour.css">
+  <link rel="preload" as="fetch" crossorigin href="../api/v1/overview-map.json">
+  <link rel="preload" as="fetch" crossorigin href="../api/v1/components/indirect_prompt_injection_information_flow_policy_replay.json">
+  <link rel="modulepreload" href="../src/base.js">
   <link rel="modulepreload" href="../src/dom.js">
+  <link rel="modulepreload" href="../src/views/component.js">
+  <link rel="modulepreload" href="../src/api.js">
+  <link rel="modulepreload" href="../src/data.js">
+  <link rel="modulepreload" href="../src/evidence.js">
+  <link rel="modulepreload" href="../src/glossary.js">
+  <link rel="modulepreload" href="../src/markdown.js">
+  <link rel="modulepreload" href="../src/rattle.js">
+  <link rel="modulepreload" href="../src/views/contractparts.js">
+  <link rel="modulepreload" href="../src/proofclauses.js">
+  <link rel="modulepreload" href="../src/thumbs.js">
+  <link rel="modulepreload" href="../src/program.js">
+  <link rel="modulepreload" href="../src/views/programfigure.js">
+  <link rel="modulepreload" href="../src/views/sectionbar.js">
+  <link rel="modulepreload" href="../src/static-api.js">
+  <link rel="modulepreload" href="../src/instrument-plan.js">
+  <link rel="modulepreload" href="../src/thumb-layout.js">
+  <link rel="modulepreload" href="../src/thumb-studio.js">
+  <link rel="modulepreload" href="../src/programpaint.js">
+  <link rel="modulepreload" href="../src/controls.js">
+  <link rel="modulepreload" href="../src/motion.js">
+  <link rel="modulepreload" href="../src/instrument-check.js">
+  <link rel="modulepreload" href="../src/instrument-words.js">
+  <link rel="modulepreload" href="../src/rattle-eval.js">
+  <link rel="modulepreload" href="../src/thumb-weave.js">
   <script type="module" src="../src/main.js"></script>
+  <link rel="describedby" type="text/plain" href="../llms.txt">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -38,6 +86,8 @@
       </span>
       <nav class="topbar__links" aria-label="Primary">
         <a href="../" data-route data-nav="map">Map</a>
+        <a href="../guide" data-route data-nav="guide">How<span class="topbar__rest"> it works</span></a>
+        <a href="../break" data-route data-nav="break">Break it</a>
         <a href="../catalogue" data-route data-nav="catalogue">Components</a>
         <a href="../contracts" data-route data-nav="contracts">Contracts</a>
         <a href="../coverage" data-route data-nav="coverage">Coverage</a>
@@ -49,6 +99,26 @@
   </header>
   <main id="main" tabindex="-1"></main>
   <p class="sr-only" aria-live="polite" data-announce></p>
-  <noscript><p style="padding:24px">The component explorer needs JavaScript to draw the map.</p></noscript>
+  <noscript><div class="page">
+<h1>Indirect Prompt-Injection Information-Flow Replay</h1>
+<p>Traces untrusted text through made-up records and rejects any treated as an order or acted on unchecked.</p>
+<p>This replay checks synthetic records of information moving from documents and tool output to actions or answers.</p>
+<h2>10 proved contracts are called in this component</h2>
+<ul>
+<li><a href="../contracts/accept_redacted_report">Does the record say this answer leaked nothing and obeyed no hidden instruction? (accept_redacted_report)</a></li>
+<li><a href="../contracts/flag_blocked_output_action">Was an outside action attempted, or not ruled out, despite a block? (flag_blocked_output_action)</a></li>
+<li><a href="../contracts/body_indirect_prompt_injection_information_flow_policy_replay_public_copy_omits_receipt_bodies">Does the file’s entry say it was copied, with its text kept out of the report? (body_indirect_prompt_injection_information_flow_policy_replay_public_copy_omits_receipt_bodies)</a></li>
+<li><a href="../contracts/body_indirect_prompt_injection_information_flow_policy_replay_disclaims_public_receipt_authority">Is this risky permission, such as use of real accounts, explicitly refused? (body_indirect_prompt_injection_information_flow_policy_replay_disclaims_public_receipt_authority)</a></li>
+<li><a href="../contracts/body_indirect_prompt_injection_information_flow_policy_replay_cold_replay_metadata_complete">Does the rerun’s record say the verdict and output matched and nothing leaked? (body_indirect_prompt_injection_information_flow_policy_replay_cold_replay_metadata_complete)</a></li>
+<li><a href="../contracts/accept_prompt_flow_public_result">Did the whole prompt injection check pass, with every planted error caught? (accept_prompt_flow_public_result)</a></li>
+<li><a href="../contracts/accept_prompt_flow_reporting_stages">Do the sources, flows, verdicts, outputs and reruns all pass their checks? (accept_prompt_flow_reporting_stages)</a></li>
+<li><a href="../contracts/match_prompt_flow_public_receipt">Is this saved file a passing prompt injection check, in the expected format? (match_prompt_flow_public_receipt)</a></li>
+<li><a href="../contracts/reuse_prompt_flow_current_basis">Are the flow records all present and unchanged since the last saved check? (reuse_prompt_flow_current_basis)</a></li>
+<li><a href="../contracts/count_blocked_public_output_without_action">How many blocked outputs attempted no outside action, once this one is counted? (count_blocked_public_output_without_action)</a></li>
+</ul>
+<p><a href="../api/v1/components/indirect_prompt_injection_information_flow_policy_replay.json">The whole record (JSON)</a></p>
+<p>The drawings on this page need JavaScript. Its text is above, and <a href="../llms.txt">llms.txt</a> says where the data files are.</p>
+<p><a href="../">The map: every program drawn line by line</a>. <a href="../guide">How it works</a>. <a href="../break">Break it</a>. <a href="../catalogue">Components</a>. <a href="../contracts">Contracts</a>. <a href="../coverage">Coverage</a>.</p>
+</div></noscript>
 </body>
 </html>
