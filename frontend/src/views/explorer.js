@@ -215,7 +215,7 @@ export async function mountExplorer(root, { url, navigate: goPage, signal, pushP
   }
   // Travel by the wheel or the lift is one step in the history, however many
   // levels it crosses, so Back returns to where the reader set off.
-  let went = -1e9, stood = keyInHash(window.location.hash) ? '' : 'whole ';
+  let went = -1e9, stood = keyInHash(window.location.hash) && !/&at=whole/.test(window.location.hash) ? '' : 'whole ';
   function setsOff(place) {
     const now = performance.now(), at = `${place.level} ${place.comp || place.family || ''}`, moved = at !== stood, first = now - went > 1500;
     if (moved && !returning) went = now;
@@ -372,6 +372,7 @@ export async function mountExplorer(root, { url, navigate: goPage, signal, pushP
     else if (/&at=/.test(hash)) map.goTo(hash);
     else go(key, { from: 'map' });
     returning = false;
+    went = -1e9;   // the next journey, however soon, is a step of its own
   }
   function onReturn(e) { if (!model || !map) return; e.preventDefault(); goToAddress(window.location.hash); }
   // The search asked for from anywhere is this page's own box.
@@ -402,6 +403,7 @@ export async function mountExplorer(root, { url, navigate: goPage, signal, pushP
   /* ---- Drawing what the page shows --------------------------------------------------------- */
   function draw() {
     const q = Boolean(S.query.trim());
+    lift.show();   // a program chosen on the whole map moves nothing, and is where the lift goes down
     results.hidden = !q;
     explorer.classList.toggle('is-searching', q);
     explorer.classList.toggle('has-lit', Boolean(S.kind));

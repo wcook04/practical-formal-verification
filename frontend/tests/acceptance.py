@@ -244,7 +244,7 @@ def map_checks(browser, base, check, out):
     page.locator(".explorer canvas").focus()
     page.keyboard.press("Escape")
     level("whole")
-    check("Escape from a program opened on the whole map goes back to the whole map", "at=" not in page.url, page.url)
+    check("Escape from a program opened on the whole map goes back to the whole map, with the program still chosen", page.url.endswith("&at=whole"), page.url)
     page.go_back()
     level("program")
     page.locator(".mcrumbs button").nth(1).click()
@@ -646,6 +646,24 @@ def controls_checks(browser, base, check, out):
     page.go_back()
     level("whole")
     check("Back after scrolling in returns to the whole map", closer != "whole" and added == 1, f"{closer}, {added} entries")
+
+    # The same from a program chosen on the whole map, down to its code by the lift; a reload keeps the place too.
+    page.locator(".explorer canvas").first.focus()
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function("location.hash.endsWith('&at=whole')", timeout=20000)
+    chosen = page.url
+    page.locator(".lift__cabin").focus()
+    page.keyboard.press("End")
+    level("lines")
+    page.wait_for_timeout(800)
+    check("the lift goes down into the program chosen on the whole map", chosen.split("#")[1].split("&")[0] in page.url, f"{chosen}, {page.url}")
+    page.go_back()
+    level("whole")
+    check("Back from the code returns to the whole map, with the program still chosen", page.url == chosen, f"{chosen}, {page.url}")
+    page.reload(wait_until="load")
+    page.wait_for_function("document.querySelector('.mhead__line b')", timeout=60000)
+    page.wait_for_timeout(800)
+    check("a reload keeps the whole map and the chosen program", page.locator(".explorer").get_attribute("data-level") == "whole" and page.url == chosen, page.url)
 
     # Search and the list of controls on another page, and the switch for the single keys.
     page.goto(f"{base}/coverage", wait_until="load")

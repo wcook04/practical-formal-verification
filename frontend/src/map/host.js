@@ -258,7 +258,7 @@ export function createMap(canvas, model, hooks = {}) {
     const list = typeof key === 'string' ? all.proper(key) : [...key].map(all.proper);
     const one = Array.isArray(list) && list.length === 1 ? list[0] : list;
     const how = { level: nameOfLevel(level), line, share, inputs, insets: { ...insets, ...(over || pad) } };
-    if (one === 'all') return scene.home(how);
+    if (one === 'all' || level === 'whole') return scene.home(how);
     // A principle has no place of its own: it lights the programs that cite it.
     if (typeof one === 'string' && one.startsWith('rule:')) return scene.home(how);
     return scene.cameraFor(one, how);
@@ -372,7 +372,8 @@ export function createMap(canvas, model, hooks = {}) {
     if (!isReady) return flyTo(p.key, { level: p.level || undefined, line: p.line || undefined });
     makeRoom();
     const to = targetFor(p.key, { level: p.level || undefined, line: p.line || undefined });
-    return animate ? move(to, { step: false }) : jump(to, false);
+    const whole = p.level === 'whole';
+    return animate ? move(to, { step: false, whole }) : jump(to, whole);
   }
   function jump(to, whole) { stopFlight(); if (!to) return Promise.resolve(false); cam = to; fitted = whole; tellView(); tellPlace(); request(); return Promise.resolve(true); }
 

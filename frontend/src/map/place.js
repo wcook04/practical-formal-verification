@@ -7,6 +7,7 @@
 //
 // The address names the one thing and, where that is not enough, how close:
 //   #o=comp%3Aagent_x                       the program
+//   #o=comp%3Aagent_x&at=whole              the whole map, with that program chosen
 //   #o=comp%3Aagent_x&at=lines&line=1573    its source at a line
 //   #o=contract%3Aname                      one contract
 //   #o=contract%3Aname&at=program           the program, with that contract chosen
@@ -31,7 +32,7 @@ export function hashOf(place, chosen = '') {
   const key = chosen || keyOf(place);
   if (!key) return '';
   const lines = place?.level === 'lines' && (place.line || 0) > 0;
-  const at = lines ? 'lines' : place && place.level !== levelOf(key) && place.level !== 'whole' ? place.level : '';
+  const at = lines ? 'lines' : place && place.level !== levelOf(key) ? place.level : '';
   return `#o=${encodeURIComponent(key)}${at ? `&at=${at}` : ''}${lines ? `&line=${Math.round(place.line)}` : ''}`;
 }
 /** What an address asks for: { key, level, line }, or null. Anything it does not understand is ignored. */

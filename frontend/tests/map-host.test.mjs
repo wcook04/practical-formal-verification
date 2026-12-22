@@ -484,6 +484,8 @@ test('the address names the place and leads back to it', (t) => {
   assert.equal(f.map.place().level, 'whole');
   f.map.goTo(there); f.settle();
   assert.deepEqual([f.map.place().contract, f.map.selectedKey()], ['a_two', 'contract:a_two']);
+  f.map.goTo('#o=comp%3Aa&at=whole'); f.settle();
+  assert.deepEqual([f.map.place().level, f.map.selectedKey(), f.map.hash()], ['whole', 'comp:a', '#o=comp%3Aa&at=whole'], 'the whole map with a program chosen has an address of its own');
   f.map.goTo('#o=comp%3Agone'); f.settle();
   assert.equal(f.map.place().level, 'whole', 'an address for something no longer there shows the whole map');
 });
