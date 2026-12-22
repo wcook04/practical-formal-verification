@@ -55,7 +55,7 @@ export function gallery({ now, signal }) {
     return { entry, el, canvas, rare, one: null };
   });
   const el = h('section', { class: 'bk-more', 'aria-labelledby': 'bk-more-h' },
-    h('h2', { id: 'bk-more-h', class: 'bk-h' }, 'Eight functions where one symbol gets past every test'),
+    h('h2', { id: 'bk-more-h', class: 'bk-h' }, 'Eight functions where a wrong change passes every worked example'),
     h('p', { class: 'bk-more__say' }, 'Under each: how often the changed function is wrong, over all its inputs.'),
     h('div', { class: 'bk-cards' }, cards.map((c) => c.el)));
   const repaint = () => cards.forEach((c) => c.one && draw(c.canvas, c.one));

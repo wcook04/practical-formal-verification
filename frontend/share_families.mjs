@@ -36,8 +36,8 @@ const say = (out, at, face, colour) => at.lines.forEach((l, i) => write(out, fac
 /** The words of each picture. Where a page of page_heads.py says the same, these are its words. */
 export const wordsOf = (n) => ({
   map: `${n.programs} Python programs, drawn line by line`,
-  guide: 'A test tries a few inputs. A proof covers every one.',
-  break: 'Change one symbol. Every test passes. The answer is wrong.',
+  guide: 'How one small function is proved for every input',
+  break: 'Change one symbol and see where the answer is wrong',
   catalogue: `${n.programs} Python programs and the proved functions they call`,
   contracts: `${n.contracts} contracts, each proved for every possible input`,
   coverage: `No Python function body is itself proved. ${number(n.calling)} of ${number(n.functions)} call a function that is.`,
@@ -214,7 +214,7 @@ export function createFamilies(cards, { folder }) {
       }
       const inside = examples.filter(({ a, b }) => a < DAY && b < DAY);
       for (const { a, b } of inside) { const x = x0 + (a + 0.5) / every, y = y0 + side - (b + 0.5) / every; out.disc(x, y, 12, inks.ground); out.disc(x, y, 9, inks.ink); }
-      note(out, `Change one symbol: these tests still pass, and ${number(wrong + stops)} answers are wrong.`, 0, x0 - LEFT - 56, inks.ink, 32, y0 + side);
+      note(out, `With one symbol changed, these examples still pass and ${number(wrong + stops)} answers are wrong.`, 0, x0 - LEFT - 56, inks.ink, 32, y0 + side);
       return out;
     },
 

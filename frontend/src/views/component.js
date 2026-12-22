@@ -150,7 +150,7 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
           without != null ? h('li', {}, `${without.toLocaleString('en-GB')} of its ${count(r.function_bodies, 'listed Python function')} ${without === 1 ? 'calls' : 'call'} no contract, and no Python function is itself proved.`) : null,
           r ? h('li', {}, 'Python itself, and the Python code around each contract, are trusted without proof.') : null))),
       uncovered.length ? h('div', {}, h('h3', { class: 'pg-sub' }, 'What these contracts do not cover'), h('ul', { class: 'pg-list' }, uncovered.map((t) => h('li', {}, t)))) : null,
-      h('div', { id: 's-unchecked' }, h('h3', { class: 'pg-sub' }, 'What nobody has checked'), h('ul', { class: 'pg-list' }, notChecked.map((t) => h('li', {}, t))))),
+      h('div', { id: 's-unchecked' }, h('h3', { class: 'pg-sub' }, 'What has not been checked'), h('ul', { class: 'pg-list' }, notChecked.map((t) => h('li', {}, t))))),
     // The project's own sentences, kept word for word under a name that says so.
     r?.open?.length || r?.flow?.length || (ceiling && !repeated) ? h('div', { class: 'pc-recorded' },
       r?.flow?.length ? h('div', { class: 'pc-flow' }, h('h3', { class: 'pg-sub' }, 'The order of its checks, as recorded'), flowList(r.flow)) : null,
@@ -169,7 +169,7 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
         h('span', { class: 'column__title' }, t.name || t.title), h('span', { class: 'column__by' }, has === 'empty' ? 'not recorded' : t.checker));
     })));
   const runs = section('records', h('span', {}, 'Past runs ', h('span', { class: 'pg-h__n' }, String(c.receipts.length))),
-    h('p', { class: 'pg-note' }, 'Saved results of earlier runs, newest first. They are old results, and say nothing about today’s code.'),
+    h('p', { class: 'pg-note' }, 'Saved results of earlier runs, newest first. They do not show whether today’s code would give the same results.'),
     runList(c, model.source),
     h('p', { class: 'pg-note pc-kindline' }, classDescription('evidence_class', c.evidenceClass),
       facets.host_tests?.status ? ` ${factWords('host_tests', facets.host_tests.status)}` : ''));

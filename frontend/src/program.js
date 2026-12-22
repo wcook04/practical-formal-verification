@@ -202,7 +202,7 @@ export function openingWords(component, does = component?.does) {
 export function asksWords(items) {
   const n = items.filter((i) => i.kind !== 'dafny').length, dafny = items.length - n;
   if (!n || items.some((i) => i.kind !== 'dafny' && !i.question)) return null;
-  return { head: n === 1 ? '1 question' : `${n} questions`, rest: ` proved in Rattle for every input${dafny ? `, ${dafny} in Dafny` : ''}` };
+  return { head: n === 1 ? '1 question' : `${n} questions`, rest: ` answered by functions proved in Rattle${dafny ? `, ${dafny} in Dafny` : ''}` };
 }
 
 /**

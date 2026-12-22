@@ -14,7 +14,7 @@ import { mapBack } from './state.js';
 const state = (facet, value) => { const [text, caution] = stateWords(facet, value); return h('li', {}, reworded(text), caution ? ` ${reworded(caution)}` : ''); };
 const checked = (p) => fold('What is checked, and what is not', '', () => h('ul', { class: 'mlist' }, state('proof_binding', p.binding), state('fresh_prover', p.freshProver), state('requirements_review', p.requirementsReview)));
 const statement = (p) => [head('The rule Dafny proved'), h('p', { class: 'mc__statement' }, p.statement || 'No statement is recorded.')];
-const covers = (p) => (p.limits ? h('p', { class: 'mc__small' }, h('strong', {}, 'Outside the proof. '), p.limits) : null);
+const covers = (p) => (p.limits ? h('p', { class: 'mc__small' }, h('strong', {}, 'Not covered by the proof. '), p.limits) : null);
 
 export function kernelCard(page, o) {
   const { model } = page;

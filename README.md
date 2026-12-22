@@ -32,10 +32,10 @@ otherwise `y`. `ltb`, `leb` and `eqb` mean less than, at most and equal to. Each
 `ensures` is a rule about the result:
 
 - **exact**: the answer is the shorter way round the clock, so 23:50 to 00:10 is 20
-  minutes. A number that is no time of day gives 0.
+  minutes. A number that is not a time of day gives 0.
 - **bounded**: the answer is never more than 720 minutes, which is twelve hours.
 - **coincidence**: the answer is 0 exactly when the two times are the same or one of
-  them is no time of day.
+  them is not a time of day.
 
 Those three rules hold for all 18 million million million pairs of inputs.
 
@@ -379,7 +379,7 @@ The older `microcosm` command remains an alias.
 The [component explorer](frontend/README.md) shows the 877 Rattle contracts, the
 sixteen Dafny computations, the Python that calls them and the other checks each
 component has. On a contract's page you can set the inputs, step through the function
-and change one symbol to see what the rule catches. With Python 3.11+, run from this
+and change one symbol to see which inputs then break a rule. With Python 3.11+, run from this
 clone:
 
 ```sh

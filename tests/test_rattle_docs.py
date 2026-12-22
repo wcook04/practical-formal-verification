@@ -90,7 +90,7 @@ STATED = {
         "each of the {values} computed values with `0`",
         "{change_changes} changes across {changeable} of the {contracts} functions",
         "The other {change_contractsWithNoChange} have no symbol it can change",
-        "The worked examples notice {change_noticedByExamples}",
+        "{change_noticedByExamples} give a wrong answer on a worked example",
         "Another {change_passedButBroken} pass every example",
         "For the last {change_noInputFound} it found no input",
         "the same answer on {native} rows",

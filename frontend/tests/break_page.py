@@ -69,7 +69,7 @@ def main() -> int:
         check("the rule is on the first screen in the prover's own words", page.locator(".bk-code").get_by_text("coincidence").is_visible() or "ensures" in words(page, ".bk-code"))
         check("it says how many inputs the proof covers", "18,446,744,073,709,551,616 pairs" in words(page, ".bk-detail"))
         page.wait_for_function("/43 changes/.test(document.querySelector('.bk-acts').textContent)", timeout=60000)
-        check("the page counts the changes that slip past", "Of the 43 changes you can make, 10 pass every example" in words(page, ".bk-acts"), words(page, ".bk-acts"))
+        check("the page counts the changes that slip past", "Of the 43 changes you can make, 10 pass every worked example" in words(page, ".bk-acts"), words(page, ".bk-acts"))
         place = "(() => { const s = document.querySelectorAll('.bk-sym'); return [scrollY, ...[...s].slice(0, 2).concat([...s].slice(-2)).map((e) => Math.round(e.getBoundingClientRect().top)), Math.round(document.querySelector('.bk-pic__canvas').getBoundingClientRect().top), Math.round(document.querySelector('.bk-more').getBoundingClientRect().top)]; })()"
         at_rest = page.evaluate(place)
         page.locator(".bk-first .btn").click()

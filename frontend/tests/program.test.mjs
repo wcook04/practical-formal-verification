@@ -80,7 +80,7 @@ test('what a component does opens with two sentences, and the rest is kept', () 
   assert.deepEqual(openingWords({ plain: 'One thing. Two, e.g. this. Three? Four.', summary: 's' }), { opening: 'One thing. Two, e.g. this.', rest: 'Three? Four.' });
   assert.deepEqual(openingWords({ plain: 'One. Two. Three.', summary: 's', does: 'Adds two.' }), { opening: 'Adds two.', rest: 'One. Two. Three.' });
   assert.deepEqual(openingWords({ plain: 'One. Two. Three.', summary: 's', does: 's' }), { opening: 'One. Two.', rest: 'Three.' });
-  assert.deepEqual(asksWords([{ kind: 'values', question: 'How many?' }, { kind: 'dafny' }]), { head: '1 question', rest: ' proved in Rattle for every input, 1 in Dafny' });
+  assert.deepEqual(asksWords([{ kind: 'values', question: 'How many?' }, { kind: 'dafny' }]), { head: '1 question', rest: ' answered by functions proved in Rattle, 1 in Dafny' });
   assert.equal(asksWords([{ kind: 'values', question: 'How many?' }, { kind: 'values', question: '' }]), null);
   assert.deepEqual(openingWords({ plain: '', summary: 'A summary.' }), { opening: 'A summary.', rest: '' });
 });

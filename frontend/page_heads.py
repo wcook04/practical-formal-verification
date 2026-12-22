@@ -25,10 +25,10 @@ PAGES = {
     "": ("88 Python programs, drawn line by line",
          "828 of their 180,643 lines use a small function proved in Rattle to follow its written rule for every "
          "input. Those lines are lit, and every rule is drawn beneath.", "map"),
-    "guide": ("A test tries a few inputs. A proof covers every one.",
-              "Take one small function from a real Python program, break it, and see what was proved about it.", "guide"),
-    "break": ("Change one symbol. Every test passes. The answer is wrong.",
-              "The tests still pass. Then see the inputs where the changed function is wrong, out of every input there is.",
+    "guide": ("How one small function is proved for every input",
+              "The function works out how far apart two times of day are. Change it, run its worked examples, and read the three rules Rattle proved about it.", "guide"),
+    "break": ("Change one symbol and see where the answer is wrong",
+              "Some changes pass every worked example. The picture then shows the inputs where the changed function is wrong, out of every input there is.",
               "break"),
     "catalogue": ("88 Python programs and the proved functions they call",
                   "Each program drawn from its first line to its last, with the lines that call proved functions and "
@@ -37,7 +37,7 @@ PAGES = {
                   "A contract is a small function and a rule that says what it must return. All 877 rules, one "
                   "picture each.", "contracts"),
     "coverage": ("No Python function body is itself proved. 615 of 2,978 call a function that is.",
-                 "What was proved, tested, rerun and taken on trust in each of the 88 programs.", "coverage"),
+                 "What was proved, tested, rerun or trusted without proof in each of the 88 programs.", "coverage"),
     "graph": ("Linked records", "Follow one program, proof or saved result to everything recorded about it.", "map"),
 }
 # The four computations of the system's own work, named as in src/evidence.js.

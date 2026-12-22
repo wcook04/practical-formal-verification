@@ -24,7 +24,7 @@ The explorer shows saved records. Opening a page runs no component and no proof.
 | `/catalogue` | The 88 components, to search, filter and sort. |
 | `/components/<id>` | One component: what it does, its Python functions and the contracts they call, what is not proved, and every other check on record. |
 | `/contracts` | The 877 contracts, to search and filter by kind, family or component. |
-| `/contracts/<name>` | One contract: its rules in words and in Rattle, its worked examples and the Python that calls it. You can set the inputs, step through the function and change one symbol to see what the rule catches. |
+| `/contracts/<name>` | One contract: its rules in words and in Rattle, its worked examples and the Python that calls it. You can set the inputs, step through the function and change one symbol to see which inputs then break a rule. |
 | `/proofs/<id>` | One of the 16 Dafny computations: its specification, the broken copies it rejected and who calls it. |
 | `/coverage` | One kind of check at a time: which components have it. |
 | `/graph?type=&id=` | The records linked to one component, proof or saved result, drawn and listed. |

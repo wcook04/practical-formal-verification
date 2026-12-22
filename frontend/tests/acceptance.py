@@ -549,7 +549,7 @@ def walk_checks(browser, base, check, out):
             if stop < 7:
                 page.keyboard.press("ArrowRight")
         check(f"{name}: seven stops, from the 88 programs to what isn't proved",
-              titles[0] == "88 Python programs" and titles[4] == "A mistake examples miss" and titles[-1] == "What isn’t proved", "; ".join(titles))
+              titles[0] == "88 Python programs" and titles[4] == "A mistake that passes" and titles[-1] == "What isn’t proved", "; ".join(titles))
         check(f"{name}: the drawing starts at the top, the card stays off what is lit, and Next keeps its place", not faults and len(places) == 1, f"{faults} {places}")
         check(f"{name}: the last stop opens How it works and one contract",
               [a.get_attribute("href").split("?")[0] for a in page.locator(".tour__door").all()] == ["/guide", "/contracts/affinity_clock_distance"])

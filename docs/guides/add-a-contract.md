@@ -72,7 +72,7 @@ an ordinary Python line in
 when a working run is required and this run's status is not green.* Check that sentence
 against what the component is meant to do. The proof cannot.
 
-**Write the function and its rule.** This is a rule about how one stage ends, so it
+**Write the function and its rule.** This is a rule about whether one stage passed, so it
 goes in `formal/rattle/outcomes/`, in the file for the component's family,
 `import_projection_and_drift.rt`. Contracts are separated by blank lines, and the
 comment above each names its component:

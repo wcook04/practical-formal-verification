@@ -72,7 +72,7 @@ export async function mountCoverage(root, { signal, memory = {} } = {}) {
     h('p', { class: 'way__n' }, h('b', { class: 'figures' }, figure), h('span', {}, unit)),
     words ? h('p', { class: 'way__words' }, words) : null, picture);
   const square = (cls) => h('i', { class: `covm ${cls}` });
-  const ways = h('ol', { class: 'ways', 'aria-label': 'What each part rests on' },
+  const ways = h('ol', { class: 'ways', 'aria-label': 'What is proved, what is run and what is trusted, with counts' },
     way('rattle', square('is-proof'), 'Proved in Rattle', number(n.contracts), 'contracts',
       withTerms(`Each {contract} holds for every Boolean and every whole number up to 4,294,967,295 (u32) it can be given, with no {precondition}. ${number(n.component)} are in components, ${n.shared} in shared code.`),
       dots(n.contracts, { split: n.component, cls: 'is-proof', label: '' })),
@@ -84,7 +84,7 @@ export async function mountCoverage(root, { signal, memory = {} } = {}) {
       h('span', { class: 'way__runs' }, dots(total, { split: total, cls: 'is-run', not: single.length }),
         h('span', { class: 'way__share', role: 'img', 'aria-label': `${n.reached} contracts reached by the public examples, ${n.component - n.reached} only by tests` },
           h('span', { style: `flex-grow:${n.reached}` }, `${number(n.reached)} by public examples`), h('span', { class: 'is-less', style: `flex-grow:${n.component - n.reached}` }, `${number(n.component - n.reached)} by tests`)))),
-    way('trust', square('is-none'), 'Taken on trust', String(TRUSTED.length), 'parts without a proof',
+    way('trust', square('is-none'), 'Trusted without proof', String(TRUSTED.length), 'parts of the system',
       null,
       h('ul', { class: 'way__trust' }, TRUSTED.map((t) => h('li', {}, t)))),
     h('li', { class: 'way way--whole' }, h('span', { class: 'way__mark', 'aria-hidden': 'true' }, square('is-none')), h('h2', { class: 'way__title' }, 'Proved end to end'), h('p', { class: 'way__none' }, h('b', {}, 'None.'), ' No component is proved from the files it opens to the result it writes.')));
@@ -105,7 +105,7 @@ export async function mountCoverage(root, { signal, memory = {} } = {}) {
       h('div', { class: 'cov-fews' },
         few('s-dafny', `${dafny.length} also contain a computation proved in Dafny`, 'The prover rejected every {mutant|broken copy} tried, and the component calls the Python that Dafny generated from the proof.', names(dafny)),
         h('div', {}, few('s-not-both', `${single.length} were not rerun with both versions of Rattle`, `For these ${single.length}, the rerun covers only their recorded details or their build.`, names(single)),
-          few('s-lean', `${lean.length} ran Lean on example proofs`, '{lean|Lean} checks mathematical proofs. What it said is saved, and is about the mathematics in the example. It says nothing about the component’s own code.', names(lean))))));
+          few('s-lean', `${lean.length} ran Lean on example proofs`, '{lean|Lean} checks mathematical proofs. Its result is saved with the component. The proof is about the mathematics in the example, so it does not cover the component’s own code.', names(lean))))));
   bar.start();
   chart.start();
   return () => { bar.destroy(); chart.destroy(); };

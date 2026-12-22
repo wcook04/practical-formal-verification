@@ -228,8 +228,8 @@ function landing(page, model) {
   const part = (cls, title, note, list) => h('section', { class: cls }, h('h2', { class: 'pg-h' }, title), note, list);
   put(page,
     h('div', { class: 'pg-top' }, h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' }, h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, 'Linked records'))),
-    h('header', { class: 'ln-head ln-head--start' }, h('div', {}, h('h1', { class: 'page-title' }, 'What is linked to what'),
-      h('p', { class: 'cp-lede' }, 'Every component, proof and design rule is linked to files, saved results and other records. Choose one to see all of them drawn round it.')), find.el), none,
+    h('header', { class: 'ln-head ln-head--start' }, h('div', {}, h('h1', { class: 'page-title' }, 'What each record is linked to'),
+      h('p', { class: 'cp-lede' }, 'Every component, proof and design rule is linked to files, saved results and other records. Choose one to see all of them drawn around it.')), find.el), none,
     h('div', { class: 'ln-start' },
       part('ln-start__bars', ['The ', String(all.length), ' components by number of links'],
         [h('p', { class: 'pg-note' }, 'The length of a bar and the number at its end are the number of links, in the parts named here.'),

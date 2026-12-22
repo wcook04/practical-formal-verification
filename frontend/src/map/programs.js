@@ -532,7 +532,7 @@ export function createScene(host) {
       const size = lerp(16.5, 23, q.big) * k, step = size * 1.24, small = lerp(12, 15, q.big), lead = small * 1.26;
       for (let wide = size * 6.5; wide <= size * 17; wide += size * 0.5) {
         ctx.font = font(size, 600, 'serif'); const rows = wrap(says, wide), w1 = Math.max(...rows.map(widthOf)); if (w1 > wide) continue;
-        ctx.font = font(small, 600); const mark = small * 0.95, head = wrap('This lit line asks a proved function', wide - mark), w = Math.max(w1, mark + Math.max(...head.map(widthOf))), high = head.length * lead + 4 + rows.length * step;
+        ctx.font = font(small, 600); const mark = small * 0.95, head = wrap('This lit line calls a proved function', wide - mark), w = Math.max(w1, mark + Math.max(...head.map(widthOf))), high = head.length * lead + 4 + rows.length * step;
         for (let left = Math.max(free, x - w); left <= Math.min(x - 4, right - w); left += 4) {
           const foot = Math.min(over(left - 10, left + w + 10) - 14, y - 24), top = foot - high;
           // The number of lines above a long program is in the way too.

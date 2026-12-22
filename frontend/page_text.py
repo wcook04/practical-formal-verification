@@ -16,7 +16,7 @@ import page_heads
 
 REPOSITORY = "https://github.com/wcook04/practical-formal-verification/blob/"
 KIND_WORDS = {"decisions": "a yes-or-no decision", "predicates": "a test compiled from the Python",
-              "outcomes": "how a stage ends", "values": "a computed value"}
+              "outcomes": "whether a stage passed", "values": "a computed value"}
 MAIN_PAGES = (("", "The map: every program drawn line by line"), ("guide", "How it works"), ("break", "Break it"),
               ("catalogue", "Components"), ("contracts", "Contracts"), ("coverage", "Coverage"))
 

@@ -2,7 +2,7 @@
 //
 //   /                         the map of 88 programs
 //   /guide                    how it works: one contract from Python to proof
-//   /break?of=<name>&change=  change one symbol of a proved function and see what notices
+//   /break?of=<name>&change=  change one symbol of a proved function and run its worked examples
 //   /catalogue?q=&family=...  search and filters, paged from the API
 //   /components/<organ_id>    one component: claim and limit first
 //   /proofs/<proof_id>        one retained proof view

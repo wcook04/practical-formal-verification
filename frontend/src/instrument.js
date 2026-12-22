@@ -482,13 +482,13 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     const total = examples.length;
     const missed = missedList();
     const at = change ? missed.findIndex((t) => t.index === change.index) : -1;
-    const another = missed.length > (at < 0 ? 0 : 1) ? h('button', { type: 'button', class: 'ins-miss', onclick: () => apply(missed[(at + 1) % missed.length].index) }, at < 0 ? 'Show me a mistake the examples miss' : 'Another one the examples miss') : null;
+    const another = missed.length > (at < 0 ? 0 : 1) ? h('button', { type: 'button', class: 'ins-miss', onclick: () => apply(missed[(at + 1) % missed.length].index) }, at < 0 ? 'Show me a wrong change that passes' : 'Show me another') : null;
     put(headDo, change ? h('button', { type: 'button', class: 'ins-back', onclick: () => { restore(); symbols.find((s) => s.tabIndex === 0)?.focus({ preventScroll: true }); } }, 'Put it back') : null, another);
     if (!change) {
       const quiet = tally?.filter((t) => t.missed && !t.broken).length ?? 0, noticed = tally ? tally.length - missed.length - quiet : 0;
       put(changeBody, h('p', { class: 'ins-change__lead' }, h('b', {}, 'Change one symbol.'), ' Press any underlined symbol in the function to put another in its place.'),
         h('p', { class: 'ins-change__tally' }, tally ? [
-          `${plural(tally.length, 'one-symbol change')} can be made here. The worked example${total === 1 ? '' : 's'} notice${total === 1 ? 's' : ''} ${noticed === tally.length ? (noticed === 1 ? 'it' : 'every one') : num(noticed)}.`,
+          `${plural(tally.length, 'one-symbol change')} can be made here. ${noticed === tally.length ? (noticed === 1 ? 'It fails' : 'Every one fails') : `${num(noticed)} fail${noticed === 1 ? 's' : ''}`} ${total === 1 ? 'the' : 'a'} worked example.`,
           quiet ? ` For ${num(quiet)}, no input that breaks a rule was found.` : '',
           missed.length ? h('b', {}, ` ${num(missed.length)} pass${missed.length === 1 ? 'es' : ''} every worked example and still break${missed.length === 1 ? 's' : ''} ${n === 1 ? 'the' : 'a'} rule:`) : ''] : `${plural(swaps.length, 'one-symbol change')} can be made here. Trying ${swaps.length === 1 ? 'it' : 'each one'} on the worked example${total === 1 ? '' : 's'}…`),
         missed.length ? h('div', { class: 'ins-slips' }, missed.slice(0, 6).map(({ index }) => { const m = swaps[index]; return h('button', { type: 'button', class: 'ins-slip', 'aria-label': `Line ${start + m.line}: change ${m.from} to ${m.to || 'nothing'}`, onclick: () => apply(index) }, h('span', {}, `line ${start + m.line}`), h('code', {}, slipWords(m))); }),
@@ -505,7 +505,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     else {
       const kept = total - verdict.caught.length;
       if (verdict.counter) parts.push(h('p', { class: 'ins-verdict' }, 'Rattle would reject this function: ', run.problem ? 'it must have a result on every input.' : n === 1 ? 'the rule is false of it on the input shown.' : `${(() => { const f = checks.filter((c) => c.holds === false).length; return f === 1 ? `one of its ${num(n)} rules is` : `${num(f)} of its ${num(n)} rules are`; })()} false of it on the input shown.`));
-      else parts.push(h('p', { class: 'ins-verdict ins-verdict--quiet' }, verdict.complete ? `This change is harmless: the result keeps ${n === 1 ? 'the rule' : 'every rule'} on all ${long(space)} inputs.` : `No input that breaks a rule was found, in ${num(verdict.tried)} tried.`));
+      else parts.push(h('p', { class: 'ins-verdict ins-verdict--quiet' }, verdict.complete ? `This change does not break ${n === 1 ? 'the rule' : 'any rule'} on any of the ${long(space)} inputs.` : `No input that breaks a rule was found, in ${num(verdict.tried)} tried.`));
       parts.push(h('p', { class: 'ins-change__lead' }, h('b', {}, kept === total ? (total === 1 ? 'The worked example still passes.' : `All ${num(total)} worked examples still pass.`) : `${num(kept)} of the ${num(total)} worked examples still pass.`),
         verdict.counter ? run.problem ? ` On ${brief()} the changed function has no result: ${tidy(run.problem)}.` : [' On ', brief(), ' the changed function gives ', h('b', { class: 'is-broken' }, show(run.result)), requires(), verdict.sent === false ? ' No Python value gives these inputs, so the component would not show it. The proof still covers them.' : ''] : null));
     }

@@ -91,7 +91,7 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       id: 'components',
       title: `${nf(components)} Python programs`,
       caption: `in ${nf(families)} families`,
-      say: ['Each program, called a ', ['component', 'component'], ' on the other pages, is as tall as its code is long, and stands beside programs with similar jobs.'],
+      say: ['Each program, called a ', ['component', 'component'], ' on the other pages, is as tall as its code is long, and is drawn next to the others in its family.'],
       light: ['components'], fly: 'all', ring: 'all',
       // A phone's map shows a family or two at a time, so all the programs stand there in one row.
       small: { picture: 'towers', look: 'programs' },
@@ -99,8 +99,8 @@ export function walkSteps(model, rule, { pending = false } = {}) {
     some(totals.contracts) && {
       id: 'contracts',
       title: `${nf(totals.contracts)} proved functions`,
-      caption: 'lit where they’re used',
-      say: ['Each coloured mark in a program is a line of Python that uses a small function, and ', ['rattle', 'Rattle'], ', a program prover, has proved that the function follows its written rule for every input.'],
+      caption: 'lit where Python calls them',
+      say: ['Each coloured mark in a program is a line of Python that calls a small function, and ', ['rattle', 'Rattle'], ', a program prover, has proved that the function follows its written rule for every input.'],
       light: ['contracts', 'shared'], fly: 'all', ring: 'all',
       small: { picture: 'towers', look: 'used' },
     },
@@ -114,7 +114,7 @@ export function walkSteps(model, rule, { pending = false } = {}) {
     },
     has && {
       id: 'contract',
-      title: 'One rule’s picture',
+      title: 'One rule, drawn',
       caption: 'minutes between two times',
       say: ['Each spot is a pair of inputs, lighter where the answer is larger; the dots are ', ['example', 'worked examples'],
         ...(pairs === null ? ['.'] : [', and the proof covers all ', { number: nf(pairs) }, ' pairs.'])],
@@ -122,9 +122,9 @@ export function walkSteps(model, rule, { pending = false } = {}) {
     },
     has && (wrong || (pending && !rule)) && {
       id: 'mistake',
-      title: 'A mistake examples miss',
-      caption: 'one minus made a plus',
-      say: wrong ? [`All ${nf(wrong.examples)} worked examples still pass, but the proof would fail: ${clock(wrong.inputs.a)} and ${clock(wrong.inputs.b)} would come out ${nf(wrong.changed)} minutes apart instead of ${nf(wrong.proved)}.`] : [],
+      title: 'A mistake that passes',
+      caption: 'a minus changed to plus',
+      say: wrong ? [`The changed function still passes all ${nf(wrong.examples)} worked examples, but for ${clock(wrong.inputs.a)} and ${clock(wrong.inputs.b)} it returns ${nf(wrong.changed)} minutes instead of ${nf(wrong.proved)}, so Rattle would reject it.`] : [],
       code: wrong?.code, inputs: PAIR, picture: 'mistake',
       light: [at], fly: at, ring: 'all', share: 0.9, level: 'contract',
     },
@@ -132,7 +132,7 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       id: 'dafny',
       title: `${nf(inside + outside)} larger computations`,
       caption: 'proved in Dafny',
-      say: [['dafny', 'Dafny'], ` is a second language with its own prover. ${nf(inside)} computations are in programs and ${nf(outside)} in the shared code${computation?.question ? '; one is named here by the question it answers' : ''}.`],
+      say: [['dafny', 'Dafny'], ` is a second language with its own prover. ${nf(inside)} computations are in programs and ${nf(outside)} in the shared code${computation?.question ? '; one is labelled with the question it answers' : ''}.`],
       light: ['dafny'], layer: 'rings', fly: 'all', ring: 'all',
       // A phone shows a family or two at a time, so it opens one program at its own Dafny proof.
       small: computation ? {
@@ -143,7 +143,7 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       id: 'limit',
       title: 'What isn’t proved',
       caption: 'the rest of the Python',
-      say: [`Only the small functions and the Dafny computations are proved: ${nf(uses)} of the ${nf(functions)} Python functions use a small one, and `,
+      say: [`Only the small functions and the Dafny computations are proved: ${nf(uses)} of the ${nf(functions)} Python functions call a small one, and `,
         whole === 0 ? 'no program is proved ' : `${nf(whole)} of the ${nf(components)} programs are proved `, ['endtoend', 'end to end'], '.'],
       light: ['components'], layer: 'limit', fly: 'all', ring: 'all', small: { picture: 'towers', look: 'limit' },
       doors: [

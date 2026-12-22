@@ -42,7 +42,7 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
   const acts = h('div', { class: 'mhead__acts' });
   const doors = [
     h('button', { type: 'button', class: 'btn btn--ink', onclick: onWalk, onpointerenter: onWarm }, 'Take the walk'),
-    h('a', { class: 'btn', href: '/break', 'data-route': '', title: 'Change one symbol of a proved function and see what notices' }, 'Break a function')];
+    h('a', { class: 'btn', href: '/break', 'data-route': '', title: 'Change one symbol of a proved function and run its worked examples' }, 'Break a function')];
   const step = (by, word, arrow) => h('button', { type: 'button', class: 'mstep', 'aria-label': word, title: word, onclick: () => onStep(by) }, arrow);
   const facts = h('p', { class: 'mhead__facts figures' });
   const words = h('div', { class: 'mhead__words' }, crumbs, h('div', { class: 'mhead__row' }, title, facts));

@@ -23,7 +23,7 @@ export const PROOFS = {
       { key: 'within', say: 'When the budget is zero or more, the total is at most the budget.', at: at('Pack', 'ensures budget >= 0') },
       { key: 'negative', say: 'When the budget is below zero, the total is zero.', at: at('Pack', 'ensures budget < 0') },
     ],
-    broken: { FullBudgetPerItem: 'Compares each section with the whole budget and forgets the total so far.' },
+    broken: { FullBudgetPerItem: 'Compares each section with the whole budget and does not subtract the sections already packed.' },
   },
   dependency_reachability: {
     title: 'The result is everything that depends on the start, directly or through others, and nothing else.',
@@ -115,7 +115,7 @@ export const PROOFS = {
     ],
     broken: {
       FirstClaimMutant: 'Takes the first claim on the file, live or not.',
-      ReversedPriority: 'Lets a stale claim on one file outrank a live claim on another.',
+      ReversedPriority: 'Ranks a stale claim on one file above a live claim on another.',
     },
   },
   evidence_diff: {
@@ -140,7 +140,7 @@ export const PROOFS = {
       { key: 'latency', say: 'Without a timeout, latency is 0 (within budget) exactly when the time is at most the budget.', at: at('Compute', 'ensures !t ==> (latency == 0') },
     ],
     broken: {
-      InvalidLatencyMutant: 'Returns 99, which is no latency code, when over budget.',
+      InvalidLatencyMutant: 'Returns 99, which is not a latency code, when over budget.',
       PatternCountMutant: 'Reports the first count in place of the second.',
     },
   },
@@ -166,7 +166,7 @@ export const PROOFS = {
       { key: 'commands', say: 'Each command is counted once, however many steps use it.', at: at('Evaluate', 'ensures exists c: set<int>') },
     ],
     broken: {
-      MissingEvidenceMutant: 'Does not notice a step that has no evidence.',
+      MissingEvidenceMutant: 'Does not report a step that has no evidence.',
       MissingTimeLimitMutant: 'Drops the ten-minute limit.',
     },
   },
@@ -180,7 +180,7 @@ export const PROOFS = {
       { key: 'one', say: 'Every step has exactly one answer: reuse it, rerun it, or hold it.', at: at('AcceptedPlanIsLeast', 'ensures forall i :: 0 <= i < |deps| ==>', 4) },
       { key: 'unique', say: 'Only one plan is accepted for given inputs.', at: at('AcceptedPlansAreUnique', 'ensures d1 == d2') },
     ],
-    broken: { RepairPropagationMutant: 'Asks only that changed steps are marked, and lets the steps after them go.' },
+    broken: { RepairPropagationMutant: 'Requires only the changed steps to be marked, and not the steps after them.' },
   },
   replay_admission: {
     title: 'The check passes only when every component has exactly one rerun that meets all its conditions.',

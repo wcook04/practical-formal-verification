@@ -15,7 +15,7 @@ other explanations and maintenance guides.
 | `u32` | A whole number from 0 to 4,294,967,295. |
 | Decision | A contract for one yes-or-no choice, written by hand. |
 | Compiled predicate | A contract for a true-or-false condition in a component's Python, which scripts translated into Rattle. |
-| Outcome rule | A contract for how one stage ends, such as whether a source is accepted. |
+| Outcome rule | A contract that returns whether a stage passed, such as whether a source is accepted. |
 | Computed value | A contract for a number, such as a total. |
 | Shared code | Code that belongs to no single component. It calls 53 of the contracts. |
 | Host | The Python that calls a contract, prepares its inputs and uses its answer. |

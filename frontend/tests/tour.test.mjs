@@ -30,7 +30,7 @@ test('the walk has seven stops and takes every number from the data', () => {
   assert.match(spoken(steps[3]), /the proof covers all 18,446,744,073,709,551,616 pairs\.$/);
   assert.equal(steps[5].title, '5 larger computations');
   assert.match(spoken(steps[5]), /3 computations are in programs and 2 in the shared code\.$/);
-  assert.match(spoken(steps[6]), /40 of the 1,900 Python functions use a small one, and no program is proved end to end\.$/);
+  assert.match(spoken(steps[6]), /40 of the 1,900 Python functions call a small one, and no program is proved end to end\.$/);
   // No digit is typed into the stops themselves.
   const other = walkSteps({ ...model, rattle: { totals: { contracts: 7, shared_contracts: 7, bodies_with_contract: 7, function_bodies: 7, components_proved_end_to_end: 0 } } }, { ...rule, inputs: { a: 'bool' } });
   for (const s of other) assert.doesNotMatch(`${s.title} ${s.caption} ${spoken(s)}`, /\b(88|877|824|53|16|615|2,978)\b/);
@@ -65,7 +65,7 @@ test('stops name things by the engine’s keys, and only the last has doors', ()
   assert.deepEqual(walkSteps({ ...model, kernels }, rule)[5].small, { light: ['component:c1', 'shared', 'kernel:k'], fly: 'kernel:k' });
   // One computation is named by the question it answers, once the data has it.
   const asks = walkSteps({ ...model, kernels: [{ ...kernels[1], question: 'Does it fit?' }] }, rule)[5];
-  assert.match(spoken(asks), /; one is named here by the question it answers\.$/);
+  assert.match(spoken(asks), /; one is labelled with the question it answers\.$/);
   assert.match(asks.small.say.at(-1).number, /^Does it fit\?$/);
   assert.deepEqual(steps.slice(0, -1).flatMap((s) => s.doors || []), []);
   assert.deepEqual(steps.at(-1).doors.map((d) => d.href.split('?')[0]), ['/guide', `/contracts/${SHOWN.contract}`]);
@@ -84,7 +84,7 @@ test('the mistake is a real one: every worked example passes, and one pair of ti
   assert.equal(m.proved, 40);
   assert.notEqual(m.changed, m.proved);
   assert.equal(`${m.code.before}${m.code.from}${m.code.after}`, 'return 1440 - (b - a);');
-  assert.match(spoken(walkSteps(model, rule)[4]), /00:20 and 23:40 would come out 0 minutes apart instead of 40\.$/);
+  assert.match(spoken(walkSteps(model, rule)[4]), /for 00:20 and 23:40 it returns 0 minutes instead of 40, so Rattle would reject it\.$/);
   // Without that line there is nothing to tell, and the stop is left out.
   assert.equal(missedMistake({ ...rule, contract_text: { text: rule.contract_text.text.replace('1440 - (b - a);', '40;') } }), null);
   assert.equal(missedMistake(null), null);

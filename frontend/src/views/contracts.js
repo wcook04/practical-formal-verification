@@ -318,7 +318,7 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
     const n = (id) => all.filter((c) => c.shape === id).length;
     keepPlace('.ctl-row', () => { draw(); field.start(all.map((c) => ({
       c, group: { rule: c.shape, kind: c.kind, family: c.owner.type === 'shared' ? 'shared' : c.family }, run: shapes.get(c.name).conditions,
-    })), withTerms(`${number(n('every'))} of them say the same thing: answer yes only when every condition holds. ${number(all.length - n('every'))} say something else.`)); });
+    })), withTerms(`${number(n('every'))} of them have the same form: the answer is yes only when every condition is true. The other ${number(all.length - n('every'))} have a different form.`)); });
   }).catch((error) => { if (!signal?.aborted) field.fail(error); });
   if (cameTo) welcomeBack(document.getElementById(cameTo)?.closest('.ctl-row'));
   return () => { search.stop(); field.destroy(); };
