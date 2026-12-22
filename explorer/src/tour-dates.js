@@ -28,6 +28,8 @@ export function makeDates(rule) {
     const most = width - 2 * pad - (beside ? side + PAD : 0), room = height - 2 * pad - (title.offsetHeight ? title.offsetHeight + 8 : 0) - (beside ? 0 : answers.offsetHeight + 8);
     let w = most;
     while (w > 240 && picture.heightFor(w) > room) w -= 4;
+    // Too narrow for the answers in full words, it takes the size at which it says them in short ones.
+    if (w >= 520 && w < 620) w = 519;
     picture.place(w);
     const all = w + (beside ? side + PAD : 0);
     el.style.width = `${all}px`;

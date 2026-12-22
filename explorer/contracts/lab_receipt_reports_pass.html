@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did the lab records pass on policy, private data and the recalculated pick? · Practical Formal Verification</title>
   <meta name="description" content="lab_receipt_reports_pass answers this, and is proved to follow its rule for every input. The public lab receipt reports a pass when the supplied policy, scan and replay statuses all pass and, for an exported bundle…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did the lab records pass on policy, private data and the recalculated pick?</h1>
 <p>The public lab receipt reports a pass when the supplied policy, scan and replay statuses all pass and, for an exported bundle, its source-module status also passes.</p>
-<p>Function: <code>lab_receipt_reports_pass</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/decisions/research_and_science_replays.rt#L36-L45">formal/rattle/decisions/research_and_science_replays.rt, lines 36 to 45</a>:</p>
+<p>Function: <code>lab_receipt_reports_pass</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/decisions/research_and_science_replays.rt#L36-L45">formal/rattle/decisions/research_and_science_replays.rt, lines 36 to 45</a>:</p>
 <pre>// materials_chemistry_closed_loop_lab_safety_replay
 fn lab_receipt_reports_pass(policy_passed: bool, scan_passed: bool, replay_passed: bool, exported: bool, source_passed: bool) -&gt; bool
     ensures { result ≡ (policy_passed &amp;&amp; scan_passed &amp;&amp; replay_passed &amp;&amp; ((not exported) || source_passed)) }

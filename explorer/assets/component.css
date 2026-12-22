@@ -25,22 +25,24 @@ main > .page.pc { padding-top: 10px; }
 .pc .pc-id code { font-size: 0.8125rem; color: var(--ink-soft); overflow-wrap: anywhere; }
 .pc .pc-ways { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .pc .btn--small { min-height: 30px; padding: 3px 12px; font-size: var(--fs-small); }
-main > .page .pc-hero { max-width: none; margin: 6px 0 0; }
+/* The title and what the program does; its counts stand beside them, over the questions. */
+main > .page .pc-hero { max-width: none; margin: 10px 0 0; }
 main > .page .pc-hero .page-title { margin: 0; font-size: clamp(1.75rem, 1.35rem + 1vw, 2.5rem); line-height: 1.12; }
-.pc .cp-lede { margin: 6px 0 0; max-width: none; font-size: 1.0625rem; line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
-.pc dl.pc-facts { display: flex; flex-wrap: wrap; gap: 2px 30px; margin: 6px 0 0; border: 0; }
+.pc .cp-lede { margin: 8px 0 0; max-width: 74ch; font-size: 1.0625rem; line-height: 1.5; color: var(--ink-soft); text-wrap: pretty; }
+.pc dl.pc-facts { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 6px 0 0; border: 0; }
 .pc .pc-fact { padding: 0; border: 0; }
 .pc .pc-fact dd { margin: 0; }
-.pc .pc-fact__a { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 5px; min-height: 28px; color: var(--ink-soft); font-size: var(--fs-body); text-decoration: none; border-bottom: 1px solid var(--rule-control); }
+.pc .pc-fact__a { display: block; min-height: 25px; color: var(--ink-soft); font-size: var(--fs-body); line-height: 25px; text-decoration: none; }
 .pc .pc-fact__a strong { font-weight: 650; color: var(--ink); }
-.pc .pc-kinds { display: inline-flex; gap: 9px; margin-left: 6px; }
-.pc .pc-kind { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
-.pc .pc-kind .kind-mark { width: 10px; height: 10px; }
 .pc .pc-fact__a:active { color: var(--accent); }
-@media (hover: hover) { .pc .pc-fact__a:hover { color: var(--ink); border-bottom-color: currentColor; text-decoration: none; } }
-.pc .cp-rest { margin: 0; max-width: 62ch; }
-.pc .pc-main { margin-top: var(--sp-4); gap: var(--sp-6); }
-.pc .pc-program { margin-top: 10px; }
+@media (hover: hover) { .pc .pc-fact__a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; } }
+@media (min-width: 1000px) {
+  main > .page .pc-hero { display: grid; grid-template-columns: calc(var(--ix, 62%) - 16px) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+  .pc .pc-hero .page-title { grid-column: 1 / -1; }
+  .pc dl.pc-facts.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 9px 0 0; }
+}
+.pc .cp-rest { margin: 0; max-width: 68ch; }
+.pc .pc-program { margin-top: 14px; }
 
 /* ---- The program: file, code and contracts on one screen --------------------- */
 .kind--dafny { --ct-ink: var(--weave-red); --ct-word: var(--weave-red-glow); }
@@ -54,6 +56,8 @@ main > .page .pc-hero .page-title { margin: 0; font-size: clamp(1.75rem, 1.35rem
 .prog__head p { margin: 0; color: var(--ink-soft); }
 .prog__head strong { color: var(--ink); font-weight: 650; }
 .prog__sayso { color: var(--muted); font-size: var(--fs-small); margin-left: 9px; }
+.prog__ask > button { min-height: 28px; padding-block: 2px; border-color: transparent; background: none; }
+@media (hover: hover) { .prog__ask > button:hover { border-color: var(--rule-control); } }
 .prog__stage { position: relative; }
 .prog__strip { position: absolute; left: 0; top: 0; z-index: 1; cursor: pointer; }
 .prog__svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
@@ -90,7 +94,7 @@ main > .page .pc-hero .page-title { margin: 0; font-size: clamp(1.75rem, 1.35rem
 .prog__tip[hidden] { display: none; }
 .prog__tip code { color: var(--ink); font-size: 0.8125rem; font-weight: 600; overflow-wrap: anywhere; }
 
-/* One row for each contract. data-rows is how much a row has room for: 1 the question, 2 with its rule on one line, 3 and 4 with more of it. */
+/* One row for each contract. data-rows is how much a row has room for: 1 the question, 2 with the number of its line, 3 and 4 with its name and kind. */
 .prog__items { position: absolute; inset: 0 auto auto 0; z-index: 3; margin: 0; padding: 0; list-style: none; }
 .prog__item { position: absolute; left: 0; right: 0; top: 0; display: flex; overflow: hidden; box-shadow: inset 0 -1px var(--rule); }
 .prog__item:last-child { box-shadow: none; }
@@ -101,29 +105,18 @@ main > .page .pc-hero .page-title { margin: 0; font-size: clamp(1.75rem, 1.35rem
 .prog__pic { position: relative; display: block; width: 100%; aspect-ratio: 1; }
 .prog__pic canvas { width: 100% !important; height: 100% !important; display: block; }
 .prog-dafny { display: block; width: 100%; height: 100%; color: var(--ct-ink); }
-.prog__words { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; min-width: 0; }
-.prog__q { grid-column: 1 / -1; font-size: 0.9375rem; line-height: 1.28; font-weight: 600; text-wrap: pretty; }
-.prog__test, .prog__rule { min-width: 0; font-family: var(--font-mono); font-size: 0.78125rem; line-height: 1.5; color: var(--ink-soft); }
-.prog__rule { color: var(--vs-fg); }
-.prog__rule .tok-k { color: var(--vs-keyword); } .prog__rule .tok-t { color: var(--vs-type); } .prog__rule .tok-d, .prog__rule .tok-f { color: var(--vs-fn); }
-.prog__rule .tok-n { color: var(--vs-num); } .prog__rule .tok-s { color: var(--vs-str); } .prog__rule .tok-o { color: var(--vs-op); }
-.prog__rule .ct-stands { font-size: 0.75rem; }
+.prog__words { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 14px; align-items: baseline; min-width: 0; }
+.prog__q { font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.25; font-weight: 500; text-wrap: pretty; }
 .prog__sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: var(--fs-small); line-height: 1.45; color: var(--muted); }
 .prog__name { color: var(--ink-soft); }
 .prog__kind { color: var(--ct-word, var(--ct-ink)); font-size: var(--fs-small); font-weight: 600; }
 .prog__kind .term { color: inherit; }
 .prog__at { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.prog[data-rows="1"] .prog__q { font-size: 0.875rem; line-height: 1.22; font-weight: 500; }
+.prog[data-rows="1"] .prog__q { font-family: var(--font-sans); font-size: 0.875rem; line-height: 1.22; }
 .prog[data-rows="1"] .prog__item.is-chosen .prog__q { font-weight: 650; letter-spacing: -0.006em; }
 .prog[data-rows="1"] .prog__row { padding-top: 2px; padding-bottom: 2px; }
-.prog[data-rows="1"] .prog__rule, .prog[data-rows="1"] .prog__test, .prog[data-rows="1"] .prog__sub, .prog[data-rows="2"] .prog__test, .prog[data-rows="3"] .prog__test, .prog[data-rows="2"] .prog__row .prog__name, .prog[data-rows="2"] .prog__row .prog__kind { display: none; }
-.prog[data-size="mid"][data-rows="2"] .prog__q { font-size: 0.875rem; }
-.prog[data-rows="2"] .prog__rule { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.prog[data-rows="3"] .prog__sub, .prog[data-rows="4"] .prog__sub { grid-column: 1 / -1; order: 2; }
-.prog[data-rows="3"] .prog__rule, .prog[data-rows="4"] .prog__rule, .prog[data-rows="4"] .prog__test { grid-column: 1 / -1; order: 3; }
-.prog[data-rows="3"] .prog__rule { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-.prog[data-rows="4"] .prog__test { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
-.prog[data-rows="4"] .prog__clause { display: block; padding-left: 2ch; text-indent: -2ch; overflow-wrap: anywhere; }
+.prog[data-rows="1"] .prog__sub, .prog[data-rows="2"] .prog__row .prog__name, .prog[data-rows="2"] .prog__row .prog__kind { display: none; }
+.prog[data-rows="3"] .prog__words, .prog[data-rows="4"] .prog__words { grid-template-columns: minmax(0, 1fr); }
 @media (hover: hover) {
   .prog__fn:not([aria-pressed="true"]):hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 9%, transparent); }
   .prog__item:not(.is-chosen) .prog__row:hover, .prog__item.is-lit:not(.is-chosen) .prog__row { background: color-mix(in oklab, var(--ct-ink) 9%, transparent); }
@@ -144,8 +137,7 @@ main > .page .pc-hero .page-title { margin: 0; font-size: clamp(1.75rem, 1.35rem
 .prog__open { flex: 0 0 auto; max-width: 62%; min-height: 24px; color: var(--muted); font-size: var(--fs-small); line-height: 24px; text-align: right; }
 a.prog__open { color: var(--link, var(--accent)); }
 .prog__none { margin: 0; padding: 10px 12px; color: var(--ink-soft); font-size: var(--fs-meta); }
-main .dafny.prog__box, main .dafny.prog__ens { position: relative; flex: 1 1 auto; min-height: 0; max-height: none; margin: 0; padding: 7px 0; border: 0; border-radius: 0; overflow: auto; overscroll-behavior: auto; scrollbar-width: thin; font-size: 0.75rem; line-height: 1.55; }
-main .dafny.prog__ens.has-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+main .dafny.prog__box, main .dafny.prog__ens { position: relative; flex: 1 1 auto; min-height: 0; max-height: none; margin: 7px 0; padding: 0; border: 0; border-radius: 0; overflow: auto; overscroll-behavior: auto; scrollbar-width: thin; font-size: 0.75rem; line-height: 19px; }
 main .dafny.prog__box code, main .dafny.prog__ens code { min-width: 0; }
 main .dafny.prog__box .dafny__line { grid-template-columns: 6ch minmax(0, 1fr); border-left: 3px solid transparent; }
 main .dafny.prog__ens .dafny__line { grid-template-columns: minmax(0, 1fr); padding-left: 12px; }
@@ -156,15 +148,18 @@ main .dafny.prog__box .is-call { border-left-color: var(--ct-ink); background: c
 main .dafny.prog__box .is-call .dafny__text { opacity: 1; }
 main .dafny.prog__box .is-now { background: color-mix(in oklab, var(--ct-ink) 34%, transparent); cursor: auto; }
 .prog__codes { flex: none; margin: 0; padding: 5px 12px 7px; border-top: 1px solid var(--rule); background: var(--surface); color: var(--ink-soft); font-size: var(--fs-small); line-height: 1.38; }
-.prog__notes { display: grid; gap: var(--sp-2) var(--pg-gap); margin-top: var(--sp-3); }
-@media (min-width: 900px) { .prog__notes { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
-.prog__notes .pg-note { margin: 0; font-size: var(--fs-small); }
+.prog__more { display: none; margin: 0; padding: 0 12px 6px; color: var(--muted); font-size: 0.8125rem; line-height: 1.3; }
+.prog__contract.has-more .prog__more { display: block; }
+.pc .prog__notes { margin-top: var(--sp-2); }
+.prog__notes .fold__body { display: grid; gap: var(--sp-2) var(--pg-gap); }
+@media (min-width: 900px) { .prog__notes .fold__body { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
+.prog__notes .pg-note { margin: 0; }
 .prog__notes strong { color: var(--ink-soft); font-weight: 650; }
 
-.prog[data-size="wide"] .prog__q { font-size: 1.0625rem; }
+.prog[data-size="wide"] .prog__q { font-size: 1.3125rem; }
 .prog[data-size="wide"] .prog__row { gap: 0 16px; }
-.prog[data-size="wide"] .prog__rule, .prog[data-size="wide"] .prog__test, .prog[data-size="wide"] .prog__fn { font-size: 0.8125rem; }
-main .prog[data-size="wide"] .dafny.prog__box, main .prog[data-size="wide"] .dafny.prog__ens { font-size: 0.8125rem; }
+.prog[data-size="wide"] .prog__fn { font-size: 0.8125rem; }
+main .prog[data-size="wide"] .dafny.prog__box, main .prog[data-size="wide"] .dafny.prog__ens { font-size: 0.8125rem; line-height: 20px; }
 
 /* On a phone the code stands under the rows; once a reader presses a row it stays at the foot of the window while the rows pass above it. */
 .prog[data-size="phone"] .prog__heads { grid-template-columns: minmax(0, 1fr); }
@@ -172,8 +167,10 @@ main .prog[data-size="wide"] .dafny.prog__box, main .prog[data-size="wide"] .daf
 .prog[data-size="phone"] .prog__items { position: relative; margin-left: 64px; }
 .prog[data-size="phone"] .prog__item { position: relative; }
 .prog[data-size="phone"] .prog__row { padding: 9px 4px 9px 6px; gap: 0 10px; }
-.prog[data-size="phone"] .prog__code { position: static; height: min(39vh, 330px); margin: 10px -8px 0; }
+.prog[data-size="phone"] .prog__code { position: static; height: min(52vh, 400px); margin: 10px -8px 0; }
 .prog[data-size="phone"].is-docked .prog__code { position: sticky; top: auto; bottom: 0; box-shadow: 0 -6px 18px rgba(var(--ink-rgb), 0.16); }
+.prog[data-size="phone"] .prog__words { grid-template-columns: minmax(0, 1fr); }
+.prog[data-size="phone"] .prog__q { font-size: 1rem; }
 .prog__close { display: none; min-height: 24px; font-size: var(--fs-small); }
 .prog.is-docked .prog__close { display: block; order: 1; }
 .prog[data-size="phone"] .prog__contract .prog__codehead { flex-wrap: wrap; }
@@ -183,39 +180,41 @@ main .prog[data-size="wide"] .dafny.prog__box, main .prog[data-size="wide"] .daf
 .prog[data-size="phone"] .prog__open { max-width: none; }
 .prog__ask-now { flex: 1 0 100%; color: var(--ink); font-size: 0.9375rem; font-weight: 650; line-height: 1.3; }
 
-/* ---- Its contracts, limits and records ------------------------------------- */
-.pc .pc-flow .pg-sub { margin-top: 0; }
-.pc .pc-intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3) var(--pg-gap); align-items: start; }
-.pc .pc-intro .pg-sub { margin-top: 0; }
-.pc .ct-lead { margin-bottom: var(--sp-2); }
+/* ---- What it does beside what is not proved, then the list of closed lines --- */
+.pc .pc-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4) var(--pg-gap); align-items: start; margin-top: var(--sp-4); }
+.pc .pc-main > * { min-width: 0; }
+main > .page.pc .pc-limit { max-width: none; margin: 0; }
+.pc .pc-limit li + li { margin-top: 6px; }
+.pc .pc-unchecked { margin: var(--sp-2) 0 0; }
+.pc .pc-folds .fold { scroll-margin-top: calc(var(--topbar-h) + var(--secbar-h) + 12px); }
+.pc .pc-folds > .pg-section { margin-bottom: var(--sp-3); }
+.pc .pc-folds .fold__body { container-type: inline-size; }
+@media (min-width: 900px) { .pc .pc-main { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pc .pc-folds { grid-column: 1 / -1; } }
+@media (min-width: 2000px) { .pc .pc-main { grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 8fr); } .pc .pc-folds { grid-column: auto; } }
+.pc .pc-folds .pg-sub { margin-top: 0; }
+.pc .pc-links + .pg-sub { margin-top: var(--sp-3); }
+.pc .pc-intro, .pc .pc-recorded { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2) var(--pg-gap); align-items: start; }
+.pc .pc-intro .ct-lead { margin-bottom: 8px; font-family: var(--font-sans); font-size: var(--pg-body); font-weight: 600; }
+.pc .pc-intro .pg-list + .pg-text { margin-top: 10px; }
 .pc .pc-dafny__say { font-size: 1.1875rem; line-height: 1.5; }
-.pc .pc-limit { max-width: none; }
 .pc .pc-runs { margin: 0; padding: 0; list-style: none; }
-.pc .pc-runs a, .pc .pc-runs span.pc-run { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 16px; align-items: baseline; min-height: 28px; padding: 4px 0; border-bottom: 1px solid var(--rule); color: var(--ink); font-size: var(--fs-body); line-height: 1.4; text-decoration: none; }
+.pc .pc-runs a, .pc .pc-runs span.pc-run { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 16px; align-items: baseline; max-width: 900px; min-height: 28px; padding: 4px 0; border-bottom: 1px solid var(--rule); color: var(--ink); font-size: var(--fs-body); line-height: 1.4; text-decoration: none; }
 .pc .pc-runs i { font-style: normal; color: var(--ink-soft); font-size: var(--fs-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pc .pc-runs b { min-width: 6ch; font-weight: 600; font-size: var(--fs-small); }
 @media (hover: hover) { .pc .pc-runs a:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
-.pc .pc-recorded .pg-sub { margin-top: 0; }
 .pc .pc-rattle .pg-list + .pg-text { margin-top: var(--sp-2); }
-.pc .pc-recorded { display: grid; gap: var(--sp-3) var(--pg-gap); margin-top: var(--sp-4); padding-top: var(--sp-2); border-top: 1px solid var(--rule); color: var(--ink-soft); }
-@media (min-width: 900px) { .pc .pc-recorded { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
 .pc .writeup a, .pc .writeup code { overflow-wrap: anywhere; }
-.pc .pg-cols > div > .pg-sub:first-child { margin-top: 0; }
+.pc .column { max-width: 900px; }
 .pc-links { margin: 0; padding: 0; list-style: none; columns: 17rem auto; column-gap: var(--sp-4); }
 .pc-links li { break-inside: avoid; }
 .pc-links a { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 9px; align-items: baseline; padding: 5px 0; font-size: var(--fs-body); line-height: 1.4; }
 .pc-links .glyph { position: relative; top: 1px; }
-.pc .pc-records { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5) var(--pg-gap); align-items: start; }
 .pc .pc-kindline { margin-top: var(--sp-2); }
-@container (min-width: 880px) { .pc #s-writeup .writeup { columns: 2; column-gap: var(--pg-gap); } .pc #s-writeup .writeup > * { break-inside: avoid; }
-  .pc .pc-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pc .pc-intro { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-  .pc .pc-records > #s-rules { grid-column: 1 / -1; } .pc .pc-records > #s-rules .doctrine { columns: 2; column-gap: var(--pg-gap); } .pc .doctrine li { break-inside: avoid; }
-}
-@container (min-width: 1700px) {
-  .pc #s-writeup .writeup { columns: 3; }
-  .pc .pc-records { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .pc .pc-records > #s-rules { grid-column: auto; } .pc .pc-records > #s-rules .doctrine { columns: 1; }
+@container (min-width: 880px) {
+  .pc #s-writeup .writeup { columns: 2; column-gap: var(--pg-gap); } .pc #s-writeup .writeup > * { break-inside: avoid; }
+  .pc .pc-intro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pc .pc-recorded { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .pc #s-rules .doctrine { columns: 2; column-gap: var(--pg-gap); } .pc .doctrine li { break-inside: avoid; }
 }
 @media (prefers-reduced-motion: reduce) { .secbar__a { transition: none; } }
 @media (max-width: 700px) {
@@ -223,10 +222,7 @@ main .prog[data-size="wide"] .dafny.prog__box, main .prog[data-size="wide"] .daf
   .pc .pc-ways .btn--small { padding: 3px 10px; }
   main > .page .pc-hero .page-title { font-size: 1.5rem; }
   .pc .cp-lede { font-size: 1rem; }
-  /* The line over the picture says what is proved; here only what is not. */
-  .pc dl.pc-facts { gap: 0 18px; }
-  .pc .pc-fact:has(a[href$="#s-rattle"]), .pc .pc-fact:has(a[href$="#s-contract"]), .pc .pc-fact:has(a[href$="#s-program"]), .pc .pc-id, .pc .pg-top .trail a:nth-of-type(2) ~ span, .pc .pg-top .trail a:nth-of-type(3), .pc .pg-top .trail a:nth-of-type(3) + span { display: none; }
-  .pc .pc-kinds { display: none; }
+  .pc .pc-id, .pc .pg-top .trail a:nth-of-type(2) ~ span, .pc .pg-top .trail a:nth-of-type(3) { display: none; }
 }
 
 /* ---- Linked records --------------------------------------------------------- */

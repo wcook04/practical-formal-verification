@@ -26,10 +26,10 @@ export function makeRoute({ report, programHref, contractHref }) {
   const answer = h('div', { class: 'gd-route__answer', 'aria-live': 'polite' });
   const part = (n, title, ...content) => h('li', { class: 'gd-route__part' }, h('h2', { class: 'gd-route__title' }, h('span', { 'aria-hidden': 'true' }, String(n)), title), ...content);
   const el = h('ol', { class: 'gd-route' },
-    part(1, 'An AI agent’s report', h('p', {}, 'This report was made up to try the program. In it, an AI agent says that a test passed. The test runs ', h('code', {}, 'add(2, 3)'), ' and passes if the result is 5. Change the report here:'), factSwitches(report)),
-    part(2, 'A program reads it', h('p', {}, h('a', { href: programHref, 'data-route': '' }, 'One of the 88 programs'), ' expects one test, whose name is written in the program. It reads the report and looks for that test in the project’s files. On line 311 it passes four values to a function. The third is True only if the report names the expected test and says its result was looked at:'), call.el),
-    part(3, 'A proved function returns true or false', h('p', {}, 'The first box is the function’s rule: return true if the report says the test passed and any of the other three statements is false. The second box is its code.'), rule.el, body.el,
-      h('p', { class: 'gd-route__small' }, term('rattle', 'Rattle'), ' has proved that the code returns what the rule says for all 16 combinations of the four values. The shaded lines ran for this report. ', h('a', { href: contractHref, 'data-route': '' }, 'Open this function’s page'))),
+    part(1, 'An AI agent’s report', h('p', {}, 'In this made-up report, an AI agent says that a test passed. Change the report:'), factSwitches(report)),
+    part(2, 'A program reads it', h('p', {}, h('a', { href: programHref, 'data-route': '' }, 'One of the 88 programs'), ' compares the report with the project’s files, then passes four values to a function:'), call.el),
+    part(3, 'A proved function returns true or false', h('p', {}, 'The first box is its rule: true if the report says the test passed and any other statement is false. The second box is its code.'), rule.el, body.el,
+      h('p', { class: 'gd-route__small' }, term('rattle', 'Rattle'), ' has proved that the code follows the rule for every combination of the four values. The shaded lines ran for this report. ', h('a', { href: contractHref, 'data-route': '' }, 'Open this function’s page'))),
     part(4, 'The program writes it down', answer));
   report.hear((s) => {
     const { flagged, why } = verdictOf(report);
@@ -37,7 +37,7 @@ export function makeRoute({ report, programHref, contractHref }) {
     body.light(linesRun(report, s));
     answer.classList.toggle('is-flagged', flagged);
     put(answer, h('p', { class: 'gd-route__big' }, flagged ? 'Flagged' : 'Not flagged'), h('p', {}, why),
-      h('p', { class: 'gd-route__small' }, 'The function returned ', h('code', {}, codeWords(String(flagged))), flagged ? ', so the program adds this sentence to its list of problems. The sentence is the same whichever statement is false:' : ', so the program adds nothing to its list of problems.'),
+      h('p', { class: 'gd-route__small' }, 'The function returned ', h('code', {}, codeWords(String(flagged))), flagged ? ', so the program adds this to its list of problems:' : ', so the program adds nothing to its list of problems.'),
       flagged ? h('blockquote', { class: 'gd-route__finding' }, EXCERPTS.call.lines.at(-1).trim().slice(1, -2)) : null);
   });
   return el;

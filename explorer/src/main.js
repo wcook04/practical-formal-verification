@@ -163,7 +163,7 @@ function revealHash(hash) {
   if (!target) return;
   for (let el = target; el; el = el.parentElement) if (el.tagName === 'DETAILS') el.open = true;
   target.scrollIntoView({ block: 'start' });
-  const focusable = target === main ? main : target.querySelector('summary') || target;
+  const focusable = target.tagName === 'DETAILS' ? target.querySelector('summary') : target;
   focusable.focus?.({ preventScroll: true });
 }
 

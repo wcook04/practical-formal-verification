@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does the report keep private lab data out and match the recalculated pick? · Practical Formal Verification</title>
   <meta name="description" content="lab_public_report_policy_verdict answers this, and is proved to follow its rule for every input. After table admission the public report clears its policy stage exactly when its recorded publication flags meet policy…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does the report keep private lab data out and match the recalculated pick?</h1>
 <p>After table admission the public report clears its policy stage exactly when its recorded publication flags meet policy and the reported subordinate validation status passes.</p>
-<p>Function: <code>lab_public_report_policy_verdict</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/outcomes/research_and_science_replays.rt#L138-L144">formal/rattle/outcomes/research_and_science_replays.rt, lines 138 to 144</a>:</p>
+<p>Function: <code>lab_public_report_policy_verdict</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/outcomes/research_and_science_replays.rt#L138-L144">formal/rattle/outcomes/research_and_science_replays.rt, lines 138 to 144</a>:</p>
 <pre>// materials_chemistry_closed_loop_lab_safety_replay
 fn lab_public_report_policy_verdict(publication_flags_ok: bool, recorded_check_passes: bool) -&gt; bool
     ensures { result ≡ (publication_flags_ok &amp;&amp; recorded_check_passes) }

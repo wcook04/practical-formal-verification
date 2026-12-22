@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Do all the quickstart commands still hold up against the project’s public files? · Practical Formal Verification</title>
   <meta name="description" content="cold_route_map_outcome answers this, and is proved to follow its rule for every input. The route map passes when route shape and order are clean, expected negative cases are observed, input scanning is clear, source…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Do all the quickstart commands still hold up against the project’s public files?</h1>
 <p>The route map passes when route shape and order are clean, expected negative cases are observed, input scanning is clear, source custody is admissible and route replay passes.</p>
-<p>Function: <code>cold_route_map_outcome</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/outcomes/entry_and_reveal.rt#L11-L20">formal/rattle/outcomes/entry_and_reveal.rt, lines 11 to 20</a>:</p>
+<p>Function: <code>cold_route_map_outcome</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/outcomes/entry_and_reveal.rt#L11-L20">formal/rattle/outcomes/entry_and_reveal.rt, lines 11 to 20</a>:</p>
 <pre>// cold_reader_route_map
 fn cold_route_map_outcome(route_shape_clean: bool, negatives_complete: bool, scan_clean: bool, source_admissible: bool, route_replay_passes: bool) -&gt; bool
     ensures { result ≡ (route_shape_clean &amp;&amp; (negatives_complete &amp;&amp; (scan_clean &amp;&amp; (source_admissible &amp;&amp; route_replay_passes)))) }

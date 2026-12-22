@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Has the time allowed for this claimed or running job run out? · Practical Formal Verification</title>
   <meta name="description" content="queue_lease_expired answers this, and is proved to follow its rule for every input. The recovery query selects a claimed or running job with a recorded lease expiry strictly earlier than the current timestamp.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Has the time allowed for this claimed or running job run out?</h1>
 <p>The recovery query selects a claimed or running job with a recorded lease expiry strictly earlier than the current timestamp.</p>
-<p>Function: <code>queue_lease_expired</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/decisions/agent_reliability_and_safety.rt#L137-L144">formal/rattle/decisions/agent_reliability_and_safety.rt, lines 137 to 144</a>:</p>
+<p>Function: <code>queue_lease_expired</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/decisions/agent_reliability_and_safety.rt#L137-L144">formal/rattle/decisions/agent_reliability_and_safety.rt, lines 137 to 144</a>:</p>
 <pre>// metabolism_queue_reconciliation
 fn queue_lease_expired(active_state: bool, has_expiry: bool, expiry_order: u32, now_order: u32) -&gt; bool
     ensures { result ≡ (active_state &amp;&amp; has_expiry &amp;&amp; ltb expiry_order now_order) }

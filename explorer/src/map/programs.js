@@ -76,20 +76,21 @@ export function createScene(host) {
     if (!v) {
       const list = D.families.find((f) => f.id === p.family).list, top = lerp(13, 16, L.home.big);
       const cut = (q, size) => {
-        ctx.font = font(size, 600);
-        const room = q.m > 1 ? (q.m * 0.7 + 0.2) * s : s - 6, out = ['']; let whole = true;
+        ctx.font = font(size, 500);
+        const room = q.m > 1 ? (q.m * 0.7 + 0.2) * s : s - 3, out = ['']; let whole = true, broken = 0;
         for (const word of q.title.replace(/([\w])-(?=\w{3})/g, '$1- ').split(' ')) {
           const last = out.at(-1), next = last ? (last.endsWith('-') ? last + word : `${last} ${word}`) : word, k = BREAK[word.toLowerCase().replace(/[^a-z]/g, '')];
           if (widthOf(next) <= room) out[out.length - 1] = next;
-          else if (widthOf(word) > room && k) { const a = `${word.slice(0, k)}-`; if (last && widthOf(`${last} ${a}`) <= room) out[out.length - 1] = `${last} ${a}`; else if (last) out.push(a); else out[0] = a; out.push(word.slice(k)); }
+          else if (widthOf(word) > room && k) { broken += 1; const a = `${word.slice(0, k)}-`; if (last && widthOf(`${last} ${a}`) <= room) out[out.length - 1] = `${last} ${a}`; else if (last) out.push(a); else out[0] = a; out.push(word.slice(k)); }
           else { if (widthOf(word) > room) whole = false; if (last) out.push(word); else out[0] = word; }
         }
-        return { rows: out, whole };
+        return { rows: out, whole, broken };
       };
-      for (let size = top; ; size -= 0.5) {
-        const all = list.map((q) => cut(q, size)), last = size <= 11;
-        if (!last && !all.every((q) => q.whole && q.rows.length <= 5)) continue;
-        v = { size, rows: new Map(list.map((q, k) => [q.i, all[k].rows])) }; break;
+      // The size that breaks the fewest words, and the largest of those that do as well.
+      let least = Infinity;
+      for (let size = top; size >= 11; size -= 0.5) {
+        const all = list.map((q) => cut(q, size)), cost = all.reduce((n, q) => n + q.broken + (q.whole ? 0 : 100) + 10 * Math.max(0, q.rows.length - 6), 0);
+        if (cost < least) { least = cost; v = { size, rows: new Map(list.map((q, k) => [q.i, all[k].rows])) }; }
       }
       heads.set(key, v);
     }
@@ -246,6 +247,12 @@ export function createScene(host) {
     ctx.globalAlpha = 1;
   }
 
+  /**
+   * How loud what stands under the programs is. On the whole map at rest it
+   * steps back, so that the programs and their lit lines lead; near a family,
+   * or once anything is pointed at, chosen or lit, it has its full colour.
+   */
+  const calm = (low) => lerp(1, low, (1 - smooth(G.f, 0.05, 0.5)) * smooth(host.rest ?? 1, 0.35, 1));
   /** The opening: each program is written from its first line, left to right across the map. */
   const written = (p) => { const k = host.opening ?? 1; return k >= 1 ? 1 : smooth(k, 0.22 * (G.x[p.i] / G.total), 0.45 + 0.22 * (G.x[p.i] / G.total)); };
   function tower({ p, b, lit, away }) {
@@ -259,12 +266,14 @@ export function createScene(host) {
       if (y0 > H || y0 + n * b.sy < 0) continue;
       ctx.globalAlpha = base * (1 - bare); ctx.fillStyle = plate; ctx.fillRect(x, y0, b.sw, n * b.sy);
       if (bare > 0) { ctx.globalAlpha = base * bare; ctx.strokeStyle = ink.muted; ctx.lineWidth = 1; const l = Math.round(x), t = Math.round(y0); ctx.strokeRect(l + 0.5, t + 0.5, Math.round(x + b.sw) - l - 1, Math.round(y0 + n * b.sy) - t - 1); }
+      const again = 0.75 * (1 - smooth(G.f, 0.1, 0.8)); // from afar the code is drawn twice over: a line is under a pixel there
       const words = smooth(b.sy, 6.4, 7) * (p.i === G.cam.p && src && !src.missing ? 1 : 0);
       if (words < 1) {
         const top = Math.max(0, Math.floor(-y0 / b.sy)), end = Math.min(n, Math.ceil((H - y0) / b.sy));
         if (end > top) {
           ctx.globalAlpha = base * (1 - words) * (1 - bare); ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(strip, 0, l0 - 1 + top, COLUMNS, end - top, x, y0 + top * b.sy, (b.sw * COLUMNS) / b.cols, (end - top) * b.sy);
+          if (again > 0) { ctx.globalAlpha *= again; ctx.drawImage(strip, 0, l0 - 1 + top, COLUMNS, end - top, x, y0 + top * b.sy, (b.sw * COLUMNS) / b.cols, (end - top) * b.sy); }
         }
       }
       if (words > 0) lines(p, b, x, y0, words * base, src);
@@ -284,12 +293,12 @@ export function createScene(host) {
   /** Near a family, a thread runs from each lit line down to the cell of its contract, as the view arrives. */
   function threads({ p, b, c, m }) {
     const run = smooth(G.f, 0.4, 0.985), a = 1 - smooth(G.t, 0, 0.3); if (a <= 0) return;
-    const one = D.items.get(host.hover), own = one && one.p === p.i ? one : null, n = p.items.length;
+    const one = D.items.get(host.hover), own = one && one.p === p.i ? one : null, n = p.items.length, near = held.get(p.i) || 0; // at rest they are faint
     ctx.save(); ctx.lineCap = 'butt';
     for (const { r, at } of L.threads(G, p, b, m, c)) {
       const k = clamp((run * 1.5 - 0.5 * (p.items.indexOf(r) / n)) / 1, 0, 1); if (k <= 0) continue;
       let long = 0; for (let i = 1; i < at.length; i += 1) long += Math.abs(at[i][0] - at[i - 1][0]) + Math.abs(at[i][1] - at[i - 1][1]);
-      ctx.globalAlpha = a * litOf(p, r) * (own && own !== r ? 0.35 : 1); ctx.strokeStyle = ink.kind[r.kind]; ctx.lineWidth = own === r ? 2.4 : lerp(1.15, 1.6, L.home.big);
+      ctx.globalAlpha = a * litOf(p, r) * (own && own !== r ? 0.35 : lerp(0.36, 1, near)); ctx.strokeStyle = ink.kind[r.kind]; ctx.lineWidth = own === r ? 2.4 : lerp(1, lerp(1.15, 1.6, L.home.big), near);
       ctx.setLineDash(k < 1 ? [long * k, long + 9] : []);
       ctx.beginPath(); ctx.moveTo(...at[0]);
       for (let i = 1; i < at.length - 1; i += 1) { const [x, y] = at[i], q = at[i - 1], z = at[i + 1], e = Math.min(5, (Math.abs(x - q[0]) + Math.abs(y - q[1])) / 2, (Math.abs(x - z[0]) + Math.abs(y - z[1])) / 2); ctx.arcTo(x, y, z[0], z[1], e); }
@@ -323,7 +332,7 @@ export function createScene(host) {
     const a = smooth(G.t, 0.55, 0.95) * (1 - smooth(b.u, 0.05, 0.6)) * lit * away, src = sources.get(p.i);
     if (p.i === G.cam.p) named = [];
     if (a <= 0 || !src) return;
-    const size = 12.5, high = size * 1.16, taken = [];
+    const size = 12, high = size * 1.16, taken = [];
     ctx.font = font(size, 400, 'mono');
     for (const f of src.functions.filter((v) => v.known || v.uses).sort((v, w) => w.uses - v.uses || (w.z - w.a) - (v.z - v.a))) {
       // A name too long for its margin goes on under itself, broken at an underscore.
@@ -332,7 +341,7 @@ export function createScene(host) {
       if (y < L.home.top + 6 || foot > H - 8 || taken.some(([v, w]) => y < w + high && foot > v - high)) continue;
       taken.push([y, foot]);
       ctx.globalAlpha = a;
-      rows.forEach((s, k) => text(s, b.sx - 14, y + 4 + k * high, { size, face: 'mono', align: 'right', color: f.uses ? ink.ink : ink.muted }));
+      rows.forEach((s, k) => text(s, b.sx - 14, y + 4 + k * high, { size, face: 'mono', align: 'right', color: f.uses ? ink.soft : ink.faint }));
       if (p.i === G.cam.p) named.push({ x: b.sx - 14 - Math.max(...rows.map(widthOf)), y: y - high / 2, h: rows.length * high, line: f.a });
       ctx.fillStyle = f.uses ? ink.muted : ink.line; ctx.fillRect(b.sx - 7, y0 + 1, f.uses ? 2 : 1, Math.max(2, (f.z - f.a + 1) * b.sy - 2));
     }
@@ -366,14 +375,15 @@ export function createScene(host) {
     const y = Math.round(L.lineY(G, p, b, 1)) - 6;
     ctx.fillStyle = ink.muted; ctx.fillRect(b.sx, y, b.span, 1.5); ctx.fillRect(b.sx, y, 1.5, 4); ctx.fillRect(b.sx + b.span - 1.5, y, 1.5, 4);
     const size = lerp(11.5, 14, L.home.big);
-    text(`${nf.format(p.n)} lines`, b.sx + b.span / 2, y - 6, { size, weight: 600, color: ink.soft, align: 'center' });
+    ctx.globalAlpha *= 1 - host.layer('rings'); // the question of a computation may stand there
+    text(G.f < 0.5 ? `1 program, ${nf.format(p.n)} lines` : `${nf.format(p.n)} lines`, b.sx + b.span / 2, y - 6, { size, weight: 600, color: ink.soft, align: 'center' });
   }
 
   /** What stands between the towers and the cloth: the plait, the names. */
   function plaitBox() { const q = L.home; return { x: q.left, y: G.ground + 5, w: G.total, h: q.plait }; }
   function ground() {
     const q = L.home, flat = 1 - smooth(G.t, 0.1, 0.6), woven = 1 - smooth(G.f, 0.05, 0.4);
-    if (woven > 0) { const v = plaitBox(); ctx.globalAlpha = 1; cloth.plait({ ...v, x: G.off, w: G.total }, { alpha: woven }); }
+    if (woven > 0) { const v = plaitBox(); ctx.globalAlpha = 1; cloth.plait({ ...v, x: G.off, w: G.total }, { alpha: woven, rope: calm(0.64), cloth: calm(0.72) }); }
     if (woven < 1 && flat > 0) { ctx.globalAlpha = flat * (1 - woven); ctx.fillStyle = ink.muted; for (const p of seen) ctx.fillRect(p.b.x, Math.round(G.ground), p.b.w, 1); }
     // One strip of cloth hangs from the whole of a program that takes several columns.
     if (woven > 0) for (const { p, b, lit, c } of seen) if (p.m > 1) {
@@ -393,7 +403,7 @@ export function createScene(host) {
       let y = L.lineY(G, p, b, 1) - 7 - (long ? 24 : 0);
       ctx.globalAlpha = near * flat * lit;
       if (!long) { text(`${nf.format(p.n)} lines`, b.sx, y, { size: v.size, color: ink.muted }); y -= step; }
-      v.rows.forEach((s, k) => text(s, b.sx, y - (v.rows.length - 1 - k) * step, { size: v.size, weight: 600, color: host.hover === p.key ? ink.accent : ink.ink }));
+      v.rows.forEach((s, k) => text(s, b.sx, y - (v.rows.length - 1 - k) * step, { size: v.size, weight: 500, color: host.hover === p.key ? ink.accent : ink.ink }));
       const end = Math.max(G.ground + G.band, ...c.map((q) => q.y + q.h));
       if (!count) continue;
       const word = `contract${count === 1 ? '' : 's'}`, x = b.x + b.w / 2 - G.s * G.share / 2; ctx.font = font(v.size);
@@ -432,7 +442,7 @@ export function createScene(host) {
       if (drop < 1) { y = lerp(m.at.get(r) - m.high / 2, y, drop); tall = lerp(m.high, tall, drop); x = lerp(b.sx + L.columnOf(p, r.line) * b.colw, x, drop); }
       if (x > W || x + w < 0 || y > H || y + tall < 0) continue;
       // A computation of a program is drawn at its line and in the cloth: where the 16 are counted, only at its line.
-      const a = away * litOf(p, r) * (r.kind === 'dafny' ? 1 - 0.86 * host.layer('rings') : 1);
+      const a = away * litOf(p, r) * (r.kind === 'dafny' ? 1 - 0.86 * host.layer('rings') : calm(0.8));
       ctx.globalAlpha = 1;
       if (r.kind === 'dafny') { cloth.knot(r.key, x + w / 2, y + tall / 2, clamp(Math.min(w, tall) * 0.5, 3.5, 34) * lerp(proud(a), 1, G.f), { alpha: a }); continue; }
       if (still) { const x1 = put(x + w), y1 = put(y + tall); x = put(x); y = put(y); w = x1 - x; tall = y1 - y; }
@@ -489,20 +499,20 @@ export function createScene(host) {
     ctx.globalAlpha = 1;
   }
   /** How high the drawing stands between x0 and x1, with the numbers over long programs. */
-  const skyline = (x0, x1) => Math.min(G.ground, ...seen.filter((v) => !v.p.aside && v.b.x < x1 && v.b.x + v.b.w > x0).map((v) => L.lineY(G, v.p, v.b, 1)),
-    ...seen.filter((v) => v.p.m > 1 && Math.abs(v.b.sx + v.b.span / 2 - (x0 + x1) / 2) < (x1 - x0) / 2 + 40).map((v) => L.lineY(G, v.p, v.b, 1) - 26));
+  const skyline = (x0, x1, numbered = true) => Math.min(G.ground, ...seen.filter((v) => !v.p.aside && v.b.x < x1 && v.b.x + v.b.w > x0).map((v) => L.lineY(G, v.p, v.b, 1)),
+    ...seen.filter((v) => numbered && v.p.m > 1 && Math.abs(v.b.sx + v.b.span / 2 - (x0 + x1) / 2) < (x1 - x0) / 2 + 72).map((v) => L.lineY(G, v.p, v.b, 1) - 26));
   /** The widest and largest setting of a few words that has room in the sky, clear of `taken`; as near to `at` as it can be. */
-  function skyFor(says, { most, taken = [], at = null, mark = 0 }) {
+  function skyFor(says, { most, taken = [], at = null, mark = 0, over = 0, least = 0, numbered = true, floor = 0 }) {
     const q = L.home;
-    for (let size = most; size >= most * 0.7; size -= 1) {
+    for (let size = most; size >= Math.max(floor, most * 0.7); size -= 1) {
       let best = null;
       for (let wide = size * 7; wide <= size * 18; wide += size) {
         ctx.font = font(size, 600, 'serif');
-        const rows = wrap(says, wide), w = Math.max(...rows.map(widthOf)) + mark, high = rows.length * size * 1.24;
+        const rows = wrap(says, wide), w = Math.max(least, ...rows.map(widthOf)) + mark, high = rows.length * size * 1.24;
         if (w > wide + mark) continue;
         for (let x = Math.round(G.off); x <= W - q.right - w; x += 6) {
-          const top = q.top + 6, foot = top + high;
-          if (skyline(x - 10, x + w + 10) < foot + 12 || taken.some((o) => x < o.x + o.w + 24 && o.x < x + w + 24)) continue;
+          const top = q.top + 6 + over, foot = top + high;
+          if (skyline(x - 10, x + w + 10, numbered) < foot + 10 || taken.some((o) => x < o.x + o.w + 24 && o.x < x + w + 24)) continue;
           const cost = rows.length * size * 2 + (at === null ? x * 0.2 : Math.abs(x + w / 2 - at));
           if (!best || cost < best.cost) best = { cost, x, top, foot, w, high, size, rows };
         }
@@ -511,6 +521,7 @@ export function createScene(host) {
     }
     return null;
   }
+  const widthIn = (s, size) => { ctx.font = font(size, 650); return widthOf(s); };
   /** On their own ground, so that no line of the scale runs through them. */
   const wording = (o, x, alpha) => { ctx.globalAlpha = alpha; ctx.fillStyle = ink.page; ctx.fillRect(x - 2, o.top, o.w - (x - o.x) + 8, o.high + 3); o.rows.forEach((s, i) => text(s, x, o.top + o.size * (0.98 + i * 1.24), { size: o.size, weight: 600, face: 'serif' })); };
   /** What is proved and what is not, counted: the lines that use a proved function, and the others, whose programs stand as outlines. */
@@ -531,8 +542,9 @@ export function createScene(host) {
     const named = model.kernels.find((k) => k.componentId);
     const list = seen.flatMap((v) => v.p.items.filter((r) => r.kind === 'dafny' && !v.p.aside).map((r) => ({ r, v })));
     const { r, v } = list.find((o) => o.r.key === `kernel:${named?.id}`) || {}; if (!r || !named.question) return;
-    const x = v.b.sx + L.columnOf(v.p, r.line) * v.b.colw + v.b.sw / 2, y = v.m.at.get(r), o = skyFor(named.question, { most: lerp(18, 25, L.home.big), at: x }); if (!o) return;
-    wording(o, o.x, alpha);
+    const lead = lerp(13, 15.5, L.home.big), told = 'One of them answers:';
+    const x = v.b.sx + L.columnOf(v.p, r.line) * v.b.colw + v.b.sw / 2, y = v.m.at.get(r), o = skyFor(named.question, { most: lerp(15, 18.5, L.home.big), at: x, over: lead * 1.4, least: widthIn(told, lead), numbered: false, floor: 12.5 }); if (!o) return;
+    wording(o, o.x, alpha); ctx.fillStyle = ink.page; ctx.fillRect(o.x - 2, o.top - lead * 1.4, o.w + 8, lead * 1.4); text(told, o.x, o.top - lead * 0.4, { size: lead, weight: 650, color: ink.word.dafny });
     ctx.fillStyle = ink.kind.dafny; ctx.strokeStyle = ink.kind.dafny; ctx.lineWidth = 1.5;
     // A rule under the words, on to the ring's own column and down to it.
     const foot = Math.round(o.foot) + 5.5;
@@ -545,14 +557,14 @@ export function createScene(host) {
     const q = L.home, x = v.b.sx + L.columnOf(v.p, r.line) * v.b.colw + v.b.sw + 1, y = v.m.at.get(r), cell = v.c.find((o) => o.r === r), right = W - q.right;
     let best = null;
     for (const k of [1, 0.9]) {
-      const size = lerp(16.5, 23, q.big) * k, step = size * 1.24, small = lerp(12, 15, q.big), lead = small * 1.26;
+      const size = lerp(14.5, 18, q.big) * k, step = size * 1.24, small = lerp(13, 15.5, q.big), lead = small * 1.26;
       for (let wide = size * 6.5; wide <= size * 17; wide += size * 0.5) {
-        ctx.font = font(size, 600, 'serif'); const rows = wrap(says, wide), said = rows.map(widthOf), w1 = Math.max(...said); if (w1 > wide) continue;
+        ctx.font = font(size, 500, 'serif'); const rows = wrap(says, wide), said = rows.map(widthOf), w1 = Math.max(...said); if (w1 > wide) continue;
         ctx.font = font(small, 600); const mark = small * 0.95, head = wrap('This lit line calls a proved function', wide - mark), heads = head.map(widthOf), w = Math.max(w1, mark + Math.max(...heads)), high = head.length * lead + 4 + rows.length * step;
         for (let left = Math.max(free, x - w); left <= Math.min(x - 4, right - w); left += 4) {
           const foot = Math.min(over(left - 10, left + w + 10) - 14, y - 24), top = foot - high;
           // The number of lines above a long program is in the way too.
-          const long = seen.some((o) => o.p.m > 1 && Math.abs(o.b.sx + o.b.span / 2 - left - w / 2) < w / 2 + 44 && top < L.lineY(G, o.p, o.b, 1) + 4);
+          const long = seen.some((o) => o.p.m > 1 && Math.abs(o.b.sx + o.b.span / 2 - left - w / 2) < w / 2 + 76 && top < L.lineY(G, o.p, o.b, 1) + 4);
           if (long || top < q.top + 4) continue;
           const cost = y - foot + rows.length * step * 0.8 + head.length * lead + (1 - k) * 600;
           if (!best || cost < best.cost) best = { cost, r, x, y, high: v.m.high, sx: x - v.b.sw - 1, sw: v.b.sw, cell, cells: Math.min(...v.c.map((o) => o.y)), left, w, top, foot, size, step, small, lead, mark, head, rows, heads, said };
@@ -562,22 +574,23 @@ export function createScene(host) {
     }
     return best;
   }
-  /** The question, and one line in the colour of its kind: down past the lit line that asks it, to the cell of its contract. */
+  /** The question, and one line in the colour of its kind down to the lit line that asks it. */
   function asks(v, was, k, alpha) {
-    const go = was ? EASE.move(k) : 1, m = (n) => (was ? lerp(was[n], v[n], go) : v[n]), color = ink.kind[v.r.kind], x = Math.round(m('x')), end = was ? lerp(was.cell.y, v.cell.y, go) : v.cell.y;
+    const go = was ? EASE.move(k) : 1, m = (n) => (was ? lerp(was[n], v[n], go) : v[n]), color = ink.kind[v.r.kind], x = Math.round(m('x'));
     ctx.globalAlpha = alpha; ctx.fillStyle = color;
-    const down = (y0, y1) => ctx.fillRect(x, y0, 1.5, Math.max(0, y1 - y0)), low = end + v.cell.h / 2;
-    down(m('foot') + 5, G.ground); down(v.cells - 9, low); // behind the shared code and the names of the families
+    ctx.fillRect(x, m('foot') + 5, 1.5, Math.max(0, m('y') - m('foot') - 5));
     if (go >= 1) {
       ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.5;
-      ctx.strokeRect(v.sx - 1.5, v.y - v.high / 2 - 1.5, v.sw + 3, v.high + 3); ctx.strokeRect(v.cell.x - 1.5, v.cell.y - 1.5, v.cell.w + 3, v.cell.h + 3);
+      ctx.strokeRect(v.sx - 1.5, v.y - v.high / 2 - 1.5, v.sw + 3, v.high + 3);
     }
     const say = (o, seenBy) => {
       if (seenBy <= 0) return;
-      ctx.globalAlpha = alpha * seenBy; ctx.fillStyle = ink.kind[o.r.kind]; ctx.fillRect(o.left, o.top + o.small * 0.33, o.small * 0.66, o.small * 0.66);
-      o.head.forEach((s, i) => text(s, o.left + o.mark, o.top + o.small + i * o.lead, { size: o.small, weight: 600, color: ink.soft }));
+      // The lines of the scale stop at the words.
+      ctx.globalAlpha = alpha * seenBy; ctx.fillStyle = ink.page; ctx.fillRect(o.left - 6, o.top, o.w + 12, o.foot - o.top + 3);
+      ctx.fillStyle = ink.kind[o.r.kind]; ctx.fillRect(o.left, o.top + o.small * 0.33, o.small * 0.66, o.small * 0.66);
+      o.head.forEach((s, i) => text(s, o.left + o.mark, o.top + o.small + i * o.lead, { size: o.small, weight: 650, color: ink.ink }));
       const y = o.top + o.head.length * o.lead + 4;
-      o.rows.forEach((s, i) => text(s, o.left, y + o.size * 0.95 + i * o.step, { size: o.size, weight: 600, face: 'serif', color: host.hover === o.r.key ? ink.accent : ink.ink }));
+      o.rows.forEach((s, i) => text(s, o.left, y + o.size * 0.95 + i * o.step, { size: o.size, weight: 500, face: 'serif', color: host.hover === o.r.key ? ink.accent : ink.soft }));
     };
     if (was) say(was, 1 - k * 3); say(v, was ? k * 2.5 - 1.5 : 1);
     if (!was) { call.key = v.r.key; call.box = [...v.heads.map((w, i) => ({ x: v.left + (i ? v.mark : 0), y: v.top + i * v.lead, w: i ? w : w + v.mark, h: v.lead })), ...v.said.map((w, i) => ({ x: v.left, y: v.top + v.head.length * v.lead + 4 + i * v.step, w, h: v.step }))]; }

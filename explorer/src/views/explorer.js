@@ -17,7 +17,7 @@ import { fullScreen } from '../frame.js';
 import { createMap } from '../map/host.js';
 import { createScene } from '../map/programs.js';
 import { allContracts, contractHref } from '../rattle.js';
-import { makeHead } from './map/head.js';
+import { FAMILY_PLAIN, makeHead } from './map/head.js';
 import { hoverLabel } from './map/hoverlabel.js';
 import { searchBox } from './map/searchbox.js';
 import { makeFold } from './map/fold.js';
@@ -309,24 +309,32 @@ export async function mountExplorer(root, { url, navigate: goPage, signal, pushP
     else if (S.place.level === 'whole' && /^(host|core):/.test(top)) map.light([top]);
     else map.clear();
   }
+  /** The label by the pointer. A family's says in a sentence what its programs do, with the counts of the head and the key. */
+  function wordsFor(o) {
+    const l = label(model, o), id = o?.type === 'family' ? o.family ?? o.id : '';
+    if (!l || !FAMILY_PLAIN[id]) return l;
+    const n = model.components.filter((c) => c.family === id).length;
+    return { ...l, what: FAMILY_PLAIN[id], fact: `${n} programs, ${countsAt(model, { level: 'family', family: id, trail: [] }).contracts} proved contracts` };
+  }
   /** A row in a card or a match lights its thing on the drawing, with its name beside it there. */
   function preview(key) {
     if (!map) return;
     map.hoverKey(key);
     if (!key || sheet.narrow) { hover.hide(); return; }
     const box = map.boxOf(key), r = stage.getBoundingClientRect();
-    const words = label(model, lookup(model, key));
+    const words = wordsFor(lookup(model, key));
     if (!box || !words || box.left > r.right || box.left + box.width < r.left || box.top > r.bottom || box.top + box.height < r.top) { hover.hide(); return; }
     hover.over(words, box);
   }
   // Near a family every program has its name, its length and its number of contracts written at it.
-  const written = (key) => S.place.level === 'family' && key.startsWith('comp:');
+  // In a narrow window the names have no room, and the label by the pointer gives them.
+  const written = (key) => S.place.level === 'family' && key.startsWith('comp:') && (map?.boxOf(key)?.width || 0) >= 50;
   // What the arrow keys reached is named beside it. Beside a program its name
   // is the heading and every contract has its question next to it already.
   let keyed = '';
   function nameKeyed() {
     if (!keyed) return;
-    const box = ['whole', 'family'].includes(S.place.level) && !written(keyed) && document.activeElement === canvas ? map?.boxOf(keyed) : null, words = box && label(model, lookup(model, keyed));
+    const box = ['whole', 'family'].includes(S.place.level) && !written(keyed) && document.activeElement === canvas ? map?.boxOf(keyed) : null, words = box && wordsFor(lookup(model, keyed));
     // To the right of it, clear of its own threads.
     if (words) hover.at(words, box.left + box.width + 56, box.top - 16); else hover.hide();
   }
@@ -338,7 +346,7 @@ export async function mountExplorer(root, { url, navigate: goPage, signal, pushP
     if (info?.source === 'api') return;
     if (S.place.level === 'lines' || lift.on) { hover.hide(); return; }
     const thing = o.type === 'component' && info?.cell ? lookup(model, `contract:${info.cell.name || o.comp.rattle.rules[info.cell.index]?.name}`) || o : o;
-    const words = label(model, thing);
+    const words = wordsFor(thing);
     if (!words) return;
     const line = Number.isFinite(info?.line) && thing.type !== 'contract' ? ` Line ${info.line.toLocaleString('en-GB')}.` : '';
     const top = S.side.at(-1);

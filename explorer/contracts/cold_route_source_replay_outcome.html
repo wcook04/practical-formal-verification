@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Do this quickstart command, its links and its saved results all hold up? · Practical Formal Verification</title>
   <meta name="description" content="cold_route_source_replay_outcome answers this, and is proved to follow its rule for every input. An individual route replay passes when the command is supported, every referenced document and receipt passes its check…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Do this quickstart command, its links and its saved results all hold up?</h1>
 <p>An individual route replay passes when the command is supported, every referenced document and receipt passes its check, and all declared mechanism signals pass.</p>
-<p>Function: <code>cold_route_source_replay_outcome</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/outcomes/entry_and_reveal.rt#L1-L9">formal/rattle/outcomes/entry_and_reveal.rt, lines 1 to 9</a>:</p>
+<p>Function: <code>cold_route_source_replay_outcome</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/outcomes/entry_and_reveal.rt#L1-L9">formal/rattle/outcomes/entry_and_reveal.rt, lines 1 to 9</a>:</p>
 <pre>// cold_reader_route_map
 fn cold_route_source_replay_outcome(command_supported: bool, docs_supported: bool, receipts_supported: bool, signals_supported: bool) -&gt; bool
     ensures { result ≡ (command_supported &amp;&amp; (docs_supported &amp;&amp; (receipts_supported &amp;&amp; signals_supported))) }

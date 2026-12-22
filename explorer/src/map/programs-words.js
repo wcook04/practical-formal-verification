@@ -46,7 +46,7 @@ export function createWords(host, changed, stage) {
     });
     return { el, name, own, claim, test, rule, r };
   }
-  const dress = (el, scale) => { for (const v of ['grand', 'large', 'tight']) el.classList.toggle(`is-${v}`, scale === v); };
+  const dress = (el, scale) => { for (const v of ['grand', 'large', 'tight', 'least']) el.classList.toggle(`is-${v}`, scale === v); };
   function build(p) {
     clear(root); cards = new Map(); pointed = null;
     for (const r of p.items) {
@@ -84,9 +84,9 @@ export function createWords(host, changed, stage) {
    * How tall each card of a program is, and how much it says. `wide(lean)` is
    * the width there is when the source gives way by `lean`, 0 to 1. Beside the
    * text: everything. Beside the whole program: the largest words in which
-   * every question fits with its name and line, the rules too if all of them
-   * fit, then the Python tests; with very many contracts, the question and the
-   * line alone. All the cards of a program say the same things.
+   * every question fits with its name and line; with very many contracts, the
+   * question and the line alone. All the cards of a program say the same
+   * things, and only the one pointed at says its rule and its Python test.
    */
   function fit(p, wide, space, all) {
     if (!p.items.length) return { tall: [], size: [], scale: 'plain', wide: wide(0) };
@@ -101,16 +101,19 @@ export function createWords(host, changed, stage) {
       return { tall, size: tall.map(() => 'full'), scale, wide: w };
     }
     const scales = big > 0.3 ? ['grand', 'large', 'plain', 'tight'] : ['large', 'plain', 'tight'];
-    const GAP = { grand: 18, large: 14, plain: 10, tight: 7 }, LEAST = { grand: row, large: row, plain: 36, tight: 20 };
+    const GAP = { grand: 18, large: 14, plain: 10, tight: 7, least: 4 }, LEAST = { grand: row, large: row, plain: 36, tight: 20, least: 17 };
     const say = (scale, lean, size) => { const w = wide(lean); wear(scale, w); return { tall: measure(size).map((v) => Math.max(v, LEAST[scale]) + GAP[scale]), size: p.items.map(() => size), scale, lean, wide: w }; };
     const fits = (v) => total(v.tall) <= space;
     let best = null;
-    search: for (const scale of scales) for (const size of scale === 'grand' || scale === 'large' ? ['rule'] : ['rule', 'said']) for (const lean of [0, 0.5, 1]) {
-      const v = say(scale, lean, size); if (!fits(v)) continue;
-      const more = size === 'rule' ? say(scale, lean, 'both') : null; best = more && fits(more) ? more : v; break search;
+    search: for (const scale of scales) for (const lean of [0, 0.5, 1]) {
+      // Where there is room each question stands apart by the height of its own
+      // rule and test, so that pointing at it covers no other.
+      const v = say(scale, lean, 'said');
+      for (const open of ['both', 'rule']) { const wide = { ...say(scale, lean, open), size: v.size }; if (fits(wide)) { best = wide; break search; } }
+      if (fits(v)) { best = v; break search; }
     }
-    for (const lean of [0, 0.5, 1]) if (!best) { const v = say('tight', lean, 'asked'); if (fits(v)) best = v; }
-    best ||= say('plain', 1, 'both'); // it has to scroll in any case, so it says everything
+    for (const [scale, size] of [['least', 'said'], ['tight', 'asked'], ['least', 'asked']]) for (const lean of [0, 0.5, 1]) if (!best) { const v = say(scale, lean, size); if (fits(v)) best = v; }
+    best ||= say('plain', 1, 'said'); // it has to scroll in any case
     clear(bench);
     return best;
   }

@@ -707,8 +707,6 @@ a.ref:hover { text-decoration: underline; }
   .films--compact .vid, .films--compact .vid--mid, .films--compact .vid--small { grid-template-columns: 4.6rem minmax(0, 1fr); }
   .films--compact .vid a.vid__title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; justify-self: stretch; min-width: 0; overflow-wrap: normal; }
 }
-/* Overview lists folded behind their headings. */
-.fold { margin: 0.9rem 0 0; border-top: 1px solid var(--home-line); }
 /* The map's component list: the heading carries the count, so the list's
    own status line is read out but not printed a second time. */
 
@@ -756,6 +754,8 @@ a.ref:hover { text-decoration: underline; }
 .topbar__inner { padding-inline: var(--pg-pad); }
 .topbar__links a { position: relative; padding: 6px 0; font-size: 0.9375rem; }
 .topbar__links a[aria-current="page"] { color: var(--ink); font-weight: 650; }
+/* A medium window: the links stand closer, so that the header stays on one row. */
+@media (min-width: 601px) and (max-width: 1120px) { .topbar__links { column-gap: 0.9rem; } .topbar__links a { font-size: 0.875rem; } }
 .topbar__links a[aria-current="page"]::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--home-ember);
 }

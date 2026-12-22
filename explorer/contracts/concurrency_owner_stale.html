@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Is every sign of life from this claim’s owner out of date? · Practical Formal Verification</title>
   <meta name="description" content="concurrency_owner_stale answers this, and is proved to follow its rule for every input. An owner is classified stale when a session ID is present and the freshness observations contain stale evidence with no other…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Is every sign of life from this claim’s owner out of date?</h1>
 <p>An owner is classified stale when a session ID is present and the freshness observations contain stale evidence with no other signal.</p>
-<p>Function: <code>concurrency_owner_stale</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/decisions/work_landing_and_continuity.rt#L10-L17">formal/rattle/decisions/work_landing_and_continuity.rt, lines 10 to 17</a>:</p>
+<p>Function: <code>concurrency_owner_stale</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/decisions/work_landing_and_continuity.rt#L10-L17">formal/rattle/decisions/work_landing_and_continuity.rt, lines 10 to 17</a>:</p>
 <pre>// concurrency_mission_control
 fn concurrency_owner_stale(has_session_id: bool, reports_stale: bool, reports_other: bool) -&gt; bool
     ensures { result ≡ (has_session_id &amp;&amp; (reports_stale &amp;&amp; (not reports_other))) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Is this a passing saved report from the same lab check and command? · Practical Formal Verification</title>
   <meta name="description" content="lab_cached_report_matches answers this, and is proved to follow its rule for every input. A cached public report is eligible for freshness checking when its schema, organ, exported bundle mode and command match and it…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Is this a passing saved report from the same lab check and command?</h1>
 <p>A cached public report is eligible for freshness checking when its schema, organ, exported bundle mode and command match and it records a passing status.</p>
-<p>Function: <code>lab_cached_report_matches</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/behavior/research_and_science_replays.rt#L33-L42">formal/rattle/behavior/research_and_science_replays.rt, lines 33 to 42</a>:</p>
+<p>Function: <code>lab_cached_report_matches</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/behavior/research_and_science_replays.rt#L33-L42">formal/rattle/behavior/research_and_science_replays.rt, lines 33 to 42</a>:</p>
 <pre>// materials_chemistry_closed_loop_lab_safety_replay
 fn lab_cached_report_matches(schema_matches: bool, organ_matches: bool, passed: bool, exported: bool, command_matches: bool) -&gt; bool
     ensures { result ≡ (schema_matches &amp;&amp; organ_matches &amp;&amp; passed &amp;&amp; exported &amp;&amp; command_matches) }

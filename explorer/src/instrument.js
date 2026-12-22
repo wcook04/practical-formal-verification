@@ -7,7 +7,7 @@
 // (rattle-eval.js). It proves nothing, and the page says so.
 
 import { numberField, playerBar, truthSwitch } from './controls.js';
-import { h, put } from './dom.js';
+import { fold, h, put } from './dom.js';
 import { closePop, openPopover, term } from './glossary.js';
 import { wrongAt } from './instrument-check.js';
 import { standsFor } from './views/contractparts.js';
@@ -114,9 +114,12 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
   } }, chips);
   const chipWords = h('span', { class: 'ins-examples__words' });
   const inputs = h('section', { id: 's-inputs', class: 'ins-inputs', 'aria-labelledby': 'h-inputs' },
-    h('h2', { id: 'h-inputs', class: 'ins-h' }, 'Inputs and result'), domainEl,
+    h('h2', { id: 'h-inputs', class: 'ins-h' }, 'Inputs and result'),
     h('table', { class: 'ct-inputs ins-table' }, h('thead', { class: 'sr-only' }, h('tr', {}, h('th', { scope: 'col' }, 'Input'), h('th', { scope: 'col' }, 'Value'))), h('tbody', {}, rowsEl), h('tfoot', {}, resultRow)));
-  const loads = examples.length ? h('div', { class: 'ins-examples' }, h('p', { class: 'ins-examples__head' }, h('b', {}, `Worked example${examples.length === 1 ? '' : 's'}`), chipWords), chipBox) : null;
+  const row = examples.length ? h('div', { class: 'ins-examples' }, h('p', { class: 'ins-examples__head' }, h('b', {}, `Worked example${examples.length === 1 ? '' : 's'}`), chipWords), chipBox) : null;
+  // More examples than two rows hold stand under one line.
+  const loads = examples.length > 16 ? fold(`Load one of the ${num(examples.length)} worked examples`, { cls: 'ins-many' }, row) : row;
+  inputs.append(...[loads, domainEl].filter(Boolean));
 
   /* The answer ------------------------------------------------------------------- */
   // Under the page's question: what the function gives on the inputs in the table.
@@ -197,20 +200,24 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     const flash = (on) => { for (let k = from; k <= to; k += 1) lineEls[k].classList.toggle('is-shown', on); };
     const lines = from === to ? `line ${start + from}` : `lines ${start + from} to ${start + to}`;
     const cases = w.cases?.map((c) => h('tr', {}, h('td', { class: `ins-case__value${textOf(c.value).length < 20 ? ' is-short' : ''}` }, said(c.value)), h('td', {}, c.when ? ['when ', said(c.when)] : 'otherwise')));
-    const state = h('span', { class: 'ins-rule__state' });
+    const said1 = h('span', { class: 'ins-rule__word' }), state = h('span', { class: 'ins-rule__state' }, said1);
     const sides = h('p', { class: 'ins-rule__sides' });
     const all = cases1?.ensure === contract.ensures.indexOf(e) ? cases1.together : null;
     const words = h('p', { class: `ins-rule__words${cases ? ' ins-rule__words--case' : ''}` }, !all ? said(w.words) : all.list.length === 1 ? said(['The result is true exactly when ', ...all.list[0].words, '.']) : `The result is true exactly when ${!all.every ? 'at least one of these holds' : all.list.length === 2 ? 'both of these hold' : `all of these ${num(all.list.length)} hold`}.`);
     const parts = all && all.list.length > 1 ? all.list.map((p) => ({ ...p, el: h('li', {}, h('span', { class: 'ins-part__state', 'aria-hidden': 'true' }), h('span', {}, said(p.words)), h('span', { class: 'sr-only' })) })) : null;
     const el = h('li', { class: 'ins-rule', onpointerenter: () => flash(true), onpointerleave: () => flash(false) },
-      h('p', { class: 'ins-rule__head' }, state, e.name ? h('code', {}, broken(e.name)) : null, h('span', { class: 'ins-rule__line' }, lines)), words, parts ? h('ul', { class: 'ins-parts' }, parts.map((p) => p.el)) : null, sides);
-    return { el, parts, state, sides, words, cases, w, e, lines };
+      state, h('div', { class: 'ins-rule__body' }, words, parts ? h('ul', { class: 'ins-parts' }, parts.map((p) => p.el)) : null,
+        h('div', { class: 'ins-rule__work' }, e.name ? h('p', { class: 'ins-rule__name' }, 'Named ', h('code', {}, broken(e.name)), ' in the code') : null, sides)),
+      h('span', { class: 'ins-rule__line' }, lines));
+    return { el, parts, state: said1, sides, words, cases, w, e, lines };
   });
+  // How each rule comes out on these inputs is worked out on demand; a broken rule always shows it.
+  const working = h('button', { type: 'button', class: 'textbtn ins-working', 'aria-pressed': 'false', onclick: () => working.setAttribute('aria-pressed', String(rules.classList.toggle('is-worked'))) }, 'Show the working');
   const rules = h('section', { id: 's-checks', class: 'ins-rules', 'aria-labelledby': 'h-checks' },
-    h('h2', { id: 'h-checks', class: 'ins-h' }, n === 1 ? 'The rule, on these inputs' : `The ${n} rules, on these inputs`),
+    h('div', { class: 'ins-rules__head' }, h('h2', { id: 'h-checks', class: 'ins-h' }, n === 1 ? 'The rule' : `The ${n} rules`), working),
     h('ol', { class: 'ins-rulelist' }, ruleRows.map((r) => r.el)));
   const long1 = ruleRows.filter((r) => r.cases);
-  const inWords = long1.length ? h('section', { id: 's-words', class: 'ins-words' }, long1.map((r) => [h('h2', { class: 'ins-h' }, n === 1 ? 'The rule in words' : ['The rule ', h('code', {}, r.e.name || r.lines), ' in words']),
+  const inWords = long1.length ? fold(h('span', { role: 'heading', 'aria-level': '2' }, 'The rule in words, case by case'), { id: 's-words', note: `${num(long1.reduce((k, r) => k + r.cases.length, 0))} cases`, cls: 'ins-words' }, long1.map((r) => [n === 1 ? null : h('h3', {}, 'The rule ', h('code', {}, r.e.name || r.lines)),
     h('p', { class: 'ins-note' }, 'The result is given by the first case that applies. The marked case applies to the inputs in the table.'),
     h('table', { class: 'ins-cases' }, h('tbody', {}, r.cases))])) : null;
 
@@ -239,7 +246,11 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
     }
   }
 
-  const picture = inputPicture({ contract, examples: sets, given, kind, rule: cases, plan, onCase: lightCases, under: loads, onPick: (next, { animate }) => set(next, { travel: animate, from: 'picture' }) });
+  const picture = inputPicture({ contract, examples: sets, given, kind, rule: cases, plan, onCase: lightCases, onPick: (next, { animate }) => set(next, { travel: animate, from: 'picture' }) });
+
+  // Which part is drawn and which inputs are its axes: a choice for a reader who wants another view.
+  const tools = picture.el.querySelector('.pic__tools');
+  if (tools?.childElementCount) picture.el.append(fold(tools.querySelector('.pic__axes') ? 'Draw another part, or change the axes' : 'Draw another part of the picture', { cls: 'pic__more' }, tools));
 
   /* Drawing one run ----------------------------------------------------------------- */
   function set(next, { travel = false, from = 'control' } = {}) {
@@ -298,6 +309,7 @@ export function instrument({ contract, start = 1, examples, kind, meanings = new
       const fails = Boolean(run.problem) || c.holds === false;
       r.el.classList.toggle('is-broken', fails);
       r.state.textContent = run.problem ? 'no result' : fails ? 'broken' : 'holds';
+      r.state.classList.toggle('sr-only', !fails);
       if (run.problem) put(r.sides, 'The function has no result on these inputs.');
       else {
         const here = clauseHere(contract, r.e, c, { ...given, result: run.result });

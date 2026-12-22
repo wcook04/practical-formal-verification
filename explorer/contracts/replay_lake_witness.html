@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did a real Lean build finish in time and catch every planted fault? · Practical Formal Verification</title>
   <meta name="description" content="replay_lake_witness answers this, and is proved to follow its rule for every input. A Lake pass requires the live evidence, a completed successful build, declarations and every negative witness with no missing cases.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did a real Lean build finish in time and catch every planted fault?</h1>
 <p>A Lake pass requires the live evidence, a completed successful build, declarations and every negative witness with no missing cases.</p>
-<p>Function: <code>replay_lake_witness</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/shared.rt#L130-L141">formal/rattle/shared.rt, lines 130 to 141</a>:</p>
+<p>Function: <code>replay_lake_witness</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/shared.rt#L130-L141">formal/rattle/shared.rt, lines 130 to 141</a>:</p>
 <pre>// replay
 fn replay_lake_witness(live: bool, zero_exit: bool, timely: bool, ran: bool, declarations: bool, observed: bool, none_missing: bool) -&gt; bool
     ensures { result ≡ (live &amp;&amp; zero_exit &amp;&amp; timely &amp;&amp; ran &amp;&amp; declarations &amp;&amp; observed &amp;&amp; none_missing) }

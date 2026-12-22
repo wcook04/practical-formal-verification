@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Was the small-sample test refused because SciPy was missing? · Practical Formal Verification</title>
   <meta name="description" content="accept_hln_dependency_refusal answers this, and is proved to follow its rule for every input. The forecast statistics witness meets the HLN dependency rule exactly when it reports refusal and the reason is SciPy&#x27;s…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Was the small-sample test refused because SciPy was missing?</h1>
 <p>The forecast statistics witness meets the HLN dependency rule exactly when it reports refusal and the reason is SciPy&#x27;s t-distribution being unavailable.</p>
-<p>Function: <code>accept_hln_dependency_refusal</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/behavior/research_and_science_replays.rt#L25-L31">formal/rattle/behavior/research_and_science_replays.rt, lines 25 to 31</a>:</p>
+<p>Function: <code>accept_hln_dependency_refusal</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/behavior/research_and_science_replays.rt#L25-L31">formal/rattle/behavior/research_and_science_replays.rt, lines 25 to 31</a>:</p>
 <pre>// finance_forecast_evaluation_spine
 fn accept_hln_dependency_refusal(refused: bool, dependency_reason: bool) -&gt; bool
     ensures { result ≡ (refused &amp;&amp; dependency_reason) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How did the function end here: by returning, yielding or raising an error? · Practical Formal Verification</title>
   <meta name="description" content="classify_observed_trace_exit answers this, and is proved to follow its rule for every input. Classify a frame exit at a known offset as a return or yield only at its matching expected location and otherwise admit an…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How did the function end here: by returning, yielding or raising an error?</h1>
 <p>Classify a frame exit at a known offset as a return or yield only at its matching expected location and otherwise admit an observed unwind only with the unwind fact and neither of the preceding exit facts.</p>
-<p>Function: <code>classify_observed_trace_exit</code>. Kind: protocol. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/effects.rt#L87-L107">formal/rattle/effects.rt, lines 87 to 107</a>:</p>
+<p>Function: <code>classify_observed_trace_exit</code>. Kind: protocol. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/effects.rt#L87-L107">formal/rattle/effects.rt, lines 87 to 107</a>:</p>
 <pre>// trace
 fn classify_observed_trace_exit(observed: u32, expected: u32, returning: bool, yielding: bool, unwinding: bool, known_offset: bool) -&gt; u32
     ensures exact {

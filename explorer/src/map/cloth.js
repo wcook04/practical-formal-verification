@@ -5,7 +5,7 @@
 //
 //   cell(name, x, y, w, h, { alpha })      true once the true picture is there
 //   knot(key, x, y, r, { alpha })          the Dafny ring
-//   plait(box, { alpha, groups })          the band with everything in it, or with some of its files
+//   plait(box, { alpha, groups })          the band with everything in it, or with some of its files; `rope` and `cloth` say how loud its two parts are
 //   plaitParts(box) -> [{ key, x, y, w, h }]   smallest first, for picking
 //   palette()                              the theme changed
 
@@ -121,18 +121,18 @@ export function createCloth(host) {
     return band;
   }
 
-  function plait(box, { alpha = 1, groups: some = null } = {}) {
+  function plait(box, { alpha = 1, groups: some = null, rope: ropes = 1, cloth = 1 } = {}) {
     if (alpha <= 0.004 || box.w < 40 || box.h < 10) return;
     const { size } = host;
     if (box.x > size.w || box.x + box.w < 0 || box.y > size.h || box.y + box.h < 0) return;
     const at = layoutOf(box, some), { layout, head } = at, before = ctx.globalAlpha, rope = cables(box, at);
-    ctx.globalAlpha = before * alpha;
+    ctx.globalAlpha = before * alpha * ropes;
     ctx.drawImage(rope.canvas, box.x - box.w * rope.left, box.y - box.h * rope.top, box.w * (1 + 2 * rope.left), box.h * (1 + 2 * rope.top));
     ctx.globalAlpha = before;
     const gap = Math.min(1.5, Math.max(0.5, layout.cell * 0.07));
     for (const it of layout.items) {
       if (it.x > size.w || it.x + it.w < 0) continue;
-      const a = alpha * host.lit(it.key), bold = host.hover === it.key || host.chosen === it.key;
+      const a = alpha * cloth * host.lit(it.key), bold = host.hover === it.key || host.chosen === it.key;
       if (it.round) { knot(it.key, it.x + it.w / 2, it.y + it.h / 2, Math.min(it.w, it.h) * (bold ? 0.44 : 0.36), { alpha: a }); continue; }
       if (!cell(it.key.slice(9), it.x + gap / 2, it.y, it.w - gap, it.h, { alpha: a })) plain(it, a * 0.5, gap);
     }

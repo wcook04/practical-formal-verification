@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does this entry in the failure log identify a failed plan? · Practical Formal Verification</title>
   <meta name="description" content="body_bounded_autonomy_campaign_packet_is_failed_digest_record answers this, and is proved to follow its rule for every input. Includes only dictionary rows with a present digest in the repeated-failure ledger and…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does this entry in the failure log identify a failed plan?</h1>
 <p>Includes only dictionary rows with a present digest in the repeated-failure ledger and negative-case preparation.</p>
-<p>Function: <code>body_bounded_autonomy_campaign_packet_is_failed_digest_record</code>. Kind: a test compiled from the Python. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/predicates.rt#L749-L755">formal/rattle/predicates.rt, lines 749 to 755</a>:</p>
+<p>Function: <code>body_bounded_autonomy_campaign_packet_is_failed_digest_record</code>. Kind: a test compiled from the Python. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/predicates.rt#L749-L755">formal/rattle/predicates.rt, lines 749 to 755</a>:</p>
 <pre>// bounded_autonomy_campaign_packet
 fn body_bounded_autonomy_campaign_packet_is_failed_digest_record(v0: u32, v1: u32) -&gt; bool
     ensures { result ≡ (((eqb v0 6) || (eqb v0 11)) &amp;&amp; (leb 7 v1)) }

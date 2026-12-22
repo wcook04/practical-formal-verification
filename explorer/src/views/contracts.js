@@ -1,16 +1,15 @@
-// Every proved Rattle contract. First the whole set as one figure, the picture
+// Every proved Rattle contract. First one of them, large, with what light, dark
+// and the four colours mean; then the whole set as one figure, the picture
 // of every rule sorted by what the rule says, which is also a filter; then
-// five to open first; then the list, by
-// component, searched and filtered from one slim bar that stays in view; then
+// four to open first; then the list, by component, searched and filtered from one slim bar that stays in view; then
 // the shared code, one part at a time. The filters live in the URL. How many
 // rows were showing and which one was opened live in ctx.memory, so Back
 // returns to the same row.
 
 import { ApiError, apiPath, getEnvelope } from '../api.js';
 import { listbox } from '../controls.js';
-import { h, put } from '../dom.js';
+import { fold, h, put } from '../dom.js';
 import { count, setLabels } from '../evidence.js';
-import { withTerms } from '../glossary.js';
 import { ensuresOf, ruleText, signatureOf, typed } from '../rule-line.js';
 import { byFamily, ownersInOrder, searchWords, selectContracts, asks, whyFound } from '../lists.js';
 import { SHAPE, SHAPES, shapesOf } from '../rule-shape.js';
@@ -22,9 +21,9 @@ import { flowList } from './contractparts.js';
 import { contractField } from './contract-field.js';
 import { contractPicks, specimen } from './contract-picks.js';
 import { failure } from './component.js';
-import { backToResults, familyWords, keepList, keepPlace, kindMark, marked, markedCode, rattleCode, rowKeys, searchBox, welcomeBack } from './listparts.js';
+import { backToResults, familyWords, filterButton, keepList, keepPlace, kindMark, marked, markedCode, rattleCode, rowKeys, searchBox, sentence, underHeader, welcomeBack } from './listparts.js';
 
-const PAGE = 60;
+const PAGE = 40;
 // Words the empty page suggests. tests/acceptance.py searches for each of them.
 export const SUGGESTED = ['token', 'budget'];
 const KEYS = ['q', 'rule', 'kind', 'family', 'owner'];
@@ -141,7 +140,6 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
       { id: 'kind', label: 'Kind', axis: 'What the function’s answer is used for', groups: kindsHere.map((id) => ({ id, label: kindTitle(id), mark: () => h('span', { class: `lb-mark kind--${id}` }, kindMark(id)) })) },
       { id: 'family', label: 'Family', axis: 'Family of the component that calls it', groups: [...families, 'shared'].map((id) => ({ id, label: groupName(id) })) },
     ],
-    how: h('p', { class: 'fld__key' }, KINDS.filter((k) => kindsHere.includes(k)).map((k) => h('span', { class: `kind--${k}` }, kindMark(k), kindTitle(k))), kindsHere.some((k) => !KINDS.includes(k)) ? h('span', {}, h('i', { class: 'kmark is-grey', 'aria-hidden': 'true' }), 'Only in shared code') : null),
     card: (c, same) => [
       h('div', { class: 'fld__cardtop' }, thumbs.thumbFor(c.name, { size: 88, label: false }), h('div', {},
         h('p', { class: `fld__cardrule${c.question ? ' is-question' : ''}` }, asks(c)),
@@ -151,17 +149,19 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
       others(c, same),
     ],
     // The heading folds away with the figure; the same filter in the bar takes the keyboard's place.
-    onGroup: (key, id) => { state[key] = id; if (key === 'family') state.owner = ''; commit(); picks[key]?.querySelector('button')?.focus({ preventScroll: true }); },
+    onGroup: (key, id) => { state[key] = id; if (key === 'family') state.owner = ''; commit(); filters.focus(key); },
   });
-  const kindButton = (k, words) => h('button', { type: 'button', class: `kk kind--${k}${words ? '' : ' kk--small'}`, 'data-kind': k, 'aria-pressed': 'false', onclick: () => { state.kind = state.kind === k ? '' : k; commit(); if (!kindKey.getClientRects().length) picks.kind?.querySelector('button')?.focus({ preventScroll: true }); } },
-    kindMark(k), h('span', { class: 'kk__name' }, kindTitle(k)), ' ', h('span', { class: 'kk__n figures' }), words ? h('span', { class: 'kk__plain' }, words) : null);
-  const sharedOnly = kindsHere.filter((k) => !KINDS.includes(k));
+  // The colours, said once: what each kind is, and a press shows only that kind.
+  const kindButton = (k) => h('button', { type: 'button', class: `kk kind--${k}`, 'data-kind': k, 'aria-pressed': 'false', onclick: () => { state.kind = state.kind === k ? '' : k; commit(); if (!kindKey.getClientRects().length) filters.focus('kind'); } },
+    kindMark(k), h('span', { class: 'kk__name' }, kindTitle(k)), ' ', h('span', { class: 'kk__n figures' }), h('span', { class: 'kk__plain' }, `${kindPlain(k).replace(/^./, (s) => s.toUpperCase())}.`));
+  const sharedOnly = kindsHere.filter((k) => !KINDS.includes(k)), sharedOnlyN = all.filter((c) => sharedOnly.includes(c.kind)).length;
   const kindKey = h('div', { class: 'kindkey', role: 'group', 'aria-label': 'Kinds of contract, press one to show only it' },
-    KINDS.filter((k) => kindsHere.includes(k)).map((k) => kindButton(k, `${kindPlain(k).replace(/^./, (s) => s.toUpperCase())}.`)),
-    sharedOnly.length ? h('div', { class: 'kindkey__rest' }, h('p', { class: 'kindkey__resthead' }, 'Only in shared code'), h('div', { class: 'kindkey__restlist' }, sharedOnly.map((k) => kindButton(k)))) : null);
+    h('p', { class: 'ctl-kicker' }, 'Colour: what the answer is used for'),
+    KINDS.filter((k) => kindsHere.includes(k)).map(kindButton),
+    sharedOnly.length ? h('p', { class: 'kindkey__rest' }, h('i', { class: 'kmark is-grey', 'aria-hidden': 'true' }), `Grey: ${sharedOnlyN} contracts of ${sharedOnly.length} kinds found only in shared code.`) : null);
 
   /* ---- The bar --------------------------------------------------------------- */
-  const search = searchBox({ id: 'ct-find', value: state.q, label: 'Search contracts', placeholder: 'Search: a word, a function, a component', onSearch: (q) => { state.q = q; commit(); } });
+  const search = searchBox({ id: 'ct-find', value: state.q, label: 'Search contracts', placeholder: window.innerWidth < 600 ? 'Search contracts' : 'Search: a word, a function, a component', onSearch: (q) => { state.q = q; commit(); } });
   const kindOptions = [{ value: '', label: 'every kind' }, ...kindsHere.map((k) => ({ value: k, label: kindTitle(k), mark: () => h('span', { class: `lb-mark kind--${k}` }, kindMark(k)) }))];
   const familyOptions = [{ value: '', label: 'every family' }, ...[...families, 'shared'].map((f) => ({ value: f, label: groupName(f) }))];
   const ownerOptions = [{ value: '', label: 'every component' },
@@ -170,9 +170,10 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
   const ruleOptions = [{ value: '', label: 'any' }, ...SHAPES.map((x) => ({ value: x.id, label: x.short }))];
   const pick = (key, options, label, prefix) => listbox({ value: state[key], options, label, prefix, className: `lb-pick lb-pick--${key}`, onChange: (v) => { state[key] = v; commit(); } });
   const picks = { rule: pick('rule', ruleOptions, 'What the rule says', 'Rule:'), kind: pick('kind', kindOptions, 'Kind', 'Kind:'), family: pick('family', familyOptions, 'Family', 'Family:'), owner: pick('owner', ownerOptions, 'Component', 'In:') };
+  const filters = filterButton(picks);
   const status = h('p', { class: 'lb-count figures', role: 'status', 'aria-live': 'polite' });
   const resetButton = h('button', { type: 'button', class: 'lb-reset', 'aria-label': 'Reset search and filters', onclick: reset }, 'Reset');
-  const bar = h('section', { class: 'lb', 'aria-label': 'Search and filters' }, search.el, picks.rule, picks.kind, picks.family, picks.owner, status, resetButton);
+  const bar = h('section', { class: 'lb', 'aria-label': 'Search and filters' }, search.el, filters.el, picks.rule, picks.kind, picks.family, picks.owner, status, resetButton);
 
   /* ---- The list -------------------------------------------------------------- */
   const list = h('div', { class: 'ct-list', id: 'ct-list' });
@@ -259,6 +260,7 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
     for (const k of ['rule', 'kind', 'family', 'owner']) { picks[k].set(state[k]); picks[k].classList.toggle('is-set', Boolean(state[k])); }
     status.textContent = active() ? `${number(hits.length)} of ${number(all.length)} match` : `${number(all.length)} contracts`;
     resetButton.disabled = !active();
+    filters.mark(['rule', 'kind', 'family', 'owner'].filter((k) => state[k]).length, active());
     put(listHead, active() ? `${count(hits.length, 'contract')} that ${hits.length === 1 ? 'matches' : 'match'}` : 'Every contract, by component');
     listHead.hidden = !hits.length;
     if (first) first.hidden = active();
@@ -290,22 +292,17 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
   }
 
   const hosts = owners.filter((o) => o.shared).map((o) => hostBlock(rattle.shared.find((s) => s.host_id === o.id), o, state.owner === o.id, hrefPlain));
-  const parts = t.component_contracts ?? all.filter((c) => c.owner.type !== 'shared').length, sharedN = t.shared_contracts ?? all.length - parts;
-  const shown1 = specimen({ all, hrefOf: hrefPlain, code: h('span', { class: 'spec__code' }) });
+  const sharedN = t.shared_contracts ?? all.filter((c) => c.owner.type === 'shared').length;
+  const shown1 = specimen({ all, hrefOf: hrefPlain, detail: (words) => fold('How the square is laid out, and the rule as it is written', { cls: 'spec__more' }, words, h('p', { class: 'spec__code' })) });
   put(page,
-    h('header', { class: 'ctl-head' }, h('h1', { class: 'page-title' }, `${number(t.contracts ?? all.length)} contracts, each proved for every possible input`)),
+    h('header', { class: 'ctl-head' }, h('h1', { class: 'page-title' }, `${number(t.contracts ?? all.length)} contracts, each proved for every possible input`),
+      h('p', { class: 'page-lede' }, sentence('A {contract} is a small function with one or more rules about what it returns. The proofs were made by {rattle|Rattle}, a {prover}.'))),
     h('div', { class: 'ctl-main' }, bar,
-      h('div', { class: `ctl-intro${shown1 ? '' : ' ctl-intro--one'}` },
-        h('div', { class: 'ctl-intro__words' },
-          h('p', { class: 'page-lede ctl-lede' }, withTerms('A {contract} is a small function and one or more rules about what it must return. The {prover} {rattle|Rattle} has proved that each function here follows its rules, whatever inputs it is given.')),
-          h('p', { class: 'sum__note' }, h('strong', {}, `${number(t.contracts ?? all.length)} = ${number(parts)} in the ${t.components ?? rows.byId.size} components + ${number(sharedN)} in shared code.`),
-            t.values != null ? ` ${number(t.values)} compute a number, such as a total. Most of the others answer yes or no.` : null),
-          h('p', { class: 'sum__note' }, h('strong', {}, 'Each square below stands for all the inputs of one function.'), ' Light is yes and dark is no. For a number, lighter is larger. The inputs divide the square into columns and lines, as in the picture here.')),
-        shown1),
-      field.el, kindKey, first, listSection),
+      h('div', { class: `ctl-intro${shown1 ? '' : ' ctl-intro--one'}` }, shown1, kindKey),
+      field.el, first, listSection),
     hosts.length ? h('section', { class: 'pg-section ctl-hosts', id: 's-shared', 'aria-labelledby': 'h-shared' },
       h('h2', { id: 'h-shared' }, 'What the shared code is for'),
-      h('p', { class: 'pg-note' }, `${count(hosts.length, 'part')} of the program belong to no single component. Open one for its contracts, the order they are used in and what is not proved about it.`),
+      h('p', { class: 'pg-note' }, `${number(sharedN)} of the contracts are in ${count(hosts.length, 'part')} of the program that belong to no single component. Open one for its contracts, the order they are used in and what is not proved about it.`),
       h('div', { class: 'ctl-hosts__list' }, hosts)) : null);
   draw();
   picks.rule.hidden = !shapes;
@@ -323,11 +320,12 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
     const n = (id) => all.filter((c) => c.shape === id).length;
     keepPlace('.ctl-row', () => { draw(); field.start(all.map((c) => ({
       c, group: { rule: c.shape, kind: c.kind, family: c.owner.type === 'shared' ? 'shared' : c.family }, run: shapes.get(c.name).conditions,
-    })), withTerms(`${number(n('every'))} of them have the same form: the answer is yes only when every condition is true. The other ${number(all.length - n('every'))} have a different form.`)); });
+    })), `Light is yes and dark is no. For a number, lighter is larger. In ${number(n('every'))} of them the answer is yes only when every condition is true.`); });
   }).catch((error) => { if (!signal?.aborted) field.fail(error); });
   if (cameTo) welcomeBack(document.getElementById(cameTo)?.closest('.ctl-row'));
   const keys = rowKeys(search, page, '.ctl-row > a');
-  return () => { keys(); search.stop(); field.destroy(); };
+  const stands = underHeader(page);
+  return () => { stands(); keys(); search.stop(); field.destroy(); };
 }
 
 /** One part of the shared code: what it is for, then what is inside, which opens. */

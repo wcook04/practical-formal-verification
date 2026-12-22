@@ -35,25 +35,24 @@ const EXAMPLES = {
   outcomes: { name: 'governance_group_blocks_from_dependencies', says: 'Yes or no, written by hand: does a test of the program’s work pass, or may a saved result be used?', asks: 'Must this group of tasks stop because groups it waits for have failed? If its job is to combine or judge their results, only when all of them have. Otherwise, as soon as one has.' },
   values: { name: 'forecast_split_finding_code', says: 'A number, by an exact formula.', asks: 'Which dates of a forecast are wrong? The answer is 0, 1, 2 or 3, as in section 3.' },
 };
-export const EXAMPLE_NAMES = Object.values(EXAMPLES).map((e) => e.name);
 
-/** The four kinds as bars on one scale, each with a real contract. `texts` maps a name to its first rule's text. */
-export function kindFigure(kinds, texts = new Map()) {
+/** The four kinds as bars on one scale, each with a real contract. */
+export function kindFigure(kinds) {
   const top = 300, back = '/guide#many';
   const bar = (kind, count) => h('div', { class: `gd-kind__bar kind--${kind}`, style: `--share:${count / top}` }, h('i', {}), h('b', {}, n(count)));
   const steps = kinds.get('steps') || 0;
   return h('div', { class: 'gd-kinds' },
     h('div', { class: 'gd-kind gd-kind--head', 'aria-hidden': 'true' }, h('span', {}, 'Kind'), h('span', { class: 'gd-kind__scale' }, 'Contracts of this kind'), h('span', {}, 'One of them')),
     FOUR.map((kind) => {
-      const e = EXAMPLES[kind], text = texts.get(e.name);
+      const e = EXAMPLES[kind];
       return h('div', { class: 'gd-kind' },
         h('div', { class: 'gd-kind__name' }, contractGlyph(kind), h('div', {}, h('b', {}, kindOne(kind)), h('span', {}, e.says))),
         bar(kind, kinds.get(kind) || 0),
-        h('div', { class: 'gd-kind__one' }, h('p', {}, e.asks), text && kind !== 'values' ? [h('span', { class: 'gd-kind__what' }, kind === 'predicates' ? 'The Python it was written from:' : 'Its rule:'), h('code', { class: 'gd-kind__rule' }, codeWords(text, kind === 'predicates' ? 'python' : 'rattle'))] : null,
-          h('a', { href: contractHref(e.name, back), 'data-route': '' }, kind === 'values' ? 'Open this contract' : 'Open that contract', h('span', { class: 'sr-only' }, `: ${e.name}`))));
+        h('div', { class: 'gd-kind__one' }, h('p', {}, e.asks),
+          h('a', { href: contractHref(e.name, back), 'data-route': '' }, 'Open this contract', h('span', { class: 'sr-only' }, `: ${e.name}`))));
     }),
     h('div', { class: 'gd-kind gd-kind--rest' }, h('div', { class: 'gd-kind__name' }, contractGlyph('protocol'), h('div', {}, h('b', {}, 'Steps in shared code'), h('span', {}, 'Found only outside the 88 components.'))),
-      bar('protocol', steps), h('div', { class: 'gd-kind__one' }, h('p', {}, 'What comes next when a saved result is written? Write, read back, compare, then replace the old file.'), h('a', { href: contractHref('write_transition', back), 'data-route': '' }, 'Open that contract', h('span', { class: 'sr-only' }, ': write_transition')))));
+      bar('protocol', steps), h('div', { class: 'gd-kind__one' }, h('p', {}, 'What comes next when a saved result is written? Write, read back, compare, then replace the old file.'), h('a', { href: contractHref('write_transition', back), 'data-route': '' }, 'Open this contract', h('span', { class: 'sr-only' }, ': write_transition')))));
 }
 
 /** One column to a component, as tall as the contracts it calls. Arrow keys and the pointer read a column; Enter opens it. */

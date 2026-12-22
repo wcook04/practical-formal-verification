@@ -32,6 +32,7 @@
 .pw-card:is([data-size="rule"], [data-size="both"]) .pw-rule { margin-top: 2px; }
 .pw-card[data-size="asked"] :is(.pw-ask, .pw-head) { display: inline; margin: 0 8px 0 0; }
 .pw-card[data-size="asked"] { font-size: 15.5px; line-height: 20px; }
+.is-least .pw-card[data-size="asked"], .is-least .pw-card:not([data-size="full"]) .pw-ask { font-size: 13.5px; line-height: 17px; }
 /* Beside the text the name of the function is on the lit line already. */
 .pw-card--asks[data-size="full"] .pw-own, .is-slim[data-size="full"] .pw-rule { display: none; }
 .pw-card[data-size="full"] .pw-ask { font-size: 18px; line-height: 23px; margin-bottom: 3px; }

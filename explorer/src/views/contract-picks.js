@@ -4,8 +4,7 @@
 // tests/lists.test.mjs checks them: each names a stretch of an axis and the
 // inputs it stands for.
 
-import { contractGlyph, h } from '../dom.js';
-import { kindOne } from '../rattle.js';
+import { h } from '../dom.js';
 import { thumbFor } from '../thumbs.js';
 
 const SIZE = 196;
@@ -50,15 +49,24 @@ const side = (name, { title, at }) => [
   h('span', { class: `sided__title sided__title--${name}` }, title),
 ];
 
-/** The first of them large, beside its text: how a picture, a rule and a proof belong together. */
-export function specimen({ all, hrefOf, code }) {
+/**
+ * The first of them large, with its question, its rule and what light and dark
+ * mean. `detail(words)` holds the rest: how the square is laid out and where
+ * the picture comes from.
+ */
+export function specimen({ all, hrefOf, detail }) {
   const p = PICKS[0], c = all.find((x) => x.name === p.name);
   if (!c) return null;
-  return h('a', { class: `spec kind--${c.kind}`, 'data-of': c.name, href: hrefOf(c), 'data-route': '' },
-    h('span', { class: 'sided', style: '--size:132px', 'aria-hidden': 'true' }, h('span', { class: 'sided__plane' }, thumbFor(p.name, { size: 132, label: false }), side('x', p.x), side('y', p.y))),
-    h('span', { class: 'spec__words' }, h('span', { class: 'spec__asks' }, p.question), code,
-      h('span', { class: 'spec__proved' }, p.rule),
-      h('span', { class: 'spec__proved' }, 'The square has a place for each of the 16 combinations of the four inputs. It is light where the function returns true. In each half, the right side is for a test that is in the project, and the top is for a report that says the result was looked at. Each dot is a worked example.')));
+  return h('div', { class: `spec kind--${c.kind}`, 'data-of': c.name },
+    h('a', { class: 'spec__go', href: hrefOf(c), 'data-route': '' },
+      h('span', { class: 'sided', style: `--size:${SIZE}px`, 'aria-hidden': 'true' }, h('span', { class: 'sided__plane' }, thumbFor(p.name, { size: SIZE, label: false }), side('x', p.x), side('y', p.y))),
+      h('span', { class: 'spec__words' }, h('span', { class: 'ctl-kicker' }, 'One of them'), h('span', { class: 'spec__asks' }, p.question),
+        h('span', { class: 'spec__rule' }, p.rule),
+        h('span', { class: 'spec__see' }, 'Light: the report is flagged. Dark: it isn’t. Each dot is a worked example.'))),
+    detail([
+      h('p', {}, 'The square has a place for each of the 16 combinations of the four inputs. In each half, the right side is for a test that is in the project, and the top is for a report that says the result was looked at.'),
+      h('p', {}, 'The worked examples are stored with each contract. The pictures are worked out on this page from the contract’s text; the proof is Rattle’s, and it covers every input at once.'),
+    ]));
 }
 
 /** The others, for the contracts in `all`. Null when none of them is there. */
@@ -74,7 +82,5 @@ export function contractPicks({ all, hrefOf }) {
         h('span', { class: 'pick__words' },
           h('span', { class: 'pick__question' }, p.c.question || p.question),
           h('span', { class: 'pick__rule' }, p.rule),
-          h('span', { class: 'pick__see' }, p.see),
-          h('span', { class: 'pick__kind' }, contractGlyph(p.c.kind), `${kindOne(p.c.kind)} in ${p.c.owner.type === 'shared' ? `shared code, ${p.c.ownerTitle}` : p.c.ownerTitle}`)))))),
-    h('p', { class: 'picks__note' }, 'The ringed dots are worked examples stored with each contract. The pictures are worked out on this page from the contract’s text; the proof is Rattle’s, and it covers every input at once.'));
+          h('span', { class: 'pick__see' }, p.see)))))));
 }

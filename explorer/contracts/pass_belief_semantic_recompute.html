@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does every belief link to a matching reward, task attempt and rerun? · Practical Formal Verification</title>
   <meta name="description" content="pass_belief_semantic_recompute answers this, and is proved to follow its rule for every input. Passes semantic recomputation only when standalone trajectory reward references are coherent and no joined belief row…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does every belief link to a matching reward, task attempt and rerun?</h1>
 <p>Passes semantic recomputation only when standalone trajectory reward references are coherent and no joined belief row carries a reason code.</p>
-<p>Function: <code>pass_belief_semantic_recompute</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/outcomes/agent_reliability_and_safety.rt#L458-L464">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 458 to 464</a>:</p>
+<p>Function: <code>pass_belief_semantic_recompute</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/outcomes/agent_reliability_and_safety.rt#L458-L464">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 458 to 464</a>:</p>
 <pre>// belief_state_process_reward_replay
 fn pass_belief_semantic_recompute(references_clean: bool, chains_clean: bool) -&gt; bool
     ensures { result ≡ (references_clean &amp;&amp; chains_clean) }

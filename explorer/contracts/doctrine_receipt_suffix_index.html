@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many leading parts of a file path are cut so it starts at the results folder? · Practical Formal Verification</title>
   <meta name="description" content="doctrine_receipt_suffix_index answers this, and is proved to follow its rule for every input. Convert the reverse position of the last receipts path component to a forward slice index.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many leading parts of a file path are cut so it starts at the results folder?</h1>
 <p>Convert the reverse position of the last receipts path component to a forward slice index. A reverse position outside the path yields zero in the total kernel.</p>
-<p>Function: <code>doctrine_receipt_suffix_index</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/values.rt#L377-L384">formal/rattle/values.rt, lines 377 to 384</a>:</p>
+<p>Function: <code>doctrine_receipt_suffix_index</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/values.rt#L377-L384">formal/rattle/values.rt, lines 377 to 384</a>:</p>
 <pre>// executable_doctrine_grammar
 fn doctrine_receipt_suffix_index(part_count: u32, reverse_index: u32) -&gt; u32
     ensures exact { result ≡ part_count - 1 - reverse_index }

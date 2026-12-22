@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many example plans got the verdict they should, once this one is counted? · Practical Formal Verification</title>
   <meta name="description" content="accumulate_bridge_observed_fixtures answers this, and is proved to follow its rule for every input. Accumulates the accepted positive fixtures and the observed negative fixtures independently.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many example plans got the verdict they should, once this one is counted?</h1>
 <p>Accumulates the accepted positive fixtures and the observed negative fixtures independently. The two resulting counts populate the report and determine whether every row in its lane met expectations.</p>
-<p>Function: <code>accumulate_bridge_observed_fixtures</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/values.rt#L1-L9">formal/rattle/values.rt, lines 1 to 9</a>:</p>
+<p>Function: <code>accumulate_bridge_observed_fixtures</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/values.rt#L1-L9">formal/rattle/values.rt, lines 1 to 9</a>:</p>
 <pre>// bridge_campaign_dag_validation
 fn accumulate_bridge_observed_fixtures(count: u32, observed: bool) -&gt; u32
     ensures exact { result ≡ cond (observed &amp;&amp; ltb count 4294967295) (count + 1) count }

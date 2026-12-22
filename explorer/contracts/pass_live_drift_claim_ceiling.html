@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does the policy grant no extra powers, leave file text out and allow only exact copies? · Practical Formal Verification</title>
   <meta name="description" content="pass_live_drift_claim_ceiling answers this, and is proved to follow its rule for every input. The live-source drift claim ceiling passes exactly when all forbidden authority flags are explicitly false, receipt bodies…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does the policy grant no extra powers, leave file text out and allow only exact copies?</h1>
 <p>The live-source drift claim ceiling passes exactly when all forbidden authority flags are explicitly false, receipt bodies are explicitly excluded, and the imported body is designated an exact copy.</p>
-<p>Function: <code>pass_live_drift_claim_ceiling</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/behavior/import_projection_and_drift.rt#L9-L15">formal/rattle/behavior/import_projection_and_drift.rt, lines 9 to 15</a>:</p>
+<p>Function: <code>pass_live_drift_claim_ceiling</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/behavior/import_projection_and_drift.rt#L9-L15">formal/rattle/behavior/import_projection_and_drift.rt, lines 9 to 15</a>:</p>
 <pre>// batch10_live_source_drift_capsule
 fn pass_live_drift_claim_ceiling(authority_flags_clear: bool, receipt_excludes_body: bool, exact_copy_only: bool) -&gt; bool
     ensures { result ≡ (authority_flags_clear &amp;&amp; (receipt_excludes_body &amp;&amp; exact_copy_only)) }

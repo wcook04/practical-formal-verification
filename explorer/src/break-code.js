@@ -23,8 +23,10 @@ const FATE = { caught: 'fails a worked example', slipped: 'passes every worked e
  * breakCode({ contract, start, changes, onChange })
  *   start     the line of the source file the text begins on
  *   onChange  (index of the change, or null for the proved function)
+ *   onRules   the reader showed or hid the rules; two lines of rules or more
+ *             start hidden, under a line that names them
  */
-export function breakCode({ contract, start, changes, onChange }) {
+export function breakCode({ contract, start, changes, onChange, onRules = () => {} }) {
   const texts = contract.text.trimEnd().split('\n'), tokens = tokensOf(contract.text), inputs = new Set(contract.inputs.map((x) => x.name));
   const starts = texts.reduce((out, l) => { out.push(out.at(-1) + l.length + 1); return out; }, [0]);
   const bodyFrom = contract.body[0].line, bodyTo = contract.text.slice(0, contract.body.at(-1).end).split('\n').length - 1;
@@ -55,6 +57,14 @@ export function breakCode({ contract, start, changes, onChange }) {
   });
   // The comment over the function names its program, which the page says in words.
   for (let n = 0; n < texts.length && /^\s*\/\//.test(texts[n]); n += 1) lines[n].hidden = true;
+  const firstRule = texts.findIndex((l) => /^\s*ensures\b/.test(l)), ruleLines = lines.filter((l, i) => i >= firstRule && l.classList.contains('bk-line--rule')), folds = contract.ensures.length > 1;
+  const more = folds ? h('button', { type: 'button', class: 'bk-rules', 'aria-expanded': 'false', onclick: () => { showRules(more.getAttribute('aria-expanded') !== 'true'); onRules(); } }) : null;
+  function showRules(on) {
+    more.setAttribute('aria-expanded', String(on));
+    more.textContent = `${on ? 'Hide' : 'Show'} its ${contract.ensures.length} rules, lines ${ruleLines[0].dataset.line} to ${ruleLines.at(-1).dataset.line}`;
+    ruleLines.forEach((l) => { l.hidden = !on; });
+  }
+  if (more) showRules(false);
   // One Tab stop; the arrow keys go from symbol to symbol.
   if (symbols[0]) symbols[0].tabIndex = 0;
   el = h('div', { class: 'dafny bk-code', onkeydown: (e) => {
@@ -63,7 +73,7 @@ export function breakCode({ contract, start, changes, onChange }) {
     e.preventDefault();
     const next = symbols[(i + by + symbols.length) % symbols.length];
     stop(next); next.focus();
-  } }, lines);
+  } }, more ? lines.flatMap((l) => (l === ruleLines[0] ? [more, l] : [l])) : lines);
   const stop = (next) => symbols.forEach((s) => { s.tabIndex = s === next ? 0 : -1; });
 
   /** The symbols that stand here in turn: the proved one, then each change. */
@@ -105,7 +115,7 @@ export function breakCode({ contract, start, changes, onChange }) {
   }
   el.classList.toggle('is-wide-no', start + texts.length > 999);
   set(null);
-  return { el, set, mark, fates, lines, count: symbols.length, focus: (index) => { const e = els.get(changes[index]?.at); if (e) { stop(e.el); e.el.focus({ preventScroll: true }); } },
+  return { el, set, mark, fates, lines, count: symbols.length, rulesShown: () => !more || more.getAttribute('aria-expanded') === 'true', focus: (index) => { const e = els.get(changes[index]?.at); if (e) { stop(e.el); e.el.focus({ preventScroll: true }); } },
     /** The type follows the length of the text; a text too long for its room scrolls inside it. */
     fit() {
       const shown = lines.filter((l) => !l.hidden).length;
@@ -116,5 +126,5 @@ export function breakCode({ contract, start, changes, onChange }) {
     /** Once, as the page opens: a light runs along the symbols that can be changed. */
     invite() { symbols.forEach((x, i) => x.style.setProperty('--i', i)); el.classList.add('is-sweep'); },
     /** The rule that is broken, lit in the text. */
-    light(ensures) { const from = ensures ? contract.text.slice(0, ensures.clause.at).split('\n').length - 1 : -1, to = ensures ? contract.text.slice(0, ensures.clause.end).split('\n').length - 1 : -2; lines.forEach((l, i) => l.classList.toggle('is-broken', i >= from && i <= to)); } };
+    light(ensures) { const from = ensures ? contract.text.slice(0, ensures.clause.at).split('\n').length - 1 : -1, to = ensures ? contract.text.slice(0, ensures.clause.end).split('\n').length - 1 : -2; lines.forEach((l, i) => l.classList.toggle('is-broken', i >= from && i <= to)); more?.classList.toggle('is-broken', Boolean(ensures)); } };
 }

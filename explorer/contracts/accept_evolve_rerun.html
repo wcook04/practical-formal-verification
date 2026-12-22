@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did this allowed change break no rules and accept some steps, no fewer than before? · Practical Formal Verification</title>
   <meta name="description" content="accept_evolve_rerun answers this, and is proved to follow its rule for every input. The execution spine accepts an in-scope policy rerun when it has no leakage regression and its positive count of accepted transition…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did this allowed change break no rules and accept some steps, no fewer than before?</h1>
 <p>The execution spine accepts an in-scope policy rerun when it has no leakage regression and its positive count of accepted transition references, including repeats, meets or exceeds the baseline.</p>
-<p>Function: <code>accept_evolve_rerun</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/decisions/formal_math_and_proof.rt#L164-L172">formal/rattle/decisions/formal_math_and_proof.rt, lines 164 to 172</a>:</p>
+<p>Function: <code>accept_evolve_rerun</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/decisions/formal_math_and_proof.rt#L164-L172">formal/rattle/decisions/formal_math_and_proof.rt, lines 164 to 172</a>:</p>
 <pre>// verifier_lab_execution_spine
 fn accept_evolve_rerun(forbidden: bool, leakage: bool, baseline: u32, rerun: u32) -&gt; bool
     ensures { result ≡ ((not forbidden) &amp;&amp; (not leakage) &amp;&amp; ltb 0 rerun &amp;&amp; leb baseline rerun) }

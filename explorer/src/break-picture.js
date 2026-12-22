@@ -22,7 +22,7 @@ export function breakPicture({ onPoint = null, scale = null } = {}) {
   const stage = h('div', { class: 'bk-pic__stage' }, canvas, dust);
   const wide = h('b', { class: 'bk-wide__n' }), wideWords = h('span', { class: 'bk-wide__words' });
   const each = h('span', { class: 'bk-wide__each' });
-  const head = h('p', { class: 'bk-wide' }, h('span', { class: 'bk-wide__main' }, wide, wideWords), each);
+  const head = h('p', { class: 'bk-wide' }, h('span', { class: 'bk-wide__main' }, wide, wideWords), each, h('span', { class: 'bk-wide__rest' }, 'What the function returns'));
   const caption = h('p', { class: 'bk-ladder__name' }, 'Width of the picture');
   const ladder = h('div', { class: 'bk-ladder', role: 'group', 'aria-label': 'The same place at each width' });
   const marker = h('span', { class: 'bk-ladder__now', 'aria-hidden': 'true' });

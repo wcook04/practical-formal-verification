@@ -61,9 +61,9 @@ export function everyReport(report) {
   const columns = [7, 6, 5, 3, 4, 2, 1, 0].map((bits) => Object.fromEntries(EVIDENCE.map((f, i) => [f.name, Boolean(bits & (4 >> i))])));
   const cells = [];
   const cell = (evidence, claims) => {
-    const inputs = { claims_pass: claims, ...evidence }, { flagged } = verdictOf(report, inputs), example = report.examples.find((e) => same(e.inputs, inputs));
-    const said = `${claims ? 'Says the test passed' : 'Doesn’t say the test passed'}; ${EVIDENCE.map((f) => `${f.says}: ${evidence[f.name] ? 'yes' : 'no'}`).join('; ')}. ${flagged ? 'Flagged' : 'Not flagged'}${example ? `. Worked example ${example.n}` : ''}`;
-    const el = h('button', { type: 'button', class: `rp-case ${flagged ? 'is-flagged' : 'is-fine'}`, 'aria-label': said, onclick: () => report.set(inputs) }, h('span', {}, flagged ? 'flag' : 'no flag'), example ? h('small', { 'aria-hidden': 'true' }, `example ${example.n}`) : null);
+    const inputs = { claims_pass: claims, ...evidence }, { flagged } = verdictOf(report, inputs);
+    const said = `${claims ? 'Says the test passed' : 'Doesn’t say the test passed'}; ${EVIDENCE.map((f) => `${f.says}: ${evidence[f.name] ? 'yes' : 'no'}`).join('; ')}. ${flagged ? 'Flagged' : 'Not flagged'}`;
+    const el = h('button', { type: 'button', class: `rp-case ${flagged ? 'is-flagged' : 'is-fine'}`, 'aria-label': said, onclick: () => report.set(inputs) }, h('span', {}, flagged ? 'flag' : 'no flag'));
     cells.push({ el, inputs });
     return h('td', {}, el);
   };

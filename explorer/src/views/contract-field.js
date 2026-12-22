@@ -22,12 +22,12 @@ const STRIP = 72;
  * `ways` is [{ id, label, axis, groups: [{ id, label, mark? }] }], the ways
  * the pictures can be stood; the first is by rule. `hrefOf(contract)` is
  * where a picture leads, `card(contract, same)` what is shown beside it,
- * with how many other contracts have the same picture, `how` says how to read one, `onGroup(way, id)` a
+ * with how many other contracts have the same picture, `onGroup(way, id)` a
  * heading pressed. The contracts arrive with `start`:
  * [{ c, group: { [way]: group id }, run }], where `run` counts the rule's
  * conditions.
  */
-export function contractField({ total, ways, how: explain, hrefOf, card, onGroup, memory = {} }) {
+export function contractField({ total, ways, hrefOf, card, onGroup, memory = {} }) {
   let how = ways.some((w) => w.id === memory.arrange) ? memory.arrange : ways[0].id;
   let marks = [], spot = [];
   let layout = null, lit = null, now = -1, kin = new Set(), moving = null, keyed = false, touched = false, ready = false;
@@ -45,12 +45,10 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
   const xTitle = h('p', { class: 'fld__xtitle' });
   const arrange = segmented({ value: how, label: 'Sort the pictures by', options: ways.map((w) => ({ value: w.id, label: w.label })), onChange: (v) => { how = v; memory.arrange = v; settle({ walk: true }); } });
   // The sentence comes once the rules are sorted. Until then its place is held by one as long, so nothing below moves.
-  const finding = h('p', { class: 'fld__finding' }, h('span', { style: 'visibility: hidden', 'aria-hidden': 'true' }, `${total} of them have the same form: the answer is yes only when every condition is true. The other ${total} have a different form.`));
-  const example = h('div', { class: 'fld__how' }, explain);
+  const finding = h('p', { class: 'fld__finding' }, h('span', { style: 'visibility: hidden', 'aria-hidden': 'true' }, `Light is yes and dark is no. For a number, lighter is larger. In ${total} of them the answer is yes only when every condition is true.`));
   const el = h('figure', { class: 'fld', 'aria-labelledby': 'fld-title' },
     h('figcaption', { class: 'fld__top' },
       h('div', { class: 'fld__words' }, h('h2', { class: 'fld__title', id: 'fld-title' }, `All ${total} contracts, one picture each`), finding),
-      example,
       h('div', { class: 'fld__sort' }, h('span', { class: 'fld__sortlabel', 'aria-hidden': 'true' }, 'Sorted by'), arrange)),
     h('div', { class: 'fld__stage' }, plot, heads, xTitle), live);
 
@@ -81,8 +79,8 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
       return a.run - b.run || x.kind - y.kind || y.n - x.n || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0) || i - j;
     });
   }
-  /** As tall as leaves the heading and the key on the first screen. */
-  const roomy = () => Math.round(Math.max(270, Math.min(700, window.innerHeight - (plot.getBoundingClientRect().top + window.scrollY) - 122)));
+  /** As tall as leaves its title, its headings and the bar on one screen with it. */
+  const roomy = () => Math.round(Math.max(300, Math.min(700, window.innerHeight - 330)));
 
   function settle({ walk = false } = {}) {
     const width = plot.clientWidth;
@@ -108,8 +106,8 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
   function axisWords() {
     const all = new Map(marks.map((m) => { const p = thumbs.samePicture(m.c.name); return [p?.[0], p?.length]; }));
     const once = [...all.values()].filter((n) => n === 1).length;
-    put(xTitle, layout.mode !== 'side' ? null : `${way().axis}, one square to a rule. `,
-      all.has(undefined) ? null : `The ${total} rules make ${all.size} different pictures, and ${once} of those belong to one contract alone.`);
+    put(xTitle, layout.mode !== 'side' ? null : `${way().axis}, one square to a contract. `,
+      all.has(undefined) ? null : `The ${total} rules make ${all.size} different pictures; ${once} belong to one contract alone.`);
   }
   const tile = () => layout.pitch - Math.max(1.5, Math.min(3, layout.pitch * 0.1));
   function still() { const s = tile(); for (const [i, p] of layout.at) spot[i] = { x: p.x, y: p.y, s }; }

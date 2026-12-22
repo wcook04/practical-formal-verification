@@ -27,6 +27,16 @@ export function append(el, children) {
   return el;
 }
 
+/**
+ * Detail a first reader doesn't need, under one closed line that names it.
+ * `note` says at the right of the line how much there is ("4 runs").
+ */
+export function fold(title, { id = null, note = null, open = false, cls = '' } = {}, ...content) {
+  return h('details', { class: `fold ${cls}`.trim(), id, open },
+    h('summary', {}, h('span', { class: 'fold__name' }, title), note ? h('span', { class: 'fold__note' }, note) : null),
+    h('div', { class: 'fold__body' }, ...content));
+}
+
 const SVGNS = 'http://www.w3.org/2000/svg';
 export function svg(tag, attrs = {}, ...children) {
   const el = document.createElementNS(SVGNS, tag);
