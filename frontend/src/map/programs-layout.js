@@ -65,7 +65,7 @@ export function createLayout({ programs: P, families: F }) {
       top: insets.top || 0, bottom: insets.bottom || 0, name: lerp(13, 18.5, big), label: lerp(12, 14, big), mark: lerp(2, 3, big), read: lerp(18, 21, big),
     };
     // The side of a contract's picture beside the whole program, and beside its text.
-    home.row = lerp(46, 66, home.big); home.near = lerp(150, 210, home.big);
+    home.row = lerp(46, 66, home.big); home.near = lerp(112, 200, home.big);
     home.cover = { left: insets.left || 0, right: insets.right || 0 };
     home.sky = home.top + lerp(26, 46, roomy);
     home.plait = lerp(38, 92, Math.min(big, roomy));
@@ -350,12 +350,60 @@ export function createLayout({ programs: P, families: F }) {
     if (c.vz > 1.001) { const q = P[c.p], b = boxes(geometry(c), q); c.L = clamp(q.n - (b.gy - H / 2) / b.sy + 1, 1, q.n); c.Y = H / 2 + dy; }
     return held(c);
   }
+  /** The text moved by dy; the very same view when it already stands at its end. */
+  function scrolled(cam, dy) {
+    const to = panned(cam, 0, dy), top = (c) => geometry(c).gy(P[c.p]);
+    return Math.abs(top(to) - top(cam)) < 0.01 ? cam : to;
+  }
   const reading = (cam) => cam.vz > 1.001 && geometry(cam).sy(P[cam.p]) > home.read * 0.97;
 
   /** A program whose cards need more height than the window: it scrolls as one page. */
   const long = (cam) => cam.o === 0 && slots(cam.s, cam.l + cam.r).t > 0.98 && cardsAt(cam).vz > 1.001 && cam.vz > 1.001;
   /** Where a view settles once the hand is off it. */
-  function rested(cam) { return cam.o === 0 && slots(cam.s, cam.l + cam.r).t > 0.98 && cam.vz < cardsAt(cam).vz - 0.001 ? { ...programCam(cam.p), l: cam.l, r: cam.r, s: widest(cam), X: middle(cam), vz: cardsAt(cam).vz } : null; }
+  function rested(cam, { out = false, insets = null } = {}) {
+    // On the way out the last stretch goes by itself: the whole map stands still only in its own place.
+    if (out && cam.o === 0 && cam.s > home.s0 && cam.s <= Math.max(home.s0 * 1.7, 24)) return homeCam(insets);
+    // On the way in the last stretch goes by itself too, so no program stands half drawn.
+    if (!out && cam.o === 0 && place(cam).level === 'program' && cam.vz < cardsAt(cam).vz) return programCam(cam.p, insets);
+    return cam.o === 0 && slots(cam.s, cam.l + cam.r).t > 0.98 && cam.vz < cardsAt(cam).vz - 0.001 ? { ...programCam(cam.p), l: cam.l, r: cam.r, s: widest(cam), X: middle(cam), vz: cardsAt(cam).vz } : null;
+  }
+
+  /* ---- The rail ------------------------------------------------------------------- */
+  // One line from everything (0) to the last line of one program (1). The
+  // stops stand at the same places for every program; its text has the rest.
+  const STOPS = { whole: 0, family: 0.13, program: 0.26, lines: 0.36 };
+  const toText = (c) => { const G = geometry(c), q = P[c.p]; return { ground: G.ground, run: q.n * (G.sy(q) - G.fits(q)), sy: G.sy(q), gy: G.gy(q) }; };
+  /** How far, by scale, the family lies on the way from everything to program i. */
+  function familyAt(i, insets) { const f = P[i].aside ? null : familyCam(P[i].family, insets), end = programCam(i, insets); return f ? clamp(Math.log(f.s / home.s0) / Math.log(end.s / home.s0), 0.08, 0.92) : 0.5; }
+  /** The view at a place on the rail of program i. */
+  function railCam(v, i, insets = null) {
+    const end = programCam(i, insets), S = STOPS;
+    if (v <= 0) return homeCam(insets);
+    if (v < S.program) {
+      const u = familyAt(i, insets), first = v < S.family, k = first ? v / S.family : (v - S.family) / (S.program - S.family);
+      const mark = P[i].aside ? null : rehang(familyCam(P[i].family, insets), i), a = first || !mark ? rehang(homeCam(insets), i) : mark, b = first && mark ? mark : { ...end };
+      if (!mark) { const q = v / S.program; return held({ ...base, p: i, fx: 0.5, s: Math.exp(lerp(Math.log(a.s), Math.log(b.s), q)), X: lerp(a.X, b.X, q), l: end.l, r: end.r }); }
+      const s = Math.exp(lerp(Math.log(home.s0), Math.log(end.s), first ? k * u : u + k * (1 - u)));
+      return held({ ...base, p: i, fx: 0.5, s, X: lerp(a.X, b.X, k), l: end.l, r: end.r });
+    }
+    if (v <= S.program + 1e-6) return end;
+    const text = { ...lineCam(i, 1, insets), Y: home.topP };
+    if (v < S.lines) return { ...text, vz: Math.exp(lerp(Math.log(end.vz), Math.log(text.vz), (v - S.program) / (S.lines - S.program))) };
+    const t = toText(text), gy = t.ground + (1 - (v - S.lines) / (1 - S.lines)) * t.run, line = clamp(P[i].n + 1 - (gy - H / 2) / t.sy, 1, P[i].n);
+    return { ...text, L: line, Y: gy - (P[i].n + 1 - line) * t.sy };
+  }
+  /** Where a view stands on the rail. */
+  function railAt(cam) {
+    const S = STOPS, i = cam.p, top = widest(cam);
+    if (cam.o < 0.5 && cam.s < top * 0.985) {
+      const q = clamp(Math.log(cam.s / home.s0) / Math.log(top / home.s0), 0, 1), u = familyAt(i, null);
+      return q < u ? (q / u) * S.family : S.family + ((q - u) / (1 - u)) * (S.program - S.family);
+    }
+    const a = cardsAt(cam).vz, b = Math.max(a * 1.06, home.read / geometry({ ...cam, vz: 1 }).fits(P[i])), q = Math.log(Math.max(cam.vz, a) / a) / Math.log(b / a);
+    if (cam.o < 0.5 && q < 0.97) return S.program + clamp(q, 0, 1) * (S.lines - S.program);
+    const t = toText(cam);
+    return S.lines + clamp(t.run > 1 ? 1 - (t.gy - t.ground) / t.run : 0, 0, 1) * (1 - S.lines);
+  }
 
   /** The way from one view to another: always through the drawing itself. */
   function between(from, to) {
@@ -403,5 +451,5 @@ export function createLayout({ programs: P, families: F }) {
     return cam.vz > cardsAt(cam).vz * 1.05 ? { level: 'lines', p: P[cam.p], line: Math.round(cam.L) } : { level: 'program', p: P[cam.p], line: null };
   }
 
-  return { resize, slots, geometry, boxes, lineY, columnOf, cells, marks, threads, head, homeCam, familyCam, programCam, lineCam, contractCam, held, zoomed, panned, reading, cardsOf: cards, refit, long, rested, forget: () => home.cards?.clear(), between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
+  return { resize, slots, geometry, boxes, lineY, columnOf, cells, marks, threads, head, homeCam, familyCam, programCam, lineCam, contractCam, railCam, railAt, stops: STOPS, held, zoomed, panned, scrolled, reading, cardsOf: cards, refit, long, rested, forget: () => home.cards?.clear(), between, place, programAt, get home() { return home; }, get size() { return { w: W, h: H }; } };
 }

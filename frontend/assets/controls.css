@@ -49,7 +49,9 @@
 .numfield__step:active { background: color-mix(in oklab, var(--ink) 14%, transparent); }
 .numfield__step[data-end] { opacity: 0.4; cursor: default; }
 .numfield__input { width: 12ch; min-width: 0; height: 28px; padding: 0 4px; border: 0; border-radius: 4px; background: none; color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-small); font-variant-numeric: tabular-nums; text-align: center; }
-.numfield[data-bad] { border-color: var(--weave-red-glow); }
+.numfield[data-bad] { border-color: var(--weave-red-glow); position: relative; }
+.numfield__why { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; width: max-content; max-width: 16rem; padding: 6px 9px; border: 1px solid var(--weave-red-glow); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: 0.8125rem; line-height: 1.35; text-align: left; white-space: normal; }
+.numfield__why[hidden] { display: none; }
 @media (hover: hover) { .numfield__step:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 7%, transparent); } }
 @media (pointer: coarse) { .numfield__step { width: 40px; height: 40px; } .numfield__input { height: 40px; font-size: 16px; } .seg__option { min-height: 40px; } }
 

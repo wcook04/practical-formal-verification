@@ -47,21 +47,56 @@ export function searchBox({ id, value, label, placeholder, onSearch }) {
   const input = h('input', { type: 'search', id, value, maxlength: '160', placeholder, autocomplete: 'off', spellcheck: 'false', class: 'lb-find__input' });
   let wait = 0;
   input.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(() => onSearch(input.value), 160); });
-  return { input, el: h('div', { class: 'lb-find' }, h('label', { class: 'sr-only', for: id }, label), input), stop: () => clearTimeout(wait) };
+  /** Search for what stands in the box now, without the wait. */
+  const now = () => { clearTimeout(wait); onSearch(input.value); };
+  return { input, now, el: h('div', { class: 'lb-find' }, h('label', { class: 'sr-only', for: id }, label), input), stop: () => clearTimeout(wait) };
 }
 
 /** Mark the row a reader has come back to; the mark fades by itself. */
 export function welcomeBack(row) {
   if (!row) return;
   row.classList.add('is-back');
+  // The keyboard goes on from the row that was opened.
+  (row.matches('a') ? row : row.querySelector('a'))?.focus({ preventScroll: true });
   row.addEventListener('animationend', () => row.classList.remove('is-back'), { once: true });
 }
+
+/**
+ * A list by keyboard: Down from the search box goes to its first row, Up and
+ * Down go from row to row and back to the box, and Enter in the box opens a
+ * row that is the only one. Returns what stops it.
+ */
+export function rowKeys(search, page, selector) {
+  const go = (el) => { el.focus({ preventScroll: true }); el.closest('li')?.scrollIntoView({ block: 'nearest' }); };
+  function onKey(e) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const inBox = e.target === search.input, by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!inBox && !(by && e.target.matches?.(selector))) return;
+    if (inBox && e.key === 'Enter') { search.now(); const only = page.querySelectorAll(selector); if (only.length === 1) { e.preventDefault(); only[0].click(); } return; }
+    if (!by || (inBox && by < 0)) return;
+    if (inBox) search.now();
+    const all = [...page.querySelectorAll(selector)], next = inBox ? all[0] : all[all.indexOf(e.target) + by];
+    if (!next && !(by < 0 && !inBox)) return;
+    e.preventDefault();
+    if (next) go(next); else search.input.focus();
+  }
+  page.addEventListener('keydown', onKey);
+  return () => page.removeEventListener('keydown', onKey);
+}
+
+/** The order of a list as last shown, kept for this tab, so that a page opened from it can step to the next. */
+const ORDER = 'pfv-list-order';
+export function keepList(at, names) { try { sessionStorage.setItem(ORDER, JSON.stringify({ at, names })); } catch { /* private mode: the page steps through its own component */ } }
+export function keptList(from) { try { const o = JSON.parse(sessionStorage.getItem(ORDER) || 'null'); return o && from.split('#')[0] === o.at ? o.names : null; } catch { return null; } }
 
 /** Change the page and leave the row the reader is on where it stands. */
 export function keepPlace(selector, change) {
   const row = scrollY > 0 ? [...document.querySelectorAll(selector)].find((e) => e.getBoundingClientRect().bottom > 60) : null;
   const id = row?.getBoundingClientRect().top < innerHeight ? row?.id : '', top = id ? row.getBoundingClientRect().top : 0;
+  // The rows are drawn anew; the keyboard stays on the one it was on.
+  const held = document.activeElement?.closest?.(selector)?.id;
   change();
+  if (held) document.getElementById(held)?.querySelector('a')?.focus({ preventScroll: true });
   const now = id && document.getElementById(id);
   if (now) window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: 'instant' });
 }

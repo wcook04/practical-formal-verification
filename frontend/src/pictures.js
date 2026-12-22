@@ -91,7 +91,7 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
   const legend = h('div', { class: 'pic__legend' });
   const tools = h('div', { class: 'pic__tools' });
   const title = h('h2', { class: 'sr-only' }, 'The rule, drawn over every input');
-  const el = h('figure', { class: 'pic', 'aria-label': 'Every input, coloured by the result' }, title, says, stage, cases, readout, legend, tools, under);
+  const el = h('figure', { class: 'pic', 'aria-label': 'Every input, coloured by the result' }, title, says, onPick ? h('p', { class: 'pic__hint' }, 'Press the picture to set the inputs.') : null, readout, stage, cases, legend, tools, under);
 
   // Which stretch of a plane to draw, and which inputs to hold still.
   const whole = { x: [0, U32_MAX], y: [0, U32_MAX] };
@@ -753,15 +753,18 @@ export function inputPicture({ contract, examples, given: first, onPick, under =
     for (const l of model.levels) if (l.kind === 'cut' && l.cells.some((c) => [at[l.name], given[l.name]].every((v) => v >= c.from && v <= c.to))) at[l.name] = given[l.name];
     return at;
   };
-  stage.addEventListener('pointerdown', (e) => { const at = e.button === 0 && inputsAt(e); if (!at) return; dragging = e.pointerType !== 'touch' && Boolean(model.plane); if (dragging) stage.setPointerCapture(e.pointerId); if (e.pointerType !== 'touch') onPick(at, { animate: !model.plane }); });
+  let swipe = null;
+  stage.addEventListener('pointerdown', (e) => { const at = e.button === 0 && inputsAt(e); if (!at) return; dragging = e.pointerType !== 'touch' && Boolean(model.plane); swipe = e.pointerType === 'touch' && model.plane ? e.clientX : null; if (dragging) stage.setPointerCapture(e.pointerId); if (e.pointerType !== 'touch') onPick(at, { animate: !model.plane }); });
   stage.addEventListener('click', (e) => { if (e.pointerType === 'touch') { const at = inputsAt(e); if (at) onPick(at, { animate: true }); } });
   stage.addEventListener('pointermove', (e) => {
     const at = inputsAt(e);
     stage.toggleAttribute('data-over', Boolean(at));
     if (!at) { if (hovered) { hovered = null; say(null); } return; }
+    // A finger that goes sideways sets the inputs too; up and down it scrolls the page.
+    if (swipe !== null && Math.abs(e.clientX - swipe) > 8) { swipe = null; dragging = true; stage.setPointerCapture(e.pointerId); }
     if (dragging) onPick(at, { animate: false }); else if (e.pointerType !== 'touch') { hovered = at; say(at); }
   });
-  for (const name of ['pointerup', 'pointercancel']) stage.addEventListener(name, () => { dragging = false; });
+  for (const name of ['pointerup', 'pointercancel']) stage.addEventListener(name, () => { dragging = false; swipe = null; });
   stage.addEventListener('pointerleave', () => { hovered = null; stage.removeAttribute('data-over'); say(null); });
   stage.addEventListener('keydown', (e) => {
     const by = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', 1], ArrowDown: ['y', -1] }[e.key];

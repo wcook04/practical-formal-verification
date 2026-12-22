@@ -30,7 +30,24 @@ The explorer shows saved records. Opening a page runs no component and no proof.
 | `/graph?type=&id=` | The records linked to one component, proof or saved result, drawn and listed. |
 
 Searches, filters and the chosen item are kept in the address, so a link opens the
-same view.
+same view. On a contract's page the inputs and the changed symbol are kept there too.
+
+## Mouse and keys
+
+On any page, `/` or `⌘K` (`Ctrl K`) opens the search, and `?` opens a list of every
+control. The list has a switch that turns off `/` and `?`.
+
+On the map:
+
+- Scrolling zooms. Beside the code it scrolls the code instead.
+- The lift at the left edge goes from the whole map, at the top, to the last line of a
+  program, at the foot. Drag it, or press it: it lights up, and scrolling then moves the
+  lift until you press it again or press `Esc`. A phone has no lift.
+- `←` and `→` go to the program before or after, `↑` and `↓` to its contracts. `Enter`
+  goes closer and `Esc` goes back out. On an open contract the arrows set its inputs.
+- `⌘` (`Ctrl`) and a press opens the page of a program or contract in a new tab.
+
+In the two lists, `↓` goes from the search box to the first row, and from row to row.
 
 ## How it fits together
 
@@ -68,6 +85,7 @@ There is no build step and there are no dependencies. The browser loads the modu
 | `src/rattle-mutants.js`, `src/facts.js` | One-symbol changes to a function, and the totals over all 877. |
 | `src/instrument*.js`, `src/pictures.js` | The working model on a contract's page: inputs, stepped code, rules and a picture of every input. |
 | `src/thumb*.js` | The small picture of each contract's rule, used by the map and the lists. |
+| `src/shortcuts.js` | The keys that work on every page. `src/views/finder.js` and `src/views/controls-list.js` are the panels they open. |
 | `src/controls.js`, `src/motion.js` | The site's own controls, and one clock for all movement. With reduced motion set, everything goes straight to its end state. |
 | `src/guide-*.js`, `src/tour*.js` | The figures on the How it works page, and the guided walk of the map. |
 | `src/map/` | The map's drawing: where things stand, the camera and what the pointer is on. |

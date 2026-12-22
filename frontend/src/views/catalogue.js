@@ -17,7 +17,7 @@ import { KINDS, contractHref, kindCount, kindOne, kindTitle, listWords, loadRatt
 import { programsById } from '../strip-layout.js';
 import { thumbFor } from '../thumbs.js';
 import { failure } from './component.js';
-import { backToResults, dafnyRing, familyWords, kindMark, marked, markedCode, searchBox, welcomeBack } from './listparts.js';
+import { backToResults, dafnyRing, familyWords, kindMark, marked, markedCode, rowKeys, searchBox, welcomeBack } from './listparts.js';
 import { PER, programStrips } from './program-strips.js';
 
 const KEYS = ['q', 'family', 'evidence_class', 'check', 'sort'];
@@ -228,8 +228,7 @@ export async function mountCatalogue(root, { url, signal, memory = {} }) {
     for (const k of KEYS) if (state[k].trim()) next.searchParams.set(k, state[k].trim()); else next.searchParams.delete(k);
     next.hash = '';
     history.replaceState(history.state, '', next.href);
-    const deep = results.getBoundingClientRect().top < bar.getBoundingClientRect().bottom;
-    const change = () => { draw(); if (deep) backToResults(results, bar); };
+    const change = () => { draw(); if (KEYS.some((k) => state[k].trim())) backToResults(results, bar); };
     if (move) glide(change); else change();
   }
   function reset() {
@@ -248,5 +247,6 @@ export async function mountCatalogue(root, { url, signal, memory = {} }) {
   let anchor = '';
   try { anchor = decodeURIComponent((url.hash || '').slice(1)); } catch { /* not a row */ }
   if (anchor || memory.last) welcomeBack(document.getElementById(anchor || rowId(memory.last))?.closest('.cat-row'));
-  return () => { search.stop(); gliding?.cancel(); strips.destroy(); wide.removeEventListener('change', resize); };
+  const keys = rowKeys(search, page, '.cat-row a.row__title');
+  return () => { keys(); search.stop(); gliding?.cancel(); strips.destroy(); wide.removeEventListener('change', resize); };
 }

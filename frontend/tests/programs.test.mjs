@@ -127,3 +127,19 @@ test('files, uses and computations join to their component; shared files stand a
   assert.equal(D.facts.lines, 15); assert.equal(D.facts.lit, 2);
   assert.deepEqual(D.facts.of('a'), { lines: 15, lit: 2, contracts: 2, computations: 1, files: ['a.py', 'b.py'] });
 });
+
+test('the lift: each place on the rail gives a view, and that view stands at the same place', () => {
+  const { L, programs } = small();
+  for (const p of programs.filter((q) => !q.aside && q.n > 400)) for (const v of [0, 0.05, 0.13, 0.2, 0.26, 0.31, 0.36, 0.5, 0.75, 1]) near(L.railAt(L.railCam(v, p.i)), v, 0.012);
+});
+test('the lift: its stops are the whole map, the family, the program and line 1, in that order', () => {
+  const { L, programs } = small(), p = programs[2], level = (v) => L.place(L.railCam(v, p.i)).level;
+  assert.deepEqual(Object.values(L.stops), Object.values(L.stops).toSorted((a, b) => a - b));
+  assert.deepEqual(['whole', 'family', 'program', 'lines'].map((k) => level(L.stops[k])), ['whole', 'family', 'program', 'lines']);
+  assert.equal(level(1), 'lines');
+});
+test('the text moved past its last line is the same view, so the wheel can leave it', () => {
+  const { L, programs } = small(), end = L.railCam(1, programs[0].i);
+  assert.equal(L.scrolled(end, -400), end);
+  assert.notEqual(L.scrolled(end, 400), end);
+});

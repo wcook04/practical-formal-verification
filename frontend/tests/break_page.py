@@ -161,7 +161,7 @@ def main() -> int:
         page.context.close()
 
         # The narrow page, and the wide one.
-        page = page_at((390, 844), scale=2)
+        page = page_at((390, 664), scale=2)
         opened(page, CLOCK)
         shot(page, "rest-390-dark")
         check("no sideways scroll at 390", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
@@ -169,8 +169,8 @@ def main() -> int:
         page.locator(".bk-sym").nth(1).click()
         page.wait_for_function(f"{WIDTH} < 60000 && {WIDTH} > 3000 && {STATE} === 'run'", timeout=60000)
         page.wait_for_timeout(100)
-        both = page.evaluate("(() => { const a = document.querySelector('.bk-line.is-changed:not(.is-broken)').getBoundingClientRect(), b = document.querySelector('.bk-pic__canvas').getBoundingClientRect(); return [a.top, a.bottom, b.top, b.bottom, innerHeight].map(Math.round); })()")
-        check("at 390 the changed line and the whole picture are both in view during the zoom", both[0] >= 40 and both[3] <= both[4], str(both))
+        both = page.evaluate("(() => { const a = document.querySelector('.bk-big').getBoundingClientRect(), b = document.querySelector('.bk-pic__canvas').getBoundingClientRect(); return [a.top, a.bottom, b.top, b.bottom, innerHeight].map(Math.round); })()")
+        check("at 390 what the change does and the whole picture are both in view during the zoom", both[0] >= 40 and both[3] <= both[4], str(both))
         shot(page, "middle-390-dark")
         page.wait_for_function(f"{STATE} === 'found'", timeout=60000)
         page.wait_for_timeout(400)

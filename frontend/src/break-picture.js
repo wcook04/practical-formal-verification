@@ -407,8 +407,25 @@ export function breakPicture({ onPoint = null, scale = null } = {}) {
     if (u < 0 || u >= 1 || v < 0 || v >= 1) return null;
     return { x: Math.min((model.cols || ALL) - 1, Math.floor(win.x + u * win.w)), y: Math.min(model.rows ? model.rows - 1 : ALL - 1, Math.floor(win.y + v * win.h)) };
   };
-  stage.addEventListener('pointermove', (e) => { if (model && !moving) onPoint?.(pointAt(e)); });
-  stage.addEventListener('pointerleave', () => onPoint?.(null));
+  // A press keeps the reading of one place until the next press; the arrow keys move it.
+  let kept = null;
+  const keep = (p) => { kept = p; stage.toggleAttribute('data-kept', Boolean(p)); onPoint?.(p); };
+  stage.tabIndex = 0;
+  stage.setAttribute('role', 'group');
+  stage.setAttribute('aria-label', 'Every input of the function. Arrow keys read the answer at a place; Escape stops.');
+  stage.addEventListener('pointermove', (e) => { if (model && !moving && !kept) onPoint?.(pointAt(e)); });
+  stage.addEventListener('pointerleave', () => { if (!kept) onPoint?.(null); });
+  stage.addEventListener('click', (e) => { if (!model || moving) return; const p = pointAt(e); keep(kept && p && kept.x === p.x && kept.y === p.y ? null : p); });
+  stage.addEventListener('blur', () => keep(null));
+  stage.addEventListener('keydown', (e) => {
+    const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (e.key === 'Escape' && kept) { e.preventDefault(); e.stopPropagation(); keep(null); return; }
+    if (!by || !model || moving || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault();
+    const pace = (n, size) => (size ? 1 : Math.max(1, Math.round(n / (e.shiftKey ? 5 : 40)))), inside = (v, from, n, last) => Math.max(Math.ceil(from), Math.min(Math.min(last, Math.ceil(from + n) - 1), v));
+    const p = kept ?? { x: Math.floor(win.x + win.w / 2), y: Math.floor(win.y + win.h / 2) };
+    keep({ x: inside(p.x + by[0] * pace(win.w, model.cols), win.x, win.w, (model.cols || ALL) - 1), y: inside(p.y + by[1] * pace(win.h, model.rows), win.y, win.h, (model.rows || ALL) - 1) });
+  });
 
   const theme = () => { inks = null; rungsAgain(); draw(); };
   document.addEventListener('plectis:theme', theme);
@@ -419,7 +436,7 @@ export function breakPicture({ onPoint = null, scale = null } = {}) {
   watch.observe(stage);
 
   return {
-    el, canvas, set: (next) => { set(next); size(); }, test, flight, arrive, home, go, redden, stop, clearDust, land, size,
+    el, canvas, set: (next) => { kept = null; stage.removeAttribute('data-kept'); set(next); size(); }, test, flight, arrive, home, go, redden, stop, clearDust, land, size,
     mark(ok) { for (const [n, v] of Object.entries(ok)) results.set(Number(n), v); draw(); },
     get window() { return win; }, get cells() { return down?.cells ?? 0; }, get side() { return side; }, get found() { return found; }, get moving() { return Boolean(moving); },
     /** For the acceptance run: the drawn width in pixels of the wrong input that is marked. */

@@ -39,10 +39,14 @@ html.is-map-fullscreen .topbar { display: none; }
 .mhead__line b { font-weight: 650; color: var(--ink); }
 .mhead__facts { min-width: 0; margin: 0; font-size: var(--fs-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mhead__facts:empty { display: none; }
+/* The way here and what is counted share the small row, so the name has a row of its own. */
+.mhead__over { display: flex; align-items: baseline; gap: 0 14px; min-width: 0; font-size: var(--fs-micro); }
+.mhead__over .mcrumbs { flex: none; max-width: 100%; }
+.mhead__over .mhead__facts { font-size: inherit; line-height: 1.35; color: var(--muted); }
+.mcrumbs:not([hidden]) + .mhead__facts:not(:empty) { padding-left: 14px; border-left: 1px solid var(--home-line-strong); }
 .explorer:not([data-level="whole"]) .mhead__title { font-size: 1.4375rem; }
-/* A program's title is read whole; what is counted beside it gives way. */
-@media (min-width: 700px) { .explorer[data-level="program"] .mhead__title { flex: none; max-width: 100%; } }
-@media (min-width: 700px) and (max-width: 1999px) { .explorer[data-level="program"] .mhead__title.is-long { font-size: 1.1875rem; } }
+/* A program's title is read whole, beside its picture and beside its text. */
+@media (min-width: 700px) and (max-width: 1999px) { .explorer:is([data-level="program"], [data-level="lines"]) .mhead__title.is-long { font-size: 1.1875rem; } }
 .mcrumbs ol { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; font-size: var(--fs-micro); line-height: 1.35; white-space: nowrap; }
 .mcrumbs li + li::before { content: '›'; margin: 0 8px; color: var(--muted); }
 .mcrumbs [aria-current] { color: var(--ink); }
@@ -55,6 +59,7 @@ html.is-map-fullscreen .topbar { display: none; }
 .mstep { width: 38px; height: 38px; padding: 0; border: 1px solid var(--rule-control); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: inherit; font-size: 1rem; cursor: pointer; }
 .mstep:hover { background: color-mix(in oklab, var(--ink) 6%, var(--surface)); }
 .mstep:active { transform: scale(0.96); }
+.mstep[aria-disabled="true"] { opacity: 0.4; cursor: default; background: var(--surface); transform: none; }
 .mtools { display: flex; align-items: center; justify-content: flex-end; gap: 1px; margin-right: -9px; }
 .mtool { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 27px; padding: 0; border: 0; border-radius: var(--r-md); background: none; color: var(--ink-soft); font: inherit; font-size: var(--fs-meta); cursor: pointer; }
 .mtool--word { padding: 0 9px; white-space: nowrap; }
@@ -219,6 +224,43 @@ html.is-map-fullscreen .topbar { display: none; }
 .kind--dafny.mkind { position: relative; margin-left: 13px; }
 .kind--dafny.mkind::before { content: ''; position: absolute; left: -8px; top: 7px; bottom: 7px; width: 1px; background: var(--home-line-strong); }
 
+/* ---- The lift ------------------------------------------------------------------------------------------- */
+/* A rail down the left, from the whole map to the last line of one program.
+   --at, --stop and --mark are places on it, 0 to 1. */
+.lift { position: absolute; z-index: 3; left: 0; top: 0; bottom: 0; width: 42px; background: var(--page); --cab: 28px; touch-action: none; }
+.lift[hidden] { display: none; }
+.lift__rail { position: absolute; left: 0; right: 0; top: 22px; bottom: 26px; cursor: pointer; }
+.lift__rail::before, .lift__done { content: ''; position: absolute; left: 50%; top: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--rule-strong); }
+.lift__rail::before { bottom: 0; }
+.lift__done { height: calc(var(--at) * 100%); background: color-mix(in oklab, var(--accent) 70%, var(--rule-strong)); }
+.lift__lit i { position: absolute; left: 50%; top: calc(var(--mark) * 100%); width: 12px; height: 2px; margin: -1px 0 0 -6px; background: var(--ct-ink, var(--weave-red-glow)); }
+.lift__stop { position: absolute; left: 0; top: calc(var(--stop) * 100%); height: 24px; margin-top: -12px; padding: 0; border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: var(--fs-meta); display: flex; align-items: center; white-space: nowrap; cursor: pointer; }
+.lift__stop[hidden] { display: none; }
+.lift__stop i { flex: none; width: 10px; height: 10px; margin: 0 calc((42px - 10px) / 2); box-sizing: border-box; border: 2px solid var(--rule-control); border-radius: 50%; background: var(--page); }
+.lift__stop:hover i { border-color: var(--accent); background: var(--accent); }
+.lift__stop span, .lift__says { visibility: hidden; padding: 2px 9px; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--surface); line-height: 1.35; }
+.lift__stop:hover span { border-color: var(--accent); color: var(--ink); }
+.lift:is(:hover, .is-dragged) .lift__stop span, .lift:not(.by-hand):has(.lift__cabin:focus-visible) .lift__stop span, .lift:is(:hover, .is-on, .is-new, .is-dragged) .lift__says, .lift:not(.by-hand):has(.lift__cabin:focus-visible) .lift__says { visibility: visible; }
+.lift__cabin { position: absolute; left: 50%; top: calc(var(--at) * 100%); width: var(--cab); height: calc(var(--cab) * 1.24); box-sizing: border-box; margin: calc(var(--cab) * -0.62) 0 0 calc(var(--cab) / -2); display: grid; place-items: center; border: 1.5px solid var(--ink-soft); border-top-width: 4px; border-radius: 5px; background: var(--surface); color: var(--ink-soft); cursor: grab; touch-action: none; }
+.lift__cabin::before { content: ''; position: absolute; inset: -8px; }
+.lift__cabin svg { width: 68%; height: auto; display: block; }
+.lift__cabin rect { fill: currentColor; opacity: 0.6; }
+.lift__cabin .is-lit { opacity: 1; fill: var(--kind-predicates); }
+.lift__cabin .is-lit--1 { fill: var(--kind-decisions); } .lift__cabin .is-lit--5 { fill: var(--kind-outcomes); }
+.lift__cabin:hover { border-color: var(--accent); }
+.lift:not(.by-hand) .lift__cabin:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.lift.is-dragged .lift__cabin { cursor: grabbing; }
+.lift__says { position: absolute; left: calc(50% + var(--cab) / 2 + 9px); top: calc(var(--at) * 100%); z-index: 1; width: max-content; max-width: 300px; margin: 0; transform: translateY(-50%); pointer-events: none; font-size: var(--fs-meta); color: var(--muted); }
+.lift__how { display: block; color: var(--accent); }
+.lift__says b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+/* Pressed, it has the wheel: the cabin and the way it has come are lit. */
+.lift.is-on .lift__cabin { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 24%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 34%, transparent), 0 0 20px 3px color-mix(in oklab, var(--accent) 62%, transparent); }
+.lift.is-on .lift__done { background: var(--accent); box-shadow: 0 0 9px color-mix(in oklab, var(--accent) 75%, transparent); }
+.lift.is-on .lift__says { border-color: var(--accent); }
+.explorer.is-lifting .explorer__stage { cursor: ns-resize; }
+html.is-touring .lift { visibility: hidden; }
+@media (min-width: 2000px) { .lift { width: 58px; --cab: 34px; } .lift__stop i { margin: 0 calc((58px - 10px) / 2); } .lift__lit i { width: 16px; margin-left: -8px; } }
+
 /* ---- The label by the pointer ------------------------------------------------------------------- */
 .mlabel { position: fixed; z-index: 65; top: 0; left: 0; width: max-content; max-width: min(340px, calc(100vw - 16px)); padding: 8px 12px 9px; pointer-events: none; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--surface); box-shadow: 0 6px 20px rgba(var(--ink-rgb), 0.16); font-size: var(--fs-small); line-height: 1.4; overflow-wrap: anywhere; color: var(--ink-soft); }
 .mlabel[hidden] { display: none; }
@@ -232,7 +274,7 @@ html.is-map-fullscreen .topbar { display: none; }
 @media (min-width: 2000px) {
   .mhead { height: 116px; grid-template-rows: minmax(0, 1fr) 34px; padding: 14px var(--pad) 12px; }
   .mhead__title { font-size: 2.25rem; } .explorer:not([data-level="whole"]) .mhead__title { font-size: 1.875rem; } .explorer[data-level="contract"] .mhead__title { font-size: 1.75rem; }
-  .mhead__line { font-size: 1.125rem; } .mhead__facts, .mtool, .mcrumbs ol { font-size: 0.9375rem; }
+  .mhead__line { font-size: 1.125rem; } .mhead__over, .mtool, .mcrumbs ol { font-size: 0.9375rem; }
   .mfind { width: 400px; } .mtool { height: 32px; min-width: 34px; }
   .mkey { height: 60px; font-size: 1rem; gap: 26px; } .mkey__lead { min-width: 260px; } .mkind { min-height: 52px; padding: 3px 12px; gap: 11px; } .mkind__gloss { font-size: 0.875rem; }
   .mkind__sign { width: 16px; height: 16px; }

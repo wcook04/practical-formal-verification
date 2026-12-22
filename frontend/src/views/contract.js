@@ -17,10 +17,11 @@ import { INPUT_NAMES } from '../input-names.js';
 import { num, show } from '../instrument-words.js';
 import { parseContract } from '../rattle-eval.js';
 import {
-  PROOF_REACH, RATTLE_MISSING, backWords, claimGlosses, hostId, kindOne, loadRattle, rowId, safeBack, sourceOf,
+  PROOF_REACH, RATTLE_MISSING, backWords, claimGlosses, contractHref, hostId, kindOne, loadRattle, rowId, safeBack, sourceOf,
 } from '../rattle.js';
 import { backPill, codeBlock, codeList, codeName, examplesTable, inputOrder, inputsTable, planKey, planTable } from './contractparts.js';
 import { failure } from './component.js';
+import { keptList } from './listparts.js';
 
 export async function mountContract(root, { id: name, url, signal }) {
   const page = h('div', { class: 'page page--wide ctp' }, h('p', { class: 'muted', role: 'status' }, 'Loading the contract…'));
@@ -64,9 +65,10 @@ export async function mountContract(root, { id: name, url, signal }) {
   // inputs in the table stands under it. Without one the recorded claim leads.
   const claim = rule.claim || rule.name, question = rule.question || null;
   const glosses = claimGlosses(rule.claim);
+  const steps = h('nav', { class: 'ctp-steps', 'aria-label': 'Other contracts' }, h('a', { class: 'btn btn--small', href: `/#o=${encodeURIComponent(`contract:${rule.name}`)}`, 'data-route': '' }, 'Show it on the map'));
   const top = h('div', { class: 'ctp-top' }, back,
     h('p', { class: `pg-kicker ctp-kind kind--${rule.kind}` }, contractGlyph(rule.kind), term({ decisions: 'decision', predicates: 'predicate', outcomes: 'outcome', values: 'value' }[rule.kind] ?? 'shared', kindOne(rule.kind))),
-    h('p', { class: 'ctp-name' }, codeName(rule.name, 'ctp-name__code'), copyButton(rule.name, 'Copy name')),
+    h('p', { class: 'ctp-name' }, codeName(rule.name, 'ctp-name__code'), copyButton(rule.name, 'Copy name')), steps,
     h('p', { class: 'ctp-trust' }, 'Proved in ', term('rattle'), '. Runs as Python generated from it; the generator is tested and has no proof.'));
   const header = h('header', { class: 'ctp-head' },
     question ? h('h1', { class: 'page-title ctp-question' }, question)
@@ -96,10 +98,12 @@ export async function mountContract(root, { id: name, url, signal }) {
   }
   // Three columns side by side. The parts that follow go one by one to the
   // foot of the shortest column, so that none is left standing empty.
-  const cols = live ? [h('div', { class: 'ins-col ins-pic' }, live.picture), h('div', { class: 'ins-col ins-state' }, live.inputs, live.rules), h('div', { class: 'ins-col ins-codecol' }, live.code)]
+  const cols = live ? [h('div', { class: 'ins-col ins-pic' }, live.picture), h('div', { class: 'ins-col ins-codecol' }, live.code), h('div', { class: 'ins-col ins-state' }, live.inputs, live.rules)]
     : [h('div', { class: 'ins-col ins-codecol' }, model.still), h('div', { class: 'ins-col ins-state' }, recorded, h('section', { id: 's-inputs' }, h('h2', { class: 'ins-h' }, `Inputs (${order.length})`), inputsTable(rule)))];
   const bench = h('div', { class: `ins kind--${rule.kind}${live ? '' : ' ins--still'}` }, cols);
   const parts = [[live?.inWords, 420], ...(live ? [[recorded, 0]] : []), [python, 420], ...(small ? [[examples, 150 + (plan ? 120 : 96) * (order.length + (plan ? rule.parameters.length : 0))]] : []), [key, 0], [reach, 0]].filter(([el]) => el);
+  // On a narrow page the code stands under the other two, and what follows goes on from it.
+  const last = live ? cols[1] : cols.at(-1);
   live?.attach(bench);
   const guards = callSection(rule, owner, ownerLink, source);
   put(page, top, header, bench, guards.el, small || examples.closest('.ins-pane') ? null : examples);
@@ -114,7 +118,7 @@ export async function mountContract(root, { id: name, url, signal }) {
     packed = width;
     parts.forEach(([el]) => el.remove());
     const side = getComputedStyle(bench).gridTemplateColumns.split(' ').length;
-    if (side < cols.length) { parts.forEach(([el, least]) => (cols.at(-1).clientWidth >= least || !least ? cols.at(-1) : after).append(el)); return; }
+    if (side < cols.length) { parts.forEach(([el, least]) => (last.clientWidth >= least || !least ? last : after).append(el)); return; }
     // Every way of sharing the parts among the columns is weighed by its longest column.
     const base = cols.map(foot), inside = parts.filter(([, least]) => cols.some((c) => c.clientWidth >= least));
     parts.filter((p) => !inside.includes(p)).forEach(([el]) => after.append(el));
@@ -137,7 +141,37 @@ export async function mountContract(root, { id: name, url, signal }) {
     const file = signal?.aborted ? null : await callerText(rule, { signal });
     if (!signal?.aborted) guards.show(file, !small && order.length < 4 && cases.length > 24 ? examples : null);
   }));
+  if (live) openAsLeft(live, url, order, model.contract);
+  stepsBeside(rule, from, { signal }).then((links) => { if (!signal?.aborted) steps.prepend(...links); }).catch(() => { /* the page stands without them */ });
   return () => { watch.disconnect(); live?.destroy(); };
+}
+
+/** The inputs and the changed symbol live in the address, so that Back, a reload and a shared link show the same page. */
+function keepState({ inputs, change }) {
+  const next = new URL(window.location.href);
+  next.searchParams.set('in', inputs.join('.'));
+  if (change === null) next.searchParams.delete('change'); else next.searchParams.set('change', change);
+  clearTimeout(keepState.wait);
+  const path = next.pathname;
+  keepState.wait = setTimeout(() => { if (window.location.pathname === path) history.replaceState(history.state, '', next.href); }, 200);
+}
+async function openAsLeft(live, url, order, contract) {
+  const given = (url.searchParams.get('in') || '').split('.').map(Number), change = url.searchParams.get('change');
+  if (/^\d+$/.test(change || '') && Number(change) < live.changes) await live.apply(Number(change));
+  if (given.length !== contract.inputs.length || given.some((v, i) => !Number.isInteger(v) || v < 0 || v > (contract.inputs[i].type === 'bool' ? 1 : 4294967295)) || !url.searchParams.get('in')) return;
+  live.set(Object.fromEntries(contract.inputs.map((x, i) => [x.name, given[i]])));
+}
+
+/** Links to the contract before and the one after: in the list the reader came from, else in the same component. */
+async function stepsBeside(rule, from, options) {
+  const data = (await loadRattle(options))?.data, all = data?.rule_index || [];
+  const kept = from ? keptList(from) : null, listed = kept?.includes(rule.name);
+  const names = listed ? kept : all.filter((r) => r.owner_id === rule.owner?.id).map((r) => r.name), at = names.indexOf(rule.name);
+  if (at < 0 || names.length < 2) return [];
+  const asked = new Map(all.map((r) => [r.name, r.question || r.name])), where = listed ? 'in your list' : 'of the same component';
+  const to = (name) => contractHref(name, listed ? `${from.split('#')[0]}#${rowId(name)}` : from);
+  const step = (i, word, arrow) => (names[i] ? h('a', { class: 'ctp-step', href: to(names[i]), 'data-route': '', 'aria-label': `${word} ${where}: ${asked.get(names[i])}`, title: `${word} ${where}: ${asked.get(names[i])}` }, arrow) : h('span', { class: 'ctp-step is-end', 'aria-hidden': 'true' }, arrow));
+  return [h('span', { class: 'ctp-steps__at figures' }, `${num(at + 1)} of ${num(names.length)}`, h('span', { class: 'ctp-steps__where' }, ` ${where}`)), step(at - 1, 'Before', '←'), step(at + 1, 'After', '→')];
 }
 
 /** The contract's text read into something that runs, or why it cannot. */
@@ -174,7 +208,7 @@ function modelOf(rule, { order, cases, source }) {
     const numeric = plan.rows[i].operation !== 'tag';
     return [name, { plain: supplier(plan.about(name)), note: (v, given) => (numeric && v > 9999999 ? null : plan.one(name, v, order.map((n) => given?.[n]))) }];
   }));
-  const live = instrument({ contract, start, examples, kind: rule.kind, meanings, question: rule.question || '', codeHead: head, codeFoot: foot, helpers, plan, marks: numberWords(rule, text.text), breakHref: `/break?of=${encodeURIComponent(rule.name)}&from=${encodeURIComponent(`/contracts/${rule.name}`)}` });
+  const live = instrument({ onState: keepState, contract, start, examples, kind: rule.kind, meanings, question: rule.question || '', codeHead: head, codeFoot: foot, helpers, plan, marks: numberWords(rule, text.text), breakHref: `/break?of=${encodeURIComponent(rule.name)}&from=${encodeURIComponent(`/contracts/${rule.name}`)}` });
   return { live, contract, examples, plan };
 }
 

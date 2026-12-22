@@ -88,10 +88,11 @@ export async function mountBreak(root, { url, navigate, signal }) {
 
   /* The worked examples ---------------------------------------------------------------- */
   const args = (i) => contract.inputs.map((x) => `${x.name} = ${show(examples[i][x.name])}`).join(', ');
-  const ticks = examples.map((_, i) => h('button', { type: 'button', class: 'bk-tick', onpointerenter: () => tests(i), onfocus: () => tests(i), onpointerleave: () => tests(), onblur: () => tests() }, h('span', {}, String(i + 1)), h('span', { class: 'bk-tick__m', 'aria-hidden': 'true' })));
+  const ticks = examples.map((_, i) => h('button', { type: 'button', class: 'bk-tick', 'aria-pressed': 'false', onclick: () => { keptTick = keptTick === i ? null : i; tests(i); }, onpointerenter: () => tests(i), onfocus: () => tests(i), onpointerleave: () => tests(), onblur: () => tests() }, h('span', {}, String(i + 1)), h('span', { class: 'bk-tick__m', 'aria-hidden': 'true' })));
   const testWords = h('p', { class: 'bk-tests__words' }), first = h('span', { class: 'bk-first' });
-  let hovered = null;
-  function tests(i = null) {
+  let hovered = null, keptTick = null;   // a press keeps an example's words standing until the next press
+  function tests(i = keptTick) {
+    ticks.forEach((b, k) => b.setAttribute('aria-pressed', String(k === keptTick)));
     // What one example asks is said beside the picture, where the other readings are.
     hovered = i; point(null);
     const of = plural(examples.length, 'worked example'), one = examples.length === 1;
@@ -107,7 +108,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
   const button = (words, onclick, ink = false) => h('button', { type: 'button', class: `btn${ink ? ' btn--ink' : ''}`, onclick }, words);
   function tell(kind, title, body, buttons) {
     if (kind !== 'rest') { first.hidden = true; testWords.hidden = false; }
-    const focus = acts.contains(document.activeElement);
+    const focus = acts.contains(document.activeElement) || first.contains(document.activeElement);
     verdict.dataset.state = kind;
     put(head, title); put(detail, body); put(acts, buttons);
     if (focus) acts.querySelector('button')?.focus({ preventScroll: true });
@@ -184,7 +185,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
   async function choose(index, { arrive = false } = {}) {
     run += 1; const mine = run;
     endRace(); picture.stop();
-    now = index;
+    now = index; keptTick = null;
     text.set(index); openLink.setAttribute('href', at(contractHref(name, here())));
     history.replaceState(history.state, '', at(here()));
     if (index === null) {
@@ -222,8 +223,8 @@ export async function mountBreak(root, { url, navigate, signal }) {
     settle(study); announce(head.textContent);
     if (study.fate === 'caught') { point(null); await picture.redden(); }
   }
-  /** One column: the function's own lines go to the top, so that the picture stands under them while it moves. */
-  function bringIn(top = pane.querySelector('.bk-line--body')) {
+  /** One column: the examples go to the top, with what the change does and the picture under them while it moves. */
+  function bringIn(top = pane.parentElement.querySelector('.bk-tests')) {
     const bar = Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0), seen = right.getBoundingClientRect();
     if (matchMedia('(min-width: 1080px)').matches || (seen.top >= bar && seen.bottom <= window.innerHeight)) return;
     window.scrollBy({ top: top.getBoundingClientRect().top - bar - 8, behavior: reduced() ? 'auto' : 'smooth' });

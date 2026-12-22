@@ -25,7 +25,8 @@ export async function mountGraph(root, { url, navigate, signal }) {
   const page = h('div', { class: 'page ln' }, h('p', { class: 'muted', role: 'status' }, 'Loading the links…'));
   root.append(page);
   const params = {
-    type: url.searchParams.get('type') || 'organ', id: url.searchParams.get('id') || '',
+    // The data calls a component an organ; an address may use either word.
+    type: (url.searchParams.get('type') || 'organ').replace(/^component$/, 'organ'), id: url.searchParams.get('id') || '',
     depth: url.searchParams.get('depth') || '1', max_edges: url.searchParams.get('max_edges') || '100',
     direction: url.searchParams.get('direction') || 'both', edge_kind: url.searchParams.get('edge_kind') || '',
   };
@@ -67,7 +68,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
     h('div', { class: 'ln-control' }, h('span', {}, 'Steps away'), segmented({ value: params.depth, label: 'Steps away', options: Array.from({ length: limits.graph_depth }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })), onChange: (v) => change('depth', v) })),
     h('div', { class: 'ln-control' }, h('span', {}, 'Links'), segmented({ value: params.direction, label: 'Direction of the links', options: [{ value: 'both', label: 'both ways' }, { value: 'out', label: 'from it' }, { value: 'in', label: 'to it' }], onChange: (v) => change('direction', v) })),
     listbox({ value: params.edge_kind, label: 'Kind of link', prefix: 'Kind of link:', options: [{ value: '', label: 'every kind' }, ...linkKinds([...(params.type === 'organ' ? OWN_KINDS : []), ...(meta.graph?.edge_kinds || [])]).map((k) => ({ value: k, label: linkWords(k).name }))], onChange: (v) => change('edge_kind', v) }),
-    h('div', { class: 'ln-control' }, h('span', {}, 'At most'), numberField({ value: Math.max(1, Math.min(limits.graph_edges, Number(params.max_edges) || 100)), min: 1, max: limits.graph_edges, label: 'links to show', onChange: (v) => change('max_edges', v, true) }), h('span', {}, 'links')));
+    h('div', { class: 'ln-control' }, h('span', {}, 'At most'), numberField({ value: Math.max(1, Math.min(limits.graph_edges, Number(params.max_edges) || 100)), min: 1, by: 25, max: limits.graph_edges, label: 'links to show', onChange: (v) => change('max_edges', v, true) }), h('span', {}, 'links')));
 
   const out = h('div', { class: 'ln-out' });
   const component = params.type === 'organ' ? model.byId.get(params.id) : null;
