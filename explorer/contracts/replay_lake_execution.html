@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Was this a real run of Lean and its build tool, not a stand-in for one? · Practical Formal Verification</title>
   <meta name="description" content="replay_lake_execution answers this, and is proved to follow its rule for every input. Require live mode, the absence of all three synthetic or non-live markers and both tools.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Was this a real run of Lean and its build tool, not a stand-in for one?</h1>
 <p>Require live mode, the absence of all three synthetic or non-live markers and both tools.</p>
-<p>Function: <code>replay_lake_execution</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/shared.rt#L118-L128">formal/rattle/shared.rt, lines 118 to 128</a>:</p>
+<p>Function: <code>replay_lake_execution</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/shared.rt#L118-L128">formal/rattle/shared.rt, lines 118 to 128</a>:</p>
 <pre>// replay
 fn replay_lake_execution(live: bool, nonsynthetic: bool, live_flag: bool, real_receipt: bool, lean: bool, lake: bool) -&gt; bool
     ensures { result ≡ (live &amp;&amp; nonsynthetic &amp;&amp; live_flag &amp;&amp; real_receipt &amp;&amp; lean &amp;&amp; lake) }

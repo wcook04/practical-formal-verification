@@ -15,8 +15,8 @@ const ICONS = {
 
 // Each gloss is the served description of the kind in a few words.
 const ENTRIES = {
-  decisions: ['decisions', 'a yes-or-no choice'], predicates: ['compiled predicates', 'a true-or-false test'], outcomes: ['outcome rules', 'whether a stage passed'],
-  values: ['computed values', 'a number from a formula'], shared: ['in shared code', 'outside any one program'], dafny: ['larger computations', 'proved in Dafny'],
+  decisions: ['decisions', 'a yes-or-no choice'], predicates: ['compiled predicates', 'a true-or-false test'], outcomes: ['outcome rules', 'does a step pass?'],
+  values: ['computed values', 'a number from a formula'], shared: ['in shared code', 'not in the other counts'], dafny: ['larger computations', 'proved in Dafny'],
 };
 const SHORT = { decisions: 'decisions', predicates: 'predicates', outcomes: 'outcomes', values: 'values', shared: 'shared', dafny: 'in Dafny' };
 const SHORT_ONE = { decisions: 'decision', predicates: 'predicate', outcomes: 'outcome', values: 'value' };

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did every good recipe work and every broken one fail in the expected way? · Practical Formal Verification</title>
   <meta name="description" content="fact_provider_fixture_outcome answers this, and is proved to follow its rule for every input. The provider fixture suite passes when both positive and negative cases exist, every case in each suite passes, and the…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did every good recipe work and every broken one fail in the expected way?</h1>
 <p>The provider fixture suite passes when both positive and negative cases exist, every case in each suite passes, and the negative suite includes each required case ID.</p>
-<p>Function: <code>fact_provider_fixture_outcome</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/research_and_science_replays.rt#L80-L89">formal/rattle/outcomes/research_and_science_replays.rt, lines 80 to 89</a>:</p>
+<p>Function: <code>fact_provider_fixture_outcome</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/outcomes/research_and_science_replays.rt#L80-L89">formal/rattle/outcomes/research_and_science_replays.rt, lines 80 to 89</a>:</p>
 <pre>// derived_fact_provider_runtime
 fn fact_provider_fixture_outcome(has_positive_cases: bool, has_negative_cases: bool, positives_pass: bool, negatives_pass: bool, negative_ids_complete: bool) -&gt; bool
     ensures { result ≡ (has_positive_cases &amp;&amp; (has_negative_cases &amp;&amp; (positives_pass &amp;&amp; (negatives_pass &amp;&amp; negative_ids_complete)))) }

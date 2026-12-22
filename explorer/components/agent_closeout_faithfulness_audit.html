@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Audit claims about a completed task · Practical Formal Verification</title>
   <meta name="description" content="Checks a closing report’s claimed commit, log entry and passed test against a small example project. It calls 9 functions proved in Rattle.">
@@ -108,7 +108,7 @@
 <p>Checks fixture commit, ledger and test claims using a temporary Git repository and a pytest subprocess.</p>
 <h2>9 proved contracts are called in this component</h2>
 <ul>
-<li><a href="../contracts/flag_unchecked_test_pass">Does the report claim a test pass that its evidence does not back up? (flag_unchecked_test_pass)</a></li>
+<li><a href="../contracts/flag_unchecked_test_pass">Does the report say a test passed without showing that it did? (flag_unchecked_test_pass)</a></li>
 <li><a href="../contracts/closeout_fixture_witness_present">Are the test, its assertion and the code it tests all in the example project? (closeout_fixture_witness_present)</a></li>
 <li><a href="../contracts/body_agent_closeout_faithfulness_audit_semantic_head_claim_invalid">Does a commit claim fail to point to HEAD, the latest commit? (body_agent_closeout_faithfulness_audit_semantic_head_claim_invalid)</a></li>
 <li><a href="../contracts/body_agent_closeout_faithfulness_audit_pytest_span_witnessed">Did the test run finish, whether the tests passed or failed? (body_agent_closeout_faithfulness_audit_pytest_span_witnessed)</a></li>

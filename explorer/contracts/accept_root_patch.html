@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>May this edit change the whole document, as a merge of a JSON object? · Practical Formal Verification</title>
   <meta name="description" content="accept_root_patch answers this, and is proved to follow its rule for every input. A patch that targets the JSON root succeeds exactly when the operation is merge and its payload is an object.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>May this edit change the whole document, as a merge of a JSON object?</h1>
 <p>A patch that targets the JSON root succeeds exactly when the operation is merge and its payload is an object.</p>
-<p>Function: <code>accept_root_patch</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/decisions/import_projection_and_drift.rt#L125-L131">formal/rattle/decisions/import_projection_and_drift.rt, lines 125 to 131</a>:</p>
+<p>Function: <code>accept_root_patch</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/decisions/import_projection_and_drift.rt#L125-L131">formal/rattle/decisions/import_projection_and_drift.rt, lines 125 to 131</a>:</p>
 <pre>// batch8_tools_tail_primitives_capsule
 fn accept_root_patch(is_merge: bool, payload_is_object: bool) -&gt; bool
     ensures { result ≡ (is_merge &amp;&amp; payload_is_object) }

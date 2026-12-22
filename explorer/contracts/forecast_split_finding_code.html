@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Which date errors are there: a late cutoff, an end before the start, or both? · Practical Formal Verification</title>
+  <title>Which is wrong: a forecast made too late, an event that ends before it starts, or both? · Practical Formal Verification</title>
   <meta name="description" content="forecast_split_finding_code answers this, and is proved to follow its rule for every input. Return the split diagnostic code from date ordinals: bit one for a cutoff on or after the start, and value two for an end…">
   <link rel="canonical" href="https://wcook04.github.io/practical-formal-verification/explorer/contracts/forecast_split_finding_code">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Practical Formal Verification">
   <meta property="og:url" content="https://wcook04.github.io/practical-formal-verification/explorer/contracts/forecast_split_finding_code">
-  <meta property="og:title" content="Which date errors are there: a late cutoff, an end before the start, or both?">
+  <meta property="og:title" content="Which is wrong: a forecast made too late, an event that ends before it starts, or both?">
   <meta property="og:description" content="forecast_split_finding_code answers this, and is proved to follow its rule for every input. Return the split diagnostic code from date ordinals: bit one for a cutoff on or after the start, and value two for an end…">
   <meta property="og:image" content="https://wcook04.github.io/practical-formal-verification/explorer/share/contracts/forecast_split_finding_code.png">
   <meta property="og:image:width" content="1000">
@@ -113,9 +113,9 @@
   <main id="main" tabindex="-1"></main>
   <p class="sr-only" aria-live="polite" data-announce></p>
   <noscript><div class="page">
-<h1>Which date errors are there: a late cutoff, an end before the start, or both?</h1>
+<h1>Which is wrong: a forecast made too late, an event that ends before it starts, or both?</h1>
 <p>Return the split diagnostic code from date ordinals: bit one for a cutoff on or after the start, and value two for an end preceding the start. Zero ordinates mean missing dates and suppress the corresponding diagnostic.</p>
-<p>Function: <code>forecast_split_finding_code</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/values.rt#L454-L468">formal/rattle/values.rt, lines 454 to 468</a>:</p>
+<p>Function: <code>forecast_split_finding_code</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/values.rt#L454-L468">formal/rattle/values.rt, lines 454 to 468</a>:</p>
 <pre>// finance_forecast_evaluation_spine
 fn forecast_split_finding_code(cutoff: u32, start: u32, end: u32) -&gt; u32
     ensures exact { result ≡ ((cond (ltb 0 cutoff &amp;&amp; ltb 0 start &amp;&amp; leb start cutoff) 1 0) + (cond (ltb 0 start &amp;&amp; ltb 0 end &amp;&amp; ltb end start) 2 0)) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does this export include every kind of closing record, with no problems found? · Practical Formal Verification</title>
   <meta name="description" content="pattern_assimilation_bundle_verdict answers this, and is proved to follow its rule for every input. The exported assimilation bundle passes exactly when scan and findings clear, each of the six evidence categories has…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does this export include every kind of closing record, with no problems found?</h1>
 <p>The exported assimilation bundle passes exactly when scan and findings clear, each of the six evidence categories has an entry, and policy and source checks pass.</p>
-<p>Function: <code>pattern_assimilation_bundle_verdict</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/architecture_and_navigation.rt#L114-L128">formal/rattle/outcomes/architecture_and_navigation.rt, lines 114 to 128</a>:</p>
+<p>Function: <code>pattern_assimilation_bundle_verdict</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/outcomes/architecture_and_navigation.rt#L114-L128">formal/rattle/outcomes/architecture_and_navigation.rt, lines 114 to 128</a>:</p>
 <pre>// pattern_assimilation_step
 fn pattern_assimilation_bundle_verdict(scan_ok: bool, findings_clear: bool, has_landing: bool, has_refinement: bool, has_no_refinement: bool, has_stewardship: bool, has_reentry: bool, has_next_lane: bool, policy_ok: bool, source_ok: bool) -&gt; bool
     ensures { result ≡ (scan_ok &amp;&amp; findings_clear &amp;&amp; has_landing &amp;&amp; has_refinement &amp;&amp; has_no_refinement &amp;&amp; has_stewardship &amp;&amp; has_reentry &amp;&amp; has_next_lane &amp;&amp; policy_ok &amp;&amp; source_ok) }

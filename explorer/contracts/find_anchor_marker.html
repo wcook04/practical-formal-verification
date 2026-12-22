@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Can the marked place, or all the words in its name, be found in this file’s text? · Practical Formal Verification</title>
   <meta name="description" content="find_anchor_marker answers this, and is proved to follow its rule for every input. Anchor marker lookup succeeds exactly when the marker is empty or a marker variant matches verbatim, matches a normalized heading, or…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Can the marked place, or all the words in its name, be found in this file’s text?</h1>
 <p>Anchor marker lookup succeeds exactly when the marker is empty or a marker variant matches verbatim, matches a normalized heading, or has at least one normalized token and every such token occurs as a substring of the normalized text.</p>
-<p>Function: <code>find_anchor_marker</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/decisions/formal_math_and_proof.rt#L34-L42">formal/rattle/decisions/formal_math_and_proof.rt, lines 34 to 42</a>:</p>
+<p>Function: <code>find_anchor_marker</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/decisions/formal_math_and_proof.rt#L34-L42">formal/rattle/decisions/formal_math_and_proof.rt, lines 34 to 42</a>:</p>
 <pre>// formal_evidence_cell_anchor_resolver
 fn find_anchor_marker(has_marker: bool, verbatim: bool, heading: bool, tokens: bool) -&gt; bool
     ensures { result ≡ ((not has_marker) || verbatim || heading || tokens) }

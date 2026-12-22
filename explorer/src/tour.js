@@ -17,9 +17,8 @@ import { apiPath, getEnvelope } from './api.js';
 import { h, svg } from './dom.js';
 import { closePop, term } from './glossary.js';
 import { EASE, reduced, tween } from './motion.js';
-import { thumbModel } from './thumbs.js';
 import { EDGE, cardPlace, dimPath, isSheet, keyAction, leaderOf, litBox, roomOf, spring, stepFrom } from './tour-logic.js';
-import { makeMistake } from './tour-mistake.js';
+import { makeDates } from './tour-dates.js';
 import { SHOWN, spoken, walkSteps } from './tour-steps.js';
 import { makeTowers } from './tour-towers.js';
 
@@ -60,8 +59,8 @@ export function mountTour(root, { engine, data, onStart = null, onEnd = null }) 
    */
   function picture(id) {
     if (!(id in kept)) {
-      if (id === 'mistake' && !rule) return null;
-      try { kept[id] = id === 'mistake' ? makeMistake(rule) : makeTowers(data); kept[id].ready.catch(() => { delete kept[id]; }); } catch { kept[id] = null; }
+      if (id === 'dates' && !rule) return null;
+      try { kept[id] = id === 'dates' ? makeDates(rule) : makeTowers(data); kept[id].ready.catch(() => { delete kept[id]; }); } catch { kept[id] = null; }
     }
     return kept[id];
   }
@@ -245,7 +244,7 @@ function open({ root, engine, steps: read, picture, record, done }) {
     landed.then(() => {
       if (shut || mine !== flight) return;
       landedAt = at;
-      if (step.picture === 'mistake') veil(step, mine, jump);
+      if (step.picture === 'dates') veil(step, mine, jump);
       follow(jump ? 0 : 520);
       ring.replaceChildren(h('span', { class: 'tour-ring__pulse' }));
     });
@@ -256,24 +255,15 @@ function open({ root, engine, steps: read, picture, record, done }) {
   function unveil() { shown = null; own.hidden = true; own.replaceChildren(); }
   /** Give the picture the lit part as it is now; drawn anew only when that has another size. */
   function fitOwn(it, id) {
-    const room = roomOf(area(), place.insets, view(), rim()), map = id === 'mistake' ? drawn(room) : null, size = JSON.stringify([room.width, room.height, map]);
+    const room = roomOf(area(), place.insets, view(), rim()), size = JSON.stringify([room.width, room.height]);
     Object.assign(own.style, { left: `${room.left}px`, top: `${room.top}px`, width: `${room.width}px`, height: `${room.height}px` });
-    if (shown?.it !== it || shown.size !== size) it.stand({ width: room.width, height: room.height }, map);
+    if (shown?.it !== it || shown.size !== size) it.stand({ width: room.width, height: room.height });
     shown = { id, it, size };
-  }
-  /** Where the map's own picture of the contract stands in the lit part, and how much one side of it covers. */
-  function drawn(room) {
-    const it = root.querySelector('.cloth-view[data-picture]'), over = it?.parentElement.getBoundingClientRect(), covers = thumbModel(SHOWN.contract)?.plane?.xScale;
-    if (!it || !covers) return null;
-    const [x, y, side] = it.dataset.picture.split(' ').map(Number);
-    return { x: over.left + x - room.left, y: over.top + y - room.top, side, covers: covers.hi - covers.lo + 1 };
   }
   async function veil(step, mine, jump) {
     const it = picture(step.picture);
     if (!it) return;
     await it.ready.catch(() => null);
-    // The map draws where it has just landed first, since this picture takes its place from it.
-    if (step.picture === 'mistake') await new Promise((go) => { requestAnimationFrame(() => requestAnimationFrame(go)); });
     if (shut || mine !== flight) return;
     const first = shown?.it !== it;
     if (first) { own.replaceChildren(it.el); own.hidden = false; }

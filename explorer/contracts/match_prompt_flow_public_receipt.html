@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Is this saved file a passing prompt injection check, in the expected format? · Practical Formal Verification</title>
   <meta name="description" content="match_prompt_flow_public_receipt answers this, and is proved to follow its rule for every input. A readable cached prompt-flow receipt proceeds to freshness checking only when it has the expected export schema, organ…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Is this saved file a passing prompt injection check, in the expected format?</h1>
 <p>A readable cached prompt-flow receipt proceeds to freshness checking only when it has the expected export schema, organ, passing report status and export input mode.</p>
-<p>Function: <code>match_prompt_flow_public_receipt</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/agent_reliability_and_safety.rt#L591-L598">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 591 to 598</a>:</p>
+<p>Function: <code>match_prompt_flow_public_receipt</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/outcomes/agent_reliability_and_safety.rt#L591-L598">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 591 to 598</a>:</p>
 <pre>// indirect_prompt_injection_information_flow_policy_replay
 fn match_prompt_flow_public_receipt(schema_matches: bool, organ_matches: bool, passed: bool, bundle_mode: bool) -&gt; bool
     ensures { result ≡ (schema_matches &amp;&amp; organ_matches &amp;&amp; passed &amp;&amp; bundle_mode) }

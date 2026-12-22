@@ -14,16 +14,15 @@ const SIZE = 196;
 // side, counted from the left or from the bottom.
 export const PICKS = [
   {
-    name: 'affinity_clock_distance', question: 'How far apart are two times on a clock?',
-    rule: 'The shorter way round, never more than 12 hours. 23:59 and 00:01 are 2 minutes apart.',
-    x: { title: 'One time, in minutes', at: [[0, 66.7, 'up to 1,439'], [66.7, 100, 'too large']] }, y: { title: 'The other time', at: [] },
-    see: 'Lightest: 12 hours apart.',
+    name: 'flag_unchecked_test_pass', question: 'Should this AI agent’s report be flagged?',
+    rule: 'Yes, if it says a test passed but names a different test from the one expected, doesn’t say that anyone looked at the result, or the test isn’t in the project.',
+    x: { title: 'Says the test passed', at: [[0, 50, 'no'], [50, 100, 'yes']] }, y: { title: 'Names the expected test', at: [[0, 50, 'no'], [50, 100, 'yes']] },
   },
   {
-    name: 'governance_group_blocks_from_dependencies', question: 'When is a group of tasks held up by the groups it waits for?',
-    rule: 'If it combines their results, when every one of them is blocked. Otherwise, as soon as one is.',
-    x: { title: 'Groups it waits for that are blocked', at: [[0, 50, 'waits for none'], [50, 75, 'not all'], [75, 100, 'all']] }, y: { title: 'This group', at: [[0, 50, 'any other'], [50, 100, 'combines results']] },
-    see: 'Light: held up.',
+    name: 'governance_group_blocks_from_dependencies', question: 'Must this group of tasks stop because groups it waits for have failed?',
+    rule: 'If its job is to combine or judge their results, only when all of them have. Otherwise, as soon as one has.',
+    x: { title: 'Groups it waits for that have failed', at: [[0, 50, 'waits for none'], [50, 75, 'not all'], [75, 100, 'all']] }, y: { title: 'This group', at: [[0, 50, 'any other'], [50, 100, 'combines results']] },
+    see: 'Light: it must stop.',
   },
   {
     name: 'bridge_heartbeat_fresh', question: 'Is this sign of life recent enough?',
@@ -57,8 +56,9 @@ export function specimen({ all, hrefOf, code }) {
   if (!c) return null;
   return h('a', { class: `spec kind--${c.kind}`, 'data-of': c.name, href: hrefOf(c), 'data-route': '' },
     h('span', { class: 'sided', style: '--size:132px', 'aria-hidden': 'true' }, h('span', { class: 'sided__plane' }, thumbFor(p.name, { size: 132, label: false }), side('x', p.x), side('y', p.y))),
-    h('span', { class: 'spec__words' }, h('span', { class: 'spec__asks' }, c.question || p.question), code,
-      h('span', { class: 'spec__proved' }, 'Proved in Rattle for every pair of u32 inputs. It has no precondition. ', p.see, ' Each dot is a worked example.')));
+    h('span', { class: 'spec__words' }, h('span', { class: 'spec__asks' }, p.question), code,
+      h('span', { class: 'spec__proved' }, p.rule),
+      h('span', { class: 'spec__proved' }, 'The square has a place for each of the 16 combinations of the four inputs. It is light where the function returns true. In each half, the right side is for a test that is in the project, and the top is for a report that says the result was looked at. Each dot is a worked example.')));
 }
 
 /** The others, for the contracts in `all`. Null when none of them is there. */

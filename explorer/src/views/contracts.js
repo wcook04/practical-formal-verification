@@ -297,10 +297,10 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
     h('div', { class: 'ctl-main' }, bar,
       h('div', { class: `ctl-intro${shown1 ? '' : ' ctl-intro--one'}` },
         h('div', { class: 'ctl-intro__words' },
-          h('p', { class: 'page-lede ctl-lede' }, withTerms('A {contract} is a small function and a rule that says what it must return. The {prover} {rattle|Rattle} has proved that each function here follows its rule, whatever inputs it is given.')),
+          h('p', { class: 'page-lede ctl-lede' }, withTerms('A {contract} is a small function and one or more rules about what it must return. The {prover} {rattle|Rattle} has proved that each function here follows its rules, whatever inputs it is given.')),
           h('p', { class: 'sum__note' }, h('strong', {}, `${number(t.contracts ?? all.length)} = ${number(parts)} in the ${t.components ?? rows.byId.size} components + ${number(sharedN)} in shared code.`),
             t.values != null ? ` ${number(t.values)} compute a number, such as a total. Most of the others answer yes or no.` : null),
-          h('p', { class: 'sum__note' }, h('strong', {}, 'Each square below stands for all the inputs of one rule.'), ' Light is yes and dark is no. For a number, lighter is larger. Two inputs are the two sides, as in the picture here; more inputs divide the columns and the lines again.')),
+          h('p', { class: 'sum__note' }, h('strong', {}, 'Each square below stands for all the inputs of one function.'), ' Light is yes and dark is no. For a number, lighter is larger. The inputs divide the square into columns and lines, as in the picture here.')),
         shown1),
       field.el, kindKey, first, listSection),
     hosts.length ? h('section', { class: 'pg-section ctl-hosts', id: 's-shared', 'aria-labelledby': 'h-shared' },
@@ -312,8 +312,10 @@ export async function mountContracts(root, { url, signal, memory = {} }) {
   written.then(() => {
     if (signal?.aborted) return;
     const c = all.find((x) => x.name === shown1?.dataset.of);
-    if (c) put(shown1.querySelector('.spec__code'), rattleCode(signatureOf(c.text)), rattleCode(c.rules.find((x) => x.startsWith('ensures bounded')) || c.rules[0]));
-    keepPlace('.ctl-row', draw);
+    keepPlace('.ctl-row', () => {
+      if (c) put(shown1.querySelector('.spec__code'), rattleCode(signatureOf(c.text)), rattleCode(c.rules[0]));
+      draw();
+    });
   }).catch(() => { /* the rows stand without their rules */ });
   sorting.then(() => {
     if (signal?.aborted) return;

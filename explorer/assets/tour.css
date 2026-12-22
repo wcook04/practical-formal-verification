@@ -68,17 +68,20 @@ html.is-touring-wide .explorer__stage { position: fixed; inset: 0; z-index: 1000
 /* A picture of the walk's own, over the map and under the shade. */
 .tour-own { position: fixed; z-index: 1099; overflow: hidden; border-radius: 14px; background: var(--page); font-family: var(--font-sans); color: var(--ink); }
 .tour-own[hidden] { display: none; }
-.tour-mistake { position: absolute; inset: 0; }
-.tour-mistake > * { position: absolute; }
-.tour-own .tour-mistake__title { font-size: 0.9375rem; font-weight: 650; line-height: 1.3; color: var(--ink); white-space: nowrap; }
-.tour-mistake__panel { display: grid; gap: 14px; justify-items: center; }
-.tour-own .tour-mistake__question { width: 100%; font-family: var(--font-serif); font-size: clamp(1.375rem, 0.9rem + 0.75vw, 2.1rem); font-weight: 600; line-height: 1.2; color: var(--ink); text-wrap: balance; }
-.tour-mistake .gd-versus { font-size: clamp(1rem, 0.8rem + 0.3vw, 1.25rem); color: var(--ink); }
-.tour-mistake .gd-versus caption { padding: 0 0 4px; text-align: left; color: var(--muted); }
-.tour-mistake .gd-versus :is(th, td) { padding: 5px 0; border-top: 1px solid var(--rule); }
-.tour-mistake .gd-versus td:first-of-type { font-size: 1.25em; }
-.tour-mistake.is-narrow .gd-versus { font-size: 0.9375rem; }
-.tour-mistake.is-narrow .gd-versus :is(th, td) { padding: 2px 0; }
+.tour-dates { position: absolute; }
+.tour-own .tour-dates__title { margin: 0 0 8px; font-size: 0.9375rem; font-weight: 650; line-height: 1.3; color: var(--ink); }
+.tour-dates .fc { touch-action: auto; }
+/* The mistake's own row keeps its place, so nothing moves when it is filled in. */
+.tour-dates[data-look="written"] .fc-answers :is(tr:last-child, .fc-answers__verdict) { visibility: hidden; }
+.tour-dates.is-beside { display: grid; grid-template-columns: minmax(0, 1fr) var(--answers); column-gap: 28px; align-items: center; }
+.tour-dates.is-beside .tour-dates__title { grid-column: 1 / -1; }
+.tour-dates.is-beside .fc-answers, .tour-dates.is-beside .fc-answers tbody { display: grid; gap: 26px; margin: 0; }
+.tour-dates.is-beside .fc-answers tr { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.tour-dates.is-beside .fc-answers :is(th, td) { width: auto; padding: 0; border: 0; }
+.tour-dates.is-beside .fc-answers .fc-answers__verdict { width: auto; text-align: left; grid-column: 2; }
+.tour-dates.is-beside .fc-answers th { grid-column: 1 / -1; }
+.tour-dates.is-beside .fc-answers .fc-answers__n { grid-row: 2 / span 2; font-size: 3em; }
+.tour-dates.is-narrow :is(.fc-answers, .tour-dates__title) { display: none; }
 
 .tour__doors { display: grid; gap: 0.5rem; margin: 1.1rem 0 0; }
 .tour__doors[hidden] { display: none; }

@@ -23,7 +23,7 @@ main > .page .bk-title { margin: 0 0 9px; font-family: var(--font-serif); font-w
 .bk-pane { border: 1px solid var(--vs-line); border-radius: var(--r-md); background: var(--vs-bg); transition: border-color var(--motion-state) var(--ease-out); }
 .bk-pane[data-state="changed"] { border-color: var(--bk-wrong); }
 .bk-pane__bar { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin: 0; padding: 3px 12px 3px 4px; border-bottom: 1px solid var(--vs-line); font-size: 0.8125rem; line-height: 1.4; color: var(--muted); background: color-mix(in oklab, var(--vs-bg) 94%, var(--vs-fg)); }
-.bk-pane__bar .choice { min-width: 0; }
+.bk-pane__bar .choice { min-width: 0; } .bk-pane__bar .choice__now { display: block; }
 .bk-pane__bar .choice__button { min-height: 30px; padding-inline: 9px; border-color: transparent; background: none; font-size: 0.9375rem; font-weight: 650; color: var(--ink); }
 .bk-pane__bar .choice__button:hover { background: color-mix(in oklab, var(--vs-fg) 12%, transparent); }
 .bk-pane__state { flex: none; font-weight: 650; color: var(--ink-soft); }
@@ -93,6 +93,7 @@ main .bk-code .tok-ctl { color: var(--vs-control); }
 .bk-big__of { color: var(--ink-soft); font-size: 0.72em; white-space: nowrap; }
 .bk-detail p { margin: 0; font-size: clamp(1rem, 0.72rem + 0.3vw, 1.1875rem); line-height: 1.45; color: var(--ink-soft); }
 .bk-detail p + p { margin-top: 2px; }
+.bk-detail .bk-signs { font-size: clamp(0.9375rem, 0.7rem + 0.27vw, 1.125rem); color: var(--muted); }
 .bk-proved { color: var(--ink); font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--muted); }
 .bk-proved:hover { text-decoration-color: currentColor; }
 .bk-detail b { color: var(--ink); }

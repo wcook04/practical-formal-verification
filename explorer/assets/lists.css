@@ -61,13 +61,13 @@ main > .page .ctl-lede { margin: 0; max-width: none; }
 .spec__words { display: grid; gap: 7px; min-width: 0; }
 .spec__asks { font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.25; color: var(--ink); }
 .spec:hover .spec__asks { color: var(--accent); }
-.spec__code { display: grid; gap: 1px; min-height: 58px; padding: 8px 11px; border: 1px solid var(--vs-line); border-radius: var(--r-md); background: var(--vs-bg); overflow: hidden; }
+.spec__code { display: grid; gap: 1px; min-height: 117px; padding: 8px 11px; border: 1px solid var(--vs-line); border-radius: var(--r-md); background: var(--vs-bg); overflow: hidden; }
 .spec__code .rl { overflow-wrap: anywhere; } .spec__code .rl + .rl { padding-left: 2ch; }
 .spec__proved { font-size: var(--fs-meta); line-height: 1.45; color: var(--ink-soft); }
 @media (min-width: 1100px) { .ctl-intro:not(.ctl-intro--one) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); } }
 main > .page .ctl-intro .sum__note { max-width: none; }
 .is-searching .ctl-listing { margin-top: 10px; }
-@media (max-width: 599px) { .spec { padding-inline: 0; gap: 12px 16px; } .spec__words { display: contents; } .spec__code, .spec__proved { grid-column: 1 / -1; } }
+@media (max-width: 599px) { .spec { padding-inline: 0; gap: 12px 16px; } .spec__words { display: contents; } .spec__code, .spec__proved { grid-column: 1 / -1; } .spec__code { min-height: 156px; } }
 /* Rattle on one line, in the site's code colours. */
 .rl { font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.5; background: none; padding: 0; color: var(--vs-fg); }
 .rl-k { color: var(--vs-keyword); } .rl-t { color: var(--vs-type); } .rl-f { color: var(--vs-fn); } .rl-n { color: var(--vs-num); } .rl-v { color: var(--vs-var); } .rl-o { color: var(--vs-op); }

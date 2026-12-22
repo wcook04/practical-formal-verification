@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T09:31:28+00:00&quot;,&quot;snapshot_revision&quot;:&quot;c9f6d56fc8bd220e086a71b1e88233d7cce1637b87e81392c8ef098508b13eb0&quot;,&quot;source_commit&quot;:&quot;3208fc24078ec081c8dba8515f7710d3cef346b6&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Were all three market claims refused, each for the right reason? · Practical Formal Verification</title>
   <meta name="description" content="pass_market_fusion_refusal_witness answers this, and is proved to follow its rule for every input. Passes the market fusion exercise only when all three fixtures are refused with the expected distinctions between…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Were all three market claims refused, each for the right reason?</h1>
 <p>Passes the market fusion exercise only when all three fixtures are refused with the expected distinctions between known, absent and malformed candidate gates.</p>
-<p>Function: <code>pass_market_fusion_refusal_witness</code>. Kind: whether a stage passed. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/3208fc24078ec081c8dba8515f7710d3cef346b6/formal/rattle/outcomes/import_projection_and_drift.rt#L610-L616">formal/rattle/outcomes/import_projection_and_drift.rt, lines 610 to 616</a>:</p>
+<p>Function: <code>pass_market_fusion_refusal_witness</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/outcomes/import_projection_and_drift.rt#L610-L616">formal/rattle/outcomes/import_projection_and_drift.rt, lines 610 to 616</a>:</p>
 <pre>// batch8_policy_engines_capsule
 fn pass_market_fusion_refusal_witness(known_refused: bool, known_has_reason: bool, known_gate_found: bool, unknown_refused: bool, unknown_gate_missing: bool, malformed_refused: bool, malformed_gate_missing: bool) -&gt; bool
     ensures { result ≡ (known_refused &amp;&amp; (known_has_reason &amp;&amp; (known_gate_found &amp;&amp; (unknown_refused &amp;&amp; (unknown_gate_missing &amp;&amp; (malformed_refused &amp;&amp; malformed_gate_missing)))))) }
