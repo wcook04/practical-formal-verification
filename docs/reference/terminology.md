@@ -9,13 +9,13 @@ other explanations and maintenance guides.
 | Term | Meaning here |
 |---|---|
 | Contract | A small function written in Rattle, with the rules its answer must follow. There are 877. |
-| Plain question | What a contract's function answers, in everyday words, such as "How far apart are two times of day?" For a true-or-false function, "yes" means it returns true. It is written for readers and is no part of the proof. The API calls it `question`. Each component has a plain sentence too, `does` in the API. |
+| Plain question | What a contract's function answers, in everyday words, such as "Does the report say a test passed without showing that it did?" For a true-or-false function, "yes" means it returns true. It is written for readers and is no part of the proof. The API calls it `question`. Each component has a plain sentence too, `does` in the API. |
 | Rule / `ensures` / postcondition | One statement about the result that must be true whatever the inputs are. |
 | Precondition | A statement about what the inputs must be before a function is called. No Rattle contract has one. Some Dafny computations do. |
 | `u32` | A whole number from 0 to 4,294,967,295. |
 | Decision | A contract for one yes-or-no choice, written by hand. |
 | Compiled predicate | A contract for a true-or-false condition in a component's Python, which scripts translated into Rattle. |
-| Outcome rule | A contract that returns whether a stage passed, such as whether a source is accepted. |
+| Outcome rule | A contract that returns whether a step passes, such as whether a source is accepted. |
 | Computed value | A contract for a number, such as a total. |
 | Shared code | Code that belongs to no single component. It calls 53 of the contracts. |
 | Host | The Python that calls a contract, prepares its inputs and uses its answer. |

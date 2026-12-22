@@ -45,7 +45,7 @@ export the answers as files, as
 | Page | Data | What it has to do |
 |---|---|---|
 | Map | `/overview?view=map` | Draw every component, contract and Dafny computation from one response. Keep the chosen item in the address. |
-| How it works | `/rattle/rules/affinity_clock_distance` | Follow one real contract from the Python that needs it to the Python that runs, with code taken from the records. |
+| How it works | `/rattle/rules/flag_unchecked_test_pass` and `/rattle/rules/forecast_split_finding_code` | Say what the 88 programs do, then follow one report through a program and the proved function it calls. Show a mistake that every worked example passes, and say what is not proved. Take code from the records. |
 | Component list | `/overview`, or metadata and then `/components` | Search the ID, title and summary; combine filters; show the matching total. Keep search and filters in the address. |
 | One component | `/components/{organ_id}` and `/receipts?component=…` | Say what it does first, then its contracts and what is not proved, then the saved results and links. A direct address opens it without visiting the list. |
 | Contracts | `/overview` `rattle`, `/rattle` | Show all 877 with their totals and kinds; search and filter by kind, family and owner. |

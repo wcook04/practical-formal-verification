@@ -30,10 +30,10 @@ export function countRules(index) {
 
 // One real contract of each kind, as a question the function answers.
 const EXAMPLES = {
-  decisions: { name: 'ready_for_operator_review', says: 'A yes-or-no choice.', asks: 'Is this release ready for a person to review? Only when nobody has marked it “no go” and nothing blocks it.' },
-  predicates: { name: 'body_public_reveal_walkthrough_walkthrough_budget_minutes_valid', says: 'A true-or-false test that was already in the Python, translated by program.', asks: 'May a walkthrough run for this many minutes? Only a number above 0 and no more than 10.' },
-  outcomes: { name: 'governance_group_blocks_from_dependencies', says: 'Whether a check passes, or a saved result may be used.', asks: 'Is this group of tasks blocked by the groups before it? For some roles one blocked group is enough; for others every one must be.' },
-  values: { name: 'affinity_clock_distance', says: 'A number, by an exact formula.', asks: 'How far apart are two times of day? This is the function on this page.' },
+  decisions: { name: 'ready_for_operator_review', says: 'A yes-or-no choice, written by hand.', asks: 'Is this release ready for a person to review? Only when nobody has marked it “no go” and the number of problems blocking it is 0.' },
+  predicates: { name: 'body_public_reveal_walkthrough_walkthrough_budget_minutes_valid', says: 'A yes-or-no test that was already in the Python. A script wrote the function from it.', asks: 'May a walkthrough run for this many minutes? Only a number above 0 and no more than 10.' },
+  outcomes: { name: 'governance_group_blocks_from_dependencies', says: 'Yes or no, written by hand: does a test of the program’s work pass, or may a saved result be used?', asks: 'Must this group of tasks stop because groups it waits for have failed? If its job is to combine or judge their results, only when all of them have. Otherwise, as soon as one has.' },
+  values: { name: 'forecast_split_finding_code', says: 'A number, by an exact formula.', asks: 'Which dates of a forecast are wrong? The answer is 0, 1, 2 or 3, as in section 3.' },
 };
 export const EXAMPLE_NAMES = Object.values(EXAMPLES).map((e) => e.name);
 
@@ -49,7 +49,7 @@ export function kindFigure(kinds, texts = new Map()) {
       return h('div', { class: 'gd-kind' },
         h('div', { class: 'gd-kind__name' }, contractGlyph(kind), h('div', {}, h('b', {}, kindOne(kind)), h('span', {}, e.says))),
         bar(kind, kinds.get(kind) || 0),
-        h('div', { class: 'gd-kind__one' }, h('p', {}, e.asks), text && kind !== 'values' ? h('code', { class: 'gd-kind__rule' }, codeWords(text, kind === 'predicates' ? 'python' : 'rattle')) : null,
+        h('div', { class: 'gd-kind__one' }, h('p', {}, e.asks), text && kind !== 'values' ? [h('span', { class: 'gd-kind__what' }, kind === 'predicates' ? 'The Python it was written from:' : 'Its rule:'), h('code', { class: 'gd-kind__rule' }, codeWords(text, kind === 'predicates' ? 'python' : 'rattle'))] : null,
           h('a', { href: contractHref(e.name, back), 'data-route': '' }, kind === 'values' ? 'Open this contract' : 'Open that contract', h('span', { class: 'sr-only' }, `: ${e.name}`))));
     }),
     h('div', { class: 'gd-kind gd-kind--rest' }, h('div', { class: 'gd-kind__name' }, contractGlyph('protocol'), h('div', {}, h('b', {}, 'Steps in shared code'), h('span', {}, 'Found only outside the 88 components.'))),
@@ -98,7 +98,7 @@ export function changeFigure() {
     h('div', { class: 'gd-change__bar', 'aria-hidden': 'true' }, h('i', { class: 'is-seen' }), h('i', { class: 'is-missed' })),
     h('div', { class: 'gd-change__zoom', 'aria-hidden': 'true' }),
     h('div', { class: 'gd-change__bar gd-change__bar--near', 'aria-hidden': 'true' }, h('i', { class: 'is-broken' }), h('i', { class: 'is-same' })),
-    h('div', { class: 'gd-change__low' }, h('p', {}, h('b', {}, n(c.passedButBroken)), ' of those break a rule on some other input.'), h('p', {}, h('b', {}, n(c.noInputFound)), ' broke no rule on any input tried.')));
+    h('div', { class: 'gd-change__low' }, h('p', {}, h('b', {}, n(c.passedButBroken)), ' of those give an answer the rule doesn’t allow, on some other input.'), h('p', {}, h('b', {}, n(c.noInputFound)), ' gave no wrong answer on any input tried.')));
 }
 
 /** Every line of the components' Python as one bar, the lines that use a contract at its start. */
@@ -112,7 +112,7 @@ export function linesFigure() {
 /** The functions replaced by a constant, and what Rattle did with them. */
 export function constantFigure() {
   const row = (code, what, count) => h('tr', {}, h('th', { scope: 'row' }, h('code', {}, codeWords(code))), h('td', {}, what), h('td', { class: 'num' }, h('b', {}, n(count)), ` of ${n(count)}`));
-  return h('table', { class: 'gd-const' }, h('caption', { class: 'gd-figtitle' }, 'Functions replaced by one fixed answer'),
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'New body'), h('th', { scope: 'col' }, 'Tried on'), h('th', { scope: 'col', class: 'num' }, 'Rejected by Rattle'))),
+  return h('table', { class: 'gd-const' }, h('caption', { class: 'gd-figtitle' }, 'Functions whose code was replaced by one fixed answer'),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Its code became'), h('th', { scope: 'col' }, 'Which functions'), h('th', { scope: 'col', class: 'num' }, 'Rejected by Rattle'))),
     h('tbody', {}, row('{ true }', 'every yes-or-no function', 751), row('{ false }', 'every yes-or-no function', 751), row('{ 0 }', 'every computed value', 111)));
 }

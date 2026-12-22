@@ -45,7 +45,7 @@ _LINKED_SIBLINGS = (
     "examples/operations/README.md",
     "scripts/README.md",
     "assets/system-map-dark.png",
-    "frontend/docs/contract-page.png",
+    "frontend/docs/how-it-works.png",
     "plectis-public-system.pdf",
     "docs/guides/hypothesis-handoffs.md",
     "docs/guides/checking-agent-completion.md",
@@ -611,7 +611,8 @@ def test_literal_python_identity_is_supported(tmp_path: Path, identity: str) -> 
 def test_missing_software_identity_is_not_supplied_by_later_mention(tmp_path: Path) -> None:
     root = _front_door_tree(tmp_path)
     _replace_hero_promise(root, '**Research notes, pictures and future plans.**')
-    _replace_paragraph(root, "The programs check such things", "Plectis contains research notes.")
+    _replace_paragraph(root, "One of the programs reads the report", "Plectis contains research notes.")
+    _replace_paragraph(root, "The programs are written in Python", "The notes are in English.")
     readme = root / 'README.md'
     readme.write_text(readme.read_text() + '\nPython programs are discussed in a later guide.\n')
     receipt = validate_readme_front_door(root)

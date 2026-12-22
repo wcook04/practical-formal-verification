@@ -72,7 +72,7 @@ def facts() -> dict[str, int]:
 
 STATED = {
     README: (
-        "They call {contracts} small functions, each proved",
+        "They call {contracts} short functions, each proved",
         "**{contracts} contracts in Rattle.**",
         "{in_components} are called inside the {components} components",
         "at least six in each, and {shared} in code they share",
@@ -153,7 +153,9 @@ def test_quoted_code_is_the_code_in_the_repository(path):
         named = re.match(r"(?:#|//) ((?:src|formal)/\S+)\n", block)
         if named:
             source, code = named[1], block[named.end():]
-        elif block.startswith(("fn affinity_clock_distance", "{\n")):
+        elif block.startswith("fn flag_unchecked_test_pass"):
+            source, code = "formal/rattle/decisions/agent_reliability_and_safety.rt", block
+        elif block.startswith("{\n"):
             source, code = "formal/rattle/values.rt", block
         else:
             continue
@@ -181,9 +183,9 @@ def test_add_a_contract_names_the_counts_the_index_builder_expects():
 
 def test_quoted_questions_are_the_recorded_ones():
     questions = json.loads((ROOT / "core/plain_words.json").read_text(encoding="utf-8"))["contracts"]
-    distance = questions["affinity_clock_distance"]
-    assert f"**{distance}**" in text(README) and f"**{distance}**" in text(READ)
-    assert distance in text("docs/reference/terminology.md")
+    report, dates = questions["flag_unchecked_test_pass"], questions["forecast_split_finding_code"]
+    assert f"**{report}**" in text(README) and f"**{dates}**" in text(READ)
+    assert report in text("docs/reference/terminology.md") and report in text("docs/reference/component-http-api.md")
     folder = (ROOT / FOLDER).read_text(encoding="utf-8")
     for name in ("fits_recipe_section", "packed_total"):
         assert f'# {questions[name]}\nprint(decide("{name}"' in folder
@@ -205,15 +207,18 @@ def test_worked_example_starts_from_a_line_that_exists():
 
 
 def test_quoted_answers_are_the_ones_python_gives():
+    from datetime import date
+
     from plectis.rattle import decide
 
-    assert decide("affinity_clock_distance", 23 * 60 + 50, 10) == 20
-    assert decide("affinity_clock_distance", 0, 721) == 719
-    cases = json.loads((ROOT / "formal/rattle/values.json").read_text(encoding="utf-8"))[
-        "affinity_clock_distance"]["cases"]
-    for a, b, answer in re.findall(r"^\| (\d+) \| (\d+) \| (\d+) \|",
-                                   (ROOT / READ).read_text(encoding="utf-8"), re.M):
-        assert [int(a), int(b), int(answer)] in cases
+    day = lambda *d: date(*d).toordinal()  # noqa: E731
+    assert day(2025, 2, 1) == 739_283
+    assert decide("forecast_split_finding_code", day(2025, 1, 1), day(2025, 2, 1), day(2025, 3, 1)) == 0
+    assert decide("forecast_split_finding_code", day(2025, 3, 10), day(2025, 2, 1), day(2025, 3, 1)) == 1
+    values = json.loads((ROOT / "formal/rattle/values.json").read_text(encoding="utf-8"))
+    cases = values["forecast_split_finding_code"]["cases"]
+    rows = re.findall(r"^\| (\d+) \| (\d+) \| (\d+) \| (\d+) \|", (ROOT / READ).read_text(encoding="utf-8"), re.M)
+    assert len(rows) == 4 and all([int(x) for x in row] in cases for row in rows)
     assert "nine worked examples" in text(READ) and len(cases) == 9
 
 

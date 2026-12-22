@@ -42,7 +42,7 @@ test('every chosen function has its change, which passes every worked example an
 });
 
 test('the clock: 1,439 wrong pairs out of 2^64, each counted by hand as well', () => {
-  const { contract, study } = chosen[0];
+  const { contract, study } = chosen.at(-1);
   assert.equal(study.count.wrong, 1439n);
   assert.equal(study.count.all, true);
   assert.equal(sizeOf(contract), 18446744073709551616n);
@@ -138,7 +138,7 @@ test('drawing back from the examples keeps a still point and lands on every inpu
 });
 
 test('the wrong input shown is the nearest to a worked example', () => {
-  const { contract, examples, sides, study } = chosen[0], model = modelOf(contract, study.changed, sides, examples);
+  const { contract, examples, sides, study } = chosen.at(-1), model = modelOf(contract, study.changed, sides, examples);
   assert.deepEqual(nearestWrong(model, { x: 1440, y: 900 }), { x: 1440, y: 1, by: 5 });
   // Examples 5 and 8 both stand next to it: (1439, 1) beside it and (1440, 0) under it.
   assert.deepEqual([4, 7].map((i) => examples[i]), [{ a: 1439, b: 1 }, { a: 1440, b: 0 }]);
@@ -166,7 +166,9 @@ test('random inputs cover the range evenly, and a wrong one is reported as it is
   const often = chosen.find((c) => c.entry.name === 'fits_walkthrough_interval'), t = trier(often.contract, often.study.changed, randomWords([9, 8, 7, 6]));
   const hit = t(4000);
   assert.ok(hit && wrongAt(often.contract, often.study.changed)(hit));
-  assert.equal(trier(chosen[0].contract, chosen[0].study.changed, randomWords([5, 6, 7, 8]))(20000), null);
+  assert.equal(trier(chosen.at(-1).contract, chosen.at(-1).study.changed, randomWords([5, 6, 7, 8]))(20000), null);
+  // One in six for the dates of a forecast: found at once.
+  assert.ok(trier(chosen[0].contract, chosen[0].study.changed, randomWords([5, 6, 7, 8]))(200));
 });
 
 test('sizes, widths and lengths of time in words', () => {

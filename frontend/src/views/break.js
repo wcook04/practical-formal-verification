@@ -35,7 +35,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
   try { ({ data } = await getEnvelope(apiPath('rattle', 'rules', name), { signal })); } catch (error) {
     if (!(error instanceof ApiError) || error.kind !== 'not_found') throw error;
     root.append(h('div', { class: 'page' }, h('h1', { class: 'page-title' }, 'No contract has this name'),
-      h('p', { class: 'page-lede' }, 'This page changes one symbol of a proved function, and the address names a function that is not among the 877. ', h('a', { href: '/break', 'data-route': '' }, 'Start with the clock'), '.')));
+      h('p', { class: 'page-lede' }, 'This page changes one symbol of a proved function, and the address names a function that is not among the 877. ', h('a', { href: '/break', 'data-route': '' }, 'Start with the dates of a forecast'), '.')));
     return () => {};
   }
   if (signal?.aborted) return () => {};
@@ -108,6 +108,9 @@ export async function mountBreak(root, { url, navigate, signal }) {
   const button = (words, onclick, ink = false) => h('button', { type: 'button', class: `btn${ink ? ' btn--ink' : ''}`, onclick }, words);
   function tell(kind, title, body, buttons) {
     if (kind !== 'rest') { first.hidden = true; testWords.hidden = false; }
+    // At rest the words are the longest. Where the picture stands beside them their place is kept, so nothing below moves when a change is tried.
+    if (kind === 'rest') verdict.style.minHeight = '';
+    else if (verdict.dataset.state === 'rest' && matchMedia('(min-width: 1080px)').matches) verdict.style.minHeight = `${Math.ceil(verdict.getBoundingClientRect().height)}px`;
     const focus = acts.contains(document.activeElement) || first.contains(document.activeElement);
     verdict.dataset.state = kind;
     put(head, title); put(detail, body); put(acts, buttons);
@@ -127,11 +130,15 @@ export async function mountBreak(root, { url, navigate, signal }) {
   const here = () => `/break?${new URLSearchParams({ of: name, ...(now === null ? {} : { change: now }) })}`;
   const back = () => button('Put it back', () => choose(null));
   const contractLink = (words) => h('a', { class: 'bk-proved', href: contractHref(name, here()), 'data-route': '' }, words);
+  // What the signs in this function's rules mean, for those that are there.
+  const rules = contract.text.slice(0, contract.text.indexOf('\n{')), notation = [['≡', /≡/, 'equals'], ['ltb a b', /\bltb\b/, 'a < b'], ['leb a b', /\bleb\b/, 'a ≤ b'], ['eqb a b', /\beqb\b/, 'a = b'], ['cond t x y', /\bcond\b/, 'x if t is true, and y if not']]
+    .filter(([, sign]) => sign.test(rules)).map(([word, , means]) => [word, means]);
   function rest() {
     const n = slips().length;
     tell('rest', changes.length ? 'Press a symbol to change it' : 'No symbol here can be changed',
-      h('p', {}, entry?.says ?? data.claim, ' A Python program calls it, and ', contractLink(`Rattle proved its rule${contract.ensures.length === 1 ? '' : 's'} for all ${big(size)} ${units}`), '.',
+      [h('p', {}, entry?.says ?? data.claim, ' A Python program calls it, and ', contractLink(`Rattle proved its rule${contract.ensures.length === 1 ? '' : 's'} for all ${big(size)} ${units}`), '.',
         codes ? ' The inputs are codes for the type and size of a Python value. The proof covers every number, including codes that no Python value gives.' : '', changes.length ? ' The symbols you can change are underlined.' : ' The body of this function is a single name or value.'),
+      notation.length ? h('p', { class: 'bk-signs' }, 'In the rules, ', notation.map(([word, means], i) => [i ? '; ' : '', code(word), ` means ${means}`]), '.') : null],
       changes.length ? h('span', { class: 'bk-acts__say' }, !tally ? `${plural(changes.length, 'one-symbol change')} can be made here.` : n ? `Of the ${num(changes.length)} changes you can make, ${num(n)} pass${n === 1 ? 'es' : ''} every worked example and still break${n === 1 ? 's' : ''} a rule.` : `Every one of the ${num(changes.length)} changes you can make either fails a worked example or breaks no rule on the inputs tried.`) : null);
     put(first, showOne('Show me one that passes and is wrong', true));
     first.hidden = !first.firstChild; testWords.hidden = !first.hidden;
@@ -155,7 +162,7 @@ export async function mountBreak(root, { url, navigate, signal }) {
     const s = study, c = counted(s);
     tell('found', [h('span', { class: 'is-wrong' }, c.head), ' ', h('span', { class: 'bk-big__of' }, c.of)], [
       h('p', {}, 'At ', inputHere(s.input), ', ', requires(s.broken), '. ', s.broken.result === undefined ? 'So no proof of the changed function exists.' : 'The rule is false at this input, so no proof of the changed function exists.'),
-      c.rare ? h('p', { class: 'bk-rare' }, `That is ${c.rare.words}${c.rare.time ? `, like ${c.rare.time}` : ''}.${s.count.every ? ` The slice drawn holds ${big(s.count.wrong)} of them.` : ''}`) : null,
+      c.rare ? h('p', { class: 'bk-rare' }, `That is ${c.rare.words}${c.rare.time ? `, like ${c.rare.time}` : ''}.${s.count.every ? ` Of those, ${big(s.count.wrong)} have ${Object.entries(s.sides?.held ?? s.model.sides.held ?? {}).map(([n, v]) => `${n} = ${show(v)}`).join(' and ')}, and the picture shows a few of them.` : ''}`) : null,
     ], [numbers ? button('Try random inputs', () => startRace(), true) : null, s.model.cols ? null : button('Play it again', () => { bringIn(right); play(); }), back(), copyLink(), showOne('Another change')]);
     point(null);
   }

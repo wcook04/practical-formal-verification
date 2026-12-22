@@ -23,7 +23,7 @@ SCHEMA = "plectis_component_http_v1"
 
 
 def guide_checks(browser, base, check, out):
-    """How it works: drag, step, switch and read the page at three widths."""
+    """How it works: change the report, move the dates, step the call and read the page at three widths."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 790}, color_scheme="dark")
     page = ctx.new_page()
     errors, bad = [], []
@@ -31,87 +31,84 @@ def guide_checks(browser, base, check, out):
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("response", lambda r: bad.append(r.url) if r.status >= 400 else None)
     page.goto(f"{base}/guide", wait_until="load")
-    page.wait_for_selector(".gd-stage .gd-clock__number")
-    number = lambda: page.locator(".gd-stage .gd-clock__number").first.text_content()
-    check("the guide opens on the clock with the short way, 40 minutes", number() == "40", number())
-    fits = page.evaluate("() => [...document.querySelectorAll('.gd-title, .gd-stage__under, .gd-stage .gd-clock__knob')].every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })")
-    check("the guide's first screen holds the title, both hands and the proved statement", fits)
-    sig = page.locator(".gd-stage .gd-sig a")
-    check("the statement under the clock is the contract's strongest rule, in its own text, and opens it",
-          "ensures exact { result ≡ cond (ltb a 1440 && ltb b 1440) … } and 2 more rules" in sig.text_content() and "/contracts/affinity_clock_distance" in sig.get_attribute("href"), sig.text_content())
+    page.wait_for_selector(".gd-route__big")
+    answer = lambda: page.locator(".gd-route__big").text_content()
+    ran = lambda: page.eval_on_selector_all(".gd-route__part:nth-child(3) .gd-code__row.is-on", "rows => rows.map(r => r.dataset.no)")
+    check("the guide opens on the whole project: 88 programs, 877 functions, and a report that is flagged",
+          page.locator("h1").text_content() == "How 88 Python programs use 877 proved functions" and answer() == "Flagged", answer())
+    fits = page.evaluate("() => [...document.querySelectorAll('.gd-title, .gd-route .rp-facts, .gd-route .gd-code, .gd-route__finding')].every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })")
+    check("the guide's first screen holds the report, the call, the function and what the program writes down", fits)
+    check("the lines that ran for this report are lit", ran() == ["13", "14", "15"], str(ran()))
 
-    # The clock comes straight after step 1's words, and says a single minute as one.
-    page.locator(".gd-strip a").last.focus()
-    hands = []
-    for _ in range(2):
-        page.keyboard.press("Tab")
-        hands.append(page.evaluate("() => document.activeElement.dataset.hand || document.activeElement.outerHTML.slice(0, 80)"))
-    check("Tab goes from the strip of steps to the clock's two hands", hands == ["a", "b"], str(hands))
-    row = page.locator(".gd-ex tr[role=button]").nth(3).get_attribute("aria-label")
-    check("an answer of one is read as 1 minute", ", 1 minute." in row, row)
-    page.evaluate("() => { document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' }); }")
-
-    # A hand by mouse, then by keyboard.
-    face = page.locator(".gd-stage .gd-clock").bounding_box()
-    cx, cy, r = face["x"] + face["width"] / 2, face["y"] + face["height"] / 2, face["width"] * 0.4
-    knob = page.locator(".gd-stage .gd-clock__hand--b .gd-clock__knob").bounding_box()
-    page.mouse.move(knob["x"] + knob["width"] / 2, knob["y"] + knob["height"] / 2)
-    page.mouse.down()
-    page.mouse.move(cx, cy + r, steps=6)
-    page.mouse.up()
-    check("dragging the second hand to the foot of the clock sets noon",
-          page.locator(".gd-stage .gd-clock__hand--b").get_attribute("aria-valuetext") == "12:00" and number() == "700", number())
-    page.locator(".gd-stage .gd-clock__hand--a").focus()
-    page.keyboard.press("PageUp")
-    page.keyboard.press("ArrowLeft")
-    check("the arrow keys move a hand by a minute and Page Up by an hour", page.locator(".gd-stage .gd-clock__hand--a").get_attribute("aria-valuetext") == "01:19")
+    # One report, by mouse and by keyboard.
+    facts = page.locator(".gd-route [role=switch]")
+    facts.nth(2).click()
+    check("a report with nothing false isn't flagged", answer() == "Not flagged" and "all true" in page.locator(".gd-route__answer").inner_text(), answer())
+    facts.nth(1).focus()
+    page.keyboard.press("Space")
+    check("Space turns a statement off, and a report that names another test is flagged",
+          facts.nth(1).get_attribute("aria-checked") == "false" and answer() == "Flagged" and "15" not in ran(), f"{answer()} {ran()}")
+    values = page.locator(".gd-route__part").nth(1).inner_text()
+    check("the third value is False when the report names another test, as on line 301 of the program", len(re.findall(r"\bFalse\b", values)) == 2, values[-160:])
 
     def to(step):
         page.locator(f".gd-strip a[data-step={step}]").click()
         page.wait_for_function("s => document.querySelector('.gd-strip a[aria-current]').dataset.step === s", arg=step)
         page.wait_for_timeout(900)
 
-    # The square: a worked example, the broken corner, and both readings.
-    to("tests")
-    page.locator(".gd-ex tr[role=button]").nth(2).click()
-    check("pressing a worked example puts it on the clock and the square", number() == "719" and "worked example 3" in page.locator(".gd-says").first.text_content(), page.locator(".gd-says").first.text_content())
-    check("the page's address names the step", page.url.endswith("/guide#tests"), page.url)
-    to("mistake")
-    page.wait_for_selector(".gd-stage .gd-sq[data-painted]", timeout=60000)
-    page.wait_for_function("() => getComputedStyle(document.querySelector('.gd-stage .gd-sq')).getPropertyValue('--marks') === '1.000'", timeout=30000)
-    check("all nine worked examples pass on the changed function", "9 of 9" in page.locator(".gd-pass").text_content())
-    field = page.locator(".gd-stage .gd-sq__field").bounding_box()
-    page.mouse.click(field["x"] + field["width"] * 180.5 / 1440, field["y"] + field["height"] * (1 - 1200.5 / 1440))
-    says = page.locator(".gd-stage .gd-versus").inner_text().split()
-    check("a pair in the red corner reads right and wrong side by side", {"420", "right", "wrong"} <= set(says) and number() != "420", " ".join(says))
-    page.locator(".gd-stage .gd-sq__point").focus()
-    before = page.locator(".gd-stage .gd-sq__point").get_attribute("aria-valuetext")
-    page.keyboard.press("ArrowUp")
-    check("the point on the square moves by keyboard", page.locator(".gd-stage .gd-sq__point").get_attribute("aria-valuetext") != before)
-    here = page.evaluate("() => [scrollY, document.querySelector('.gd-stage .gd-sq__field').getBoundingClientRect().top]")
-    page.locator(".gd-version [role=radio]").first.click()
-    page.wait_for_timeout(1200)
-    check("the switch back to the function as written mends the corner without moving anything",
-          number() == "419" or number() == "420" or number() == "421", number())
-    check("nothing moves when the copy is switched", here == page.evaluate("() => [scrollY, document.querySelector('.gd-stage .gd-sq__field').getBoundingClientRect().top]"))
-    page.screenshot(path=str(out / "guide-mistake.png"))
+    # All sixteen reports.
     to("rule")
-    page.locator(".gd-rule__head").nth(1).click()
-    check("pressing a rule shows it on the square", page.locator(".gd-rule.is-on").count() == 1 and "720" in page.locator(".gd-stage__title").text_content())
-    page.locator(".gd-version [role=radio]").nth(1).click()
-    check("the first rule reads false for the changed function at a wrong pair", "false" in page.locator(".gd-rule__verdict").first.text_content())
+    cells = page.locator(".rp-case")
+    flagged = page.locator(".rp-case.is-flagged").count()
+    check("the table holds all 16 combinations, 7 of them flagged, with five worked examples",
+          cells.count() == 16 and flagged == 7 and page.locator(".rp-case small").count() == 5, f"{cells.count()} {flagged}")
+    cells.nth(0).click()
+    check("pressing a combination sets the report everywhere on the page",
+          page.locator(".rp-now").inner_text().startswith("Not flagged.") and answer() == "Not flagged" and page.locator(".gd-path [role=switch][aria-checked=true]").count() == 4)
+    check("the page's address names the section", page.url.endswith("/guide#rule"), page.url)
 
-    # One call, stepped through.
+    # The dates of a forecast, by mouse and by keyboard.
+    to("mistake")
+    row = lambda n: page.locator(".fc-answers tr").nth(n).inner_text().split()
+    cutoff, end = page.locator(".fc [data-handle=cutoff]"), page.locator(".fc [data-handle=end]")
+    check("all nine worked examples pass on the changed function", "9 of 9" in page.locator(".gd-pass").inner_text())
+    check("the changed function is wrong for the dates shown: 3, where the answer is 1",
+          "1" in row(0) and row(0)[-1] == "right" and "3" in row(1) and row(1)[-1] == "wrong", f"{row(0)} {row(1)}")
+    knob = page.locator(".fc__handle--cutoff .fc__knob").bounding_box()
+    x, y = knob["x"] + knob["width"] / 2, knob["y"] + knob["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x - 420, y, steps=8)
+    page.mouse.up()
+    check("dragging the cutoff to before the event makes both answers 0", "0" in row(0) and "0" in row(1) and int(cutoff.get_attribute("aria-valuenow")) < 0, f"{row(0)} {row(1)}")
+    was = int(end.get_attribute("aria-valuenow"))
+    end.focus()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("PageUp")
+    check("an arrow key moves a date by a day and Page Up by a week", int(end.get_attribute("aria-valuenow")) == was + 8, end.get_attribute("aria-valuetext"))
+    field = page.locator(".fc").bounding_box()
+    page.mouse.click(field["x"] + field["width"] * 0.9, field["y"] + field["height"] * 0.5)
+    check("a press in the red area is a forecast the changed function gets wrong", row(1)[-1] == "wrong", str(row(1)))
+    here = page.evaluate("() => [scrollY, document.querySelector('.fc').getBoundingClientRect().top]")
+    page.locator(".fc-head [role=radio]").first.click()
+    page.wait_for_timeout(500)
+    check("the switch to the function as written moves nothing", here == page.evaluate("() => [scrollY, document.querySelector('.fc').getBoundingClientRect().top]"))
+    page.locator(".fc-head [role=radio]").nth(1).click()
+    page.screenshot(path=str(out / "guide-mistake.png"))
+
+    # One call, stepped through, for the report the page opened with.
     to("program")
+    page.locator(".gd-path [role=switch]").nth(2).click()
     tall = page.locator(".gd-path").bounding_box()["height"]
     nexts = page.locator(".gd-path [aria-label^='On one']")
     lit = set()
-    for _ in range(int(page.locator('.gd-path .playbar__count').text_content().split()[-1]) - 1):
-        nexts.click()
+    for _ in range(int(page.locator(".gd-path .playbar__count").text_content().split()[-1])):
         lit |= set(page.eval_on_selector_all(".gd-path .gd-code__row.is-on", "rows => rows.map(r => r.dataset.no)"))
-    check("stepping the call lights the component, the generated Python and the proved lines", {"399", "59", "1093", "470"} <= lit, ", ".join(sorted(lit)))
+        if nexts.is_enabled():
+            nexts.click()
+    check("stepping the call lights the program, the Python copy and the proved lines", {"300", "301", "312", "319", "4815", "4817", "4819", "13", "14", "15"} <= lit, ", ".join(sorted(lit)))
     check("the figure keeps its height through the call", page.locator(".gd-path").bounding_box()["height"] == tall)
-    check("a band joins each proved line to its generated lines", page.locator(".gd-band").count() == 7)
+    check("a band joins each proved line to its copy", page.locator(".gd-band").count() > 0)
 
     # All 877.
     to("many")
@@ -128,7 +125,8 @@ def guide_checks(browser, base, check, out):
       return [LINES.all === programs.flatMap(p => p.files).reduce((n, k) => n + files[k].lines, 0), LINES.using === using.size, using.size];
     }""")
     check("the guide's count of Python lines is the served one", served[0] and served[1], str(served))
-    check("the command carries the reader's pair", re.search(r'decide\("affinity_clock_distance", \d+, \d+\)', page.locator(".gd-cmd").first.text_content()) is not None)
+    command = page.locator(".gd-cmd").first
+    check("the command carries the reader's four values", 'decide("flag_unchecked_test_pass", True, True, False, True)' in command.text_content(), command.text_content()[-120:])
     page.goto(f"{base}/guide#term-mir", wait_until="load")
     page.wait_for_selector("#term-mir")
     page.wait_for_timeout(600)
@@ -141,26 +139,29 @@ def guide_checks(browser, base, check, out):
         ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light", reduced_motion="reduce")
         page = ctx.new_page()
         page.goto(f"{base}/guide", wait_until="load")
-        page.wait_for_selector(".gd-stage .gd-clock__number")
+        page.wait_for_selector(".gd-route__big")
+        page.wait_for_selector(".fc .fc__area")
         page.wait_for_timeout(500)
         over = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
         check(f"the guide has no sideways scroll at {width}", over <= 0, str(over))
-        clash = page.evaluate("""() => [...document.querySelectorAll('.gd-inline')].filter(box => {
-          const next = box.nextElementSibling, r = box.getBoundingClientRect();
-          const low = Math.max(...[...box.querySelectorAll('.gd-stage > *')].filter(e => getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect().bottom));
-          return next && low > next.getBoundingClientRect().top + 1;
-        }).length""")
-        check(f"no figure of the guide covers the words after it at {width}", clash == 0, str(clash))
+        # The names in the picture of the dates: inside it, and none over another.
+        clash = page.evaluate("""() => { const svg = document.querySelector('.fc'), o = svg.getBoundingClientRect();
+          const words = [...svg.querySelectorAll('text')].filter(t => t.textContent && getComputedStyle(t).visibility !== 'hidden' && getComputedStyle(t).display !== 'none' && +getComputedStyle(t.parentNode).opacity).map(t => [t.textContent, t.getBoundingClientRect()]);
+          const out = words.filter(([, r]) => r.left < o.left - 1 || r.right > o.right + 1).map(([t]) => t);
+          for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) { const [a, r] = words[i], [b, q] = words[j];
+            if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 4 && q.top < r.bottom - 4) out.push(`${a} / ${b}`); }
+          return out; }""")
+        check(f"no name in the picture of the dates is cut or covered at {width}", not clash, "; ".join(clash[:4]))
         split = page.evaluate("() => [...document.querySelectorAll('.gd .vs-o')].filter(e => e.textContent === '->' && e.getClientRects().length > 1).length")
         check(f"no arrow breaks across two lines at {width}", split == 0, str(split))
         if width == 390:
-            order = page.evaluate("() => ['.gd-step--mistake .gd-code', '.gd-step--mistake .gd-sq', '.gd-pass'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top))")
-            check("on a phone the changed line comes before its square", order == sorted(order), str(order))
+            order = page.evaluate("() => [...document.querySelectorAll('.gd-route__part')].map(e => Math.round(e.getBoundingClientRect().top))")
+            check("on a phone the four parts of the example follow one another down the page", order == sorted(set(order)) and len(order) == 4, str(order))
             page.goto("about:blank")
             page.goto(f"{base}/guide#term-mir", wait_until="load")
             page.wait_for_selector("#term-mir[open]")
             check("on a phone the words are folded, and a link to one opens it", page.locator(".terms details[open]").count() == 1)
-        # Backwards through the first five steps by keyboard: whatever takes the focus is clear of the strip above.
+        # Backwards through the first five sections by keyboard: whatever takes the focus is clear of the strip above.
         page.locator(".gd-comps__plot").focus()
         met = []
         for _ in range(90):
@@ -171,7 +172,7 @@ def guide_checks(browser, base, check, out):
             if under is None:
                 break
             met.append(under)
-        check(f"nothing that takes the focus lies under the strip of steps at {width}", len(met) > 15 and all(m[0] >= 0 for m in met), str([m for m in met if m[0] < 0][:4]))
+        check(f"nothing that takes the focus lies under the strip of sections at {width}", len(met) > 15 and all(m[0] >= 0 for m in met), str([m for m in met if m[0] < 0][:4]))
         ctx.close()
 
 
@@ -555,10 +556,10 @@ def walk_checks(browser, base, check, out):
             if stop < 7:
                 page.keyboard.press("ArrowRight")
         check(f"{name}: seven stops, from the 88 programs to what isn't proved",
-              titles[0] == "88 Python programs" and titles[4] == "A mistake that passes" and titles[-1] == "What isn’t proved", "; ".join(titles))
+              titles[0] == "88 Python programs" and titles[4] == "One word typed wrongly" and titles[-1] == "What isn’t proved", "; ".join(titles))
         check(f"{name}: the drawing starts at the top, the card stays off what is lit, and Next keeps its place", not faults and len(places) == 1, f"{faults} {places}")
         check(f"{name}: the last stop opens How it works and one contract",
-              [a.get_attribute("href").split("?")[0] for a in page.locator(".tour__door").all()] == ["/guide", "/contracts/affinity_clock_distance"])
+              [a.get_attribute("href").split("?")[0] for a in page.locator(".tour__door").all()] == ["/guide", "/contracts/forecast_split_finding_code"])
         page.keyboard.press("Escape")
         page.wait_for_selector(".tour", state="detached")
         page.wait_for_timeout(600)

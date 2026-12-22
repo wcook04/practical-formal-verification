@@ -44,11 +44,12 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
   }, canvas, go, box);
   const xTitle = h('p', { class: 'fld__xtitle' });
   const arrange = segmented({ value: how, label: 'Sort the pictures by', options: ways.map((w) => ({ value: w.id, label: w.label })), onChange: (v) => { how = v; memory.arrange = v; settle({ walk: true }); } });
-  const finding = h('p', { class: 'fld__finding' });
-  const example = h('div', { class: 'fld__how' });
+  // The sentence comes once the rules are sorted. Until then its place is held by one as long, so nothing below moves.
+  const finding = h('p', { class: 'fld__finding' }, h('span', { style: 'visibility: hidden', 'aria-hidden': 'true' }, `${total} of them have the same form: the answer is yes only when every condition is true. The other ${total} have a different form.`));
+  const example = h('div', { class: 'fld__how' }, explain);
   const el = h('figure', { class: 'fld', 'aria-labelledby': 'fld-title' },
     h('figcaption', { class: 'fld__top' },
-      h('div', { class: 'fld__words' }, h('h2', { class: 'fld__title', id: 'fld-title' }, `All ${total} rules, one picture each`), finding),
+      h('div', { class: 'fld__words' }, h('h2', { class: 'fld__title', id: 'fld-title' }, `All ${total} contracts, one picture each`), finding),
       example,
       h('div', { class: 'fld__sort' }, h('span', { class: 'fld__sortlabel', 'aria-hidden': 'true' }, 'Sorted by'), arrange)),
     h('div', { class: 'fld__stage' }, plot, heads, xTitle), live);
@@ -295,7 +296,6 @@ export function contractField({ total, ways, how: explain, hrefOf, card, onGroup
       spot = marks.map(() => ({ x: 0, y: 0, s: 0 }));
       list.forEach((m, i) => indexOf.set(m.c.name, i));
       put(finding, words);
-      put(example, explain);
       ready = true;
       last = `${plot.clientWidth}x${roomy()}`;
       settle();

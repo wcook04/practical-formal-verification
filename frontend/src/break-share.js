@@ -3,7 +3,7 @@
 // at the end of its flight; the words and numbers are worked out here, from
 // the served contract, as the page works them out.
 //
-//   shareStill('affinity_clock_distance')  ->  Promise of a canvas, 2400 by 1260
+//   shareStill('forecast_split_finding_code')  ->  Promise of a canvas, 2400 by 1260
 //
 // Run it on any page of the site, so that the fonts and tokens are there.
 
@@ -18,7 +18,7 @@ import { parseContract } from './rattle-eval.js';
 
 const W = 1200, H = 630, SERIF = '"Plectis Serif", "Plectis Serif Fallback", Georgia, serif', SANS = '"Plectis Sans", "Plectis Sans Fallback", system-ui, sans-serif';
 
-export async function shareStill(name = 'affinity_clock_distance') {
+export async function shareStill(name = 'forecast_split_finding_code') {
   const { data } = await getEnvelope(apiPath('rattle', 'rules', name)), entry = wishFor(name);
   const contract = parseContract(data.contract_text.text, (data.helpers ?? []).map((x) => x.text).join('\n'));
   const examples = data.cases.map((c) => Object.fromEntries(data.input_order.map((n, i) => [n, c.arguments[i]])));
@@ -69,8 +69,12 @@ export async function shareStill(name = 'affinity_clock_distance') {
   text(`${n} worked example${n === 1 ? '' : 's'}: ${n === 1 ? 'it still passes' : 'all still pass'}`, X, 382, `600 22px ${SANS}`, inks.ink);
 
   const units = contract.inputs.length === 1 ? 'inputs' : contract.inputs.length === 2 ? 'pairs' : 'combinations', c = study.count, wrong = c && (c.all ? c.wrong : c.every);
-  text(wrong ? `${wrong.toLocaleString('en-GB')} wrong ${units}` : `A wrong ${units.slice(0, -1)}`, X, 474, `500 54px ${SERIF}`, inks.red);
-  text(wrong ? `out of ${sizeOf(contract).toLocaleString('en-GB')}` : 'that no worked example tries', X, 512, `500 27px ${SERIF}`, inks.ink);
+  // A count is written whole where it fits; otherwise one in how many, worked out from the same count.
+  const whole = wrong ? `${wrong.toLocaleString('en-GB')} wrong ${units}` : '', big = `500 54px ${SERIF}`;
+  ctx.font = big;
+  const rare = wrong && ctx.measureText(whole).width > 560 ? Number(sizeOf(contract) / wrong) : 0;
+  text(rare ? `1 in ${rare < 1e6 ? rare.toLocaleString('en-GB') : 'over a million'}` : whole || `A wrong ${units.slice(0, -1)}`, X, 474, big, inks.red);
+  text(rare ? `${units === 'inputs' ? 'inputs' : `${units} of inputs`} gives a wrong answer` : wrong ? `out of ${sizeOf(contract).toLocaleString('en-GB')}` : 'that no worked example tries', X, 512, `500 27px ${SERIF}`, inks.ink);
   text('Practical Formal Verification', X, 590, `600 19px ${SANS}`, inks.muted);
   picture.destroy(); box.remove();
   return out;

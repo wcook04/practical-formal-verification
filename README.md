@@ -1,51 +1,57 @@
 # Plectis
 
-**Python programs for checking research and software results. They call 877 small
-functions, each proved to follow a written rule on every input.**
+**88 Python programs that find mistakes in research and software results. They call 877
+short functions, each proved to follow a written rule for every input.**
 
-The programs check such things as an AI assistant's claims about finished work, a
-forecast against what happened, or a document against its sources. Inside them, a
-small function answers each of many single questions, such as whether a saved result
-may be reused. For 877 of these functions there is a written rule for the answer, and
-a **program prover** called Rattle has shown that the function follows the rule on
-every input it can take. The proved functions are written in Rattle's own language. A
-script translates them into the Python that runs. That script is tested and has no
-proof.
+One of the programs reads the report that an AI coding agent writes when it finishes a
+task, and compares it with the project's files. Another works out whether a set of
+forecasts beat a simpler method by more than luck. When a program needs the answer to
+one small question, it calls a short function. For 877 of these functions there is a
+written rule for the answer, and a **program prover** called Rattle has proved that the
+function follows the rule for every input it can be given.
 
-Here is one of the 877. It answers the question **How far apart are two times of day?**
+The programs are written in Python and the 877 functions in Rattle's own language. A
+script writes a Python copy of each function, and the programs run the copies. That
+script is tested and has no proof.
+
+Here is one of the 877. It answers the question
+**Does the report say a test passed without showing that it did?**
 
 ```text
-fn affinity_clock_distance(a: u32, b: u32) -> u32
-    ensures exact {
-        result ≡ cond (ltb a 1440 && ltb b 1440)
-            (cond (leb a b)
-                (cond (leb (b - a) 720) (b - a) (1440 - (b - a)))
-                (cond (leb (a - b) 720) (a - b) (1440 - (a - b))))
-            0
-    }
-    ensures bounded { result ≤ 720 }
-    ensures coincidence { (eqb result 0) ≡ ((not (ltb a 1440)) || (not (ltb b 1440)) || eqb a b) }
+fn flag_unchecked_test_pass(claims_pass: bool, node_matches: bool, status_checked: bool, fixture_source_present: bool) -> bool
+    ensures { result ≡ (claims_pass && not (node_matches && status_checked && fixture_source_present)) }
+{
+    if !claims_pass { return false; }
+    if !node_matches || !fixture_source_present { return true; }
+    !status_checked
+}
 ```
 
-`a` and `b` are minutes since midnight. `cond t x y` means `x` if `t` is true,
-otherwise `y`. `ltb`, `leb` and `eqb` mean less than, at most and equal to. Each
-`ensures` is a rule about the result:
+The program reads an agent's report, looks in the project's files, and passes the
+function four values. Each is true or false:
 
-- **exact**: the answer is the shorter way round the clock, so 23:50 to 00:10 is 20
-  minutes. A number that is not a time of day gives 0.
-- **bounded**: the answer is never more than 720 minutes, which is twelve hours.
-- **coincidence**: the answer is 0 exactly when the two times are the same or one of
-  them is not a time of day.
+| Value | True when |
+|---|---|
+| `claims_pass` | the report says that a test passed |
+| `node_matches` | the report names the test the program expects |
+| `status_checked` | the report says that the test's result was looked at |
+| `fixture_source_present` | the test is in the project's files |
 
-Those three rules hold for all 18 million million million pairs of inputs.
+The line that starts with `ensures` is the rule. `≡` means "equals" and `&&` means
+"and". So the function must return true when the report says the test passed and at
+least one of the other three values is false. When it returns true, the program adds the
+report to its list of problems. The lines between `{` and `}` are the code. Rattle has
+proved that the code returns what the rule says for all 16 combinations of the four
+values. Many of the other functions take whole numbers, and some of those have more
+combinations than any computer could try. The proofs cover those too.
 
-- [**See this function and its rules work**](https://wcook04.github.io/practical-formal-verification/explorer/contracts/affinity_clock_distance): change `a` and `b`, and watch which lines run.
-- [**How it works, step by step**](https://wcook04.github.io/practical-formal-verification/explorer/guide): from the clock to the proof and the Python that runs.
-- [**Explore the whole map**](https://wcook04.github.io/practical-formal-verification/explorer/): all 88 components, drawn line by line, with the proved lines lit.
+- [**How it works, step by step**](https://wcook04.github.io/practical-formal-verification/explorer/guide): change the report, and follow it through the program and the proved function.
+- [**See this function run**](https://wcook04.github.io/practical-formal-verification/explorer/contracts/flag_unchecked_test_pass): change the four values, and watch which lines run.
+- [**Explore the whole map**](https://wcook04.github.io/practical-formal-verification/explorer/): all 88 programs, drawn line by line, with the lines that use a proved function lit.
 - [Read the documentation](docs/README.md).
 
-<a href="https://wcook04.github.io/practical-formal-verification/explorer/contracts/affinity_clock_distance">
-  <img src="frontend/docs/contract-page.png" alt="The page of the function above. On the left, a square of every pair of times, lighter where they are further apart, with each case of the rule named on it. In the middle, the Rattle code, with the lines that ran for 23:59 and 00:01 marked and their values beside them. On the right, the two inputs, the result of 2 minutes and the three rules, each holding." width="100%">
+<a href="https://wcook04.github.io/practical-formal-verification/explorer/guide">
+  <img src="frontend/docs/how-it-works.png" alt="The How it works page, in four parts from left to right. First, an AI agent's report as four switches: it says the test passed, it names the test the program expects, it does not say the test's result was looked at, and the test is in the project's files. Second, the program's call to the function, in Python, with the four values beside the lines. Third, the function's rule and its code, with the lines that ran shaded. Fourth, the outcome: the report is flagged." width="100%">
 </a>
 
 | What is proved | How to check it |
@@ -53,9 +59,9 @@ Those three rules hold for all 18 million million million pairs of inputs.
 | **877 contracts in Rattle.** A contract is a small function with its rules. 824 are called inside the 88 components (the programs), at least six in each, and 53 in code they share. | `make verify-rattle`, on a Mac with an Apple chip: [setup and what to expect](docs/guides/add-a-contract.md#rerun-the-proofs) |
 | **16 larger computations in Dafny**, a second language with its own prover, such as working out which results to rerun after a change. | `make verify-operations verify-components DAFNY=/path/to/dafny`, with Dafny 4.11.0. GitHub reruns these proofs on every pull request. |
 
-The proofs cover the Rattle and Dafny source. Other Python reads the files,
-prepares the inputs and uses the answers. It has tests and no proof, so no component
-is proved from start to finish.
+The proofs are about the functions written in Rattle and Dafny. The Python that reads
+the files, works out the values to pass and uses the answers has tests and no proof, so
+no program is proved from start to finish.
 [What is proved and what is trusted](docs/guides/what-is-proved.md) gives the file or
 command behind each claim, and what the proofs depend on.
 
