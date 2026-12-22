@@ -56,9 +56,8 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
 
   /* ---- The page ------------------------------------------------------------- */
   const status = h('div', { class: 'explorer__status', role: 'status' }, 'Loading the map…');
-  const canvas = h('canvas', { tabindex: '0', role: 'application', 'aria-roledescription': 'map', 'aria-label': 'Map of 88 Python programs and the proved contracts they call', 'aria-describedby': 'map-keys' });
+  const canvas = h('canvas', { tabindex: '0', role: 'application', 'aria-roledescription': 'map', 'aria-label': 'Map of 88 Python programs and the proved contracts they call' });
   const stage = h('div', { class: 'explorer__stage' }, canvas, status);
-  const keys = h('p', { class: 'sr-only', id: 'map-keys' }, 'Arrow keys move to the neighbour, Enter goes in, Escape comes back out a step, plus and minus zoom, and 0 shows the whole map. The search box finds everything on the map by name.');
   const head = makeHead({
     onWalk: startWalk, onWarm: () => loadWalk().then((w) => w?.warm?.()), onGo: (key) => go(key), onWhole: () => goWhole(),
     onStep: (by) => map?.step(by),
@@ -98,7 +97,7 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
   const top = h('header', { class: 'mhead' }, head.words, h('div', { class: 'mhead__side' }, findBtn, h('div', { class: 'mfind' }, search.el, results), head.acts), head.line, strip.tools);
   const explorer = h('div', { class: `explorer${S.query ? ' is-finding' : ''}` },
     top,
-    stage, side, strip.el, keys);
+    stage, side, strip.el);
   root.append(explorer);
   const hover = hoverLabel();
   const fold = makeFold(explorer, {

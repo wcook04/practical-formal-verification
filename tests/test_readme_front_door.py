@@ -45,6 +45,7 @@ _LINKED_SIBLINGS = (
     "examples/operations/README.md",
     "scripts/README.md",
     "assets/system-map-dark.png",
+    "frontend/docs/contract-page.png",
     "plectis-public-system.pdf",
     "docs/guides/hypothesis-handoffs.md",
     "docs/guides/checking-agent-completion.md",
