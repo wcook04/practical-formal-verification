@@ -25587,7 +25587,7 @@
         "artifact_bindings": [
           {
             "ref": "formal/README.md",
-            "sha256": "c57b6efd6cf417910fd8b44ca263c03ec09a5e2ee32364694b977753c314ca36"
+            "sha256": "ade88622bdb1e2a979eb016de1409fc886cc1c51504fbe003ef5aa222e109bcd"
           },
           {
             "ref": "formal/repair/README.md",
@@ -25847,7 +25847,7 @@
         "artifact_bindings": [
           {
             "ref": "formal/README.md",
-            "sha256": "c57b6efd6cf417910fd8b44ca263c03ec09a5e2ee32364694b977753c314ca36"
+            "sha256": "ade88622bdb1e2a979eb016de1409fc886cc1c51504fbe003ef5aa222e109bcd"
           },
           {
             "ref": "formal/compatibility/Compatibility.dfy",
@@ -26197,7 +26197,7 @@
         "artifact_bindings": [
           {
             "ref": "formal/README.md",
-            "sha256": "c57b6efd6cf417910fd8b44ca263c03ec09a5e2ee32364694b977753c314ca36"
+            "sha256": "ade88622bdb1e2a979eb016de1409fc886cc1c51504fbe003ef5aa222e109bcd"
           },
           {
             "ref": "formal/views/README.md",
@@ -26861,7 +26861,7 @@
         "artifact_bindings": [
           {
             "ref": "formal/README.md",
-            "sha256": "c57b6efd6cf417910fd8b44ca263c03ec09a5e2ee32364694b977753c314ca36"
+            "sha256": "ade88622bdb1e2a979eb016de1409fc886cc1c51504fbe003ef5aa222e109bcd"
           },
           {
             "ref": "formal/replay/README.md",
@@ -37869,7 +37869,7 @@
     "requirements_reviews": [],
     "schema_version": "plectis_component_explorer_v1",
     "source_revision": {
-      "commit": "0e8d9db3684f5ca16708534eff681028076b8e4a",
+      "commit": "e04945f9499ddb48207f8527af1114689cb3da3d",
       "dirty": false,
       "exact_source_links": true,
       "repository": "https://github.com/wcook04/practical-formal-verification",
@@ -47073,7 +47073,7 @@
         "kind": "file",
         "path": "tests/test_component_information_flow.py",
         "ref": "tests/test_component_information_flow.py::test_cycles_terminate_and_episode_labels_do_not_leak",
-        "sha256": "0ffcbac63940d18cf1bc2517bcb54111b879ef5f145fe34a0da47eb92a6f6134",
+        "sha256": "70766f1195716d821bf1c909bafa5e38cd20e85c7a4675af00f4df79c02659dc",
         "symbol": "test_cycles_terminate_and_episode_labels_do_not_leak",
         "symbol_kind": "test_function"
       },
@@ -47084,7 +47084,7 @@
         "kind": "file",
         "path": "tests/test_component_information_flow.py",
         "ref": "tests/test_component_information_flow.py::test_out_of_order_chain_cannot_pass_an_unsanitized_privileged_flow",
-        "sha256": "0ffcbac63940d18cf1bc2517bcb54111b879ef5f145fe34a0da47eb92a6f6134",
+        "sha256": "70766f1195716d821bf1c909bafa5e38cd20e85c7a4675af00f4df79c02659dc",
         "symbol": "test_out_of_order_chain_cannot_pass_an_unsanitized_privileged_flow",
         "symbol_kind": "test_function"
       },
