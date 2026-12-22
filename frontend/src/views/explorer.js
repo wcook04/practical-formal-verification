@@ -473,7 +473,8 @@ export async function mountExplorer(root, { url, navigate, signal, pushPlace = n
 export function errorBlock(error, retry) {
   const box = h('div', { class: 'state state--error', role: 'alert', style: 'max-width:46ch;text-align:left' });
   if (error.kind === 'network') {
-    box.append(h('strong', {}, 'The data server is not running. '), 'From the repository, start the explorer with ', h('code', {}, 'make explorer'), ' and reload.');
+    if (STATIC_EXPORT) box.append(h('strong', {}, 'The data for the map did not arrive. '), 'Check your internet connection and reload.');
+    else box.append(h('strong', {}, 'The data server is not running. '), 'From the repository, start the explorer with ', h('code', {}, 'make explorer'), ' and reload.');
   } else if (error.kind === 'schema') {
     box.append(h('strong', {}, 'The data server sent a format this explorer cannot read. '), error.message);
   } else if (error.kind === 'not_found') {

@@ -205,7 +205,7 @@ export function renderGuide(guide, ctx, options = {}) {
   return renderGuideResult(guideResult(guide, ctx.revision), ctx, options);
 }
 function renderGuideResult({ status, text, base }, ctx, options) {
-  if (status === 0) return h('p', { class: 'note' }, 'The write-up could not be read: the component API is not reachable.');
+  if (status === 0) return h('p', { class: 'note' }, 'The write-up did not arrive. Check the connection and reload the page.');
   if (status === 409) return h('p', { class: 'note' }, 'The write-up and this view no longer share a snapshot, so the write-up is not shown. Reload the view.');
   if (status !== 200) return h('p', { class: 'note' }, 'The write-up text is not retained in this snapshot. Rebuild the component index to include the guide.');
   return renderWriteup(text, { base, ...ctx, ...options });

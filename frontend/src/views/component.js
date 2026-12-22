@@ -5,6 +5,7 @@
 // Dafny computation, the saved runs and what nobody has checked each have
 // their own section.
 
+import { STATIC_EXPORT } from '../base.js';
 import { ApiError, apiPath, getEnvelope, withQuery } from '../api.js';
 import { getModel } from '../data.js';
 import { backingGlyph, contractGlyph, copyButton, h, put, ringSwatch, ruleGlyph } from '../dom.js';
@@ -274,8 +275,9 @@ export function failure(error, id) {
     wrap.append(h('h1', { class: 'page-title' }, 'No component with this ID'),
       h('p', { class: 'page-lede' }, `There is no component with the ID “${id}”. IDs come from the project’s list of components and are not made from titles.`));
   } else if (error.kind === 'network') {
-    wrap.append(h('h1', { class: 'page-title' }, 'The data server is not reachable'),
-      h('p', { class: 'page-lede' }, 'Start the explorer from the repository with make explorer, then reload this page.'));
+    // The published copy has no data server: a request that fails there is the reader's connection.
+    wrap.append(h('h1', { class: 'page-title' }, STATIC_EXPORT ? 'The data for this page did not arrive' : 'The data server is not reachable'),
+      h('p', { class: 'page-lede' }, STATIC_EXPORT ? ['Check your internet connection. ', h('a', { href: window.location.href, 'data-route': '' }, 'Load the page again'), '.'] : 'Start the explorer from the repository with make explorer, then reload this page.'));
   } else if (error.kind === 'schema') {
     wrap.append(h('h1', { class: 'page-title' }, 'The data server sent a format this explorer cannot read'), h('p', { class: 'page-lede' }, error.message));
   } else if (error.kind === 'revision') {
