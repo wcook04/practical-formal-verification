@@ -975,7 +975,7 @@ def contract_instrument(page, base, check) -> None:
           "Rattle would reject this function" in verdict and "All 9 worked examples still pass" in verdict
           and page.locator(".ins-rule.is-broken").count() >= 1 and "Striped" in text(".pic__says"), verdict[:300])
     check("showing the mistake moves nothing on the page", page.evaluate(frame) == rest, f"{rest} {page.evaluate(frame)}")
-    page.locator(".ins-back").click()
+    page.locator(".ins-back").first.click()
     page.wait_for_timeout(300)
     check("putting it back restores the inputs the reader had", page.evaluate("[...document.querySelectorAll('#s-inputs input')].map((e) => e.value)") == mine, str(mine))
     check("the function can be opened in Break it", page.locator(".ins-change__more a").get_attribute("href").endswith("/break?of=affinity_clock_distance&from=%2Fcontracts%2Faffinity_clock_distance"))
@@ -989,7 +989,7 @@ def contract_instrument(page, base, check) -> None:
     page.keyboard.press("Enter")
     page.wait_for_selector(".ins-diff")
     check("a symbol can be changed from the keyboard alone", page.locator(".ins-sym.is-changed").count() == 1)
-    page.locator(".ins-back").click()
+    page.locator(".ins-back").first.click()
 
     served = page.evaluate("async (u) => (await (await fetch(u)).json()).data", f"{base}/api/v1/rattle/rules/affinity_clock_distance")
     if served.get("question"):

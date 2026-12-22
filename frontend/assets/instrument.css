@@ -172,6 +172,7 @@ main .ctp-excerpt .ctp-excerpt__head { align-items: center; padding: 6px 8px 6px
 .ins-headdo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; min-height: 30px; }
 .ins-miss, .ins-back { min-height: 30px; padding: 3px 12px; border: 1px solid var(--home-ember); border-radius: var(--r-pill); background: color-mix(in oklab, var(--home-ember) 14%, transparent); color: var(--ink); font: 600 0.8125rem/1.3 var(--font-sans); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out); }
 .ins-change__do { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+@media (pointer: fine) { .ins-change__do > button { min-height: 28px; padding-block: 2px; } }
 .pic__hint { margin: 0 0 2px; color: var(--muted); font-size: 0.8125rem; }
 .ctp-steps { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .ctp-steps .btn { order: 1; margin-left: 6px; white-space: nowrap; }
@@ -265,6 +266,7 @@ main .ctp-excerpt .ctp-excerpt__head { align-items: center; padding: 6px 8px 6px
 .pic__cellbox--under { stroke: var(--page); stroke-width: 6; }
 .pic__lead { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.75; }
 .pic__read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; min-height: 1.5em; margin: 8px 0 0; color: var(--ink-soft); font-size: 0.8125rem; line-height: 1.5; }
+.pic__read--two { min-height: 3.25em; align-content: flex-start; }
 .pic__when { color: var(--muted); }
 .pic__what { font-family: var(--font-mono); font-size: 0.75rem; overflow-wrap: anywhere; }
 .pic__gives b { color: var(--ink); font-family: var(--font-mono); }
