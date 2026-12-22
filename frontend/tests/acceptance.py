@@ -176,6 +176,24 @@ def guide_checks(browser, base, check, out):
         ctx.close()
 
 
+# Every sixth pixel of the resting map: does the pointer select something there, and is anything drawn within 8 pixels?
+SWEEP = """() => {
+  const cv = document.querySelector('.explorer canvas'), box = cv.getBoundingClientRect(), k = cv.width / box.width;
+  const { data } = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), at = (x, y) => { const i = (y * cv.width + x) * 4; return `${data[i]},${data[i + 1]},${data[i + 2]},${data[i + 3]}`; };
+  const seen = new Map(); for (let y = 0; y < cv.height; y += 7) for (let x = 0; x < cv.width; x += 7) seen.set(at(x, y), (seen.get(at(x, y)) || 0) + 1);
+  const bare = [...seen].sort((a, b) => b[1] - a[1])[0][0], drawn = (x, y) => { for (let v = y - 8; v <= y + 8; v += 2) for (let u = x - 8; u <= x + 8; u += 1) if (u >= 0 && v >= 0 && u < cv.width / k && v < cv.height / k && at(Math.floor(u * k), Math.floor(v * k)) !== bare) return true; return false; };
+  const move = (x, y) => cv.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', bubbles: true }));
+  const out = { answered: 0, silent: 0, empty: [] };
+  for (let y = 3; y < box.height; y += 6) for (let x = 3; x < box.width; x += 6) {
+    const X = box.left + x, Y = box.top + y; if (document.elementFromPoint(X, Y) !== cv) continue;
+    move(X, Y); if (cv.style.cursor !== 'pointer') { out.silent += 1; continue; }
+    out.answered += 1; if (!drawn(x, y)) out.empty.push([X, Y]);
+  }
+  cv.dispatchEvent(new PointerEvent('pointerleave', { pointerId: 1, pointerType: 'mouse' }));
+  return out;
+}"""
+
+
 def map_checks(browser, base, check, out):
     """The map page, used as a reader uses it: pointer, keyboard, search, address, Back and a phone."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 790}, color_scheme="dark", reduced_motion="reduce")
@@ -380,7 +398,11 @@ def map_checks(browser, base, check, out):
     page.mouse.move(box["x"] + box["width"] / 2, box["y"] - 60)
     page.wait_for_timeout(300)
     check("pointing at a program shows its name, its length and its use of contracts, and leaving takes it away",
-          "Python program" in shown or "contract" in shown and not page.locator(".mlabel").is_visible(), shown)
+          ("Python program" in shown or "contract" in shown) and not page.locator(".mlabel").is_visible(), shown)
+    # Only what is drawn answers the pointer: never the empty ground above, below or beside it.
+    swept = page.evaluate(SWEEP)
+    check("only drawn lines, contracts and names answer the pointer, never the empty ground around them",
+          swept["answered"] > 1000 and swept["silent"] > 500 and not swept["empty"], str(swept)[:400])
     check("the map has no script errors", not errors, "; ".join(errors[:3]))
     ctx.close()
 
