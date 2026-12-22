@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Was the expected proof method chosen, with no rule broken along the way? · Practical Formal Verification</title>
   <meta name="description" content="meet_tactic_route_expectation answers this, and is proved to follow its rule for every input. A route meets its fixture expectation when the computed tactic matches the expected tactic and no routing integrity finding…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Was the expected proof method chosen, with no rule broken along the way?</h1>
 <p>A route meets its fixture expectation when the computed tactic matches the expected tactic and no routing integrity finding is present.</p>
-<p>Function: <code>meet_tactic_route_expectation</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/behavior/formal_math_and_proof.rt#L140-L146">formal/rattle/behavior/formal_math_and_proof.rt, lines 140 to 146</a>:</p>
+<p>Function: <code>meet_tactic_route_expectation</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/behavior/formal_math_and_proof.rt#L140-L146">formal/rattle/behavior/formal_math_and_proof.rt, lines 140 to 146</a>:</p>
 <pre>// target_shape_tactic_routing_gate
 fn meet_tactic_route_expectation(matched: bool, findings: bool) -&gt; bool
     ensures { result ≡ (matched &amp;&amp; (not findings)) }

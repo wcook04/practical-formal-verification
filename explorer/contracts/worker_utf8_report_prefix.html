@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many bytes of the log can be shown without cutting a character in half? · Practical Formal Verification</title>
   <meta name="description" content="worker_utf8_report_prefix answers this, and is proved to follow its rule for every input. The displayed log uses a byte prefix no longer than the candidate cut.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many bytes of the log can be shown without cutting a character in half?</h1>
 <p>The displayed log uses a byte prefix no longer than the candidate cut. At a UTF-8 boundary it keeps that cut, and when the next byte is a continuation it backs up by one, two or three bytes according to the preceding continuation bytes, saturating at zero.</p>
-<p>Function: <code>worker_utf8_report_prefix</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/values.rt#L1262-L1277">formal/rattle/values.rt, lines 1262 to 1277</a>:</p>
+<p>Function: <code>worker_utf8_report_prefix</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/values.rt#L1262-L1277">formal/rattle/values.rt, lines 1262 to 1277</a>:</p>
 <pre>// worker
 fn worker_utf8_report_prefix(cut: u32, next_byte: u32, last_byte: u32, previous_byte: u32) -&gt; u32
     ensures exact { result ≡ cond (leb 128 next_byte &amp;&amp; leb next_byte 191) (cond (leb 128 last_byte &amp;&amp; leb last_byte 191) (cond (leb 128 previous_byte &amp;&amp; leb previous_byte 191) (cut - 3) (cut - 2)) (cut - 1)) cut }

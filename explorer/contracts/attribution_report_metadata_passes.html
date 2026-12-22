@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does the report say that model weights, prompts and private data are withheld? · Practical Formal Verification</title>
   <meta name="description" content="attribution_report_metadata_passes answers this, and is proved to follow its rule for every input. The retained attribution rows meet publication metadata policy exactly when all five private-content assertions are…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does the report say that model weights, prompts and private data are withheld?</h1>
 <p>The retained attribution rows meet publication metadata policy exactly when all five private-content assertions are false, machine-readable edges are asserted, and release is explicitly unauthorized.</p>
-<p>Function: <code>attribution_report_metadata_passes</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/outcomes/research_and_science_replays.rt#L160-L171">formal/rattle/outcomes/research_and_science_replays.rt, lines 160 to 171</a>:</p>
+<p>Function: <code>attribution_report_metadata_passes</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/outcomes/research_and_science_replays.rt#L160-L171">formal/rattle/outcomes/research_and_science_replays.rt, lines 160 to 171</a>:</p>
 <pre>// mechanistic_interpretability_circuit_attribution_replay
 fn attribution_report_metadata_passes(body_absent: bool, weights_absent: bool, activations_absent: bool, prompts_absent: bool, reasoning_absent: bool, edges_present: bool, release_unauthorized: bool) -&gt; bool
     ensures { result ≡ (body_absent &amp;&amp; weights_absent &amp;&amp; activations_absent &amp;&amp; prompts_absent &amp;&amp; reasoning_absent &amp;&amp; edges_present &amp;&amp; release_unauthorized) }

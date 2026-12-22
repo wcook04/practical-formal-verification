@@ -66,7 +66,9 @@ export function createScene(host) {
   }
 
   /** Where a word that is wider than its program may be broken. */
-  const BREAK = { aggregation: 5, assimilation: 6, attribution: 5, availability: 5, continuation: 6, counterfactuals: 7, mathematical: 7, multiplicative: 6, reconciliation: 5, replication: 5, 'prediction-': 5 };
+  const BREAK = { aggregation: 5, assimilation: 6, attribution: 5, availability: 5, continuation: 6, counterfactuals: 7, mathematical: 7, multiplicative: 6, reconciliation: 5, replication: 5, prediction: 5,
+    adversarial: 5, benchmark: 5, boundaries: 5, catalogue: 4, collection: 6, comparison: 6, completed: 3, compliance: 6, conflicts: 3, dashboard: 4, dependency: 5, execution: 4, governance: 6,
+    information: 5, momentum: 4, normalised: 6, normalized: 6, primitives: 5, quarantine: 6, safeguards: 4, simulation: 4, simulator: 4, synthetic: 3 };
   let heads = new Map();
   /** A name as it stands above its program near a family: one size for the whole family, as many lines as it takes. */
   function headOf(p, s) {
@@ -77,7 +79,7 @@ export function createScene(host) {
         ctx.font = font(size, 600);
         const room = q.m > 1 ? (q.m * 0.7 + 0.2) * s : s - 6, out = ['']; let whole = true;
         for (const word of q.title.replace(/([\w])-(?=\w{3})/g, '$1- ').split(' ')) {
-          const last = out.at(-1), next = last ? (last.endsWith('-') ? last + word : `${last} ${word}`) : word, k = BREAK[word.toLowerCase()];
+          const last = out.at(-1), next = last ? (last.endsWith('-') ? last + word : `${last} ${word}`) : word, k = BREAK[word.toLowerCase().replace(/[^a-z]/g, '')];
           if (widthOf(next) <= room) out[out.length - 1] = next;
           else if (widthOf(word) > room && k) { const a = `${word.slice(0, k)}-`; if (last && widthOf(`${last} ${a}`) <= room) out[out.length - 1] = `${last} ${a}`; else if (last) out.push(a); else out[0] = a; out.push(word.slice(k)); }
           else { if (widthOf(word) > room) whole = false; if (last) out.push(word); else out[0] = word; }
@@ -319,6 +321,7 @@ export function createScene(host) {
   /** Function names beside the strip: those that use a contract first, then the longest. */
   function names({ p, b, lit, away }) {
     const a = smooth(G.t, 0.55, 0.95) * (1 - smooth(b.u, 0.05, 0.6)) * lit * away, src = sources.get(p.i);
+    if (p.i === G.cam.p) named = [];
     if (a <= 0 || !src) return;
     const size = 12.5, high = size * 1.16, taken = [];
     ctx.font = font(size, 400, 'mono');
@@ -330,6 +333,7 @@ export function createScene(host) {
       taken.push([y, foot]);
       ctx.globalAlpha = a;
       rows.forEach((s, k) => text(s, b.sx - 14, y + 4 + k * high, { size, face: 'mono', align: 'right', color: f.uses ? ink.ink : ink.muted }));
+      if (p.i === G.cam.p) named.push({ x: b.sx - 14 - Math.max(...rows.map(widthOf)), y: y - high / 2, h: rows.length * high, line: f.a });
       ctx.fillStyle = f.uses ? ink.muted : ink.line; ctx.fillRect(b.sx - 7, y0 + 1, f.uses ? 2 : 1, Math.max(2, (f.z - f.a + 1) * b.sy - 2));
     }
     ctx.globalAlpha = 1;
@@ -376,13 +380,12 @@ export function createScene(host) {
       const y = Math.round(c[0].y - c[0].r.slot * q.r0) - 4, mid = Math.round(b.x + b.w / 2);
       ctx.globalAlpha = woven * lit; ctx.fillStyle = ink.muted; ctx.fillRect(b.sx, y, b.span, 1); ctx.fillRect(b.sx, y - 3, 1, 3); ctx.fillRect(b.sx + b.span - 1, y - 3, 1, 3); ctx.fillRect(mid, y, 1, 4);
     }
-    const near = smooth(G.s, 34, 50), top = G.ground + lerp(q.plait + 10, 2, G.f);
-    if (near < 1) for (const f of D.families) if (!f.aside) {
+    const near = L.namesAt(G.s);
+    if (near < 1 && flat > 0) for (const f of D.families) if (!f.aside) {
       // The family of the program that is lit keeps its name.
       const mine = Math.max(0, ...[...held].map(([i, on]) => (D.programs[i].family === f.id && !D.programs[i].aside ? on : 0)));
-      ctx.globalAlpha = (1 - near) * Math.max(0.35, mine, host.lit(f.key));
-      const x = G.off + G.fx.get(f.id).x;
-      f.lines.forEach((s, k) => text(s, x, top + q.name * (1 + k * 1.14), { size: q.name, weight: 600, face: 'serif', color: host.hover === f.key ? ink.accent : ink.ink }));
+      const o = familyWords(G, f); ctx.globalAlpha = o.a * (1 - near) * flat * Math.max(0.35, mine, host.lit(f.key));
+      o.rows.forEach((s, k) => text(s, o.x, o.y + q.name * (1 + k * 1.14), { size: q.name, weight: 600, face: 'serif', color: host.hover === f.key ? ink.accent : ink.ink }));
     }
     if (near > 0 && flat > 0) for (const { p, b, lit, c } of seen) {
       // Above each program its name and its length; under its cells, how many there are.
@@ -392,7 +395,9 @@ export function createScene(host) {
       if (!long) { text(`${nf.format(p.n)} lines`, b.sx, y, { size: v.size, color: ink.muted }); y -= step; }
       v.rows.forEach((s, k) => text(s, b.sx, y - (v.rows.length - 1 - k) * step, { size: v.size, weight: 600, color: host.hover === p.key ? ink.accent : ink.ink }));
       const end = Math.max(G.ground + G.band, ...c.map((q) => q.y + q.h));
-      if (count) text(`${count} contract${count === 1 ? '' : 's'}`, b.x + b.w / 2 - G.s * G.share / 2, end + v.size * 1.25, { size: v.size, color: ink.muted });
+      if (!count) continue;
+      const word = `contract${count === 1 ? '' : 's'}`, x = b.x + b.w / 2 - G.s * G.share / 2; ctx.font = font(v.size);
+      (widthOf(`${count} ${word}`) < G.s - 3 ? [`${count} ${word}`] : [`${count}`, word]).forEach((s, k) => text(s, x, end + v.size * 1.25 + k * step, { size: v.size, color: ink.muted }));
     }
     ctx.globalAlpha = 1;
   }
@@ -542,15 +547,15 @@ export function createScene(host) {
     for (const k of [1, 0.9]) {
       const size = lerp(16.5, 23, q.big) * k, step = size * 1.24, small = lerp(12, 15, q.big), lead = small * 1.26;
       for (let wide = size * 6.5; wide <= size * 17; wide += size * 0.5) {
-        ctx.font = font(size, 600, 'serif'); const rows = wrap(says, wide), w1 = Math.max(...rows.map(widthOf)); if (w1 > wide) continue;
-        ctx.font = font(small, 600); const mark = small * 0.95, head = wrap('This lit line calls a proved function', wide - mark), w = Math.max(w1, mark + Math.max(...head.map(widthOf))), high = head.length * lead + 4 + rows.length * step;
+        ctx.font = font(size, 600, 'serif'); const rows = wrap(says, wide), said = rows.map(widthOf), w1 = Math.max(...said); if (w1 > wide) continue;
+        ctx.font = font(small, 600); const mark = small * 0.95, head = wrap('This lit line calls a proved function', wide - mark), heads = head.map(widthOf), w = Math.max(w1, mark + Math.max(...heads)), high = head.length * lead + 4 + rows.length * step;
         for (let left = Math.max(free, x - w); left <= Math.min(x - 4, right - w); left += 4) {
           const foot = Math.min(over(left - 10, left + w + 10) - 14, y - 24), top = foot - high;
           // The number of lines above a long program is in the way too.
           const long = seen.some((o) => o.p.m > 1 && Math.abs(o.b.sx + o.b.span / 2 - left - w / 2) < w / 2 + 44 && top < L.lineY(G, o.p, o.b, 1) + 4);
           if (long || top < q.top + 4) continue;
           const cost = y - foot + rows.length * step * 0.8 + head.length * lead + (1 - k) * 600;
-          if (!best || cost < best.cost) best = { cost, r, x, y, high: v.m.high, sx: x - v.b.sw - 1, sw: v.b.sw, cell, cells: Math.min(...v.c.map((o) => o.y)), left, w, top, foot, size, step, small, lead, mark, head, rows };
+          if (!best || cost < best.cost) best = { cost, r, x, y, high: v.m.high, sx: x - v.b.sw - 1, sw: v.b.sw, cell, cells: Math.min(...v.c.map((o) => o.y)), left, w, top, foot, size, step, small, lead, mark, head, rows, heads, said };
         }
       }
       if (best) break;
@@ -575,7 +580,7 @@ export function createScene(host) {
       o.rows.forEach((s, i) => text(s, o.left, y + o.size * 0.95 + i * o.step, { size: o.size, weight: 600, face: 'serif', color: host.hover === o.r.key ? ink.accent : ink.ink }));
     };
     if (was) say(was, 1 - k * 3); say(v, was ? k * 2.5 - 1.5 : 1);
-    if (!was) { call.key = v.r.key; call.box = { x: v.left - 6, y: v.top - 4, w: v.w + 12, h: v.foot - v.top + 8 }; }
+    if (!was) { call.key = v.r.key; call.box = [...v.heads.map((w, i) => ({ x: v.left + (i ? v.mark : 0), y: v.top + i * v.lead, w: i ? w : w + v.mark, h: v.lead })), ...v.said.map((w, i) => ({ x: v.left, y: v.top + v.head.length * v.lead + 4 + i * v.step, w, h: v.step }))]; }
   }
   /** On to the next line; from the last one back to the first, where it stays. */
   function visit(n) {
@@ -626,39 +631,53 @@ export function createScene(host) {
   }
 
   /* ---- What is where ------------------------------------------------------------------ */
-  /** From the names of the functions to the end of the source: the rest of a program's room is empty ground. */
-  const besideText = (b, x) => x >= b.sx - Math.max(46, (1 - b.u) * (b.nameW + 30)) && x <= b.sx + b.sw + 10;
+  // Only what is drawn answers the pointer: a line of code, a contract's picture, a ring or a name.
+  // The empty ground above, below and beside them answers nothing.
+  let named = []; // where the names of the functions stand, beside one program
+  const within = (o, x, y, more = 0) => x >= o.x - more && x <= o.x + o.w + more && y >= o.y - more && y <= o.y + o.h + more;
+  /** A family's name: under the shared code from afar, and over its first program once the threads come down there. */
+  function familyWords(g, f) {
+    ctx.font = font(L.home.name, 600, 'serif');
+    const o = g.fx.get(f.id), x = g.off + o.x, low = g.f < 0.25, one = !low && widthOf(f.name) < o.w, rows = one ? [f.name] : f.lines, wide = rows.map(widthOf), h = L.home.name * (0.3 + rows.length * 1.14);
+    if (low) return { x, rows, wide, y: g.ground + lerp(L.home.plait + 10, 2, g.f), a: 1 - smooth(g.f, 0.18, 0.25) };
+    const p = f.list[0], b = L.boxes(g, p);
+    return { x: b.sx, rows, wide, y: L.lineY(g, p, b, 1) - (p.m > 1 ? 30 : 6) - h, a: smooth(g.f, 0.25, 0.32) };
+  }
+  /** A program's own name: over it near its family, or hanging under its contracts on a tall window. */
+  function ownName(g, p, b, cs) {
+    if (g.s > 52 && !p.aside) { const y = L.lineY(g, p, b, 1), h = L.head(p, g.s) + (p.m > 1 ? 24 : 0); return { x: b.x, y: y - h, w: b.w, h }; }
+    if (!L.home.hang || g.f >= 0.2) return null;
+    const y = Math.max(g.ground + g.band, ...cs.map((c) => c.y + c.h)) + 7, room = H - L.home.foot - y;
+    ctx.font = font(L.home.hang, 500); const long = widthOf(p.title);
+    return { x: b.x + (b.w - g.s) / 2, y, w: g.s, h: long < room ? long : Math.min(room, Math.max(...p.halves.map(widthOf))) };
+  }
   function pick(cam, x, y, slop = 4) {
     if (!L || cam.o > 0.5) return null;
-    const g = L.geometry(cam), q = L.home, o = g.f < 0.05 ? call.box : null;
-    if (o && x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h) return { key: call.key, part: 'callout' };
+    const g = L.geometry(cam), q = L.home, o = g.f < 0.05 ? call.box : null, near = slop > 6 ? slop : 1; // a finger is wider than a pointer
+    if (o?.some((v) => within(v, x, y, near))) return { key: call.key, part: 'callout' };
     if (g.f < 0.2) {
-      slop = Math.max(slop, 9); // from afar the nearest lit line is meant
       const v = { x: g.off, y: g.ground + 5, w: g.total, h: q.plait };
-      if (y > v.y - 2 && y < v.y + v.h + 2) { const k = cloth.plaitParts(v).find((o) => x >= o.x - 1 && x <= o.x + o.w + 1 && y >= o.y - slop && y <= o.y + o.h + slop); return k ? { key: k.key, part: 'ground' } : null; }
+      if (y > v.y - 2 && y < v.y + v.h + 2) { const k = cloth.plaitParts(v).find((o) => x >= o.x - 1 && x <= o.x + o.w + 1 && y >= o.y - near && y <= o.y + o.h + near); return k ? { key: k.key, part: 'ground' } : null; }
     }
-    const p = L.programAt(g, x);
-    if (g.s < 34 && y > g.ground + (g.f < 0.2 ? q.plait + 6 : 0) && y < g.ground + g.band - 2) {
-      const f = D.families.find((v) => { const o = g.fx.get(v.id); return !v.aside && x >= g.off + o.x && x < g.off + o.x + o.box; });
-      return f ? { key: f.key, part: 'name' } : null;
-    }
+    const p = L.programAt(g, x), f = g.s < 52 && D.families.find((v) => { const o = !v.aside && familyWords(g, v); return o && o.a > 0.5 && o.wide.some((w, k) => within({ x: o.x, y: o.y + L.home.name * (0.15 + k * 1.14), w, h: L.home.name * 1.14 }, x, y, Math.max(2, near))); });
+    if (f) return { key: f.key, part: 'name' };
     if (!p) return null;
     // The line under the question that stands over the map needs no second label with it.
     const told = (r, part) => (o && r.key === call.key ? 'callout' : part);
     const b = L.boxes(g, p), cs = L.cells(g, p, b);
-    for (const c of cs) if (x >= c.x - 1 && x <= c.x + c.w + 1 && y >= c.y - 1 && y <= c.y + c.h + 1) return { key: c.r.key, part: told(c.r, 'cell'), line: c.r.line, file: c.r.file };
-    const m = L.marks(g, p, b); let best = null, least = Math.max(slop, m.high);
-    for (const r of p.items) { const mx = b.sx + L.columnOf(p, r.line) * b.colw, d = Math.abs(m.at.get(r) - y); if (x >= mx - 3 && x <= mx + b.sw + 12 && d <= least) { least = d; best = r; } }
+    for (const c of cs) if (x >= c.x - 2 && x <= c.x + c.w + 2 && y >= c.y - 1 && y <= c.y + c.h + 1) return { key: c.r.key, part: told(c.r, 'cell'), line: c.r.line, file: c.r.file };
+    const m = L.marks(g, p, b), far = g.t <= 0.5; let best = null, least = Math.max(slop, m.high);
+    const col = clamp(Math.floor((x - b.sx) / (b.colw || 1e9)), 0, p.m - 1), first = far ? col * MAXN + 1 : 1, last = far ? Math.min(p.n, first + MAXN - 1) : p.n;
+    const top = L.lineY(g, p, b, first), foot = top + (last - first + 1) * b.sy;
+    if (y >= top - Math.max(near, 3) && y <= foot + Math.max(near, 3)) for (const r of p.items) { const mx = b.sx + L.columnOf(p, r.line) * b.colw, d = Math.abs(m.at.get(r) - y); if (x >= mx - 3 && x <= mx + b.sw + (far ? 3 : 12) && d <= least) { least = d; best = r; } }
     if (best) return { key: best.key, part: told(best, 'mark'), line: best.line, file: best.file };
-    if (g.t > 0.5 && !besideText(b, x)) return null;
-    if (y > g.ground) return { key: p.key, part: 'name' };
-    const col = clamp(Math.floor((x - b.sx) / (b.colw || 1e9)), 0, p.m - 1);
-    const line = Math.floor((y - L.lineY(g, p, b, g.t > 0.5 ? 1 : col * MAXN + 1)) / b.sy) + 1 + (g.t > 0.5 ? 0 : col * MAXN);
-    if (line < 1 || line > p.n) return g.t < 0.5 && y < g.ground && line < 1 ? { key: p.key, part: 'above' } : null;
+    if (far) { const v = ownName(g, p, b, cs); if (v && within(v, x, y)) return { key: p.key, part: 'name' }; }
     // A press on a function's name goes to its first line.
-    const from = g.t > 0.5 && x < b.sx - 4 ? sources.get(p.i)?.functions?.filter((v) => v.a <= line && v.z >= line).at(-1)?.a : null, to = from || line;
-    const f = p.files.findLast((v) => to > v.from);
-    return { key: p.key, part: 'source', line: to, file: f.id };
+    const from = far || p.i !== cam.p ? null : named.find((v) => within({ ...v, w: b.sx - v.x }, x, y))?.line;
+    if (!from && (x < b.sx - 2 || x > b.sx + (far ? b.span : b.sw) + 2)) return null;
+    const line = Math.floor((y - top) / b.sy) + first; if (!from && (line < first || line > last)) return null;
+    const to = from || line;
+    return { key: p.key, part: 'source', line: to, file: p.files.findLast((v) => to > v.from).id };
   }
   function boxOf(cam, key) {
     if (!L) return null;

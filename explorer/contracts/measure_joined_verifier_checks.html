@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many of 5 checks could be made of this attempt against its source records? · Practical Formal Verification</title>
   <meta name="description" content="measure_joined_verifier_checks answers this, and is proved to follow its rule for every input. Once the premise source resolves, count its label check plus each available premise event, oracle event, promoted rerun…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many of 5 checks could be made of this attempt against its source records?</h1>
 <p>Once the premise source resolves, count its label check plus each available premise event, oracle event, promoted rerun inspection and candidate join.</p>
-<p>Function: <code>measure_joined_verifier_checks</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/values.rt#L544-L597">formal/rattle/values.rt, lines 544 to 597</a>:</p>
+<p>Function: <code>measure_joined_verifier_checks</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/values.rt#L544-L597">formal/rattle/values.rt, lines 544 to 597</a>:</p>
 <pre>// formal_math_verifier_trace_repair_loop
 fn measure_joined_verifier_checks(premise_event: bool, oracle_event: bool, promotion: bool, candidate_join: bool) -&gt; u32
     ensures exact { result ≡ (1 + (cond premise_event 1 0) + (cond oracle_event 1 0) + (cond promotion 1 0) + (cond candidate_join 1 0)) }

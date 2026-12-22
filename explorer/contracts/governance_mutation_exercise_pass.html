@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Was the fix allowed, the diagnosis kept read-only and the oversized batch blocked? · Practical Formal Verification</title>
   <meta name="description" content="governance_mutation_exercise_pass answers this, and is proved to follow its rule for every input. The controlled mutation exercise requires patch permission for the positive request, write refusal for the diagnostic…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Was the fix allowed, the diagnosis kept read-only and the oversized batch blocked?</h1>
 <p>The controlled mutation exercise requires patch permission for the positive request, write refusal for the diagnostic request, and a blocked ledger budget.</p>
-<p>Function: <code>governance_mutation_exercise_pass</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/outcomes/import_projection_and_drift.rt#L40-L47">formal/rattle/outcomes/import_projection_and_drift.rt, lines 40 to 47</a>:</p>
+<p>Function: <code>governance_mutation_exercise_pass</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/outcomes/import_projection_and_drift.rt#L40-L47">formal/rattle/outcomes/import_projection_and_drift.rt, lines 40 to 47</a>:</p>
 <pre>// batch10_governance_compilers_capsule
 fn governance_mutation_exercise_pass(patch_allowed: bool, writes_prohibited: bool, budget_blocked: bool) -&gt; bool
     ensures { result ≡ (patch_allowed &amp;&amp; writes_prohibited &amp;&amp; budget_blocked) }

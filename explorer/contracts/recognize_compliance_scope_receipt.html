@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T10:31:34+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;ff866893d59ef929a7c675c2eb80ae2f21a8283a&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T11:49:23+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;40d0501acff5d98596ca75b97291155ec5a11cce&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does the label say the result came from a chosen scope and not a fallback? · Practical Formal Verification</title>
   <meta name="description" content="recognize_compliance_scope_receipt answers this, and is proved to follow its rule for every input. Accepts the selection metadata as truthful only for a typed scope receipt, a scope selection and no fallback.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does the label say the result came from a chosen scope and not a fallback?</h1>
 <p>Accepts the selection metadata as truthful only for a typed scope receipt, a scope selection and no fallback.</p>
-<p>Function: <code>recognize_compliance_scope_receipt</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/ff866893d59ef929a7c675c2eb80ae2f21a8283a/formal/rattle/outcomes/import_projection_and_drift.rt#L586-L592">formal/rattle/outcomes/import_projection_and_drift.rt, lines 586 to 592</a>:</p>
+<p>Function: <code>recognize_compliance_scope_receipt</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/40d0501acff5d98596ca75b97291155ec5a11cce/formal/rattle/outcomes/import_projection_and_drift.rt#L586-L592">formal/rattle/outcomes/import_projection_and_drift.rt, lines 586 to 592</a>:</p>
 <pre>// batch8_compliance_pipeline_capsule
 fn recognize_compliance_scope_receipt(typed_receipt: bool, scope_selection: bool, no_fallback: bool) -&gt; bool
     ensures { result ≡ (typed_receipt &amp;&amp; (scope_selection &amp;&amp; no_fallback)) }
