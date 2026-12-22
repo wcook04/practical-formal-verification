@@ -227,7 +227,9 @@ export async function mountBreak(root, { url, navigate, signal }) {
   function bringIn(top = pane.parentElement.querySelector('.bk-tests')) {
     const bar = Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0), seen = right.getBoundingClientRect();
     if (matchMedia('(min-width: 1080px)').matches || (seen.top >= bar && seen.bottom <= window.innerHeight)) return;
-    window.scrollBy({ top: top.getBoundingClientRect().top - bar - 8, behavior: reduced() ? 'auto' : 'smooth' });
+    // On a short screen the examples give way, so that the whole picture is in view under the sentence.
+    const to = (el) => el.getBoundingClientRect().top - bar - 8, below = right.querySelector('canvas').getBoundingClientRect().bottom + 8 - window.innerHeight;
+    window.scrollBy({ top: Math.max(to(top), Math.min(below, to(head))), behavior: reduced() ? 'auto' : 'smooth' });
   }
   const skip = () => button('Go to the end', () => { run += 1; examples.forEach((_, i) => tick(i, true)); outcome = Object.fromEntries(examples.map((_, i) => [i + 1, true])); tests(); picture.arrive(); found(); announce(head.textContent); });
   async function play(mine = (run += 1)) {

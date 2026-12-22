@@ -629,6 +629,24 @@ def controls_checks(browser, base, check, out):
     page.wait_for_function("Number(new URLSearchParams(location.hash.slice(1)).get('line')) > 1951", timeout=20000)
     check("Down in the code goes to the next contract below", "contract%3A" in page.url, page.url)
 
+    # One journey by the wheel is one entry in the history, so Back undoes it.
+    page.goto("about:blank")
+    page.goto(f"{base}/", wait_until="load")
+    page.wait_for_function("document.querySelector('.mhead__line b')", timeout=60000)
+    level("whole")
+    page.mouse.move(700, 400)
+    before = page.evaluate("history.length")
+    for _ in range(40):
+        page.mouse.wheel(0, -100)
+        page.wait_for_timeout(40)
+        if page.locator(".explorer").get_attribute("data-level") != "whole":
+            break
+    page.wait_for_timeout(800)
+    closer, added = page.locator(".explorer").get_attribute("data-level"), page.evaluate("history.length") - before
+    page.go_back()
+    level("whole")
+    check("Back after scrolling in returns to the whole map", closer != "whole" and added == 1, f"{closer}, {added} entries")
+
     # Search and the list of controls on another page, and the switch for the single keys.
     page.goto(f"{base}/coverage", wait_until="load")
     page.wait_for_selector("h1", timeout=60000)
@@ -638,8 +656,8 @@ def controls_checks(browser, base, check, out):
     page.wait_for_selector("dialog[open] [role=option]", timeout=60000)
     page.screenshot(path=str(out / "search-panel.png"))
     page.keyboard.press("Enter")
-    page.wait_for_url(re.compile(r"/(components|contracts|proofs)/"), timeout=30000)
-    check("the search on another page opens what it found", "/coverage" not in page.url, page.url)
+    page.wait_for_function("!location.pathname.endsWith('/coverage')", timeout=30000)
+    check("the search on another page opens what it found, on the map where it has no page", "#o=host%3Abudget" in page.url, page.url)
     page.goto(f"{base}/coverage", wait_until="load")
     page.wait_for_selector("h1", timeout=60000)
     page.keyboard.press("?")
