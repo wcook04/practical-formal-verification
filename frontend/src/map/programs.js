@@ -539,7 +539,7 @@ export function createScene(host) {
           const long = seen.some((o) => o.p.m > 1 && Math.abs(o.b.sx + o.b.span / 2 - left - w / 2) < w / 2 + 44 && top < L.lineY(G, o.p, o.b, 1) + 4);
           if (long || top < q.top + 4) continue;
           const cost = y - foot + rows.length * step * 0.8 + head.length * lead + (1 - k) * 600;
-          if (!best || cost < best.cost) best = { cost, r, x, y, high: v.m.high, sx: x - v.b.sw - 1, sw: v.b.sw, cell, left, w, top, foot, size, step, small, lead, mark, head, rows };
+          if (!best || cost < best.cost) best = { cost, r, x, y, high: v.m.high, sx: x - v.b.sw - 1, sw: v.b.sw, cell, cells: Math.min(...v.c.map((o) => o.y)), left, w, top, foot, size, step, small, lead, mark, head, rows };
         }
       }
       if (best) break;
@@ -551,7 +551,7 @@ export function createScene(host) {
     const go = was ? EASE.move(k) : 1, m = (n) => (was ? lerp(was[n], v[n], go) : v[n]), color = ink.kind[v.r.kind], x = Math.round(m('x')), end = was ? lerp(was.cell.y, v.cell.y, go) : v.cell.y;
     ctx.globalAlpha = alpha; ctx.fillStyle = color;
     const down = (y0, y1) => ctx.fillRect(x, y0, 1.5, Math.max(0, y1 - y0)), low = end + v.cell.h / 2;
-    down(m('foot') + 5, G.ground); down(G.ground + L.home.plait + 9, low); // behind the shared code
+    down(m('foot') + 5, G.ground); down(v.cells - 9, low); // behind the shared code and the names of the families
     if (go >= 1) {
       ctx.strokeStyle = ink.ink; ctx.lineWidth = 1.5;
       ctx.strokeRect(v.sx - 1.5, v.y - v.high / 2 - 1.5, v.sw + 3, v.high + 3); ctx.strokeRect(v.cell.x - 1.5, v.cell.y - 1.5, v.cell.w + 3, v.cell.h + 3);

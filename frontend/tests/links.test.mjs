@@ -59,6 +59,6 @@ test('a component is linked to its contracts by their questions, to its Dafny pr
   const { groups } = linkGroups({ root: { type: 'organ', id: 'a' }, edges: [...own, cite('AX-1', 'axiom'), cite('concept.x', 'concept')] });
   assert.deepEqual(groups.map((g) => [g.title, g.links.length]), [['Contracts it calls', 1], ['Its computation proved in Dafny', 1], ['Design rules it cites', 1], ['Notes about it', 1]]);
   assert.deepEqual(groups[1].links[0].tests, ['tests/t.py::x', 'tests/t.py::y']);
-  const c = { id: 'a', wires: [], ruleIds: ['AX-1'], doctrineIds: ['AX-1', 'concept.x'], routeIds: [], receipts: [], rattle: { contracts: 1 }, kernelId: 'proof::dafny::a' };
-  assert.equal(componentLinks(c, { components: [] }).total, 4 + 3);
+  const c = { id: 'a', wires: [], ruleIds: ['AX-1'], doctrineIds: ['AX-1', 'concept.x'], routeIds: [], receipts: [{}, {}, {}], linkedResults: 2, rattle: { contracts: 1 }, kernelId: 'proof::dafny::a' };
+  assert.equal(componentLinks(c, { components: [] }).total, 4 + 2 + 3, 'a result that only its claim cites is no link of the component');
 });
