@@ -11,6 +11,10 @@
 //   #o=contract%3Aname                      one contract
 //   #o=contract%3Aname&at=program           the program, with that contract chosen
 
+// Where the phone's drawing stands: a phone upright, by the stylesheet's own
+// width, or on its side, too low for a program's source beside its cards.
+export const PHONE = '(max-width: 699px), (max-width: 959px) and (max-height: 520px)';
+
 export const LEVELS = ['whole', 'family', 'program', 'lines', 'contract'];
 
 /** The key of the thing a place is at, or ''. */

@@ -3,12 +3,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const media = { still: { matches: false, on: new Set() }, dark: { matches: false, on: new Set() } };
+const media = { still: { matches: false, on: new Set() }, dark: { matches: false, on: new Set() }, phone: { matches: false, on: new Set() } };
+const { PHONE, hashOf, placeOf, trailOf } = await import('../src/map/place.js');
 const query = (m) => ({ get matches() { return m.matches; }, addEventListener: (_, f) => m.on.add(f), removeEventListener: (_, f) => m.on.delete(f) });
-globalThis.matchMedia = (q) => query(q.includes('reduced-motion') ? media.still : media.dark);
+globalThis.matchMedia = (q) => query(q.includes('reduced-motion') ? media.still : q === PHONE ? media.phone : media.dark);
 const { createMap } = await import('../src/map/host.js');
 const { build } = await import('../src/data.js');
-const { hashOf, placeOf, trailOf } = await import('../src/map/place.js');
+
 
 const component = (id, family, rules, wires = []) => ({
   organ_id: id, title: `Component ${id}`, summary: '', claim_id: `claim::${id}`, classification: { family, evidence_class: 'semantic_validator' },
@@ -61,7 +62,7 @@ function fixture(t, { still = false, hooks = {}, data = DATA } = {}) {
   const saved = new Map();
   let map;
   const install = (key, value) => { saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { value, writable: true, configurable: true }); };
-  t.after(() => { map?.destroy(); for (let i = 0; i < 4; i += 1) tick(1e6 + i); media.still.matches = false; for (const [key, d] of saved) if (d) Object.defineProperty(globalThis, key, d); else delete globalThis[key]; });
+  t.after(() => { map?.destroy(); for (let i = 0; i < 4; i += 1) tick(1e6 + i); media.still.matches = false; media.phone.matches = false; for (const [key, d] of saved) if (d) Object.defineProperty(globalThis, key, d); else delete globalThis[key]; });
   const events = () => {
     const on = new Map();
     return { count: () => [...on.values()].reduce((n, s) => n + s.size, 0),
@@ -89,7 +90,7 @@ function fixture(t, { still = false, hooks = {}, data = DATA } = {}) {
   const tick = (now) => { const batch = [...frames]; frames.clear(); for (const [, f] of batch) f(now); };
   const log = [];
   let clock = 0;
-  map = createMap(canvas, build(data, 'r'), { skipReveal: true, scene: standIn(log), ...hooks });
+  map = createMap(canvas, build(data, 'r'), { skipReveal: true, scene: standIn(log), makerFor: () => Promise.resolve(hooks.scene), ...hooks });
   const settle = () => { let n = 0; while (frames.size && n < 400) { clock += 16; const before = paints; tick(clock); assert.ok(paints - before <= 1, 'one paint per display frame'); n += 1; } assert.equal(frames.size, 0, 'nothing keeps running once the map is still'); return n; };
   return { map, canvas, document, window, fonts, inFonts, observers, log, settle, tick: () => tick(clock += 16),
     pending: () => frames.size, paints: () => paints, reads: () => reads, size(w, h) { width = w; height = h; },
@@ -363,17 +364,79 @@ test('part of the way along the whole map, a new size or a late typeface leaves 
   assert.equal(f.map.insets().left, 40);
 });
 
-test('crossing to a phone\'s width makes the other drawing, at the same place', async (t) => {
-  let made = 0, gone = 0;
-  const f = fixture(t, { hooks: { scene: (host) => { made += 1; const s = standIn([])(host); return { ...s, ready: Promise.resolve(), destroy() { gone += 1; } }; } } });
-  await Promise.resolve(); await Promise.resolve();
-  f.map.select('comp:a'); f.settle();
-  f.size(600, 700); f.window.emit('resize');
-  await Promise.resolve(); await Promise.resolve(); f.settle();
-  assert.deepEqual([made, gone], [2, 1]);
+/** Two drawings that say which they are, how often each was made and what they were asked. */
+function two(t, { asPhone = false, picked = asPhone } = {}) {
+  media.phone.matches = asPhone;
+  const log = { made: [], gone: 0, given: null, widths: [], homes: [] };
+  const maker = (name) => (host) => {
+    log.made.push(name);
+    log.widths.push(host.size.w);
+    const s = standIn([])(host);
+    return { ...s, placeOf: (cam) => { const p = s.placeOf(cam); return p.level === 'contract' ? { ...p, line: 7 } : p; }, cameraFor: (key, how) => { log.asked = how; return s.cameraFor(key, how); }, ready: Promise.resolve(), resize() { log.widths.push(host.size.w); }, home: (how) => { log.homes.push(how?.insets?.left || 0); return s.home(how); }, give: (...a) => { log.given = [name, ...a]; }, destroy() { log.gone += 1; } };
+  };
+  const wide = maker('wide'), phone = maker('phone');
+  const f = fixture(t, { hooks: { scene: picked ? phone : wide, makerFor: (small) => Promise.resolve(small ? phone : wide) } });
+  const settle = async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve(); f.settle(); };
+  const to = async (w, h, small) => { media.phone.matches = small; f.size(w, h); f.window.emit('resize'); await settle(); };
+  return { ...f, settle, to, two: log };
+}
+
+test('a window made narrow gets the phone\'s drawing and a phone made wide the other, at the same program or contract', async (t) => {
+  const f = two(t);
+  await f.settle();
+  assert.deepEqual(f.two.made, ['wide']);
+  f.map.select('comp:a'); await f.settle();
+  await f.to(600, 700, true);
+  assert.deepEqual([f.two.made.join(), f.two.gone, f.map.view().phone], ['wide,phone', 1, true]);
   assert.deepEqual([f.map.place().level, f.map.place().comp, f.map.selectedKey()], ['program', 'a', 'comp:a']);
-  f.size(500, 700); f.window.emit('resize'); f.settle();
-  assert.equal(made, 2);
+  await f.to(500, 700, true);
+  assert.equal(f.two.made.length, 2, 'a narrower phone keeps its drawing');
+  f.map.select('contract:a_two', { level: 'contract' }); await f.settle();
+  await f.to(1200, 800, false);
+  assert.equal(f.two.made.join(), 'wide,phone,wide');
+  assert.deepEqual([f.map.place().level, f.map.place().contract, f.map.selectedKey()], ['contract', 'a_two', 'contract:a_two']);
+  assert.equal(f.two.asked.line, undefined, 'a contract is asked for as itself, not by the line that calls it');
+  // There and back before the other drawing has been read: the first one stays.
+  f.size(600, 700); media.phone.matches = true; f.window.emit('resize');
+  await f.to(1200, 800, false);
+  assert.equal(f.two.made.length, 3);
+  assert.equal(f.map.place().contract, 'a_two');
+});
+
+test('the drawing changes under an open walk too, and keeps its card\'s room and its inputs', async (t) => {
+  const f = two(t);
+  await f.settle();
+  const began = f.map.view();
+  f.map.hold(true);
+  f.map.flyTo('contract:a_two', { level: 'contract', insets: { left: 300 }, inputs: { a: 20 } }); await f.settle();
+  await f.to(600, 700, true);
+  assert.deepEqual([f.map.place().level, f.map.place().contract], ['contract', 'a_two']);
+  assert.deepEqual(f.two.given, ['phone', 'a_two', { a: 20 }]);
+  assert.equal(f.two.widths.at(-1), 300, 'beside the card');
+  // The view it began with belongs to the other drawing: the place in it is what comes back.
+  f.map.setView(began); await f.settle();
+  assert.deepEqual([f.map.place().level, f.map.isFitted(), f.two.widths.at(-1)], ['whole', true, 600]);
+  f.map.flyTo('contract:a_two', { level: 'contract', insets: { left: 300 } }); await f.settle();
+  f.map.setView(began, { animate: false }); await f.settle();
+  assert.deepEqual([f.map.place().level, f.map.isFitted(), f.two.widths.at(-1)], ['whole', true, 600], 'and at once as well');
+  f.map.setView({ ...began, phone: false, fitted: false, level: 'contract', contract: 'a_two', line: 7 }); await f.settle();
+  assert.deepEqual([f.map.place().level, f.map.place().contract, f.two.asked.line], ['contract', 'a_two', undefined], 'a contract, not the line that calls it');
+  f.map.flyTo('all', { insets: { left: 200 } }); await f.settle();
+  await f.to(1200, 800, false);
+  assert.equal(f.two.homes.at(-1), 200, 'the whole map comes back beside the card');
+});
+
+test('a phone on its side has the phone\'s drawing, whichever the page began with, and a card beside it moves what is pressed', async (t) => {
+  const f = two(t, { asPhone: true, picked: false });
+  await f.settle();
+  assert.deepEqual([f.two.made.join(), f.map.view().phone], ['wide,phone', true]);
+  assert.ok(PHONE.split(', ').includes('(max-width: 699px)'), 'the stylesheet\'s own width');
+  assert.ok(PHONE.includes('(max-height: 520px)'));
+  const box = f.map.boxOf('comp:a');
+  f.map.flyTo('all', { insets: { left: 200 } }); await f.settle();
+  assert.equal(f.map.boxOf('comp:a').left, box.left + 200);
+  f.press(150 + 200); await f.settle();
+  assert.equal(f.map.place().comp, 'a');
 });
 
 test('held for the walk: pointer, wheel and keys do nothing, calls still move it, the address stays', (t) => {
