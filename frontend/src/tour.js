@@ -17,8 +17,14 @@ import { apiPath, getEnvelope } from './api.js';
 import { h, svg } from './dom.js';
 import { closePop, term } from './glossary.js';
 import { EASE, reduced, tween } from './motion.js';
+import { thumbModel } from './thumbs.js';
 import { EDGE, cardPlace, dimPath, isSheet, keyAction, leaderOf, litBox, roomOf, spring, stepFrom } from './tour-logic.js';
+import { makeMistake } from './tour-mistake.js';
 import { SHOWN, spoken, walkSteps } from './tour-steps.js';
+import { makeTowers } from './tour-towers.js';
+
+/** What the map can draw for one stop only: the towers as outlines, and each larger computation once. */
+const LAYERS = ['limit', 'rings'];
 
 let current = null;
 /** Start the walk of the map now on the page. False when there is none. */
@@ -34,6 +40,7 @@ export const startTour = () => Boolean(current?.start());
  */
 export function mountTour(root, { engine, data, onStart = null, onEnd = null }) {
   let rule = null, asked = null, reading = false, run = null;
+  const kept = {};
   // The one record the walk needs beyond the map's own data.
   const warm = () => {
     if (!asked) {
@@ -46,6 +53,19 @@ export function mountTour(root, { engine, data, onStart = null, onEnd = null }) 
     return asked;
   };
 
+  /**
+   * The walk's own pictures, made once: the changed copy of the shown
+   * contract, and on a phone all the programs in one row. Null when there is
+   * nothing to draw one from; the map then stays in view.
+   */
+  function picture(id) {
+    if (!(id in kept)) {
+      if (id === 'mistake' && !rule) return null;
+      try { kept[id] = id === 'mistake' ? makeMistake(rule) : makeTowers(data); kept[id].ready.catch(() => { delete kept[id]; }); } catch { kept[id] = null; }
+    }
+    return kept[id];
+  }
+
   const walk = {
     get running() { return Boolean(run); },
     /** Read what the walk needs early, for instance when the pointer comes to its button. */
@@ -54,31 +74,30 @@ export function mountTour(root, { engine, data, onStart = null, onEnd = null }) 
       if (run || !engine) return false;
       warm();
       onStart?.();
-      run = open({ root, engine, steps: (giveUp) => walkSteps(data, rule, { pending: reading && !giveUp }), record: reading ? asked : null, done: (left) => { run = null; onEnd?.({ left }); } });
+      run = open({ root, engine, steps: (giveUp) => walkSteps(data, rule, { pending: reading && !giveUp }), picture, record: reading ? asked : null, done: (left) => { run = null; onEnd?.({ left }); } });
       return true;
     },
     stop() { run?.close(); },
-    destroy() { run?.close({ left: true }); if (current === walk) current = null; },
+    destroy() { run?.close({ left: true }); for (const it of Object.values(kept)) it?.destroy(); if (current === walk) current = null; },
   };
   current = walk;
   return walk;
 }
 
-function open({ root, engine, steps: read, record, done }) {
+function open({ root, engine, steps: read, picture, record, done }) {
   const doc = document.documentElement;
   const canvas = root.querySelector('canvas');
   const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
   const began = { view: engine.view(), scroll: window.scrollY, width: innerWidth, height: innerHeight };
   let steps = read(), at = 0, shut = false, place = null, box = null, speeds = [0, 0, 0, 0], tallest = 0, common = 0;
-  let clock = null, then = 0, flight = 0, settle = 0, landedAt = -1;
+  let clock = null, then = 0, flight = 0, settle = 0, landedAt = -1, way = '', landed = null, shown = null;
 
   /* ---- What stands on the page ------------------------------------------- */
-  const shade = svg('path', { class: 'tour-dim__shade', 'fill-rule': 'evenodd', fill: 'url(#tour-light)' });
-  const glow = svg('radialGradient', { id: 'tour-light', gradientUnits: 'userSpaceOnUse' },
-    svg('stop', { offset: 0, class: 'tour-dim__near' }), svg('stop', { offset: 0.5, class: 'tour-dim__mid' }), svg('stop', { offset: 1, class: 'tour-dim__far' }));
+  const shade = svg('path', { class: 'tour-dim__shade', 'fill-rule': 'evenodd' });
   const lead = svg('path', { class: 'tour-lead', pathLength: 1 });
-  const dim = svg('svg', { class: 'tour-dim', 'aria-hidden': 'true' }, svg('defs', {}, glow), shade, lead);
+  const dim = svg('svg', { class: 'tour-dim', 'aria-hidden': 'true' }, shade, lead);
   const ring = h('div', { class: 'tour-ring', 'aria-hidden': 'true', hidden: '' });
+  const own = h('div', { class: 'tour-own', hidden: '' });   // a picture of the walk's own, over the map
 
   const title = h('h2', { id: 'tour-title', class: 'tour__title' });
   const caption = h('p', { class: 'tour__caption' });
@@ -95,6 +114,11 @@ function open({ root, engine, steps: read, record, done }) {
   const card = h('div', { class: 'tour', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tour-title', 'aria-describedby': 'tour-text', tabindex: '-1', 'data-waiting': '' },
     h('div', { class: 'tour__head' }, title, shutBtn), text, code, doors, h('div', { class: 'tour__foot' }, dots, back, next), live);
 
+  // A phone's map shows a family or two at a time, whichever way the phone is held.
+  const compact = () => isSheet(view()) || (engine.view().phone ?? canvas.clientWidth < 700);
+  /** A stop as it is on this window. */
+  const stop = (i) => ({ ...steps[i], ...(compact() ? steps[i].small : null) });
+
   /* ---- Words -------------------------------------------------------------- */
   function write(step) {
     title.textContent = step.title;
@@ -102,7 +126,7 @@ function open({ root, engine, steps: read, record, done }) {
     say.replaceChildren(...step.say.map((part) => (typeof part === 'string' ? document.createTextNode(part)
       : Array.isArray(part) ? term(part[0], part[1]) : h('b', { class: 'tour__number' }, part.number))));
     code.hidden = !step.code;
-    code.replaceChildren(...(step.code ? [h('code', {}, step.code.before, h('ins', {}, step.code.to), step.code.after)] : []));
+    code.replaceChildren(...(step.code ? [['del', step.code.from, '\u2212'], ['ins', step.code.to, '+']].map(([tag, sign, side]) => h('code', { class: `is-${tag}` }, h('span', { class: 'tour__side' }, side), step.code.before, h(tag, {}, sign), step.code.after)) : []));
     doors.hidden = !step.doors?.length;
     doors.replaceChildren(...(step.doors || []).map((d) => h('a', { class: `tour__door${d.main ? ' tour__door--main' : ''}`, href: d.href, 'data-route': '', onclick: (e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) close({ left: true }); } }, d.words)));
     const last = stepFrom(steps, at, 1) === null;
@@ -125,9 +149,9 @@ function open({ root, engine, steps: read, record, done }) {
     if (rect.left > 330 && rect.left < card.offsetWidth + 2 * EDGE) card.style.width = `${Math.floor(rect.left - 2 * EDGE)}px`;
     // A stop whose record is still on the way is measured with words of its length,
     // so the card does not grow under the reader when they come.
-    const heights = steps.map((step, i) => { at = i; write(step.say.length ? step : { ...step, say: ['Eighteen words to stand in for those not yet read, so that this card already has its height.'], code: { before: 'x', to: '+', after: 'x' } }); return tall(); });
+    const heights = steps.map((_, i) => { const step = stop(i); at = i; write(step.say.length ? step : { ...step, say: ['Eighteen words to stand in for those not yet read, so that this card already has its height.'], code: { before: 'x', from: '-', to: '+', after: 'x' } }); return tall(); });
     at = now;
-    write(steps[at]);
+    write(stop(at));
     tallest = Math.max(...heights);
     common = Math.max(...heights.slice(0, -1), 0);
     card.style.minHeight = `${common}px`;
@@ -157,10 +181,12 @@ function open({ root, engine, steps: read, record, done }) {
   /* ---- The light ----------------------------------------------------------- */
   const view = () => ({ width: innerWidth, height: innerHeight, top: spreads ? 0 : Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) });
   const area = () => { const r = canvas.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
+  // The frame stands a little outside the drawing where the page leaves room for it, so that nothing drawn at an edge touches it.
+  const rim = () => (spreads ? 5 : -7);
   /** Where the light should be. The whole drawing is lit with its scales and names, and so is anything that has landed with no place of its own. */
   function wanted() {
     if (!place) return null;
-    const room = roomOf(area(), place.insets, view());
+    const room = roomOf(area(), place.insets, view(), rim());
     if (steps[at].ring === 'all') return litBox(room, room);
     return litBox(engine.boxOf(steps[at].ring), room) || (landedAt === at ? room : null);
   }
@@ -178,9 +204,6 @@ function open({ root, engine, steps: read, record, done }) {
     ring.hidden = !box;
     if (box) {
       Object.assign(ring.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
-      glow.setAttribute('cx', Math.round(box.left + box.width / 2));
-      glow.setAttribute('cy', Math.round(box.top + box.height / 2));
-      glow.setAttribute('r', Math.round(Math.max(v.width, v.height) * 0.62 + Math.max(box.width, box.height) / 2));
     }
     const line = box && place?.mode === 'side' ? leaderOf({ left: place.left, top: place.top, width: card.offsetWidth, height: card.offsetHeight }, box) : null;
     lead.setAttribute('d', line ? `M${line.x1} ${line.y}H${line.x2}` : '');
@@ -200,24 +223,63 @@ function open({ root, engine, steps: read, record, done }) {
     place = cardPlace(view(), area(), { width: card.offsetWidth, height: card.offsetHeight, tallest });
     Object.assign(card.style, { left: `${place.left}px`, top: `${place.top}px` });
     card.dataset.mode = place.mode;
+    if (shown) fitOwn(shown.it, shown.id);
   }
   function show({ jump = false } = {}) {
-    write(steps[at]);
+    const step = stop(at);
+    write(step);
     stand();
-    const step = { ...steps[at], ...(place.mode === 'sheet' ? steps[at].small : null) };
     engine.light(step.light);
+    for (const layer of LAYERS) engine.setLayer?.(layer, step.layer === layer);
+    if (step.picture !== shown?.id) unveil();
+    // Made while the stop before is read, so it is there on time.
+    if (steps[at + 1]?.picture) picture(steps[at + 1].picture);
     const mine = ++flight;
     landedAt = -1;
-    const landed = engine.flyTo(step.fly, { insets: place.insets, ...(step.share ? { share: step.share } : {}), ...(step.level ? { level: step.level } : {}), ...(step.inputs ? { inputs: step.inputs } : {}), ...(jump ? { ms: 0 } : {}) });
+    const how = { insets: place.insets, ...(step.share ? { share: step.share } : {}), ...(step.level ? { level: step.level } : {}), ...(step.inputs ? { inputs: step.inputs } : {}) };
+    // Two stops at one place are one flight.
+    const to = JSON.stringify([step.fly, how]);
+    if (jump || to !== way) { way = to; landed = Promise.resolve(engine.flyTo(step.fly, { ...how, ...(jump ? { ms: 0 } : {}) })); }
+    if (step.picture === 'towers') veil(step, mine, jump);
     follow(jump ? 60 : 1400);
-    Promise.resolve(landed).then(() => {
+    landed.then(() => {
       if (shut || mine !== flight) return;
       landedAt = at;
+      if (step.picture === 'mistake') veil(step, mine, jump);
       follow(jump ? 0 : 520);
       ring.replaceChildren(h('span', { class: 'tour-ring__pulse' }));
     });
     delete card.dataset.waiting;
     live.textContent = `Stop ${at + 1} of ${steps.length}. ${step.title}, ${step.caption}. ${spoken(step)}`;
+  }
+  /* ---- The walk's own pictures ---------------------------------------------- */
+  function unveil() { shown = null; own.hidden = true; own.replaceChildren(); }
+  /** Give the picture the lit part as it is now; drawn anew only when that has another size. */
+  function fitOwn(it, id) {
+    const room = roomOf(area(), place.insets, view(), rim()), map = id === 'mistake' ? drawn(room) : null, size = JSON.stringify([room.width, room.height, map]);
+    Object.assign(own.style, { left: `${room.left}px`, top: `${room.top}px`, width: `${room.width}px`, height: `${room.height}px` });
+    if (shown?.it !== it || shown.size !== size) it.stand({ width: room.width, height: room.height }, map);
+    shown = { id, it, size };
+  }
+  /** Where the map's own picture of the contract stands in the lit part, and how much one side of it covers. */
+  function drawn(room) {
+    const it = root.querySelector('.cloth-view[data-picture]'), over = it?.parentElement.getBoundingClientRect(), covers = thumbModel(SHOWN.contract)?.plane?.xScale;
+    if (!it || !covers) return null;
+    const [x, y, side] = it.dataset.picture.split(' ').map(Number);
+    return { x: over.left + x - room.left, y: over.top + y - room.top, side, covers: covers.hi - covers.lo + 1 };
+  }
+  async function veil(step, mine, jump) {
+    const it = picture(step.picture);
+    if (!it) return;
+    await it.ready.catch(() => null);
+    // The map draws where it has just landed first, since this picture takes its place from it.
+    if (step.picture === 'mistake') await new Promise((go) => { requestAnimationFrame(() => requestAnimationFrame(go)); });
+    if (shut || mine !== flight) return;
+    const first = shown?.it !== it;
+    if (first) { own.replaceChildren(it.el); own.hidden = false; }
+    if (step.look) it.show(step.look, { animate: !first });
+    fitOwn(it, step.picture);
+    if (first && !jump) it.play?.();
   }
   /** The shown contract's record has come, or will not: its stop is filled in, or dropped. */
   function reread(giveUp = false) {
@@ -298,7 +360,8 @@ function open({ root, engine, steps: read, record, done }) {
     const resized = spreads;
     if (root.isConnected) spread(false); else { doc.classList.remove('is-touring-wide'); engine.setInsets = setInsets; }
     engine.hold(false);
-    const parts = [dim, ring, card];
+    for (const layer of LAYERS) engine.setLayer?.(layer, false);
+    const parts = [own, dim, ring, card];
     if (left || reduced()) for (const el of parts) el.remove();
     else {
       for (const el of parts) el.dataset.leaving = '';
@@ -326,7 +389,7 @@ function open({ root, engine, steps: read, record, done }) {
   doc.classList.add('is-touring');
   spread(small.matches);
   // Under full screen only what is inside the shown element can be seen.
-  (document.fullscreenElement || document.body).append(dim, ring, card);
+  (document.fullscreenElement || document.body).append(own, dim, ring, card);
   const top = canvas.getBoundingClientRect();
   if (top.top < 0 || top.bottom > innerHeight) window.scrollTo(0, Math.max(0, window.scrollY + top.top - view().top - 1));
   for (const el of held) el.inert = true;

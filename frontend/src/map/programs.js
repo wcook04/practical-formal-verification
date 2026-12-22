@@ -190,7 +190,7 @@ export function createScene(host) {
     if (G.f > 0.3 && G.t < 0.5) for (const q of seen) threads(q);
     for (const q of seen) marks(q);
     for (const q of seen) { strands(q); tie(q); }
-    if (G.t < 0.5) { belongs(); wires(); notes(); }
+    if (G.t < 0.5) { belongs(); wires(); if (host.layer('limit') > 0) counts(host.layer('limit')); else if (host.layer('rings') > 0) computed(host.layer('rings')); else notes(); }
     outline();
     const near = G.t > 0.3 ? seen.find((q) => q.p.i === cam.p) : null;
     if (aim !== null) fetchSource(D.programs[aim]);
@@ -240,30 +240,36 @@ export function createScene(host) {
   function tower({ p, b, lit, away }) {
     const upTo = Math.ceil(p.n * written(p));
     const strip = stripOf(p), hot = host.hover === p.key && G.t < 0.6, base = lit * away, src = sources.get(p.i);
+    const bare = host.layer('limit');   // 1: a plain outline
     const plate = b.u > 0 ? mixOklab(ink.strip, ink.code, b.u) : hot ? ink.stripHot : ink.strip;
     for (let j = 0; j < p.m; j += 1) {
       const l0 = j * MAXN + 1, l1 = Math.min(upTo, (j + 1) * MAXN); if (l1 < l0) break;
       const x = b.sx + j * b.colw, y0 = L.lineY(G, p, b, l0), n = l1 - l0 + 1;
       if (y0 > H || y0 + n * b.sy < 0) continue;
-      ctx.globalAlpha = base; ctx.fillStyle = plate; ctx.fillRect(x, y0, b.sw, n * b.sy);
+      ctx.globalAlpha = base * (1 - bare); ctx.fillStyle = plate; ctx.fillRect(x, y0, b.sw, n * b.sy);
+      if (bare > 0) { ctx.globalAlpha = base * bare; ctx.strokeStyle = ink.muted; ctx.lineWidth = 1; const l = Math.round(x), t = Math.round(y0); ctx.strokeRect(l + 0.5, t + 0.5, Math.round(x + b.sw) - l - 1, Math.round(y0 + n * b.sy) - t - 1); }
       const words = smooth(b.sy, 6.4, 7) * (p.i === G.cam.p && src && !src.missing ? 1 : 0);
       if (words < 1) {
         const top = Math.max(0, Math.floor(-y0 / b.sy)), end = Math.min(n, Math.ceil((H - y0) / b.sy));
         if (end > top) {
-          ctx.globalAlpha = base * (1 - words); ctx.imageSmoothingQuality = 'high';
+          ctx.globalAlpha = base * (1 - words) * (1 - bare); ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(strip, 0, l0 - 1 + top, COLUMNS, end - top, x, y0 + top * b.sy, (b.sw * COLUMNS) / b.cols, (end - top) * b.sy);
         }
       }
       if (words > 0) lines(p, b, x, y0, words * base, src);
     }
-    ctx.globalAlpha = base;
+    ctx.globalAlpha = base * (1 - bare);
     // Where a component's second file begins.
     for (const f of p.files) if (f.from) { const y = L.lineY(G, p, b, f.from + 1), x = b.sx + L.columnOf(p, f.from + 1) * b.colw; ctx.fillStyle = ink.page; ctx.fillRect(x, y - 1, b.sw, 2); }
     if (p.m > 1 && G.t < 0.5) goesOn(p, b, base * (1 - smooth(G.t, 0.1, 0.5)));
     ctx.globalAlpha = 1;
   }
-  /** A contract of the shared code is as bright as the program it is called in. */
-  const litOf = (p, r) => (r.kind === 'shared' ? Math.max(host.lit(r.key), host.lit(p.key)) : host.lit(r.key));
+  /** A contract of the shared code is as bright as the program it is called in, or as that program's own contracts where only the programs are lit. */
+  const litOf = (p, r) => {
+    if (r.kind !== 'shared') return host.lit(r.key);
+    const own = p.items.filter((o) => o.kind !== 'shared');
+    return Math.max(host.lit(r.key), Math.min(host.lit(p.key), own.length ? Math.max(...own.map((o) => host.lit(o.key))) : 1));
+  };
   /** Near a family, a thread runs from each lit line down to the cell of its contract, as the view arrives. */
   function threads({ p, b, c, m }) {
     const run = smooth(G.f, 0.4, 0.985), a = 1 - smooth(G.t, 0, 0.3); if (a <= 0) return;
@@ -383,12 +389,12 @@ export function createScene(host) {
   /** Rings are few and small: while they are what is lit, they stand out more. */
   const proud = (a) => 1 + 0.6 * a * (1 - (host.rest ?? 1));
   function marks({ p, b, m, away }) {
-    const upTo = p.n * written(p);
+    const upTo = p.n * written(p), bare = host.layer('limit');
     const wide = smooth(b.sw, 70, 200);
     for (const r of [...p.items].sort((a, z) => (a.kind === 'dafny') - (z.kind === 'dafny'))) {
       const y = m.at.get(r), x = b.sx + L.columnOf(p, r.line) * b.colw;
       if (y < -20 || y > H + 20 || r.line > upTo) continue;
-      const a = away * litOf(p, r);
+      const a = away * Math.max(litOf(p, r), bare);
       if (r.kind === 'dafny') { ctx.globalAlpha = 1; cloth.knot(r.key, lerp(x + b.sw / 2, x + b.sw + 2, wide), y, lerp(clamp(b.sw * lerp(0.42, 0.16, G.f), 3.4, 9) * proud(a), 10, wide), { alpha: a }); continue; }
       ctx.fillStyle = ink.kind[r.kind];
       if (wide > 0 && b.sy > 5) { ctx.globalAlpha = a * wide * 0.2; ctx.fillRect(x, y - m.high / 2, b.sw, m.high); }
@@ -409,7 +415,8 @@ export function createScene(host) {
       if (drop <= 0) continue;
       if (drop < 1) { y = lerp(m.at.get(r) - m.high / 2, y, drop); tall = lerp(m.high, tall, drop); x = lerp(b.sx + L.columnOf(p, r.line) * b.colw, x, drop); }
       if (x > W || x + w < 0 || y > H || y + tall < 0) continue;
-      const a = away * litOf(p, r);
+      // A computation of a program is drawn at its line and in the cloth: where the 16 are counted, only at its line.
+      const a = away * litOf(p, r) * (r.kind === 'dafny' ? 1 - 0.86 * host.layer('rings') : 1);
       ctx.globalAlpha = 1;
       if (r.kind === 'dafny') { cloth.knot(r.key, x + w / 2, y + tall / 2, clamp(Math.min(w, tall) * 0.5, 3.5, 34) * lerp(proud(a), 1, G.f), { alpha: a }); continue; }
       if (still) { const x1 = put(x + w), y1 = put(y + tall); x = put(x); y = put(y); w = x1 - x; tall = y1 - y; }
@@ -463,6 +470,57 @@ export function createScene(host) {
     const now = call.spots?.[call.at]; if (!now) { ctx.globalAlpha = 1; return; }
     if (!call.done && call.begun && !call.run && !call.wait && host.opening >= 1) call.wait = setTimeout(() => visit(1), 900);
     asks(now, call.k < 1 ? call.spots[call.from] : null, call.k, host.hover === now.r.key ? open : a);
+    ctx.globalAlpha = 1;
+  }
+  /** How high the drawing stands between x0 and x1, with the numbers over long programs. */
+  const skyline = (x0, x1) => Math.min(G.ground, ...seen.filter((v) => !v.p.aside && v.b.x < x1 && v.b.x + v.b.w > x0).map((v) => L.lineY(G, v.p, v.b, 1)),
+    ...seen.filter((v) => v.p.m > 1 && Math.abs(v.b.sx + v.b.span / 2 - (x0 + x1) / 2) < (x1 - x0) / 2 + 40).map((v) => L.lineY(G, v.p, v.b, 1) - 26));
+  /** The widest and largest setting of a few words that has room in the sky, clear of `taken`; as near to `at` as it can be. */
+  function skyFor(says, { most, taken = [], at = null, mark = 0 }) {
+    const q = L.home;
+    for (let size = most; size >= most * 0.7; size -= 1) {
+      let best = null;
+      for (let wide = size * 7; wide <= size * 18; wide += size) {
+        ctx.font = font(size, 600, 'serif');
+        const rows = wrap(says, wide), w = Math.max(...rows.map(widthOf)) + mark, high = rows.length * size * 1.24;
+        if (w > wide + mark) continue;
+        for (let x = Math.round(G.off); x <= W - q.right - w; x += 6) {
+          const top = q.top + 6, foot = top + high;
+          if (skyline(x - 10, x + w + 10) < foot + 12 || taken.some((o) => x < o.x + o.w + 24 && o.x < x + w + 24)) continue;
+          const cost = rows.length * size * 2 + (at === null ? x * 0.2 : Math.abs(x + w / 2 - at));
+          if (!best || cost < best.cost) best = { cost, x, top, foot, w, high, size, rows };
+        }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+  /** On their own ground, so that no line of the scale runs through them. */
+  const wording = (o, x, alpha) => { ctx.globalAlpha = alpha; ctx.fillStyle = ink.page; ctx.fillRect(x - 2, o.top, o.w - (x - o.x) + 8, o.high + 3); o.rows.forEach((s, i) => text(s, x, o.top + o.size * (0.98 + i * 1.24), { size: o.size, weight: 600, face: 'serif' })); };
+  /** What is proved and what is not, counted: the lines that use a proved function, and the others, whose programs stand as outlines. */
+  function counts(alpha) {
+    const { lines: every, lit } = D.facts, most = lerp(19, 27, L.home.big), mark = most * 1.1;
+    const used = skyFor(`${nf.format(lit)} lines use a proved function`, { most, mark }); if (!used) return;
+    const others = skyFor(`The other ${nf.format(every - lit)} lines don\u2019t`, { most: used.size, mark, taken: [used], at: used.x + used.w * 1.6 });
+    for (const [o, full] of [[used, true], [others, false]]) if (o) {
+      wording(o, o.x + mark, alpha);
+      const w = mark * 0.56, h = o.size * 1.3, y = o.top + o.size * 0.18;
+      if (full) ['decisions', 'predicates', 'outcomes', 'values'].forEach((k, i) => { ctx.fillStyle = ink.kind[k]; ctx.fillRect(o.x, Math.round(y + (h * (i + 0.5)) / 4 - 1.5), w, 3); });
+      else { ctx.strokeStyle = ink.muted; ctx.lineWidth = 1; ctx.strokeRect(Math.round(o.x) + 0.5, Math.round(y) + 0.5, Math.round(w), Math.round(h)); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  /** One of the larger computations, the first that a program runs, named by the question it answers, from its ring at the line that runs it. */
+  function computed(alpha) {
+    const named = model.kernels.find((k) => k.componentId);
+    const list = seen.flatMap((v) => v.p.items.filter((r) => r.kind === 'dafny' && !v.p.aside).map((r) => ({ r, v })));
+    const { r, v } = list.find((o) => o.r.key === `kernel:${named?.id}`) || {}; if (!r || !named.question) return;
+    const x = v.b.sx + L.columnOf(v.p, r.line) * v.b.colw + v.b.sw / 2, y = v.m.at.get(r), o = skyFor(named.question, { most: lerp(18, 25, L.home.big), at: x }); if (!o) return;
+    wording(o, o.x, alpha);
+    ctx.fillStyle = ink.kind.dafny; ctx.strokeStyle = ink.kind.dafny; ctx.lineWidth = 1.5;
+    // A rule under the words, on to the ring's own column and down to it.
+    const foot = Math.round(o.foot) + 5.5;
+    ctx.beginPath(); ctx.moveTo(Math.min(o.x, x), foot); ctx.lineTo(Math.max(o.x + o.w, x), foot); ctx.moveTo(x, foot); ctx.lineTo(x, y - 9); ctx.stroke();
     ctx.globalAlpha = 1;
   }
   /** Where the question of one lit line stands: above its program, as low as the programs under it allow, in few lines. */

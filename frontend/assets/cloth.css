@@ -6,6 +6,8 @@
 .cloth-view[hidden] { display: none; }
 .cloth-view p, .cloth-view dl, .cloth-view dd { margin: 0; }
 .cloth-view__claim { max-width: 68ch; font-size: calc(1rem * var(--cv)); line-height: 1.5; color: var(--ink-soft); text-wrap: pretty; }
+.cloth-view__question { margin: 0; font-family: var(--font-serif); font-size: calc(1.375rem * var(--cv)); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+:is(.cloth-view, .cloth-view__rule) .tok-o { white-space: nowrap; }
 .cloth-view__claim:empty { min-height: 3em; }
 .cloth-view__run, .cloth-view__code { display: grid; gap: 6px; min-width: 0; }
 .cloth-view__inputs { display: grid; border-top: 1px solid var(--rule); }

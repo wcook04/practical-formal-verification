@@ -11,6 +11,8 @@
 /** Space kept between the card and the window's edge, and between it and what is lit. */
 export const EDGE = 12;
 export const GAP = 16;
+/** Room for the ring's own line at an edge. */
+const LINE = 5;
 
 /**
  * The stop `by` places on from `index` (1 forward, -1 back), passing over
@@ -76,11 +78,15 @@ export function litBox(box, room, { pad = 10, least = 56 } = {}) {
   return { left, top, width: right - left, height: bottom - top };
 }
 
-/** The part of the canvas the light may use: what `insets` leaves, with a little kept at each edge for the ring's own line. */
-export function roomOf(canvas, insets, view, rim = 5) {
-  const left = Math.max(0, canvas.left + insets.left) + rim, top = Math.max(view.top, canvas.top + insets.top) + rim;
-  const right = Math.min(view.width, canvas.left + canvas.width - insets.right) - rim;
-  const bottom = Math.min(view.height, canvas.top + canvas.height - insets.bottom) - rim;
+/**
+ * The part of the canvas the light may use: what `insets` leaves, with a
+ * little kept at each edge for the ring's own line. A `rim` below zero lets
+ * the ring stand that far outside the canvas, but never outside the window.
+ */
+export function roomOf(canvas, insets, view, rim = LINE) {
+  const left = Math.max(0, canvas.left + insets.left) + LINE, top = Math.max(view.top + LINE, canvas.top + insets.top + rim);
+  const right = Math.min(view.width - LINE, canvas.left + canvas.width - insets.right - rim);
+  const bottom = Math.min(view.height - LINE, canvas.top + canvas.height - insets.bottom - rim);
   return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 }
 

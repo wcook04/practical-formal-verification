@@ -24,6 +24,9 @@ export function combinations(inputs) {
   return 2n ** BigInt(types.reduce((bits, t) => bits + (t === 'bool' ? 1 : 32), 0));
 }
 
+/** "Runs thirteen checks." as a sentence about a program: "It runs thirteen checks." */
+const runs = (does) => `It ${does[0].toLowerCase()}${does.slice(1)}`;
+
 /** The pair of times "How it works" opens with: twenty past midnight and twenty to midnight. */
 const PAIR = { a: 20, b: 1420 };
 const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -63,7 +66,10 @@ export function missedMistake(rule) {
  * and tour.js waits for it before showing it.
  *
  * `ring` is what the light goes round: a key, or 'all' for the whole free part
- * of the map. `small` holds what is different when the card is a sheet.
+ * of the map. `small` holds what is different on a phone's map. `layer` is
+ * something the map draws for this stop only (`limit`: every line that uses no
+ * contract as a plain outline; `rings`: each larger computation once), and
+ * `picture` one the walk draws over the map itself (tour.js picture()).
  */
 export function walkSteps(model, rule, { pending = false } = {}) {
   const totals = model?.rattle?.totals || {};
@@ -87,6 +93,8 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       caption: `in ${nf(families)} families`,
       say: ['Each program, called a ', ['component', 'component'], ' on the other pages, is as tall as its code is long, and stands beside programs with similar jobs.'],
       light: ['components'], fly: 'all', ring: 'all',
+      // A phone's map shows a family or two at a time, so all the programs stand there in one row.
+      small: { picture: 'towers', look: 'programs' },
     },
     some(totals.contracts) && {
       id: 'contracts',
@@ -94,14 +102,14 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       caption: 'lit where they’re used',
       say: ['Each coloured mark in a program is a line of Python that uses a small function, and ', ['rattle', 'Rattle'], ', a program prover, has proved that the function follows its written rule for every input.'],
       light: ['contracts', 'shared'], fly: 'all', ring: 'all',
-      // A phone draws a line's mark with its program, so the programs stay lit there.
-      small: { light: ['components', 'contracts', 'shared'] },
+      small: { picture: 'towers', look: 'used' },
     },
     some(own) && {
       id: 'component',
-      title: 'One program, opened',
+      title: 'One program',
       caption: `${nf(own)} proved functions`,
-      say: ['This is its whole Python code, small, with a line drawn from each proved function to the place that uses it.'],
+      // What the program does is its own recorded sentence.
+      say: [home.does ? `${runs(home.does)} A` : 'This is its whole Python code, small: a', ' line joins each proved function to the place that uses it.'],
       light: [program], fly: program, ring: program, share: 0.9, level: 'program',
     },
     has && {
@@ -110,24 +118,26 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       caption: 'minutes between two times',
       say: ['Each spot is a pair of inputs, lighter where the answer is larger; the dots are ', ['example', 'worked examples'],
         ...(pairs === null ? ['.'] : [', and the proof covers all ', { number: nf(pairs) }, ' pairs.'])],
-      light: [at], fly: at, ring: 'all', share: 0.9, level: 'contract',
+      light: [at], fly: at, ring: 'all', share: 0.9, level: 'contract', inputs: PAIR,
     },
     has && (wrong || (pending && !rule)) && {
       id: 'mistake',
       title: 'A mistake examples miss',
       caption: 'one minus made a plus',
       say: wrong ? [`All ${nf(wrong.examples)} worked examples still pass, but the proof would fail: ${clock(wrong.inputs.a)} and ${clock(wrong.inputs.b)} would come out ${nf(wrong.changed)} minutes apart instead of ${nf(wrong.proved)}.`] : [],
-      code: wrong?.code, inputs: wrong?.inputs,
+      code: wrong?.code, inputs: PAIR, picture: 'mistake',
       light: [at], fly: at, ring: 'all', share: 0.9, level: 'contract',
     },
     some(inside) && some(outside) && some(totals.shared_contracts) && {
       id: 'dafny',
       title: `${nf(inside + outside)} larger computations`,
       caption: 'proved in Dafny',
-      say: [['dafny', 'Dafny'], ` is a second language with its own prover: ${nf(inside)} of its computations are in programs, and ${nf(outside)} are in the shared code beside ${nf(totals.shared_contracts)} contracts.`],
-      light: ['dafny'], fly: 'all', ring: 'all',
+      say: [['dafny', 'Dafny'], ` is a second language with its own prover. ${nf(inside)} computations are in programs and ${nf(outside)} in the shared code${computation?.question ? '; one is named here by the question it answers' : ''}.`],
+      light: ['dafny'], layer: 'rings', fly: 'all', ring: 'all',
       // A phone shows a family or two at a time, so it opens one program at its own Dafny proof.
-      small: computation ? { light: [`component:${computation.componentId}`, 'shared', `kernel:${computation.id}`], fly: `kernel:${computation.id}` } : null,
+      small: computation ? {
+        ...(computation.question ? { say: [['dafny', 'Dafny'], ` is a second language with its own prover. The one ringed here answers: `, { number: computation.question }] } : {}),
+        light: [`component:${computation.componentId}`, 'shared', `kernel:${computation.id}`], fly: `kernel:${computation.id}` } : null,
     },
     some(uses) && some(functions) && known(whole) && {
       id: 'limit',
@@ -135,7 +145,7 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       caption: 'the rest of the Python',
       say: [`Only the small functions and the Dafny computations are proved: ${nf(uses)} of the ${nf(functions)} Python functions use a small one, and `,
         whole === 0 ? 'no program is proved ' : `${nf(whole)} of the ${nf(components)} programs are proved `, ['endtoend', 'end to end'], '.'],
-      light: ['components'], fly: 'all', ring: 'all',
+      light: ['components'], layer: 'limit', fly: 'all', ring: 'all', small: { picture: 'towers', look: 'limit' },
       doors: [
         { href: '/guide', words: 'See how it works', main: true },
         has && { href: contractHref(SHOWN.contract, '/'), words: 'Try the clock contract' },

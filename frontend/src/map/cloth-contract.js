@@ -12,6 +12,7 @@
 
 import { getEnvelope, apiPath } from '../api.js';
 import { h, put } from '../dom.js';
+import { INPUT_NAMES } from '../input-names.js';
 import { contractHref, predicateSources, sourceCode } from '../rattle.js';
 import { ensuresOf, ruleText } from '../rule-line.js';
 import { parseContract, runContract } from '../rattle-eval.js';
@@ -24,6 +25,9 @@ const say = (v) => (v === true ? 'yes' : v === false ? 'no' : num(v));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => 1 - (1 - t) ** 3;
 const GAP = 40;
+
+/** What this contract's inputs stand for, by input. */
+const namesOf = (contract) => INPUT_NAMES[contract] || {};
 
 export function createContractView(host, cloth) {
   const { ctx } = host;
@@ -112,11 +116,13 @@ export function createContractView(host, cloth) {
     open.values = new Map(model.inputs.map((x) => [x.name, h('b', {})]));
     open.result = h('b', { class: 'cloth-view__result' });
     put(root,
+      // On a phone the page's own head has the question.
+      record?.question && !host.narrow ? h('h2', { class: 'cloth-view__question' }, record.question) : null,
       h('p', { class: 'cloth-view__claim' }, record?.claim ?? ''),
       h('div', { class: 'cloth-view__run' },
         h('dl', { class: `cloth-view__inputs${model.inputs.length > 5 ? ' is-many' : ''}` }, model.inputs.map((x) => {
           const from = sources?.find((s) => s.input === x.name);
-          return h('div', {}, h('dt', {}, h('code', {}, x.name), from ? h('small', {}, 'from ', h('code', {}, sourceCode(from))) : null), h('dd', {}, open.values.get(x.name)));
+          return h('div', {}, h('dt', {}, h('code', {}, x.name), from ? h('small', {}, 'from ', h('code', {}, sourceCode(from))) : namesOf(name)[x.name] ? h('small', {}, namesOf(name)[x.name]) : null), h('dd', {}, open.values.get(x.name)));
         })),
         h('div', { class: 'cloth-view__answer' }, h('span', {}, 'Answer'), open.result, h('a', { href: contractHref(name), 'data-route': '' }, 'Open the contract')),
         h('p', { class: 'cloth-view__note' }, host.narrow ? 'Worked out on this page for the inputs at the box. Touch the picture to move the box.' : 'Worked out on this page for the inputs at the box. Move over the picture, or use the arrow keys.')),
@@ -188,6 +194,8 @@ export function createContractView(host, cloth) {
     const words = clamp((t - 0.55) / 0.45, 0, 1);
     root.hidden = words <= 0;
     Object.assign(over.style, { visibility: host.narrow && words > 0 ? 'visible' : 'hidden', opacity: String(words), left: `${room.x}px`, top: `${room.y}px` });
+    // Where the picture stands on the canvas, for the walk, which draws over it.
+    root.dataset.picture = [pic.x, pic.y, pic.w].map(Math.round).join(' ');
     if (words <= 0) return;
     const left = host.narrow ? box.x : box.x + L.right + GAP;
     Object.assign(root.style, {
@@ -232,7 +240,9 @@ export function createContractView(host, cloth) {
     const chip = (x, y, w, hh, on) => { ctx.fillStyle = on ? dark : inks.plate; ctx.beginPath(); ctx.roundRect(x, y, w, hh, Math.min(3, w / 3)); ctx.fill(); };
     const words = (list, x, y, room, on) => { const s = list.find((q) => measure(q, false) <= room); if (!s) return; ctx.font = font(12); ctx.fillStyle = on ? inks.page : inks.soft; ctx.textAlign = 'center'; ctx.fillText(s, x, y); };
     for (const l of L.below) {
-      ctx.font = font(12.5, true); ctx.fillStyle = inks.ink; ctx.textAlign = l.label.align; ctx.fillText(l.name, l.label.x, l.label.y);
+      ctx.font = font(12.5, true); ctx.fillStyle = inks.ink; ctx.textAlign = l.label.align;
+      const said1 = l.kind === 'scale' && namesOf(open.name)[l.name];
+      if (!said1) ctx.fillText(l.name, l.label.x, l.label.y); else if (host.narrow) named(l.name, said1, l.label.x, l.label.y, 'left'); else for (const c of l.cells) if (measure(`${l.name}: ${said1}`, true) < (c.b - c.a) * pic.w * 0.8) named(l.name, said1, pic.x + ((c.a + c.b) / 2) * pic.w, l.y + 17, 'center');
       // "no" without its "yes" beside it would mislead: all of a row's words, or none.
       const said = l.kind !== 'bool' || l.cells.every((c) => measure(c.words[0], false) + 6 <= (c.b - c.a) * pic.w);
       for (const c of l.cells) {
@@ -244,7 +254,10 @@ export function createContractView(host, cloth) {
     }
     for (const l of L.beside) {
       ctx.save(); ctx.translate(l.label.x, pic.y + pic.h / 2); ctx.rotate(-Math.PI / 2);
-      ctx.font = l.kind === 'answer' ? font(12.5) : font(12.5, true); ctx.fillStyle = inks.ink; ctx.textAlign = 'center'; ctx.fillText(l.name, 0, 0); ctx.restore();
+      ctx.font = l.kind === 'answer' ? font(12.5) : font(12.5, true); ctx.fillStyle = inks.ink; ctx.textAlign = 'center';
+      const said1 = l.kind === 'scale' && namesOf(open.name)[l.name];
+      if (said1) named(l.name, said1, 0, 0, 'center'); else ctx.fillText(l.name, 0, 0);
+      ctx.restore();
       for (const c of l.cells) {
         const y1 = pic.y + (1 - c.a) * pic.h, hh = (c.b - c.a) * pic.h, y0 = y1 - hh, on = cy >= c.a && cy < c.b;
         if (c.ends) { scaleY(l, c, y0, y1); continue; }
@@ -252,6 +265,13 @@ export function createContractView(host, cloth) {
         if (hh > 14) words(c.words, l.x + l.w / 2, y0 + hh / 2 + 4, l.w - 4, on);
       }
     }
+  }
+  /** An input's own name, then what it stands for. */
+  function named(name, words, x, y, align) {
+    const first = `${name} `, w1 = measure(first, true);
+    ctx.font = font(12.5); const w = w1 + ctx.measureText(words).width, x0 = align === 'center' ? x - w / 2 : x;
+    ctx.textAlign = 'left'; ctx.fillStyle = host.inks.ink; ctx.fillText(words, x0 + w1, y);
+    ctx.font = font(12.5, true); ctx.fillText(first, x0, y);
   }
   function scaleX(l, c, x, w) {
     const { inks } = host;
@@ -294,9 +314,17 @@ export function createContractView(host, cloth) {
     if (open.sum) return open.sum;
     const room = Math.max(200, host.narrow ? box.w : L.right), out = [''];
     ctx.save(); ctx.font = font(12.5);
-    for (const w of describeThumb(open.name).split(' ')) { const s = `${out.at(-1)} ${w}`.trim(); if (ctx.measureText(s).width > room) out.push(w); else out[out.length - 1] = s; }
+    for (const w of [describeThumb(open.name), counted(L)].filter(Boolean).join(' ').split(' ')) { const s = `${out.at(-1)} ${w}`.trim(); if (ctx.measureText(s).width > room) out.push(w); else out[out.length - 1] = s; }
     ctx.restore();
     return (open.sum = out);
+  }
+  /** How many of the worked examples the picture has room for, and how many dots they make where some fall together. */
+  function counted(L) {
+    const { model } = open, all = cloth.examplesOf(open.name), spots = all.map((x) => model.place(x)).filter((p) => p.inside);
+    if (!model.plane || !all.length) return '';
+    const dots = spots.filter((p, i) => !spots.some((q, k) => k < i && Math.hypot(p.x - q.x, p.y - q.y) * L.pic.w < 6)).length;
+    if (spots.length === all.length && dots === spots.length) return '';
+    return `${spots.length === all.length ? `Its ${num(all.length)}` : `${num(spots.length)} of its ${num(all.length)}`} worked examples are in this window${dots < spots.length ? `, some so close together that they make ${num(dots)} dots` : ''}.`;
   }
   function coverage(L, box) {
     ctx.font = font(12.5); ctx.fillStyle = host.inks.muted; ctx.textAlign = host.narrow ? 'left' : 'right';

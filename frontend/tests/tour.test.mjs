@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { cardPlace, dimPath, holePath, isSheet, keyAction, leaderOf, litBox, overlap, roomOf, spring, stepFrom } from '../src/tour-logic.js';
 import { SHOWN, combinations, missedMistake, spoken, walkSteps } from '../src/tour-steps.js';
 
-const components = Array.from({ length: 5 }, (_, i) => ({ id: i ? `c${i}` : SHOWN.component, family: `f${i % 2}`, rattle: { contracts: 3 + i, rules: i ? [] : [{ name: SHOWN.contract }] } }));
+const components = Array.from({ length: 5 }, (_, i) => ({ id: i ? `c${i}` : SHOWN.component, does: 'Runs a few small checks.', family: `f${i % 2}`, rattle: { contracts: 3 + i, rules: i ? [] : [{ name: SHOWN.contract }] } }));
 const model = {
   components, byId: new Map(components.map((c) => [c.id, c])),
   totals: { linkedKernels: 3, cores: 2 },
@@ -26,24 +26,34 @@ test('the walk has seven stops and takes every number from the data', () => {
   assert.equal(steps[0].caption, 'in 2 families');
   assert.equal(steps[1].title, '1,234 proved functions');
   assert.equal(steps[2].caption, '3 proved functions');
+  assert.equal(spoken(steps[2]), 'It runs a few small checks. A line joins each proved function to the place that uses it.');
   assert.match(spoken(steps[3]), /the proof covers all 18,446,744,073,709,551,616 pairs\.$/);
   assert.equal(steps[5].title, '5 larger computations');
-  assert.match(spoken(steps[5]), /3 of its computations are in programs, and 2 are in the shared code beside 21 contracts\.$/);
+  assert.match(spoken(steps[5]), /3 computations are in programs and 2 in the shared code\.$/);
   assert.match(spoken(steps[6]), /40 of the 1,900 Python functions use a small one, and no program is proved end to end\.$/);
   // No digit is typed into the stops themselves.
   const other = walkSteps({ ...model, rattle: { totals: { contracts: 7, shared_contracts: 7, bodies_with_contract: 7, function_bodies: 7, components_proved_end_to_end: 0 } } }, { ...rule, inputs: { a: 'bool' } });
   for (const s of other) assert.doesNotMatch(`${s.title} ${s.caption} ${spoken(s)}`, /\b(88|877|824|53|16|615|2,978)\b/);
 });
 
-test('titles have at most four words, captions five, and each stop says one sentence', () => {
+test('titles have at most four words, captions five, and each stop says one sentence, or two short ones', () => {
   for (const s of walkSteps(model, rule)) {
     assert.ok(s.title.split(/\s+/).length <= 4, s.title);
     assert.ok(s.caption.split(/\s+/).length <= 5, s.caption);
     const text = spoken(s);
-    assert.equal(text.split(/(?<=[.!?])\s/).length, 1, text);
+    assert.ok(text.split(/(?<=[.!?])\s/).length <= 2 && text.split(/\s+/).length <= 40, text);
     assert.ok(text.endsWith('.'), text);
     assert.doesNotMatch(`${s.title}${s.caption}${text}`, /[\u2013\u2014]/);
   }
+});
+
+test('the pictures change with the sentences, and the two stops about one contract stand in one place', () => {
+  const [components, contracts, , contract, mistake, dafny, limit] = walkSteps(model, rule);
+  for (const key of ['fly', 'level', 'share', 'inputs', 'ring']) assert.deepEqual(mistake[key], contract[key], key);
+  assert.equal(mistake.picture, 'mistake');
+  assert.deepEqual([dafny.layer, limit.layer], ['rings', 'limit']);
+  // A phone draws all the programs in one row, each time in its own way.
+  assert.deepEqual([components, contracts, limit].map((s) => [s.small.picture, s.small.look]), [['towers', 'programs'], ['towers', 'used'], ['towers', 'limit']]);
 });
 
 test('stops name things by the engine’s keys, and only the last has doors', () => {
@@ -53,6 +63,10 @@ test('stops name things by the engine’s keys, and only the last has doors', ()
   // On a phone the Dafny stop opens a program at its own proof.
   const kernels = [{ id: 'apart', componentId: null }, { id: 'k', componentId: 'c1' }];
   assert.deepEqual(walkSteps({ ...model, kernels }, rule)[5].small, { light: ['component:c1', 'shared', 'kernel:k'], fly: 'kernel:k' });
+  // One computation is named by the question it answers, once the data has it.
+  const asks = walkSteps({ ...model, kernels: [{ ...kernels[1], question: 'Does it fit?' }] }, rule)[5];
+  assert.match(spoken(asks), /; one is named here by the question it answers\.$/);
+  assert.match(asks.small.say.at(-1).number, /^Does it fit\?$/);
   assert.deepEqual(steps.slice(0, -1).flatMap((s) => s.doors || []), []);
   assert.deepEqual(steps.at(-1).doors.map((d) => d.href.split('?')[0]), ['/guide', `/contracts/${SHOWN.contract}`]);
 });
@@ -133,6 +147,13 @@ test('the light has a least size and nothing to show off the map', () => {
   assert.deepEqual(litBox({ left: 500, top: 400, width: 4, height: 4 }, room), { left: 474, top: 374, width: 56, height: 56 });
   assert.equal(litBox({ left: 2000, top: 0, width: 50, height: 50 }, room), null);
   assert.equal(litBox(null, room), null);
+});
+
+test('the frame may stand outside the canvas, and never outside the window', () => {
+  const view = { width: 1440, height: 790, top: 59 }, canvas = { left: 0, top: 152, width: 1440, height: 590 }, insets = { top: 0, right: 0, bottom: 0, left: 380 };
+  assert.deepEqual(roomOf(canvas, insets, view), { left: 385, top: 157, width: 1050, height: 580 });
+  assert.deepEqual(roomOf(canvas, insets, view, -7), { left: 385, top: 145, width: 1050, height: 604 });
+  assert.equal(roomOf({ ...canvas, top: 59, height: 731 }, insets, view, -7).top, 64);
 });
 
 test('the dimming is the window with the light cut out', () => {
