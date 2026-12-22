@@ -4,6 +4,7 @@
 // views/programfigure.js and the tests in tests/program.test.mjs.
 
 import { functionEnd, lineFacts } from './programpaint.js';
+import { rowId } from './rattle.js';
 
 /** "outer.inner" as its own name and the function it stands inside. */
 export function nameParts(name) {
@@ -115,9 +116,9 @@ export function programModel(rattle, { componentId = '', texts = {}, proofs = []
     const fn = from.find((f) => r.line >= f.line && r.line <= f.end) ?? from[0];
     // A yes-or-no test is a whole function that is itself the contract's rule.
     const line = r.line; // Where the call begins, or the first line of a compiled predicate: the number every page gives.
-    items.push({ key: `at-${r.name}`, name: r.name, title: contractTitle(r.name, componentId), kind: r.kind, question: r.question || '', claim: r.claim, line, file, fn, rule: r });
+    items.push({ key: rowId(r.name), name: r.name, title: contractTitle(r.name, componentId), kind: r.kind, question: r.question || '', claim: r.claim, line, file, fn, rule: r });
   }
-  for (const p of proofs) { const fn = functions.find((f) => f.proofs?.includes(p.id)); items.push({ key: 'at-dafny', name: p.id, title: p.title, kind: 'dafny', claim: p.claim, line: fn.line, file: fileOf.get(fn.file), fn, proof: p }); }
+  for (const p of proofs) { const fn = functions.find((f) => f.proofs?.includes(p.id)); items.push({ key: 'at-dafny', name: p.id, title: p.title, kind: 'dafny', question: p.question || '', claim: p.claim, line: fn.line, file: fileOf.get(fn.file), fn, proof: p }); }
   items.sort((a, b) => files.indexOf(a.file) - files.indexOf(b.file) || a.line - b.line);
   for (const it of items) if (it.fn) (it.fn.items ??= []).push(it);
   return { files, functions: files.flatMap((f) => f.functions), items, byName, lines: files.reduce((n, f) => n + f.lines, 0), drawn: files.every((f) => f.facts), listed: listed.length };
@@ -197,9 +198,35 @@ export function openingWords(component, does = component?.does) {
   return { opening: said.slice(0, 2).join(' '), rest: said.slice(2).join(' ') };
 }
 
-/** The line over a program's contracts: how many questions it answers, and by what. */
+/** The words over a program's contracts: how many questions it answers, and which prover proved the answers. Null when a contract has no question. */
 export function asksWords(items) {
-  const n = items.filter((i) => i.kind !== 'dafny').length, asked = items.every((i) => i.kind === 'dafny' || i.question);
-  if (!n || !asked) return null;
-  return { head: n === 1 ? 'This program answers this question' : `This program answers these ${n} questions`, by: n === 1 ? 'by a function proved for every input' : 'each by a function proved for every input' };
+  const n = items.filter((i) => i.kind !== 'dafny').length, dafny = items.length - n;
+  if (!n || items.some((i) => i.kind !== 'dafny' && !i.question)) return null;
+  return { head: n === 1 ? '1 question' : `${n} questions`, rest: ` proved in Rattle for every input${dafny ? `, ${dafny} in Dafny` : ''}` };
+}
+
+/**
+ * A contract as its file has it, without the comment over it: `text` from
+ * `fn` on, and each `ensures` clause on one line, exactly as written.
+ */
+export function sourceRules(source) {
+  const all = String(source || '').replace(/\s+$/, ''), at = all.search(/^fn\s/m);
+  const text = at < 0 ? all : all.slice(at), clauses = [];
+  const start = /^[ \t]*ensures\b[^{\n]*\{/gm;
+  for (let m = start.exec(text); m; m = start.exec(text)) {
+    let depth = 0, i = m.index + m[0].length - 1;
+    for (; i < text.length; i += 1) { if (text[i] === '{') depth += 1; else if (text[i] === '}' && (depth -= 1) === 0) break; }
+    clauses.push(text.slice(m.index, i + 1).replace(/\s+/g, ' ').trim());
+    start.lastIndex = i;
+  }
+  return { text, clauses };
+}
+
+const RESULTS = [[/_fixture_acceptance$/, 'Acceptance on the saved examples'], [/_validation_receipt$/, 'Checks made on the run'], [/_board$/, 'Summary of the run'], [/_result$/, 'Result of the run']];
+/** What a saved result holds, in words, so that several of one day can be told apart: its file is named `<component>_<what>.json`. */
+export function resultName(ref, componentId) {
+  const file = String(ref || '').split('/').pop().replace(/\.jsonl?$/, '');
+  if (file.startsWith(`${componentId}_`)) for (const [end, words] of RESULTS) if (`${componentId}${file.match(end)?.[0] ?? '?'}` === file) return words;
+  const own = (file.startsWith(`${componentId}_`) ? file.slice(componentId.length + 1) : file).split('_').filter((w) => w && !/^v\d+$/.test(w)).map((w) => CAPITALS[w] ?? w).join(' ');
+  return own.charAt(0).toUpperCase() + own.slice(1);
 }

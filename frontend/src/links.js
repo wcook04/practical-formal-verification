@@ -8,6 +8,8 @@ import { count, familyName, identifierWords, proofShortName } from './evidence.j
 // kind: [name in a list, heading at the end it leaves from, heading at the end it
 // arrives at, words between two records, who or what wrote it, one plain sentence]
 const KINDS = {
+  calls_contract: ['Contracts', 'Contracts it calls', 'Components that call it', 'calls', 'proof', 'Small functions proved in Rattle for every input.'],
+  uses_dafny_proof: ['Dafny computations', 'Its computation proved in Dafny', 'Component that uses it', 'uses', 'proof', ''],
   implemented_by_runner: ['Python files', 'Its Python file', 'Component written in this file', 'is written in', 'file', ''],
   asserts_claim: ['Claims', 'What it claims', 'Component that claims it', 'states', 'person', ''],
   has_retained_formal_proof: ['Dafny proofs', 'Its Dafny proof', 'What this proof is about', 'is proved by', 'proof', 'A saved Dafny proof. Its hashes were compared when this snapshot was made; the prover was not run again.'],
@@ -28,6 +30,7 @@ const KINDS = {
   proven_by: ['Acceptance results', 'Saved result it cites as acceptance', 'Claim that cites it as acceptance', 'cites', 'file', 'A result saved by an earlier run. It is not a proof.'],
   has_historical_receipt: ['Older saved results', 'Older saved results', 'Claim it was saved for', 'has the older result', 'file', ''],
   grounded_in_doctrine: ['Design rules cited', 'Design rules it cites', 'Components that cite it', 'cites', 'person', 'A person listed the rule in the component’s record. Nothing checks that the component follows it.'],
+  noted_in: ['Notes', 'Notes about it', 'What the note is about', 'is described in', 'person', ''],
   rests_on: ['Axioms behind a principle', 'Axioms it is based on', 'Principles based on it', 'is based on', 'person', ''],
   violates: ['Axioms a failure breaks', 'Axiom it breaks', 'Failures that break it', 'breaks', 'person', ''],
   wires_to: ['Declared connections', 'Says it works with', 'Components that say they work with it', 'says it works with', 'person', 'Declared in the source code. It does not show that one component calls the other.'],
@@ -45,7 +48,7 @@ const rank = (kind) => { const i = ORDER.indexOf(kind); return i < 0 ? ORDER.len
 
 const TYPES = {
   organ: 'component', doctrine_ref: 'design rule', receipt: 'saved result', artifact: 'file', source_file: 'Python file', subclaim: 'claim about one computation', claim: 'claim',
-  proof: 'Dafny proof', specification: 'Dafny specification', route: 'task type', family: 'family', guide: 'write-up', replay: 'rerun setup', validator_command: 'command',
+  contract: 'contract', proof: 'Dafny proof', specification: 'Dafny specification', route: 'task type', family: 'family', guide: 'write-up', replay: 'rerun setup', validator_command: 'command',
 };
 const RULES = { axiom: 'axiom', principle: 'principle', anti_principle: 'failure to avoid', concept: 'concept', mechanism: 'mechanism', paper_module: 'write-up' };
 export const typeWords = (type, refKind = null) => RULES[refKind] || TYPES[type] || identifierWords(type).toLowerCase();
@@ -74,6 +77,17 @@ export function recordName(type, id, model, refKind = null) {
 }
 
 const key = (type, id) => `${type}|${id}`;
+/** The kinds of link that come from a component's own record and are not in the server's graph. */
+export const OWN_KINDS = ['calls_contract', 'uses_dafny_proof'];
+const RULE_KINDS = ['axiom', 'principle', 'anti_principle'];
+/** What a component calls that is proved, from its own record: its contracts, each by its question, and its Dafny proof with the tests of it. */
+export function provedLinks(id, detail) {
+  const link = (kind, to_type, to, more) => ({ kind, from_type: 'organ', from: id, to_type, to, ...more });
+  const tests = (detail?.subclaims || []).flatMap((s) => (s.component_bindings || []).filter((b) => b.organ_id === id).flatMap((b) => b.test_refs || []));
+  return [...(detail?.rattle?.rules || []).map((r) => link('calls_contract', 'contract', r.name, { name: r.question || r.claim || r.name, contract: r.kind })),
+    ...(detail?.proofs || []).map((p) => link('uses_dafny_proof', 'proof', p.proof?.proof_id || p.proof?.id || p.proof_id, { name: p.question || '', tests: [...new Set(tests)] }))];
+}
+
 /**
  * The links of one answer: `groups` are those at the starting record, one
  * group per kind and direction, in reading order; `further` are the rest,
@@ -84,9 +98,11 @@ export function linkGroups(graph) {
   for (const e of graph.edges || []) {
     const from = key(e.from_type, e.from), to = key(e.to_type, e.to), out = from === root;
     if (out || to === root) {
-      const id = `${e.kind}|${out ? 'out' : 'in'}`;
-      if (!near.has(id)) near.set(id, { kind: e.kind, out, title: linkWords(e.kind)[out ? 'out' : 'into'], links: [] });
-      near.get(id).links.push({ type: out ? e.to_type : e.from_type, id: out ? e.to : e.from, refKind: e.ref_kind || null, role: e.role || null });
+      // A component's record lists its write-up and concepts beside the design rules it cites; they are not rules.
+      const kind = e.kind === 'grounded_in_doctrine' && out && e.ref_kind && !RULE_KINDS.includes(e.ref_kind) ? 'noted_in' : e.kind;
+      const id = `${kind}|${out ? 'out' : 'in'}`;
+      if (!near.has(id)) near.set(id, { kind, out, title: linkWords(kind)[out ? 'out' : 'into'], links: [] });
+      near.get(id).links.push({ type: out ? e.to_type : e.from_type, id: out ? e.to : e.from, refKind: e.ref_kind || null, role: e.role || null, ...(e.name ? { name: e.name } : {}), ...(e.contract ? { contract: e.contract } : {}), ...(e.tests?.length ? { tests: e.tests } : {}) });
     } else {
       if (!far.has(e.kind)) far.set(e.kind, { kind: e.kind, title: linkWords(e.kind).name, links: [] });
       far.get(e.kind).links.push(e);
@@ -119,8 +135,9 @@ export function twoSides(groups, tall = (g) => 2 + g.links.length) {
 /** One component's links by who wrote them, from the overview: what a list of all of them draws. */
 export function componentLinks(c, model) {
   const wires = (c.wires || []).length + model.components.filter((o) => (o.wires || []).includes(c.id)).length;
-  const parts = [['rules', c.doctrineIds.length, 'design rule', 'design rules'], ['connections', wires, 'declared connection', 'declared connections'], ['tasks', c.routeIds.length, 'task type', 'task types'],
-    ['results', c.receipts.length, 'saved result', 'saved results'], ['own', 3, 'link to its claim, file and family', 'links to its claim, file and family']];
+  const cited = (c.ruleIds || []).length;
+  const parts = [['contracts', c.rattle?.contracts || 0, 'contract', 'contracts'], ['proofs', c.kernelId ? 1 : 0, 'Dafny proof', 'Dafny proofs'], ['rules', cited, 'design rule', 'design rules'], ['notes', c.doctrineIds.length - cited, 'note about it', 'notes about it'], ['connections', wires, 'declared connection', 'declared connections'], ['tasks', c.routeIds.length, 'task type', 'task types'],
+    ['results', c.linkedResults, 'saved result', 'saved results'], ['own', 3, 'link to its claim, file and family', 'links to its claim, file and family']];
   return { total: parts.reduce((n, p) => n + p[1], 0), parts: parts.filter((p) => p[1]).map(([id, n, one, many]) => ({ id, n, words: count(n, one, many) })) };
 }
 

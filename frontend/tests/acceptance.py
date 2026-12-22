@@ -1024,9 +1024,9 @@ def main(argv=None):
         check("the write-up shows no file path or command", "src/" not in writeup and "PYTHONPATH" not in writeup and "--input" not in writeup)
         page.screenshot(path=str(args.out / "component-mcp.png"))
         page.goto(f"{base}/components/pattern_assimilation_step", wait_until="load")
-        page.wait_for_selector("#s-records .run")
-        absent = page.locator("#s-records .run.is-absent").count()
-        linked = page.locator("#s-records .run.is-absent a").count()
+        page.wait_for_selector("#s-records .pc-runs li")
+        absent = page.locator("#s-records .pc-run").count()
+        linked = page.locator("#s-records li:has(.pc-run) a").count()
         check("missing records are shown without a link", absent >= 2 and linked == 0, f"{absent} missing, {linked} links")
         page.goto(f"{base}/components/no_such_component", wait_until="load")
         page.wait_for_selector("h1")
@@ -1082,7 +1082,9 @@ def main(argv=None):
         page.goto(f"{base}/graph?type=organ&id=pattern_assimilation_step&depth=2&max_edges=60", wait_until="load")
         page.wait_for_selector(".edge-groups h3")
         listed = page.locator(".edge-groups li").count()
-        check("a truncated graph says so and lists its relations", page.locator("text=Truncated at 60 edges").count() == 1 and listed == 60, f"{listed} listed")
+        own = page.request.get(f"{base}/api/v1/components/pattern_assimilation_step").json()["data"]
+        proved = len(own["rattle"]["rules"]) + len(own["proofs"])
+        check("a truncated graph says so and lists its relations", page.locator("text=Truncated at 60 edges").count() == 1 and listed == 60 + proved, f"{listed} listed, {proved} of them contracts and proofs")
         page.screenshot(path=str(args.out / "graph-truncated.png"))
 
         # 7. Network failure and schema mismatch (controlled).
@@ -1176,25 +1178,26 @@ def main(argv=None):
         # exact row, the contracts list with search and filters kept in the
         # URL, an unknown name, keyboard use and phone width.
         page.goto(f"{base}/components/agent_benchmark_integrity_anti_gaming_replay", wait_until="load")
-        page.wait_for_selector("#s-rattle .ct-row")
+        page.wait_for_selector(".prog__row .prog__clause")
         lead = page.locator("#s-rattle .ct-lead").inner_text()
         check("a component page leads its Rattle section with the real counts",
               lead.startswith("8 proved contracts are called in this component: 2 decisions, 3 compiled predicates"), lead)
-        first_row = page.locator("#s-rattle .ct-row > summary").first
-        check("a closed contract row leads with what it checks, then its Python function and name in code",
-              first_row.locator(".ct-row__claim").inner_text().strip()[:1].isupper()
-              and first_row.locator(".ct-row__meta code").count() >= 1, first_row.inner_text()[:120])
+        first_row = page.locator(".prog__row").first
+        check("each contract's row leads with the question it answers, then its exact rule and the line that calls it",
+              first_row.locator(".prog__q").inner_text().strip().endswith("?") and "ensures" in first_row.locator(".prog__rule").inner_text()
+              and first_row.locator(".prog__at").inner_text().startswith("line "), first_row.inner_text()[:120])
         check("the component page introduces Rattle and states what is not proved in one framed block of at most three lines",
               "Rattle is a program prover" in page.locator("#s-rattle").inner_text()
               and page.locator("main .limit").count() == 1 and 1 <= page.locator("main .limit li").count() <= 3)
         check("the component page names both provers",
               page.locator("#h-rattle").inner_text() == "Proved in Rattle" and page.locator("dl.pc-facts").count() == 1)
         row = "#c-benchmark_held_out_guard_total"
-        page.locator(f"{row} > summary").focus()
+        page.locator(row).focus()
         page.keyboard.press("Enter")
-        page.wait_for_timeout(150)
-        check("a contract row opens from the keyboard", page.evaluate(f"document.querySelector('{row}').open"))
-        page.locator(f"{row} a.btn").click()
+        page.wait_for_timeout(400)
+        check("a contract's row opens its text and the calling line from the keyboard", page.locator(row).get_attribute("aria-pressed") == "true"
+              and page.locator(".prog__ens").is_visible() and page.locator(".prog__box .is-now").count() == 1)
+        page.locator(".prog__contract a.prog__open").click()
         page.wait_for_selector(".back-pill")
         pill = page.locator(".back-pill").inner_text()
         check("a contract page opened from a row shows a way back to that component",
@@ -1203,26 +1206,26 @@ def main(argv=None):
               page.locator(".ctp-excerpt .dafny__no").count() > 3 and page.locator(".ct-cases tbody tr").count() == 7)
         caption = page.locator("#s-cases .ct-caption").inner_text()
         check("the examples caption says where the examples come from, as the records do",
-              "written by hand" in caption and "fixture" not in caption, caption[:120])
+              "written by hand" in caption.lower() and "fixture" not in caption, caption[:120])
         check("how far the proof reaches sits under the figures, before the details",
               page.evaluate("document.querySelector('#s-reach').getBoundingClientRect().top < document.querySelector('#s-guards').getBoundingClientRect().top"))
         page.locator(".back-pill").click()
-        page.wait_for_function(f"document.querySelector('{row}')?.open === true")
+        page.wait_for_function(f"document.querySelector('{row}')?.getAttribute('aria-pressed') === 'true'")
         page.wait_for_timeout(200)
         top = page.evaluate(f"document.querySelector('{row}').getBoundingClientRect().top")
-        check("the way back returns to the exact row, open and in view below the header",
-              page.url.endswith(row) and 40 < top < 400, f"{page.url} top={top}")
+        check("the way back returns to the exact row, chosen and in view below the header",
+              page.url.endswith(row) and 40 < top < 790, f"{page.url} top={top}")
         page.goto(f"{base}/contracts/benchmark_held_out_guard_total", wait_until="load")
         page.wait_for_selector(".back-pill")
         direct = page.locator(".back-pill").get_attribute("href")
         check("a directly opened contract page returns to its owner's row",
               direct.endswith("/components/agent_benchmark_integrity_anti_gaming_replay#c-benchmark_held_out_guard_total"), direct)
         page.goto(f"{base}/contracts/body_agent_benchmark_integrity_anti_gaming_replay_benchmark_score_overclaimed", wait_until="load")
-        page.wait_for_selector(".ct-inputs")
-        supplied = page.locator(".ct-inputs tbody").inner_text()
+        page.wait_for_selector(".ins-key .ct-keytable")
+        supplied = page.locator("main").inner_text()
         check("a compiled predicate's inputs name the Python fields they stand for",
               "row.get('benchmark_score_claimed')" in supplied
-              and page.evaluate("[...document.querySelectorAll('.ins-key .ct-keytable tbody tr')].some((r) => r.cells[0].textContent === '7' && r.cells[1].textContent === 'true')"), supplied[:160])
+              and page.evaluate("[...document.querySelectorAll('.ins-key .ct-keytable tbody tr')].some((r) => r.cells[0].textContent === '7' && r.cells[1].textContent === 'True')"), supplied[:160])
         page.goto(f"{base}/contracts/no_such_contract", wait_until="load")
         page.wait_for_selector("h1")
         page.wait_for_function("document.querySelector('h1').textContent !== ''")

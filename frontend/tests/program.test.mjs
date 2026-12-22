@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { asksFor, asksWords, contractTitle, currentSection, lineTicks, nameParts, openingWords, partWords, predicateTest, programModel, runnerPath, shortContract } from '../src/program.js';
+import { asksFor, asksWords, contractTitle, currentSection, lineTicks, nameParts, openingWords, partWords, predicateTest, programModel, resultName, runnerPath, shortContract, sourceRules } from '../src/program.js';
 import { lineFacts } from '../src/programpaint.js';
 
 const root = new URL('../../', import.meta.url);
@@ -80,7 +80,7 @@ test('what a component does opens with two sentences, and the rest is kept', () 
   assert.deepEqual(openingWords({ plain: 'One thing. Two, e.g. this. Three? Four.', summary: 's' }), { opening: 'One thing. Two, e.g. this.', rest: 'Three? Four.' });
   assert.deepEqual(openingWords({ plain: 'One. Two. Three.', summary: 's', does: 'Adds two.' }), { opening: 'Adds two.', rest: 'One. Two. Three.' });
   assert.deepEqual(openingWords({ plain: 'One. Two. Three.', summary: 's', does: 's' }), { opening: 'One. Two.', rest: 'Three.' });
-  assert.equal(asksWords([{ kind: 'values', question: 'How many?' }, { kind: 'dafny' }]).head, 'This program answers this question');
+  assert.deepEqual(asksWords([{ kind: 'values', question: 'How many?' }, { kind: 'dafny' }]), { head: '1 question', rest: ' proved in Rattle for every input, 1 in Dafny' });
   assert.equal(asksWords([{ kind: 'values', question: 'How many?' }, { kind: 'values', question: '' }]), null);
   assert.deepEqual(openingWords({ plain: '', summary: 'A summary.' }), { opening: 'A summary.', rest: '' });
 });
@@ -94,4 +94,21 @@ test('the component page and the map give a call the same line, also where the c
   const text = read(path).split('\n'), spread = p.items.filter((i) => i.kind !== 'predicates' && !text[i.line - 1].includes(`"${i.name}"`));
   assert.ok(spread.length >= 4, `${spread.length} calls spread over two lines`);
   assert.deepEqual(p.items.map((i) => i.line).filter((l) => [1018, 2274, 2277, 2285].includes(l)), [1018, 2274, 2277, 2285]);
+});
+
+test('a rule is printed as its file has it', () => {
+  const { text, clauses } = sourceRules('// owner\nfn f(a: u32) -> bool\n    ensures exact { result ≡ (eqb a 1) }\n    ensures {\n        (leb a 2)\n    }\n{\n    a == 1\n}\n');
+  assert.ok(text.startsWith('fn f(a: u32)') && text.endsWith('}'));
+  assert.deepEqual(clauses, ['ensures exact { result ≡ (eqb a 1) }', 'ensures { (leb a 2) }']);
+});
+
+test('saved results of one day have different names', () => {
+  const names = ['fixture_acceptance', 'result', 'board', 'validation_receipt'].map((x) => resultName(`receipts/a/abc_${x}.json`, 'abc'));
+  assert.equal(new Set(names).size, 4);
+  assert.equal(names[1], 'Result of the run');
+  assert.equal(resultName('receipts/x/route_lease.json', 'abc'), 'Route lease');
+  assert.equal(resultName('receipts/x/public_first_slice_build_execution_receipt_v1.json', 'abc'), 'Public first slice build execution receipt');
+  let same = 0;
+  for (const c of index.organs ?? []) { const all = (c.receipt_refs || []).map((r) => resultName(r.ref ?? r, c.organ_id)); same += all.length - new Set(all).size; }
+  assert.ok(same < 5, String(same));
 });

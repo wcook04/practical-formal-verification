@@ -8,18 +8,18 @@ import { apiPath, getEnvelope, latestOnly, withQuery } from '../api.js';
 import { at } from '../base.js';
 import { listbox, numberField, segmented } from '../controls.js';
 import { getModel } from '../data.js';
-import { backingGlyph, copyButton, h, put, svg } from '../dom.js';
+import { backingGlyph, contractGlyph, copyButton, h, put, svg } from '../dom.js';
 import { BACKING_OF, count, setLabels, sourceHref } from '../evidence.js';
-import { backToLinks, bySource, componentLinks, linkGroups, linkKinds, linkWords, recordName, twoSides, typeWords } from '../links.js';
+import { OWN_KINDS, backToLinks, bySource, componentLinks, linkGroups, linkKinds, linkWords, provedLinks, recordName, twoSides, typeWords } from '../links.js';
 import { EASE, MS, reduced, tween, whenSeen } from '../motion.js';
 import { openingWords } from '../program.js';
 import { tieData } from '../programpaint.js';
-import { backWords, safeBack } from '../rattle.js';
+import { backWords, contractHref, safeBack } from '../rattle.js';
 import { failure } from './component.js';
 import { backPill, codeName } from './contractparts.js';
 import { searchBox } from './listparts.js';
 
-const BY = [['proof', 'A Dafny proof or its rules'], ['person', 'Written down by a person'], ['file', 'Code, settings or a saved result']];
+const BY = [['proof', 'Proved code, or its rules'], ['person', 'Written down by a person'], ['file', 'Code, settings or a saved result']];
 
 export async function mountGraph(root, { url, navigate, signal }) {
   const page = h('div', { class: 'page ln' }, h('p', { class: 'muted', role: 'status' }, 'Loading the links…'));
@@ -53,6 +53,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
     if (['artifact', 'receipt', 'source_file'].includes(type)) { const href = sourceHref(model.source, id); return href ? { href, words: 'Read it', out: true } : null; }
     return null;
   }
+  const testLink = (ref) => { const [path, name] = ref.split('::'), href = sourceHref(model.source, path); return h(href ? 'a' : 'span', href ? { href, target: '_blank', rel: 'noopener', title: path } : {}, codeName(name || path)); };
   const pageLink = (p, cls = '') => (p ? h('a', { class: cls, href: p.href, ...(p.out ? { target: '_blank', rel: 'noopener' } : { 'data-route': '' }) }, p.words, p.out ? ' ↗' : '') : null);
 
   // ---- The controls: how far, which way, what kind ----------------------------
@@ -65,7 +66,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
   const controls = h('div', { class: 'ln-controls', role: 'group', 'aria-label': 'Which links to show' },
     h('div', { class: 'ln-control' }, h('span', {}, 'Steps away'), segmented({ value: params.depth, label: 'Steps away', options: Array.from({ length: limits.graph_depth }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })), onChange: (v) => change('depth', v) })),
     h('div', { class: 'ln-control' }, h('span', {}, 'Links'), segmented({ value: params.direction, label: 'Direction of the links', options: [{ value: 'both', label: 'both ways' }, { value: 'out', label: 'from it' }, { value: 'in', label: 'to it' }], onChange: (v) => change('direction', v) })),
-    listbox({ value: params.edge_kind, label: 'Kind of link', prefix: 'Kind of link:', options: [{ value: '', label: 'every kind' }, ...linkKinds(meta.graph?.edge_kinds || []).map((k) => ({ value: k, label: linkWords(k).name }))], onChange: (v) => change('edge_kind', v) }),
+    listbox({ value: params.edge_kind, label: 'Kind of link', prefix: 'Kind of link:', options: [{ value: '', label: 'every kind' }, ...linkKinds([...(params.type === 'organ' ? OWN_KINDS : []), ...(meta.graph?.edge_kinds || [])]).map((k) => ({ value: k, label: linkWords(k).name }))], onChange: (v) => change('edge_kind', v) }),
     h('div', { class: 'ln-control' }, h('span', {}, 'At most'), numberField({ value: Math.max(1, Math.min(limits.graph_edges, Number(params.max_edges) || 100)), min: 1, max: limits.graph_edges, label: 'links to show', onChange: (v) => change('max_edges', v, true) }), h('span', {}, 'links')));
 
   const out = h('div', { class: 'ln-out' });
@@ -76,7 +77,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
         : component || params.type === 'proof' ? backPill(own.href, me.name) : null,
       h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' }, h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'), h('a', { href: '/graph', 'data-route': '' }, 'Linked records'), h('span', { 'aria-hidden': 'true' }, '/'),
         h('span', { class: 'ln-id' }, codeName(params.id), copyButton(params.id, 'Copy ID')))),
-    h('header', { class: 'ln-head' }, h('h1', { class: 'page-title' }, `Everything linked to ${me.name}`)),
+    h('header', { class: 'ln-head' }, h('h1', { class: 'page-title' }, `Records linked to ${me.name}`)),
     controls, out);
 
   const run = latestOnly();
@@ -86,7 +87,12 @@ export async function mountGraph(root, { url, navigate, signal }) {
     if (!out.firstChild) put(out, h('p', { class: 'muted', role: 'status' }, 'Loading the links…'));
     let env;
     try {
-      env = await run((s) => getEnvelope(withQuery(apiPath('graph'), params), { signal: s }));
+      // The server's graph holds no contracts: a component's own record does, with its Dafny proof and the tests of it.
+      const mine = component && OWN_KINDS.includes(params.edge_kind);
+      const [graph, proved] = await run((s) => Promise.all([getEnvelope(withQuery(apiPath('graph'), mine ? { ...params, edge_kind: '' } : params), { signal: s }),
+        component && params.direction !== 'in' && (mine || !params.edge_kind) ? getEnvelope(apiPath('components', component.id), { signal: s }).then(({ data }) => provedLinks(component.id, data).filter((e) => !mine || e.kind === params.edge_kind)) : []]));
+      const edges = [...proved, ...(mine ? [] : graph.data.edges)];
+      env = { ...graph, data: { ...graph.data, edges, nodes: mine ? { length: proved.length + 1 } : { length: graph.data.nodes.length + proved.length }, truncated: !mine && graph.data.truncated } };
     } catch (error) {
       if (signal?.aborted || error.kind === 'aborted') return;
       out.classList.remove('is-loading');
@@ -124,10 +130,12 @@ export async function mountGraph(root, { url, navigate, signal }) {
     };
     // One link in the drawing: the other record, tied to the middle.
     const row = (link, by) => {
-      const n = recordName(link.type, link.id, model, link.refKind), href = pageOf(link.type, link.id);
+      const known = recordName(link.type, link.id, model, link.refKind), n = link.name ? { ...known, name: link.name, code: false } : known, href = link.type === 'contract' ? null : pageOf(link.type, link.id);
       const el = h('li', { class: `ln-row by--${by}` }, h('span', { class: 'ln-mark' }, mark(link.type, link, model)),
-        h('div', { class: 'ln-row__words' }, record(link.type, link.id, link.refKind, 'ln-row__a'),
-          h('p', { class: 'ln-row__sub' }, link.refKind ? h('span', {}, typeWords(link.type, link.refKind)) : null, link.type === 'organ' && model.byId.has(link.id) ? h('span', {}, openingWords(model.byId.get(link.id)).opening) : null, sub(link, n) ? h('code', {}, ...breaks(sub(link, n))) : null, pageLink(href, 'ln-row__page'))));
+        h('div', { class: 'ln-row__words' }, link.type === 'contract' ? h('a', { class: 'ln-row__a', href: contractHref(link.id, here()), 'data-route': '' }, n.name)
+          : link.name ? h('a', { class: 'ln-row__a', href: startAt(link.type, link.id), 'data-route': '' }, n.name) : record(link.type, link.id, link.refKind, 'ln-row__a'),
+          h('p', { class: 'ln-row__sub' }, link.refKind ? h('span', {}, typeWords(link.type, link.refKind)) : null, link.type === 'organ' && model.byId.has(link.id) ? h('span', {}, openingWords(model.byId.get(link.id)).opening) : null, link.type === 'contract' ? h('code', {}, ...breaks(link.id)) : link.name ? h('span', {}, known.name) : sub(link, n) ? h('code', {}, ...breaks(sub(link, n))) : null, pageLink(href, 'ln-row__page')),
+          link.tests ? h('p', { class: 'ln-row__tests' }, link.tests.length === 1 ? 'Its test: ' : `Its ${link.tests.length} tests: `, link.tests.flatMap((t, i) => [i ? ', ' : null, testLink(t)])) : null));
       const r = { el, by, dot: el.firstChild };
       el.addEventListener('pointerenter', () => light(r)); el.addEventListener('pointerleave', () => light(null));
       el.addEventListener('focusin', () => light(r)); el.addEventListener('focusout', () => light(null));
@@ -198,7 +206,7 @@ export async function mountGraph(root, { url, navigate, signal }) {
 }
 
 // ---- With no record chosen: every component and proof, to start from --------------
-const PARTS = [['rules', 'design rules it cites'], ['connections', 'declared connections'], ['tasks', 'task types that list it'], ['results', 'saved results'], ['own', 'its claim, file and family']];
+const PARTS = [['contracts', 'contracts it calls'], ['proofs', 'its Dafny proof'], ['rules', 'design rules it cites'], ['notes', 'notes about it'], ['connections', 'declared connections'], ['tasks', 'task types that list it'], ['results', 'saved results'], ['own', 'its claim, file and family']];
 function landing(page, model) {
   document.title = 'Linked records · Practical formal verification';
   const all = model.components.map((c) => ({ c, ...componentLinks(c, model) })).sort((a, b) => b.total - a.total || a.c.title.localeCompare(b.c.title));
@@ -243,6 +251,7 @@ function sub(link, n) {
 function mark(type, link, model) {
   const draw = (...kids) => svg('svg', { viewBox: '-10 -10 20 20', 'aria-hidden': 'true', focusable: 'false' }, ...kids);
   if (type === 'organ') return backingGlyph(BACKING_OF[model.byId.get(link.id)?.evidenceClass] || 'unknown', 'mark');
+  if (type === 'contract') return contractGlyph(link.contract);
   if (type === 'proof' || type === 'specification' || type === 'subclaim') return draw(svg('circle', { r: 7.5, class: 'is-line' }), type === 'proof' ? svg('circle', { r: 3.2, class: 'is-fill' }) : null);
   if (type === 'claim') return draw(svg('circle', { r: 7, class: 'is-fill' }));
   if (type === 'doctrine_ref') return draw(svg('path', { d: 'M0 -8.5L8.5 0L0 8.5L-8.5 0z', class: 'is-line' }));

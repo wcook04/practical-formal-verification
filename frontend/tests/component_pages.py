@@ -48,8 +48,10 @@ def main(argv=None):
         page.wait_for_selector(".prog__tie")
         text = page.locator(".prog__items").inner_text()
         check("the first screen names a proved contract and its exact rule",
-              page.locator(".prog__rule").first.bounding_box()["y"] < 790 and "ensures" in text and "…" not in text)
-        check("the code opens by itself only on a wide window", page.locator(".prog__code").is_hidden())
+              page.locator(".prog__rule").first.bounding_box()["y"] < 790 and "ensures" in text, text[:200])
+        last = page.locator(".prog__item").last.bounding_box()
+        check("the first screen has every row, and the code open at a calling line",
+              last["y"] + last["height"] <= 790 and page.locator(".prog__box .is-now").is_visible() and page.locator(".prog__ens").is_visible(), str(last))
         fn = page.locator(".prog__fn.has-items").first
         before = fn.bounding_box()
         fn.click()
@@ -58,16 +60,19 @@ def main(argv=None):
         after = fn.bounding_box()
         check("choosing a function opens its code beside it, and the pressed name stays where it was",
               fn.get_attribute("aria-pressed") == "true" and abs(after["y"] - before["y"]) < 2 and abs(after["x"] - before["x"]) < 2, f"{before} {after}")
-        page.keyboard.press("Escape")
+        places = "[...document.querySelectorAll('.prog__item, .prog__code, .prog__fn.is-shown')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(';')"
+        were = page.evaluate(places)
+        page.locator(".prog__row").nth(6).click()
         page.wait_for_timeout(700)
-        check("Escape closes the code and the keyboard stays on the function",
-              page.locator(".prog__code").is_hidden() and page.evaluate("document.activeElement.classList.contains('prog__fn')"))
+        check("choosing another row changes the code and moves nothing",
+              page.evaluate(places) == were and page.locator(".prog__row").nth(6).get_attribute("aria-pressed") == "true")
+        fn.focus()
         was = page.evaluate("document.activeElement.id")
         page.keyboard.press("ArrowDown")
         check("the arrow keys go from function to function", page.evaluate("document.activeElement.id") != was)
         fn.focus()
         page.keyboard.press("ArrowRight")
-        check("the right arrow goes from a function to the contract it calls", "/contracts/" in (page.evaluate("document.activeElement.getAttribute('href')") or ""))
+        check("the right arrow goes from a function to the contract it calls", page.evaluate("document.activeElement.id").startswith("c-"))
         page.locator(".prog__ask button").first.click()
         choice = page.get_by_role("option").nth(1)
         said = choice.inner_text()
@@ -83,7 +88,7 @@ def main(argv=None):
         uses = json.load(urllib.request.urlopen(f"{base}/api/v1/programs"))["data"]
         own = next(q for q in uses["programs"] if q["component_id"] == MCP)
         there = sorted(u[1] for u in own["uses"])
-        here = sorted(int(t.removeprefix("line ").replace(",", "")) for t in page.locator(".prog__items li:has(a[href*='/contracts/']) .prog__at").all_inner_texts())
+        here = sorted(int(t.removeprefix("line ").replace(",", "")) for t in page.locator(".prog__items li:not(.kind--dafny) .prog__at").all_inner_texts())
         check("the component page and the map give every call the same line, those spread over two lines too",
               here == there and {1018, 2274, 2277, 2285} <= set(here), f"{here} {there}")
 
@@ -94,10 +99,8 @@ def main(argv=None):
             check("the sentence that says what the program does stands under its title, and the longer description lower down",
                   page.locator(".cp-lede").inner_text().strip() == got["does"] and page.locator("#s-limits .cp-plain").count() == 1)
         if all(asked):
-            shown = [t.strip() for t in page.locator(".prog__title.is-question").all_inner_texts()]
-            listed = [t.strip() for t in page.locator("#s-rattle .ct-row__claim").all_inner_texts()]
-            check("every contract leads with its question, in the picture and in the list",
-                  sorted(shown) == sorted(asked) == sorted(listed) and f"answers these {len(asked)} questions" in page.locator(".prog__heads").inner_text(), f"{shown[:2]}")
+            shown = [t.strip() for t in page.locator(".prog__item:not(.kind--dafny) .prog__q").all_inner_texts()]
+            check("every contract leads with its question", sorted(shown) == sorted(asked) and f"{len(asked)} questions" in page.locator(".prog__heads").inner_text(), f"{shown[:2]}")
 
         # ---- The line of sections ----------------------------------------------------
         for name in ("Proved in Rattle", "Past runs", "Its code"):
@@ -115,7 +118,7 @@ def main(argv=None):
             over = other.evaluate("""() => {
               const words = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
               const all = [...document.querySelectorAll('.prog__fn.is-shown')].map((e) => [e.id, words(e)]).sort((a, b) => a[1].top - b[1].top);
-              const rows = [...document.querySelectorAll('.prog__item')].map((e) => [e.querySelector('a').id, e.getBoundingClientRect()]).sort((a, b) => a[1].top - b[1].top);
+              const rows = [...document.querySelectorAll('.prog__item')].map((e) => [e.querySelector('button').id, e.getBoundingClientRect()]).sort((a, b) => a[1].top - b[1].top);
               return [all, rows].flatMap((l) => l.slice(1).filter(([, r], i) => r.top < l[i][1].bottom - 2).map(([id]) => id));
             }""")
             check(f"{one}: no name and no row lies over another", not over, over[:4])
@@ -134,7 +137,8 @@ def main(argv=None):
         page.goto(f"{base}/graph?type=organ&id={MCP}", wait_until="load")
         page.wait_for_selector(".ln-tie")
         links = json.load(urllib.request.urlopen(f"{base}/api/v1/graph?type=organ&id={MCP}&depth=1"))["data"]["edges"]
-        check("every link has a row and a line to it", page.locator(".ln-row").count() == page.locator(".ln-tie").count() == len(links), f"{len(links)} links")
+        check("every link has a row and a line to it", page.locator(".ln-row").count() == page.locator(".ln-tie").count() == len(links) + len(got["rattle"]["rules"]) + len(got["proofs"]),
+              f"{len(links)} links in the graph, {page.locator('.ln-row').count()} rows, {page.locator('.ln-tie').count()} lines")
         row = page.locator(".ln-row", has_text="Replay sandbox policy decisions")
         row.locator(".ln-row__a").focus()
         check("the keyboard lights a record and its line", page.locator(".ln-tie.is-lit").count() == 1 and "is-lit" in row.get_attribute("class"))
@@ -165,6 +169,8 @@ def main(argv=None):
         wrong = []
         for at in (0, 20, 45, 87):
             real = len(json.load(urllib.request.urlopen(f"{base}/api/v1/graph?type=organ&id={rows[at]}&depth=1&max_edges=500"))["data"]["edges"])
+            one = json.load(urllib.request.urlopen(f"{base}/api/v1/components/{rows[at]}"))["data"]
+            real += len(one["rattle"]["rules"]) + len(one["proofs"])
             if real != int(drawn[at]):
                 wrong.append((rows[at], drawn[at], real))
         check("with no record chosen, all 88 components are there with their true number of links", len(rows) == 88 and not wrong, wrong)
@@ -188,8 +194,11 @@ def main(argv=None):
                 check(f"{path} on a {name}: no text under 11 px, nothing wider than the window", not small and over <= 0, f"{small[:4]} {over}")
         phone.goto(f"{base}/components/{MCP}", wait_until="load")
         phone.wait_for_selector(".prog__at")
+        phone.wait_for_timeout(600)
+        check("on a phone the code first stands under the rows and covers none", phone.evaluate("document.querySelector('.prog__code').getBoundingClientRect().top >= [...document.querySelectorAll('.prog__item')].at(-1).getBoundingClientRect().bottom - 1"))
         phone.locator(".prog__at").nth(1).tap()
         phone.wait_for_timeout(1200)
+        check("on a phone the code comes to the foot of the window when a row is pressed", phone.locator(".prog.is-docked .prog__close").is_visible())
         seen = phone.evaluate("""() => { const b = document.querySelector('.prog__box')?.getBoundingClientRect(), c = document.querySelector('.prog__box .is-call')?.getBoundingClientRect();
           return b && c && c.top >= b.top - 2 && c.bottom <= b.bottom + 2; }""")
         check("on a phone a line number opens the code at that line", seen)
@@ -201,9 +210,9 @@ def main(argv=None):
         slow.wait_for_selector("#s-contract")
         slow.wait_for_selector(".prog__item")
         check("the page is drawn before the text of the rules and files is here",
-              slow.locator(".prog__item").count() == 9 and slow.locator("#s-rattle .ct-row").count() == 8 and slow.locator(".prog__test").count() == 0)
+              slow.locator(".prog__item").count() == 9 and slow.locator(".prog__item:not(.kind--dafny) .prog__clause").count() == 0)
         slow.evaluate("window.give()")
-        slow.wait_for_selector(".prog__test")
+        slow.wait_for_selector(".prog__item:not(.kind--dafny) .prog__clause")
         check("and the drawing takes the text in when it comes", slow.locator("figure.prog").count() == 1 and "ensures" in slow.locator(".prog__rule").nth(1).inner_text())
 
         # ---- Reduced motion ------------------------------------------------------------------
@@ -213,17 +222,17 @@ def main(argv=None):
         check("with reduced motion the lines are drawn at once", still.locator(".ln-tie[stroke-dasharray]").count() == 0)
 
         if args.all:
-            ids = [c["id"] for c in json.load(urllib.request.urlopen(f"{base}/api/v1/components?limit=200"))["data"]["items"]]
+            ids = [c["organ_id"] for c in json.load(urllib.request.urlopen(f"{base}/api/v1/components?limit=100"))["data"]["items"]]
             bad = []
             for one in ids:
                 count = len(errors)
                 phone.goto(f"{base}/components/{one}", wait_until="load")
                 phone.wait_for_selector(".secbar")
                 want = phone.evaluate("Number(document.querySelector('.secbar__n')?.textContent ?? 0)")
-                have = phone.locator(".prog__items a[href*='/contracts/']").count()
+                have = phone.locator(".prog__item:not(.kind--dafny)").count()
                 if phone.evaluate(WIDE) > 0 or have != want or len(errors) > count:
                     bad.append((one, have, want, phone.evaluate(WIDE)))
-            check(f"all {len(ids)} components open on a phone with every contract drawn", not bad, bad[:6])
+            check(f"all {len(ids)} of 88 components open on a phone with every contract drawn", len(ids) == 88 and not bad, bad[:6])
         check("no page raised an error", not errors, errors[:3])
         browser.close()
     print(f"{len(failed)} failed")

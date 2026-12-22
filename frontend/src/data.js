@@ -153,6 +153,7 @@ export function build(data, revision) {
       claimIds: list(view.claim_ids || proof.claim_ids),
       subclaimId: contract.subclaim_id || null,
       statement: contract.statement || '',
+      question: view.question || '',
       inputModel: contract.input_model || '',
       assumptions: text(contract.assumptions),
       limits: text(contract.limits),
@@ -176,11 +177,14 @@ export function build(data, revision) {
   const kernelById = new Map(kernels.map((k) => [k.id, k]));
 
   const coreRows = list(explorer.cores).length ? list(explorer.cores) : list(data.cores);
+  // The full overview has the question beside its core records, not in the explorer's own rows.
+  const coreQuestion = new Map(list(data.cores).map((c) => [c.core_id, c.question]));
   const cores = coreRows.map((c) => ({
     id: c.core_id,
     proofId: c.proof_id,
     module: c.module,
     statement: c.statement || '',
+    question: c.question || coreQuestion.get(c.core_id) || '',
     assumptions: text(c.assumptions),
     limits: text(c.limits),
     verifiedTasks: c.retained_verification?.verified_tasks ?? null,
@@ -230,6 +234,8 @@ export function build(data, revision) {
       proofIds,
       kernelId: kernel ? kernel.id : null,
       receipts: list(s.receipt_refs).map(recordOf),
+      // The results the graph links to it; its list of past runs also has the one its claim cites.
+      linkedResults: s.linked_result_count ?? list(s.receipt_refs).length,
       wires: list(s.wires_to),
       doctrineIds: list(s.doctrine_ref_ids),
       routeIds: list(s.route_ids),

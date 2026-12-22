@@ -27,7 +27,7 @@ The explorer shows saved records. Opening a page runs no component and no proof.
 | `/contracts/<name>` | One contract: its rules in words and in Rattle, its worked examples and the Python that calls it. You can set the inputs, step through the function and change one symbol to see what the rule catches. |
 | `/proofs/<id>` | One of the 16 Dafny computations: its specification, the broken copies it rejected and who calls it. |
 | `/coverage` | One kind of check at a time: which components have it. |
-| `/graph?type=&id=` | The records linked to one component, contract file or rule, drawn and listed. |
+| `/graph?type=&id=` | The records linked to one component, proof or saved result, drawn and listed. |
 
 Searches, filters and the chosen item are kept in the address, so a link opens the
 same view.
