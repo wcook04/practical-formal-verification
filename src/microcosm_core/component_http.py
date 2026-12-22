@@ -399,6 +399,7 @@ class ComponentSnapshot:
             row.update(proof_ids=[item["proof"]["proof_id"] for item in view["proofs"]],
                        receipt_refs=[receipt_views[key]
                                      for key in self.receipts_by_component[identity]],
+                       linked_result_count=sum(edge["kind"] == "emits_receipt" for edge in outgoing),
                        wires_to=sorted(edge["to"] for edge in outgoing if edge["kind"] == "wires_to"),
                        doctrine_ref_ids=sorted({edge["to"] for edge in outgoing
                                                 if edge["to_type"] == "doctrine_ref"}),

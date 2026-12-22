@@ -532,6 +532,7 @@ def test_overview_agrees_with_existing_routes_and_transport(transport, snapshot)
         expected = [edge['to'] for edge in snapshot.edges if edge['kind'] == 'wires_to'
                     and edge['from'] == row['organ_id']]
         assert row['wires_to'] == sorted(expected)
+        assert row['linked_result_count'] == sum(edge['kind'] == 'emits_receipt' and edge['from'] == row['organ_id'] for edge in snapshot.edges)
     status, head, empty = transport('/api/v1/overview', method='HEAD')
     assert status == 200 and empty == b''
     assert head['Content-Length'] == str(len(body)) and head['ETag'] == headers['ETag']
