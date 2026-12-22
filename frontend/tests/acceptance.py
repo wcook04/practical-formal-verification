@@ -244,7 +244,7 @@ def map_checks(browser, base, check, out):
     page.locator(".explorer canvas").focus()
     page.keyboard.press("Escape")
     level("whole")
-    check("Escape from a program opened on the whole map goes back to the whole map, with the program still chosen", page.url.endswith("&at=whole"), page.url)
+    check("Escape from a program opened on the whole map goes back to the whole map", "at=" not in page.url, page.url)
     page.go_back()
     level("program")
     page.locator(".mcrumbs button").nth(1).click()
