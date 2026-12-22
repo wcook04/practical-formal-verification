@@ -230,7 +230,7 @@ main > .page .ctp-reach .limit__label { font-family: var(--font-sans); }
 .ctp-facts dd a code { color: inherit; }
 .ctp-where { display: block; margin-top: 2px; font-size: var(--pg-small); line-height: 1.45; color: var(--muted); }
 .ctp-where a { color: var(--accent); }
-code.ctp-symbol { font-weight: 650; font-size: 0.875rem; }
+code.ctp-symbol { font-weight: 650; font-size: 0.875rem; overflow-wrap: anywhere; }
 .ctp-outside { font-size: 0.875rem; line-height: 1.5; color: var(--ink-soft); }
 .ctp-facts .ct-tag { margin-bottom: 4px; }
 

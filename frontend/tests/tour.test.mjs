@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cardPlace, dimPath, holePath, isSheet, keyAction, leaderOf, litBox, overlap, roomOf, spring, stepFrom } from '../src/tour-logic.js';
+import { cardPlace, dimPath, holePath, isFoot, isSheet, keyAction, leaderOf, litBox, overlap, roomOf, spring, stepFrom } from '../src/tour-logic.js';
 import { SHOWN, missedMistake, spoken, walkSteps } from '../src/tour-steps.js';
 
 const components = Array.from({ length: 5 }, (_, i) => ({ id: i ? `c${i}` : SHOWN.component, does: 'Runs a few small checks.', family: `f${i % 2}`, rattle: { contracts: 3 + i, rules: i ? [] : [{ name: SHOWN.contract }] } }));
@@ -27,6 +27,8 @@ test('the walk has seven stops and takes every number from the data', () => {
   assert.equal(steps[1].title, '1,234 proved functions');
   assert.equal(steps[2].caption, '3 proved functions');
   assert.equal(spoken(steps[2]), 'It runs a few small checks. A line joins each proved function to the place that uses it.');
+  assert.match(spoken(walkSteps({ ...model, byId: new Map([[SHOWN.component, { ...components[0], title: 'Weigh forecasts' }]]) }, rule)[2]), /^The program “Weigh forecasts” runs a few small checks\./);
+  assert.match(spoken(steps[3]), /^It takes the cutoff \(/);
   assert.match(spoken(steps[3]), /returns 0 if those dates are fine, or 1, 2 or 3 for the errors named in the picture\.$/);
   assert.equal(steps[5].title, '5 larger computations');
   assert.match(spoken(steps[5]), /3 computations are in programs and 2 in the shared code\.$/);
@@ -83,7 +85,7 @@ test('the mistake is a real one: every worked example passes, and one forecast g
   assert.equal(m.examples, rule.cases.length);
   assert.deepEqual([m.proved, m.changed], [1, 3]);
   assert.equal(`${m.code.before}${m.code.from}${m.code.after}`, 'if end != 0 && end < start');
-  assert.match(spoken(walkSteps(model, rule)[4]), /All 9 worked examples still give the right answer, but for the dates in red the function is wrong, and Rattle would reject it\.$/);
+  assert.match(spoken(walkSteps(model, rule)[4]), /All 9 worked examples, 4 of them marked here, still give the right answer, but for the dates in red the function is wrong, and Rattle would reject it\.$/);
   // Without that line there is nothing to tell, and the stop is left out.
   assert.equal(missedMistake({ ...rule, contract_text: { text: rule.contract_text.text.replace('end < start { return 3; }', 'end < 5 { return 3; }') } }), null);
   assert.equal(missedMistake(null), null);
@@ -132,6 +134,16 @@ test('the card never covers the light, at any size, and its foot never moves', (
     }
     assert.equal(feet.size, 1, `the buttons hold still at ${view.width}x${view.height}`);
   }
+});
+
+test('a window too narrow for the card beside the whole map has the card along its foot', () => {
+  const card = { width: 960, height: 190 };
+  for (const [width, height] of [[1000, 700], [1280, 690]]) {
+    const view = { width, height, top: 0 }, at = cardPlace(view, { left: 0, top: 0, width, height: height - 222 }, card);
+    assert.ok(isFoot(view)); assert.equal(at.mode, 'foot');
+    assert.deepEqual([at.insets.left, at.insets.right, at.insets.bottom], [0, 0, 0], 'the drawing keeps its whole width and ends above the card');
+  }
+  for (const [width, height] of [[1440, 790], [2560, 1313], [844, 390], [820, 1100]]) assert.ok(!isFoot({ width, height }));
 });
 
 test('the light has a least size and nothing to show off the map', () => {

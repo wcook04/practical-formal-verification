@@ -7,16 +7,16 @@
 // from guide-source.js, which a test compares with the repository.
 
 import { apiPath, getEnvelope } from '../api.js';
-import { copyButton, filmFigure, h, put, svg } from '../dom.js';
+import { copyButton, filmFigure, fold, h, put, svg } from '../dom.js';
 import { segmented } from '../controls.js';
 import { sourceHref } from '../evidence.js';
 import { forecastAnswers, forecastPicture, makeForecast } from '../forecast.js';
-import { term, termList, withTerms } from '../glossary.js';
+import { TERMS, term, termList, withTerms } from '../glossary.js';
 import { codePane, codeWords } from '../guide-code.js';
-import { EXAMPLE_NAMES, changeFigure, componentFigure, constantFigure, countRules, kindFigure, linesFigure } from '../guide-figures.js';
+import { changeFigure, componentFigure, constantFigure, countRules, kindFigure, linesFigure } from '../guide-figures.js';
 import { makePath } from '../guide-path.js';
 import { makeRoute } from '../guide-route.js';
-import { parseContract, runContract } from '../rattle-eval.js';
+import { runContract } from '../rattle-eval.js';
 import { contractHref, loadRattle, sourceOf } from '../rattle.js';
 import { FACTS, everyReport, makeReport, verdictOf } from '../report.js';
 
@@ -74,14 +74,14 @@ function passStrip({ examples, changed }) {
     h('span', { class: 'gd-pass__say' }, h('b', {}, `${examples.filter(pass).length} of ${examples.length}`), ' worked examples still give the right answer'));
 }
 
-function commandBlock({ title, needs, text, live = null, result = null }) {
+function commandBlock({ title = null, label = title, needs, text, live = null, result = null }) {
   const code = h('code', {}, text());
-  const pre = h('pre', { class: 'gd-cmd', tabindex: '0', 'aria-label': title }, code);
+  const pre = h('pre', { class: 'gd-cmd', tabindex: '0', 'aria-label': label }, code);
   const slot = h('div', { class: 'gd-run__copy' });
   const redraw = () => { put(code, text().split('\n').map((l) => h('span', {}, l))); put(slot, copyButton(text(), 'Copy')); };
   redraw();
   live?.(redraw);
-  return h('div', { class: 'gd-run' }, h('div', { class: 'gd-run__head' }, h('h3', {}, title), slot), h('p', { class: 'gd-run__needs' }, needs), pre, result);
+  return h('div', { class: 'gd-run' }, title ? h('div', { class: 'gd-run__head' }, h('h3', {}, title), slot) : null, h('div', { class: 'gd-run__head' }, h('p', { class: 'gd-run__needs' }, needs), title ? null : slot), pre, result);
 }
 
 export async function mountGuide(root, { signal, navigate }) {
@@ -95,7 +95,7 @@ export async function mountGuide(root, { signal, navigate }) {
   strip.mark('whole');
   put(page, h('p', { class: 'muted', role: 'status' }, 'Loading the contracts…'));
 
-  let reportRule, forecastRule, rattle, meta, texts = new Map();
+  let reportRule, forecastRule, rattle, meta;
   const record = (name) => getEnvelope(apiPath('rattle', 'rules', name), { signal }).then((e) => e.data);
   try {
     [reportRule, forecastRule, rattle, meta] = await Promise.all([record(REPORT), record(FORECAST), loadRattle({ signal }).then((e) => e.data), getEnvelope(apiPath(), { signal }).then((e) => e.data)]);
@@ -114,9 +114,7 @@ export async function mountGuide(root, { signal, navigate }) {
   // Step 1. Its heading is the page's own; #problem was its address before.
   const whole = h('section', { class: 'gd-step gd-step--whole', id: 'whole', 'aria-labelledby': 'h-whole' }, h('span', { id: 'problem' }),
     h('header', { class: 'gd-top' }, h('h1', { id: 'h-whole', class: 'gd-title' }, 'How 88 Python programs use 877 proved functions'),
-      h('div', { class: 'gd-ledes' },
-        h('p', { class: 'gd-lede' }, 'This project is a set of 88 Python programs for finding mistakes in research and software results. One reads the report an AI coding agent writes at the end of a task, and compares it with the project’s files. Another works out whether a set of forecasts beat a simpler method by more than luck.'),
-        h('p', { class: 'gd-lede' }, 'When a program needs the answer to one small question, such as “should this report be flagged?”, it calls a short function. For 877 of these functions there is a written rule for the answer. They are written in Rattle, a language that comes with a program for proving code, and it has proved that each function follows its rule for every input.'))),
+      h('p', { class: 'gd-lede' }, 'This project is a set of 88 Python programs that look for mistakes in research and software results. When one of them needs a small answer, such as “should this report be flagged?”, it calls a short function. 877 of these functions have a written rule, and a tool called Rattle has proved that each one follows its rule for every input.')),
     makeRoute({ report, programHref: programHref(reportRule), contractHref: contractHref(REPORT, '/guide') }));
 
   // Step 2.
@@ -124,9 +122,9 @@ export async function mountGuide(root, { signal, navigate }) {
   report.hear(() => { const { flagged, why } = verdictOf(report); put(now, h('b', {}, flagged ? 'Flagged. ' : 'Not flagged. '), why); });
   const rule = section('rule', h('span', { id: 'tests' }), h('div', { class: 'gd-two' },
     h('div', { class: 'gd-two__words' },
-      p('The function takes four values, and each is true or false. That makes 2 × 2 × 2 × 2 = 16 combinations, and the table has all of them. In eight, the report says the test passed. The function flags seven of those eight. It doesn’t flag the one where the other three statements are true as well.'),
-      p('The code and its rule together are called a ', term('contract'), '. The rule is the line that starts with ', term('ensures'), '. Both are written in ', out(RATTLE, 'Rattle'), ', a programming language with a ', term('prover', 'program prover'), ' built in. Rattle accepts a function only with a proof that its code returns what the rule says for every combination of inputs. Here that means all 16.'),
-      p('For five of the 16, the project also stores the four values and the answer the function must give. These are called ', term('example', 'worked examples'), ', and a script runs the Python copy of the function on each one (section 4 explains the copy). With only 16 combinations, the script could try them all, and you would hardly need a proof. The function in section 3 has far too many combinations for that.')),
+      p('Four values, each true or false, make 16 combinations. The table has all of them, and the function flags seven. Press one to set the report.'),
+      p(out(RATTLE, 'Rattle'), ' accepts a function only with a proof that its code returns what the rule says for every combination of inputs. The code and its rule together are called a ', term('contract'), '.'),
+      p('With only 16 combinations, you could try them all instead. The function in section 3 has far too many for that.')),
     h('div', { class: 'gd-two__figure' }, everyReport(report), now)));
 
   // Step 3.
@@ -135,14 +133,13 @@ export async function mountGuide(root, { signal, navigate }) {
   forecast.hear((s) => { if (version.value !== s.version) version.set(s.version); });
   const mistake = section('mistake', h('div', { class: 'gd-two' },
     h('div', { class: 'gd-two__words' },
-      p(h('a', { href: programHref(forecastRule), 'data-route': '' }, 'Another of the 88 programs'), ', the forecasting one, compares the errors of two methods, using forecasts made up for the example. A forecast is only fair if it was made before the event, so each one is stored with its cutoff: the last day whose news the forecaster could use. Before it compares any errors, the program looks for forecasts whose dates are wrong.'),
-      p('It passes three dates to a proved function: the cutoff, the day the event starts and the day the event ends. The function returns 0 if the dates are fine, 1 if the cutoff is not before the start, 2 if the event ends before it starts, and 3 if both are wrong. Each date is a whole number between 0 and 4,294,967,295. A missing date is 0, and the function leaves out any comparison that needs it. There are 2', h('sup', {}, '96'), ' combinations of three such numbers. At a billion a second, trying them all would take more than two trillion years.'),
-      p(`Suppose somebody makes a mistake on line ${line}. The line should compare the end of the event with its `, h('code', {}, forecast.change.from), ', and they type ', h('code', {}, forecast.change.to), ' instead:'), changeBlock(forecast), passStrip(forecast),
-      p('The function is now wrong whenever the event ends before the cutoff, unless the event also ends before it starts. Take a cutoff of 10 March and an event from 1 February to 1 March. Only the cutoff is wrong, so the answer should be 1. The changed function returns 3, and the program would report that the event ended before it started. None of the nine worked examples has dates like these, so all nine still pass.'),
-      p('A script that tried random numbers would probably find this mistake, because about one combination in six gives a wrong answer. Some mistakes are much rarer. ', h('a', { href: '/break?of=affinity_clock_distance&change=1', 'data-route': '' }, 'One change to a function that works out how far apart two times of day are'), ' gives a wrong answer for 1,439 pairs of numbers out of 18 billion billion. Rattle would accept neither, because its proof has to be true for every combination.'),
+      p(h('a', { href: programHref(forecastRule), 'data-route': '' }, 'Another of the 88 programs'), ' compares two ways of making forecasts. A forecast is only fair if it was made before the event, so the program passes three dates to a proved function: the forecast’s cutoff, which is the last day whose news the forecaster could use, and the days the event starts and ends.'),
+      p('The function returns 0 if the dates are fine, 1 if the cutoff is too late, 2 if the event ends before it starts, and 3 if both are wrong.'),
+      p(`Suppose somebody types `, h('code', {}, forecast.change.to), ' instead of ', h('code', {}, forecast.change.from), ` on line ${line}:`), changeBlock(forecast), passStrip(forecast),
+      p('A ', term('example', 'worked example'), ' is a set of inputs stored with the answer it must give. None of the nine has dates in the red area, where the changed function is wrong, so all nine pass. Rattle would reject the change, because its proof has to be true for every combination. There are 2', h('sup', {}, '96'), ' of them: at a billion a second, trying them all would take more than two trillion years.'),
       h('p', { class: 'gd-more' }, h('a', { href: contractHref(FORECAST, '/guide#mistake'), 'data-route': '' }, 'Open this function’s page'), h('a', { href: `/break?of=${FORECAST}`, 'data-route': '' }, 'Try a different mistake'))),
     h('div', { class: 'gd-two__figure fc-figure' }, h('div', { class: 'fc-head' }, h('p', { class: 'gd-figtitle' }, 'What the function returns for an event that starts on 1 February'), version), holder, forecastAnswers(forecast),
-      h('p', { class: 'gd-note' }, 'Drag the cutoff or the event’s end above the picture, or the ring inside it. The arrow keys move a date by one day. Worked examples 5 to 8 each have a missing date and example 9 uses the largest numbers allowed, so they are not in the picture.'))));
+      h('p', { class: 'gd-note' }, 'Drag the cutoff or the event’s end, or use the arrow keys. Worked examples 5 to 9 have dates that are not in this picture.'))));
   const fit = new ResizeObserver(() => {
     // As wide as its column, and no taller than leaves room for the answers in the window.
     const wide = holder.clientWidth, room = Math.max(400, window.innerHeight - 250);
@@ -151,50 +148,48 @@ export async function mountGuide(root, { signal, navigate }) {
 
   // Step 4.
   const path = makePath({ report, sourceUrl,
-    intro: h('div', {}, p('The programs are written in Python and the proved functions in Rattle. This project builds the Rattle functions only on a Mac with an Apple chip. So that the programs can run on any computer, a script wrote a ', term('generated', 'Python copy'), ' of every proved function, and a program normally runs the copy. The Rattle version is proved. The copy has only been tested. Set the report with the switches, then press Play or the arrows to follow one call line by line.')) });
+    intro: h('div', {}, p('This project builds the Rattle functions only on a Mac with an Apple chip. So that the programs can run on any computer, a script wrote a ', term('generated', 'Python copy'), ' of every proved function, and a program normally runs the copy. The Rattle version is proved. The copy has only been tested.'), p('Press Play to follow one call, line by line.')) });
   const program = section('program', path.el);
 
   // Step 5.
   const { kinds, owners } = countRules(rattle.rule_index);
-  const kindBox = h('div', {}, kindFigure(kinds));
   const many = section('many',
-    h('div', { class: 'gd-many__lead' }, h('p', { class: 'gd-wide' }, 'The other 875 are made in the same way: a short function, one or more rules, and a proof for every combination of inputs. Each of the 88 programs calls at least ', String(Math.min(...owners.map((o) => o.total))), ' of them. The other pages of this site call a program a ', term('component'), ', and a function with its rules a ', term('contract'), '. Rattle also allows a ', term('precondition'), ', a condition that limits a proof to some of the inputs. None of the 877 has one.'),
-      h('p', { class: 'gd-more' }, 'The file ', out(sourceUrl('formal/rattle/verification.json'), 'verification.json'), ' records the run of Rattle that proved them. Section 7 has the command that runs it again.')),
-    kindBox, componentFigure(owners, { navigate }),
-    h('h3', { class: 'gd-sub' }, 'Are the rules strict enough?'),
-    h('p', { class: 'gd-wide' }, 'If a rule allowed any answer, Rattle would accept any code for it, and the proof would tell you nothing. Two experiments replaced the functions with wrong ones to look for rules like that.'),
-    h('div', { class: 'gd-teeth' },
-      h('div', {}, constantFigure(), h('p', { class: 'gd-note' }, 'Rattle was run on every one of these and accepted none, so no rule allows the same fixed answer for every input. The other 15 functions return the number of a step in a process and were not tried.')),
-      h('div', {}, changeFigure(), h('p', { class: 'gd-note' }, 'For this experiment the website’s own code ran the copies on many inputs and compared each answer with the rule. Rattle was not run. The mistake on line ', String(line), ' in section 3 is one of the 574. The 107 may give the same answers as the original everywhere, or a wrong one on an input that was not tried.'))));
+    h('p', { class: 'gd-wide' }, 'The other 875 are made in the same way: a short function, one or more rules, and a proof for every combination of inputs. The other pages of this site call a program a ', term('component'), ', and a function with its rules a ', term('contract'), '. None of the 877 has a ', term('precondition'), ', a condition that limits a proof to some of the inputs.'),
+    kindFigure(kinds),
+    h('div', { class: 'gd-folds' },
+      fold('How many contracts each component calls', { note: `${owners.at(-1).total} to ${owners[0].total}` }, componentFigure(owners, { navigate })),
+      fold('What happens when the code of a function is replaced by wrong code', { note: 'two experiments' },
+        h('p', { class: 'gd-wide' }, 'If a rule allowed any answer, Rattle would accept any code for it, and the proof would tell you nothing. Two experiments replaced the functions with wrong ones to look for rules like that.'),
+        h('div', { class: 'gd-teeth' },
+          h('div', {}, constantFigure(), h('p', { class: 'gd-note' }, 'Rattle was run on every one of these and accepted none, so no rule allows the same fixed answer for every input. The other 15 functions return the number of a step in a process and were not tried.')),
+          h('div', {}, changeFigure(), h('p', { class: 'gd-note' }, 'For this experiment the website’s own code ran the copies on many inputs and compared each answer with the rule. Rattle was not run. The mistake on line ', String(line), ' in section 3 is one of the 574. The 107 may give the same answers as the original everywhere, or a wrong one on an input that was not tried.'))))));
 
   // Step 6.
-  const limit = (what, instead) => h('tr', {}, h('th', { scope: 'row' }, what), h('td', {}, instead));
+  const limit = (what, ...more) => fold(what, {}, h('p', {}, ...more));
   const limits = section('limits',
     h('p', { class: 'gd-wide' }, 'Rattle proved the 877 short functions. It did not prove the Python programs that call them. In this project 16 larger computations are also proved, in another language called Dafny.'), linesFigure(),
-    h('table', { class: 'gd-limits' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Not proved'), h('th', { scope: 'col' }, 'What that means'))),
-      h('tbody', {},
-        limit('The Python before and after each call', withTerms('This is the code that reads the files, works out the values to pass and uses the answer. It has tests and no proof. The 88 programs contain 2,978 {function|Python functions}, and 615 of them call a proved function. None of the 2,978 is proved itself, and no program is proved {endtoend|from start to finish}.')),
-        limit('Turning a Python value into numbers', withTerms('A Rattle function here takes only whole numbers and true or false. For 250 of the functions, the {predicate|compiled predicates}, tested Python code first turns some other value, such as a decimal number, into those. If it is given a value it can’t turn into them, the program runs the line of Python that the function was written from, and doesn’t use the proved function.')),
-        limit('The script that writes the Python copies', withTerms('The script has no proof. The copies it wrote were run on all 4,816 worked examples. On 46,568 inputs their answers were also compared with those of the {backend|compiled library}, the version Rattle itself builds, which the programs use instead on a Mac if you build it.')),
-        limit('Rattle itself', [...withTerms('Rattle is a research preview, and nobody has proved that Rattle has no errors. An error in the code that reads a function, in the code that checks a proof or in its libraries of logic could let a wrong function through. The proof is also about {mir}, a form of the function from before it becomes machine code, so an error in the last step to machine code would not be found. Rattle’s '), out(THREATS, 'threat model'), ' lists the faults its authors know of.']),
-        limit('Whether each rule is the right one', 'Rattle proves that the code follows the rule. If the rule itself is wrong for the program, the proof still succeeds. The project has no record of anyone from outside reviewing the rules. In many of the true-or-false functions the rule and the code state the same condition, so a mistake in that condition would be in both.'),
-        limit('Whether each function is used', 'The 88 programs contain calls to 824 of the functions. Each program can be run again on inputs stored with it, and those runs called 662 of them. The other 162 ran only in tests. This was counted once, on an earlier version of the project.'),
-        limit('Whether the proofs still hold after an edit', ['When somebody proposes a change on GitHub, the automatic tests don’t run Rattle. They compare the saved record of the proofs with the files, and fail if a proved file has changed since. ', h('a', { href: '/guide#run', 'data-route': '' }, 'Section 7'), ' has the command that proves all 877 again.']))),
-    h('p', { class: 'gd-more' }, guide('What is proved and what is trusted'), ' gives the file or command behind each row of this table.'));
+    h('div', { class: 'gd-folds gd-limits' },
+        limit('The Python before and after each call has tests and no proof', withTerms('This is the code that reads the files, works out the values to pass and uses the answer. The 88 programs contain 2,978 {function|Python functions}, and 615 of them call a proved function. None of the 2,978 is proved itself, and no program is proved {endtoend|from start to finish}.')),
+        limit('For 250 of the functions, tested Python first turns a value into whole numbers or true and false', withTerms('A Rattle function here takes only whole numbers and true or false. For 250 of the functions, the {predicate|compiled predicates}, tested Python code first turns some other value, such as a decimal number, into those. If it is given a value it can’t turn into them, the program runs the line of Python that the function was written from, and doesn’t use the proved function.')),
+        limit('The script that writes the Python copies has no proof', withTerms('The copies it wrote were run on all 4,816 worked examples. On 46,568 inputs their answers were also compared with those of the {backend|compiled library}, the version Rattle itself builds, which the programs use instead on a Mac if you build it.')),
+        limit('Nobody has proved that Rattle itself has no errors', [...withTerms('Rattle is a research preview. An error in the code that reads a function, in the code that checks a proof or in its libraries of logic could let a wrong function through. The proof is also about {mir}, a form of the function from before it becomes machine code, so an error in the last step to machine code would not be found. Rattle’s '), out(THREATS, 'threat model'), ' lists the faults its authors know of.']),
+        limit('A rule can be wrong for its program, and the proof still succeeds', 'Rattle proves that the code follows the rule. The project has no record of anyone from outside reviewing the rules. In many of the true-or-false functions the rule and the code state the same condition, so a mistake in that condition would be in both.'),
+        limit('162 of the functions ran only in tests', 'The 88 programs contain calls to 824 of the functions. Each program can be run again on inputs stored with it, and those runs called 662 of them. The other 162 ran only in tests. This was counted once, on an earlier version of the project.'),
+        limit('The automatic tests on GitHub don’t run Rattle again', ['When somebody proposes a change on GitHub, those tests compare the saved record of the proofs with the files, and fail if a proved file has changed since. ', h('a', { href: '/guide#run', 'data-route': '' }, 'Section 7'), ' has the command that proves all 877 again.'])),
+    h('p', { class: 'gd-more' }, guide('What is proved and what is trusted'), ' gives the file or command behind each of these.'));
 
   // Step 7.
   const given = () => FACTS.map((f) => (report.state[f.name] ? 'True' : 'False')).join(', ');
   const repo = source?.repository || 'https://github.com/wcook04/practical-formal-verification', commit = source?.commit || 'main';
   const run = section('run',
     h('div', { class: 'gd-runs' },
-      h('div', { class: 'gd-runs__col' },
-        commandBlock({ title: 'Run the function on this report', needs: 'Needs git and Python 3.11 or newer.', live: (redraw) => report.hear(redraw),
+      commandBlock({ title: 'Run the function on this report', needs: 'Needs git and Python 3.11 or newer.', live: (redraw) => report.hear(redraw),
           text: () => `git clone ${repo}.git\ncd ${repo.split('/').pop()}\ngit fetch origin ${commit}\ngit checkout ${commit}\nPYTHONPATH=src python3 -c 'from plectis.rattle import decide; print(decide("${REPORT}", ${given()}))'`,
           result: h('p', { class: 'gd-run__out' }) }),
-        commandBlock({ title: 'Run every worked example', needs: 'Run this in the folder the first command made. It runs all 4,816 worked examples. It also writes the Python copies again from the Rattle functions and stops if they differ from the stored ones. It doesn’t run Rattle.', text: () => 'python3 -B scripts/check/check_rattle.py' }),
-        commandBlock({ title: 'Prove the 16 larger computations', needs: withTerms('These are written in {dafny|Dafny}, another language that comes with a program for proving code. One works out which saved results must be computed again after a change. This needs Dafny 4.11.0. Put the path to your copy in both lines.'), text: () => 'make verify-operations DAFNY=/absolute/path/to/dafny\nmake verify-components DAFNY=/absolute/path/to/dafny' })),
-      h('div', { class: 'gd-runs__col' },
-        commandBlock({ title: 'Prove all 877 again', needs: 'Needs a Mac with an Apple chip, git, curl and Python 3.11 or newer. The first lines download a version of Rattle for the Mac, published by the GitHub user xymoxy, and stop if the file isn’t the expected one.',
+      filmFigure({ size: 'mid', kind: 'Short video', title: 'Formal verification in brief', url: 'https://www.youtube.com/watch?v=pxpqpvvHNkQ', still: 'site-short-plectis-verification', seconds: 117, text: null })),
+    h('div', { class: 'gd-folds' },
+      fold('Run every worked example', { note: 'any computer' }, commandBlock({ label: 'Run every worked example', needs: 'Run this in the folder the first command made. It runs all 4,816 worked examples. It also writes the Python copies again from the Rattle functions and stops if they differ from the stored ones. It doesn’t run Rattle.', text: () => 'python3 -B scripts/check/check_rattle.py' })),
+      fold('Prove all 877 again', { note: 'a Mac with an Apple chip' }, commandBlock({ label: 'Prove all 877 again', needs: 'Needs a Mac with an Apple chip, git, curl and Python 3.11 or newer. The first lines download a version of Rattle for the Mac, published by the GitHub user xymoxy, and stop if the file isn’t the expected one.',
           text: () => `git clone --depth 1 --branch v0.1.4-arm64-macos https://github.com/xymoxy/rattle.git ../rattle
 (
   set -eu
@@ -207,11 +202,11 @@ export async function mountGuide(root, { signal, navigate }) {
   python3 -B rattle/bootstrap/macos/generate_mounts.py
 )
 make verify-rattle`,
-          result: h('p', { class: 'gd-run__out' }, 'The last line it prints counts 824 “component decisions”, the functions called in the 88 programs, and 53 “additional rules”, the functions in code they share. It ends with “fresh”, which means that Rattle ran and proved them again.') }),
-        filmFigure({ size: 'mid', kind: 'Short video', title: 'Formal verification in brief', url: 'https://www.youtube.com/watch?v=pxpqpvvHNkQ', still: 'site-short-plectis-verification', seconds: 117, text: null }))));
+          result: h('p', { class: 'gd-run__out' }, 'The last line it prints counts 824 “component decisions”, the functions called in the 88 programs, and 53 “additional rules”, the functions in code they share. It ends with “fresh”, which means that Rattle ran and proved them again. The file ', out(sourceUrl('formal/rattle/verification.json'), 'verification.json'), ' records the run that proved them.') })),
+      fold('Prove the 16 larger computations', { note: 'Dafny 4.11.0' }, commandBlock({ label: 'Prove the 16 larger computations', needs: withTerms('These are written in {dafny|Dafny}, another language that comes with a program for proving code. One works out which saved results must be computed again after a change. This needs Dafny 4.11.0. Put the path to your copy in both lines.'), text: () => 'make verify-operations DAFNY=/absolute/path/to/dafny\nmake verify-components DAFNY=/absolute/path/to/dafny' }))));
 
   const door = (href, title, text) => h('a', { class: 'gd-door', href, 'data-route': '' }, h('b', {}, title), h('span', {}, text));
-  // On a phone each word opens its meaning; elsewhere all of them stand open.
+  // On a phone each word opens its meaning; elsewhere they all show at once.
   const phone = matchMedia('(max-width: 700px)'), terms = h('div', {});
   const listTerms = () => put(terms, termList({ fold: phone.matches }));
   listTerms();
@@ -221,7 +216,7 @@ make verify-rattle`,
       door('/', 'The map', 'All 877 contracts and 88 components in one drawing.'),
       door('/catalogue', 'The components', 'What each of the 88 programs does, and what is proved in it.'),
       door('/contracts', 'The contracts', 'Search the 877 rules; change an input or a symbol in any of them.')),
-    h('section', { class: 'gd-words-list', id: 'terms', 'aria-labelledby': 'h-terms' }, h('h2', { id: 'h-terms', class: 'gd-h' }, 'Words used on this site'), terms));
+    fold('Words used on this site', { id: 'terms', note: `${Object.keys(TERMS).length} words` }, terms));
   put(page, whole, rule, mistake, program, many, limits, run, end);
 
   // The output line under the first command follows the reader's report.
@@ -245,10 +240,6 @@ make verify-rattle`,
   mark();
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll);
-
-  // The one-line rule of each example contract, once the page stands.
-  Promise.all(EXAMPLE_NAMES.map((name) => record(name).then((data) => [name, data.kind === 'predicates' ? data.expression : parseContract(data.contract_text.text, data.helper_text || '').ensures[0].text]).catch(() => null)))
-    .then((list) => { texts = new Map(list.filter(Boolean)); if (!signal?.aborted) put(kindBox, kindFigure(kinds, texts)); });
 
   return () => {
     removeEventListener('scroll', onScroll);

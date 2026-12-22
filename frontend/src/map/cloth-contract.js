@@ -116,8 +116,7 @@ export function createContractView(host, cloth) {
     open.values = new Map(model.inputs.map((x) => [x.name, h('b', {})]));
     open.result = h('b', { class: 'cloth-view__result' });
     put(root,
-      // On a phone the page's own head has the question.
-      record?.question && !host.narrow ? h('h2', { class: 'cloth-view__question' }, record.question) : null,
+      // The page's own head has the question.
       h('p', { class: 'cloth-view__claim' }, record?.claim ?? ''),
       h('div', { class: 'cloth-view__run' },
         h('dl', { class: `cloth-view__inputs${model.inputs.length > 5 ? ' is-many' : ''}` }, model.inputs.map((x) => {

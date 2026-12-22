@@ -60,11 +60,11 @@ def guide_checks(browser, base, check, out):
     to("rule")
     cells = page.locator(".rp-case")
     flagged = page.locator(".rp-case.is-flagged").count()
-    check("the table holds all 16 combinations, 7 of them flagged, with five worked examples",
-          cells.count() == 16 and flagged == 7 and page.locator(".rp-case small").count() == 5, f"{cells.count()} {flagged}")
+    check("the table holds all 16 combinations, 7 of them flagged",
+          cells.count() == 16 and flagged == 7, f"{cells.count()} {flagged}")
     cells.nth(0).click()
     check("pressing a combination sets the report everywhere on the page",
-          page.locator(".rp-now").inner_text().startswith("Not flagged.") and answer() == "Not flagged" and page.locator(".gd-path [role=switch][aria-checked=true]").count() == 4)
+          page.locator(".rp-now").inner_text().startswith("Not flagged.") and answer() == "Not flagged" and page.locator(".gd-route [role=switch][aria-checked=true]").count() == 4)
     check("the page's address names the section", page.url.endswith("/guide#rule"), page.url)
 
     # The dates of a forecast, by mouse and by keyboard.
@@ -97,8 +97,8 @@ def guide_checks(browser, base, check, out):
     page.screenshot(path=str(out / "guide-mistake.png"))
 
     # One call, stepped through, for the report the page opened with.
+    facts.nth(2).click()
     to("program")
-    page.locator(".gd-path [role=switch]").nth(2).click()
     tall = page.locator(".gd-path").bounding_box()["height"]
     nexts = page.locator(".gd-path [aria-label^='On one']")
     lit = set()
@@ -114,7 +114,8 @@ def guide_checks(browser, base, check, out):
     to("many")
     bars = [int(t) for t in page.locator(".gd-kind__bar b").all_text_contents()]
     check("the kinds add up to 877", sum(bars) == 877, str(bars))
-    page.wait_for_selector(".gd-kind__rule")
+    check("the detail of every section is closed when the page opens", page.locator(".gd .fold[open]").count() == 0 and page.locator(".gd .fold").count() >= 12)
+    page.locator(".fold:has(.gd-comps__plot) > summary").click()
     page.locator(".gd-comps__plot").focus()
     page.keyboard.press("End")
     check("a component's count is read by keyboard", "6 contracts" in page.locator(".gd-comps__says").text_content(), page.locator(".gd-comps__says").text_content())
@@ -162,6 +163,7 @@ def guide_checks(browser, base, check, out):
             page.wait_for_selector("#term-mir[open]")
             check("on a phone the words are folded, and a link to one opens it", page.locator(".terms details[open]").count() == 1)
         # Backwards through the first five sections by keyboard: whatever takes the focus is clear of the strip above.
+        page.evaluate("document.querySelector('.fold:has(.gd-comps__plot)').open = true")
         page.locator(".gd-comps__plot").focus()
         met = []
         for _ in range(90):
@@ -226,9 +228,9 @@ def map_checks(browser, base, check, out):
     said = [int(t.replace(",", "")) for t in page.locator(".mhead__line b").all_inner_texts()]
     check("the map states its purpose once, with the number of lit lines and of all lines from the served data",
           page.locator("h1").count() == 1 and title() == "88 Python programs, drawn line by line" and len(said) == 2 and said[1] == served["lines"] and 0 < said[0] < 1000, str(said))
-    check("the two doors are the walk and a function to break, and neither repeats the navigation",
-          page.locator(".mhead__acts .btn").all_inner_texts() == ["Take the walk", "Break a function"]
-          and page.locator(".mhead__acts a.btn").get_attribute("href") == "/break", str(page.locator(".mhead__acts .btn").all_inner_texts()))
+    check("the head has one door, the walk; Break it stands in the navigation alone",
+          page.locator(".mhead__acts .btn").all_inner_texts() == ["Take the walk"]
+          and page.locator('.topbar a[href="/break"]').count() == 1, str(page.locator(".mhead__acts .btn").all_inner_texts()))
     counts = page.evaluate("Object.fromEntries([...document.querySelectorAll('.mkind')].map(b => [b.dataset.kind, Number(b.querySelector('[data-n]').textContent.replace(/,/g, ''))]))")
     check("the key counts every contract once and adds up to the total",
           all(counts[k] == n for k, n in served["kinds"].items()) and counts["shared"] == served["shared"]
@@ -365,7 +367,8 @@ def map_checks(browser, base, check, out):
     # The card at the side: the design rules, and every kind of check in words.
     page.goto(f"{base}/", wait_until="load")
     ready()
-    page.locator("[data-view=principles]").click()
+    page.locator("[data-view=about]").click()
+    page.locator(".mside").get_by_role("button", name="Design rules").click()
     page.wait_for_selector(".mside .mrow")
     wide = page.locator(".explorer__stage").bounding_box()["width"]
     page.locator(".mside .mrow").first.click()
@@ -376,7 +379,9 @@ def map_checks(browser, base, check, out):
     page.keyboard.press("Escape")
     page.wait_for_selector(".mside .mv__title")
     page.keyboard.press("Escape")
-    check("Escape from inside the card goes back to the list, then closes it", page.locator(".mside").is_hidden())
+    page.wait_for_function("document.querySelector('.mside .mv__title')?.textContent === 'About this map'")
+    page.keyboard.press("Escape")
+    check("Escape from inside the card goes back to the list, to the panel it was opened from, then closes it", page.locator(".mside").is_hidden())
     page.locator("[data-view=about]").click()
     page.wait_for_selector(".mside .mlink")
     page.locator(".mside .mlink", has_text="check").first.click()
@@ -436,7 +441,7 @@ def map_checks(browser, base, check, out):
     ctx.close()
 
     # A phone: the drawing keeps the page, a card is a sheet, nothing scrolls sideways.
-    for width, height in ((820, 1100), (1024, 768), (1280, 720), (2560, 1313)):
+    for width, height in ((820, 1100), (1000, 700), (1024, 768), (1280, 720), (2560, 1313)):
         ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light", reduced_motion="reduce")
         p = ctx.new_page()
         p.goto(f"{base}/", wait_until="load")
@@ -444,7 +449,7 @@ def map_checks(browser, base, check, out):
         p.wait_for_timeout(600)
         cut = p.evaluate("""() => ({ side: document.documentElement.scrollWidth > innerWidth, down: document.documentElement.scrollHeight > innerHeight,
           out: [...document.querySelectorAll('.mhead button, .mhead a, .mkind')].filter(e => e.offsetParent && (e.getBoundingClientRect().right > innerWidth || e.scrollWidth > e.clientWidth + 2)).map(e => e.textContent.trim()),
-          line: (l => l.scrollWidth > l.clientWidth + 1)(document.querySelector('.mhead__line')) })""")
+          line: ['.mhead__line', '.mhead__title'].some((s) => (l => l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 3)(document.querySelector(s))) })""")
         check(f"at {width} by {height} the map fills the window and nothing is cut", not cut["side"] and not cut["down"] and not cut["out"] and not cut["line"], str(cut))
         p.screenshot(path=str(out / f"map-{width}.png"))
         ctx.close()
@@ -496,6 +501,7 @@ def map_checks(browser, base, check, out):
     phone.goto(f"{base}/", wait_until="load")
     ready(phone)
     under = lambda: phone.evaluate("Math.max(...[...document.querySelectorAll('.mhead, .mkey')].map(e => e.getBoundingClientRect().bottom))")
+    check("on a phone the drawing begins in the first half of the first screen", under() < 844 / 2, str(under()))
     phone.touchscreen.tap(200, under() + 60)    # the question of one lit line stands first
     level("program", phone)
     check("on a phone one lit line's question stands over the drawing, and a press goes to its contract", "replace_best_bid" in phone.url, phone.url)
@@ -542,9 +548,34 @@ def map_checks(browser, base, check, out):
     ctx.close()
 
 
+# What is cut at one stop of the walk: the drawing of all the programs ends
+# inside its canvas at the right and at the foot; one program has all its
+# functions in the light; the picture of the dates and the card hold their words.
+WHOLE = """(stop) => {
+  const out = [], box = (e) => e.getBoundingClientRect(), all = (s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent), ring = box(document.querySelector('.tour-ring'));
+  const over = (e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, inRing = (b) => b.left >= ring.left - 1 && b.right <= ring.right + 1 && b.top >= ring.top - 1 && b.bottom <= ring.bottom + 1;
+  for (const e of all('.tour, .tour__code, .tour__say, .tour__title')) if (over(e)) out.push(`${e.className} is cut`);
+  const buttons = box(document.querySelector('.tour__foot'));
+  for (const e of all('.tour__say, .tour__code, .tour__doors')) { const b = box(e); if (b.left < buttons.right && buttons.left < b.right && b.bottom > buttons.top + 1) out.push(`${e.className} meets the buttons`); }
+  if ([1, 2, 6, 7].includes(stop)) {
+    const c = document.querySelector('.explorer canvas'), ctx = c.getContext('2d'), k = c.width / c.clientWidth;
+    const plain = (x, y, w, h) => new Set(new Uint32Array(ctx.getImageData(Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k)).data.buffer)).size === 1;
+    if (!plain(c.clientWidth - 8, 0, 8, c.clientHeight)) out.push('the drawing runs off at the right');
+    if (!plain(0, c.clientHeight - 2, c.clientWidth, 2)) out.push('the drawing runs off at the foot');
+  }
+  if (stop === 3) {
+    const cards = all('.pw-card'), said = parseInt(document.querySelector('.tour__caption').textContent, 10);
+    if (cards.length !== said) out.push(`${cards.length} of ${said} functions`);
+    for (const e of cards) if (!inRing(box(e))) out.push(`"${e.textContent.slice(0, 40)}" is outside the light`);
+  }
+  if (stop === 4 || stop === 5) for (const e of document.querySelectorAll('.tour-dates *')) { const b = box(e); if (b.width && e.textContent.trim() && !inRing(b)) out.push(`"${e.textContent.trim().slice(0, 40)}" is outside the light`); }
+  return out;
+}"""
+
+
 def walk_checks(browser, base, check, out):
     """The walk of the map: seven stops, one hole of light, and the page back as it was."""
-    for name, width, height, scheme in (("walk", 1440, 790, "dark"), ("walk-phone", 390, 844, "light")):
+    for name, width, height, scheme in (("walk", 1440, 790, "dark"), ("walk-small", 1000, 700, "dark"), ("walk-mid", 1280, 690, "light"), ("walk-large", 2560, 1313, "dark"), ("walk-phone", 390, 844, "light")):
         ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme=scheme, reduced_motion="reduce")
         page = ctx.new_page()
         errors = []
@@ -556,7 +587,7 @@ def walk_checks(browser, base, check, out):
         page.wait_for_selector(".tour:not([data-waiting])", timeout=60000)
         before = (page.url, page.evaluate("history.length"))
         page.wait_for_timeout(1500)
-        titles, faults, places = [], [], set()
+        titles, faults, places, cut = [], [], set(), []
         for stop in range(1, 8):
             page.wait_for_function("n => document.querySelectorAll('.tour__dots [data-done]').length === n - 1", arg=stop, timeout=20000)
             page.wait_for_function("() => { const r = document.querySelector('.tour-ring'); return r && !r.hidden && r.childElementCount; }", timeout=20000)
@@ -575,11 +606,15 @@ def walk_checks(browser, base, check, out):
             places.add(at["next"].rsplit(",", 1)[0])
             if at["over"] or not at["inside"] or at["wide"] or at["colours"] < 6:
                 faults.append((stop, at))
+            if width > 700:
+                cut += [f"stop {stop}: {what}" for what in page.evaluate(WHOLE, stop)]
             if stop < 7:
                 page.keyboard.press("ArrowRight")
         check(f"{name}: seven stops, from the 88 programs to what isn't proved",
               titles[0] == "88 Python programs" and titles[4] == "One word typed wrongly" and titles[-1] == "What isn’t proved", "; ".join(titles))
         check(f"{name}: the drawing starts at the top, the card stays off what is lit, and Next keeps its place", not faults and len(places) == 1, f"{faults} {places}")
+        if width > 700:
+            check(f"{name}: every stop shows the whole of what its card describes", not cut, "; ".join(cut[:6]))
         check(f"{name}: the last stop opens How it works and one contract",
               [a.get_attribute("href").split("?")[0] for a in page.locator(".tour__door").all()] == ["/guide", "/contracts/forecast_split_finding_code"])
         page.keyboard.press("Escape")
@@ -796,6 +831,7 @@ def list_checks(browser, base, check, out):
     page.goto(f"{base}/contracts", wait_until="load")
     page.wait_for_selector(".fld__head", timeout=60000)
     page.wait_for_timeout(600)
+    page.locator(".fld__heads").scroll_into_view_if_needed()
     plot = page.locator(".fld__plot").bounding_box()
     page.mouse.move(plot["x"] + 12, plot["y"] + plot["height"] - 12)
     page.wait_for_selector(".fld__card:not([hidden])")
@@ -883,7 +919,7 @@ def list_checks(browser, base, check, out):
     check("a press on it opens the contract, with the way back to the row", page.url.split("?")[0].endswith(f"/contracts/{spot[2]}")
           and "/catalogue#cat-" in page.locator(".back-pill").get_attribute("href"), page.url)
 
-    # Coverage: the bar of every function, the four standings, then the contracts by component.
+    # Coverage: the five standings, the bar of every function, then the contracts by component.
     page.goto(f"{base}/coverage", wait_until="load")
     page.wait_for_selector(".cov-col")
     counts = page.evaluate("async () => { const t = (await (await fetch('/api/v1/rattle')).json()).data.totals; return [t.functions_inventoried, t.functions_calling_a_contract]; }")
@@ -899,7 +935,7 @@ def list_checks(browser, base, check, out):
     page.mouse.move(2, 2)
     check("the bar holds every function once", page.evaluate("document.querySelector('.fbar').dataset.strokes") == str(counts[0]))
     ways = page.locator(".way").all_inner_texts()
-    check("the page counts what is proved, run and trusted apart", len(ways) == 5 and all(n in w for n, w in zip(("877", "16", "84", "4", "None."), ways)), " | ".join(ways)[:300])
+    check("the page counts what is proved, run and trusted apart", len(ways) == 5 and all(n in w for n, w in zip(("877", "16", "84", "4", "None"), ways)), " | ".join(ways)[:300])
     tall = page.locator(".covfig").bounding_box()["height"]
     page.locator(".cov-plot").focus()
     page.keyboard.press("ArrowRight")
@@ -909,6 +945,8 @@ def list_checks(browser, base, check, out):
     check("reading a column moves nothing", page.locator(".covfig").bounding_box()["height"] == tall)
     page.locator(".covfig").get_by_role("radio", name="Contracts", exact=True).click()
     order = page.evaluate("() => [...document.querySelectorAll('.cov-col')].map(c => [c.transform.baseVal[0].matrix.e, c.querySelectorAll('.cov-cell').length]).sort((a, b) => a[0] - b[0]).map(c => c[1])")
+    page.locator("#s-dafny > summary").click()
+    check("the counts open to the components they include", [page.locator(f"#{i} .cov-names a").count() for i in ("s-dafny", "s-not-both", "s-lean")] == [12, 4, 4] and page.locator("#s-dafny .cov-names a").first.is_visible())
     check("the columns sort by contracts, most first", order == sorted(order, reverse=True), str(order[:5]))
     page.locator(".cov-plot").focus()
     page.keyboard.press("ArrowRight")
@@ -930,6 +968,11 @@ def list_checks(browser, base, check, out):
             page.wait_for_timeout(300)
             over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
             check(f"/{path} has no sideways scroll at {width}", over <= 0, str(over))
+            if path != "coverage" and width < 1240:
+                shut = page.locator(".lb-pick--family").is_visible()
+                page.locator(".lb-more").click()
+                check(f"at {width} the filters of /{path} open from one button, inside the window", not shut and page.locator(".lb-more").get_attribute("aria-expanded") == "true"
+                      and page.locator(".lb-pick--family button").is_visible() and page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0)
         ctx.close()
 
 
@@ -950,6 +993,9 @@ def contract_instrument(page, base, check) -> None:
     check("a contract's first screen holds the whole picture, every ensures clause, the running function and the result",
           seen["stage"]["width"] >= 420 and seen["picture"]["bottom"] <= seen["height"] and seen["rules"] < seen["height"]
           and seen["code"]["bottom"] <= seen["height"] and seen["result"] < seen["height"], json.dumps(seen)[:300])
+    # What stands under a closed line is read once the line is opened.
+    unfold = lambda part: page.locator(f"{part} > summary").click()
+    unfold("#s-reach")
     check("the domain is stated beside the inputs, and what is proved and what is only tested stands under the name and with the proof",
           "No precondition" in text(".ins-domain") and "Proved in Rattle" in text(".ctp-trust") and "has no proof" in text(".ctp-trust")
           and "Python that reads the inputs and uses the answer is tested and not proved" in text("#s-reach"), text(".ctp-trust"))
@@ -960,6 +1006,8 @@ def contract_instrument(page, base, check) -> None:
     check("each case of the rule is written on the picture, in its own region",
           all(any(k == i and words for i, words in named["names"]) for k in named["cases"])
           and all(any(want.replace(" ", "") in words.replace(" ", "") for _, words in named["names"]) for want in ("b − a", "1440 − (b − a)", "a − b", "1440 − (a − b)", "0, a ≥ 1440", "0, b ≥ 1440")), json.dumps(named)[:400])
+    unfold("#s-words")
+    page.evaluate("scrollTo(0, 0)")
     fill = page.locator(".pic__fill").bounding_box()
     page.mouse.move(fill["x"] + fill["width"] * 0.9, fill["y"] + fill["height"] * 0.5)
     page.wait_for_timeout(250)
@@ -978,6 +1026,10 @@ def contract_instrument(page, base, check) -> None:
           text(".ins-result__value") == "2" and page.locator(".ins-rule__state").all_inner_texts() == ["holds"] * 3, text(".ins-result"))
     check("the answer under the headline is the instrument's, in the units the claim names",
           text(".ctp-answer") == "23:59 and 00:01: 2 minutes", text(".ctp-answer"))
+    check("each rule stands as its words and its line, and the working on demand",
+          page.locator(".ins-rule__sides:visible").count() == 0 and "line 53" in page.locator(".ins-rule").nth(1).inner_text())
+    page.get_by_role("button", name="Show the working").click()
+    check("the working says what the rule and the function give", page.locator(".ins-rule__sides:visible").count() == 3 and "function gives" in text(".ins-rule__sides"), text(".ins-rule__sides"))
     ran = page.evaluate("[...document.querySelectorAll('.ins-line--body')].filter((e) => e.classList.contains('is-ran')).length")
     check("the lines that ran are marked and the others are not", 0 < ran < page.locator(".ins-line--body").count(), str(ran))
     faint = page.evaluate("""() => {
@@ -1034,10 +1086,13 @@ def contract_instrument(page, base, check) -> None:
 
     served = page.evaluate("async (u) => (await (await fetch(u)).json()).data", f"{base}/api/v1/rattle/rules/affinity_clock_distance")
     if served.get("question"):
+        unfold("#s-claim")
         check("the headline is the question the function answers, and the recorded claim stands unchanged beside its rules",
               text("h1") == served["question"] and text("#s-claim .ctp-claim") == served["claim"], text("h1"))
     else:
         check("without a question the recorded claim is the headline", text("h1") == served["claim"], text("h1"))
+    check("the page says in the open which line of Python calls it", f"line {served['line']}" in text(".ctp-caller"), text(".ctp-caller"))
+    unfold("#s-guards")
     if (served.get("generated_python") or {}).get("text"):
         check("the call in the component and the Python version that runs stand side by side",
               'decide("affinity_clock_distance", a, b)' in text("#s-guards .is-call") and page.locator("#s-guards .ins-pane").count() == 2
@@ -1057,11 +1112,14 @@ def contract_instrument(page, base, check) -> None:
           and page.locator(".pic__bad").count() == 0 and text(".pic__says") != opened, f"{opened} / {text('.pic__says')}")
     page.goto(f"{base}/contracts/body_public_reveal_walkthrough_walkthrough_budget_minutes_valid", wait_until="load")
     page.wait_for_selector("#s-python")
+    page.locator("#s-python summary").click()
     about = text("#s-python")
     check("a compiled predicate says that a mistake in its Python line would be in both, and what happens to a value it does not cover",
           said in about and "would be in both" in about and "tested and not proved" in about and "original Python line answers by itself" in about, about[:200])
     if page.evaluate("async (u) => Boolean((await (await fetch(u)).json()).data.input_plan)", f"{base}/api/v1/rattle/rules/body_public_reveal_walkthrough_walkthrough_budget_minutes_valid"):
         page.wait_for_function(ready, timeout=60000)
+        unfold("#s-key")
+        unfold("#s-cases")
         codes = text(".ct-keyparts")
         beside = page.locator(".ins-code .ct-stands").all_inner_texts()
         check("beside each number of a compiled predicate the code says what it stands for",
@@ -1069,6 +1127,7 @@ def contract_instrument(page, base, check) -> None:
         check("every number a compiled predicate takes is named, and one table gives the Python value, its numbers and the result",
               "any other integer" in codes and "above 0, up to 10" in codes and page.locator(".ct-plan tbody tr").count() == 7
               and "not sent to Rattle" in page.locator(".ct-plan tbody tr").last.inner_text(), codes[:200])
+        page.evaluate("scrollTo(0, 0)")
         top = page.locator(".pic__stage").bounding_box()["y"]
         page.locator(".ins-miss").click()
         page.wait_for_selector(".ins-diff")
@@ -1196,7 +1255,9 @@ def main(argv=None):
         # 2. Direct component links.
         page.goto(f"{base}/components/mcp_tool_authority_replay", wait_until="load")
         page.wait_for_selector("#s-contract")
+        page.locator(".secbar a", has_text="Write-up").click()
         page.wait_for_selector("#s-writeup .writeup")
+        page.locator("#s-contract > summary").click()
         check("a component with a proved part opens directly, with its write-up",
               page.get_by_role("link", name="Open the Dafny proof page").count() >= 1 and page.locator(".cp-plain").inner_text().startswith("Changes an automated assistant")
               and page.locator(".cp-lede").inner_text().strip() != "")
@@ -1204,6 +1265,7 @@ def main(argv=None):
         check("the write-up shows no file path or command", "src/" not in writeup and "PYTHONPATH" not in writeup and "--input" not in writeup)
         page.screenshot(path=str(args.out / "component-mcp.png"))
         page.goto(f"{base}/components/pattern_assimilation_step", wait_until="load")
+        page.locator("#s-records > summary").click()
         page.wait_for_selector("#s-records .pc-runs li")
         absent = page.locator("#s-records .pc-run").count()
         linked = page.locator("#s-records li:has(.pc-run) a").count()
@@ -1215,7 +1277,8 @@ def main(argv=None):
         # The workflow cores and component kernels use different detail routes.
         for proof_id, title in (("proof::dafny::mcp_authority", "MCP authority"), ("repair", "Repair")):
             page.goto(f"{base}/proofs/{proof_id}", wait_until="load")
-            page.wait_for_selector("#s-writeup .writeup")
+            page.wait_for_selector("#s-writeup .writeup", state="attached")
+            page.locator(".secbar__a", has_text="Write-up").click()
             check(f"{title} proof page reads its retained guide",
                   len(page.locator("#s-writeup .writeup").inner_text()) > 100)
 
@@ -1358,13 +1421,14 @@ def main(argv=None):
         # exact row, the contracts list with search and filters kept in the
         # URL, an unknown name, keyboard use and phone width.
         page.goto(f"{base}/components/agent_benchmark_integrity_anti_gaming_replay", wait_until="load")
-        page.wait_for_selector(".prog__row .prog__clause")
+        page.wait_for_selector(".prog__contract .prog__ens")
+        page.locator(".secbar a", has_text="Proved in Rattle").click()
         lead = page.locator("#s-rattle .ct-lead").inner_text()
         check("a component page leads its Rattle section with the real counts",
               lead.startswith("8 proved contracts are called in this component: 2 decisions, 3 compiled predicates"), lead)
         first_row = page.locator(".prog__row").first
-        check("each contract's row leads with the question it answers, then its exact rule and the line that calls it",
-              first_row.locator(".prog__q").inner_text().strip().endswith("?") and "ensures" in first_row.locator(".prog__rule").inner_text()
+        check("each contract's row leads with the question it answers and the line that calls it, and the chosen one's exact rule stands over the code",
+              first_row.locator(".prog__q").inner_text().strip().endswith("?") and "ensures" in page.locator(".prog__contract .prog__ens").inner_text()
               and first_row.locator(".prog__at").inner_text().startswith("line "), first_row.inner_text()[:120])
         check("the component page introduces Rattle and states what is not proved in one framed block of at most three lines",
               "Rattle is a program prover" in page.locator("#s-rattle").inner_text()
@@ -1380,6 +1444,8 @@ def main(argv=None):
         page.locator(".prog__contract a.prog__open").click()
         page.wait_for_selector(".back-pill")
         pill = page.locator(".back-pill").inner_text()
+        for part in ("#s-claim", "#s-cases"):
+            page.locator(f"{part} > summary").click()
         check("a contract page opened from a row shows a way back to that component",
               "Back to Benchmark integrity replay" in pill and page.locator(".ctp-claim").inner_text().strip() != "", pill)
         check("a contract page shows its Rattle text with line numbers and its examples",
@@ -1401,6 +1467,7 @@ def main(argv=None):
         check("a directly opened contract page returns to its owner's row",
               direct.endswith("/components/agent_benchmark_integrity_anti_gaming_replay#c-benchmark_held_out_guard_total"), direct)
         page.goto(f"{base}/contracts/body_agent_benchmark_integrity_anti_gaming_replay_benchmark_score_overclaimed", wait_until="load")
+        page.locator("#s-key > summary").click()
         page.wait_for_selector(".ins-key .ct-keytable")
         supplied = page.locator("main").inner_text()
         check("a compiled predicate's inputs name the Python fields they stand for",
@@ -1458,6 +1525,7 @@ def main(argv=None):
         check("the way back returns to the catalogue", "/catalogue" in page.url and "#cat-" in page.url, page.url)
         page.goto(f"{base}/components/agent_sandbox_policy_escape_replay", wait_until="load")
         page.wait_for_selector("#s-contract")
+        page.locator(".secbar a", has_text="Proved in Dafny").click()
         page.get_by_role("link", name="Open the Dafny proof page").click()
         page.wait_for_selector(".back-pill")
         check("a Dafny proof page opened from its component shows a way back",
@@ -1505,7 +1573,7 @@ def main(argv=None):
         for path in ("/components/agent_benchmark_integrity_anti_gaming_replay", "/contracts/benchmark_held_out_guard_total", "/contracts",
                      "/contracts/replay_producer", "/proofs/proof%3A%3Adafny%3A%3Asandbox_policy"):
             rp.goto(f"{base}{path}", wait_until="load")
-            rp.wait_for_selector("main dl.facts, .pf-rules .dafny__line, .ct-list .row")
+            rp.wait_for_selector("main dl.facts:visible, .ins-code, .pf-rules .dafny__line, .ct-list .row")
             name = path.strip("/").replace("/", "-")
             rp.screenshot(path=str(args.out / f"phone-{name}.png"))
             check(f"{path} reflows at phone width", not rp.evaluate("document.documentElement.scrollWidth > window.innerWidth"))

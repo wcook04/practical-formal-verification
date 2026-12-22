@@ -16,7 +16,7 @@ const mark = ({ marked }, text, q) => marked(text, q).map(([part, on]) => (on ? 
  * n } of the contracts' own page, or null.
  */
 export function searchBox({ results, value = '', finder, index, onText, onFound, onPreview, onPick, onFocus, listLink }) {
-  const input = h('input', { type: 'text', id: 'map-find', class: 'msearch__input', role: 'combobox', placeholder: 'Search programs and contracts', value, maxlength: '160', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'search',
+  const input = h('input', { type: 'text', id: 'map-find', class: 'msearch__input', role: 'combobox', placeholder: 'Search the map', value, maxlength: '160', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'search',
     'aria-label': 'Search the programs, contracts and families', 'aria-expanded': 'false', 'aria-controls': 'map-found', 'aria-autocomplete': 'list' });
   const wipe = h('button', { type: 'button', class: 'msearch__clear', 'aria-label': 'Clear the search', hidden: true, onclick: () => { set(''); input.focus(); } },
     svg('svg', { viewBox: '0 0 12 12', width: 12, height: 12, 'aria-hidden': 'true' }, svg('path', { d: 'M2.5 2.5l7 7M9.5 2.5l-7 7', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round' })));

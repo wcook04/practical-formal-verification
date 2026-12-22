@@ -1,20 +1,20 @@
 // One component, read as a page: what the program does, its counts, its
 // Python file drawn function by function with the proved contracts each one
-// calls, those contracts, then what is not proved and everything recorded
-// about it. Facts the API keeps apart stay apart: the Rattle contracts, the
-// Dafny computation, the saved runs and what nobody has checked each have
-// their own section.
+// calls, then what it does in full beside what is not proved. Everything else
+// recorded about it stands under closed lines, one for each kind of record.
+// Facts the API keeps apart stay apart: the Rattle contracts, the Dafny
+// computation, the saved runs and what nobody has checked.
 
 import { STATIC_EXPORT } from '../base.js';
 import { ApiError, apiPath, getEnvelope, withQuery } from '../api.js';
 import { getModel } from '../data.js';
-import { backingGlyph, contractGlyph, copyButton, h, put, ringSwatch, ruleGlyph } from '../dom.js';
+import { backingGlyph, copyButton, fold, h, put, ringSwatch, ruleGlyph } from '../dom.js';
 import {
   TRACKS, classDescription, count, dayWords, familyName, proofShortName, ruleKindWords, setLabels, sourceHref, stateWords,
 } from '../evidence.js';
-import { term, withTerms } from '../glossary.js';
+import { withTerms } from '../glossary.js';
 import { renderGuide } from '../markdown.js';
-import { KINDS, RATTLE_MISSING, backWords, contractHref, kindCount, leadLine, replayWords, reworded, rowId, safeBack } from '../rattle.js';
+import { RATTLE_MISSING, backWords, contractHref, leadLine, listWords, replayWords, reworded, rowId, safeBack } from '../rattle.js';
 import { backPill, codeName, flowList } from './contractparts.js';
 import { headline } from '../proofclauses.js';
 import { contractTexts } from '../thumbs.js';
@@ -57,9 +57,10 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
   document.title = `${c.title} · Practical formal verification`;
   const section = (sid, title, ...content) => h('section', { id: `s-${sid}`, class: 'pg-section', 'aria-labelledby': `h-${sid}` },
     h('h2', { id: `h-${sid}`, class: 'pg-h' }, title), ...content);
+  // A closed line of the list under the page: its name is a heading, for a reader who goes from heading to heading.
+  const part = (sid, title, note, ...content) => fold(heading(sid, title), { id: `s-${sid}`, note }, ...content);
 
   // ---- What it does, its counts, and the program itself, on one screen ------
-  const by = r?.by_kind || {};
   const calling = r?.bodies_with_contract ?? 0;
   const dafnyQuestion = kernel ? (detail.proofs || []).map((x) => x.question).find(Boolean) || '' : '';
   const proofs = (detail.subclaims || []).flatMap((s) => (s.component_bindings || []).filter((x) => x.organ_id === id).flatMap((x) => (x.runtime_refs || []).slice(0, 1).map((ref) => ({ ref, claim: kernel?.statement || s.statement || '' }))))
@@ -76,20 +77,19 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
   let figure = words ? drawn(inTime ?? {}, !inTime) : null;
   const fact = (dt, href, ...words) => h('div', { class: 'facts__item pc-fact' }, h('dt', { class: 'sr-only' }, dt), h('dd', {}, h('a', { class: 'pc-fact__a', href, 'data-route': '' }, ...words)));
   const facts = h('dl', { class: 'facts pc-facts' },
-    r ? fact('Proved in Rattle', '#s-rattle', h('strong', {}, `${r.contracts ?? 0} ${r.contracts === 1 ? 'contract' : 'contracts'}`), ' proved in Rattle, for every input',
-      h('span', { class: 'pc-kinds' }, KINDS.filter((k) => by[k]).map((k) => h('span', { class: `pc-kind kind--${k}`, title: kindCount(k, by[k]) }, contractGlyph(k), String(by[k]))))) : null,
+    r ? fact('Proved in Rattle', '#s-rattle', h('strong', {}, `${r.contracts ?? 0} ${r.contracts === 1 ? 'contract' : 'contracts'}`), ' proved in Rattle, for every input') : null,
     kernel ? fact('Proved in Dafny', '#s-contract', h('strong', {}, '1 computation'), ' proved in Dafny') : null,
     r?.function_bodies != null ? fact('Its Python', '#s-program', h('strong', {}, `${calling} of ${r.function_bodies}`), ` Python functions call ${calling === 1 && r.contracts === 1 ? 'it' : 'a contract'}`) : null,
     fact('Whole component proved', '#s-limits', h('strong', {}, 'Not proved'), ' as a whole'));
-  // The first two sentences of the plain description open the page; the rest stands with what is not proved.
-  const { opening, rest } = openingWords(c, detail.does || undefined);
+  // The page opens with why such a program is needed and what this one does; how it does it stands under the drawing.
+  const { lede, rest } = ledeOf(c, detail.does);
   const hero = h('header', { class: 'pc-hero' },
     h('h1', { class: 'page-title' }, c.title),
-    h('p', { class: `cp-lede${c.plain?.startsWith(opening) ? ' cp-plain' : ''}` }, opening), facts);
+    h('p', { class: `cp-lede${c.plain?.startsWith(lede.split('. ')[0]) ? ' cp-plain' : ''}` }, lede), facts);
 
   const program = r?.function_bodies != null ? h('section', { id: 's-program', class: 'pg-section pc-program', 'aria-label': 'Its code, and what is proved in it' },
     figure ? figure.el : h('p', { class: 'state' }, 'This snapshot has the counts and not the list of functions, so the file cannot be drawn.'),
-    figure ? h('div', { class: 'prog__notes' },
+    figure ? fold('How to read this picture', { id: 's-reading', cls: 'prog__notes' },
       h('p', { class: 'pg-note' }, h('strong', {}, 'The squares. '), withTerms('Each square draws its {contract}’s rule over the inputs it takes. Dots are its saved {case|worked examples}. Open a contract to read the picture at full size.')),
       rules.some((x) => x.kind === 'predicates') ? h('p', { class: 'pg-note' }, h('strong', {}, 'v0, v1 and so on. '), 'In a compiled predicate these are whole numbers that stand for the values the Python line reads: a length or number as itself or as one more, anything else as a code. A tested step makes them; it is not proved. ', h('a', { href: '/guide#limits', 'data-route': '' }, 'What that step does'), '.') : null,
       h('p', { class: 'pg-note' }, h('strong', {}, 'Which functions are listed. '), 'The function a run starts in, and every function of the same file that it reaches by name. A line in another function can call a contract too, and is then drawn as well.'),
@@ -102,65 +102,56 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
     : !off.length ? h('p', { class: 'pg-text' }, `The component’s standard rerun calls ${rules.length === 1 ? 'it' : `all ${rules.length}`}.`)
       : [h('p', { class: 'pg-text' }, `The component’s standard rerun calls ${off.length === rules.length ? 'none' : `${rules.length - off.length} of the ${rules.length}`}. ${off.length === 1 ? 'This one is' : 'These are'} called in other cases, such as when a saved result already exists:`),
         h('ul', { class: 'pg-list' }, off.map((x) => h('li', {}, linkTo(x))))];
-  const contracts = h('section', { id: 's-rattle', class: 'pg-section pc-rattle', 'aria-labelledby': 'h-rattle' },
-    h('h2', { id: 'h-rattle', class: 'pg-h' }, 'Proved in Rattle'),
-    r ? h('div', { class: 'pc-intro' },
-      h('div', {}, h('p', { class: 'pg-text pg-text--serif ct-lead' }, leadLine(r)),
-        h('p', { class: 'pg-text' }, 'Each is one row of the picture above. A row opens the contract’s text and the line that calls it.')),
-      h('div', {}, h('h3', { class: 'pg-sub' }, 'What Rattle checked'),
+  const contracts = r ? part('rattle', ['Proved in Rattle', ': what was proved, and which contracts a rerun calls'], count(r.contracts ?? 0, 'contract'),
+    h('div', { class: 'pc-intro' },
+      h('div', {}, h('p', { class: 'pg-text ct-lead' }, leadLine(r)),
         h('p', { class: 'pg-text' }, 'Rattle is a program prover. ', withTerms('Each {contract} is a small function together with rules about its answer, and Rattle accepted it only after checking that the rules hold for every input: true or false, or any whole number from 0 to 4,294,967,295. The Python calls a {backend|Python version} generated from that function; the generator is tested, not proved.'))),
-      runLine || r.replay ? h('div', {}, h('h3', { class: 'pg-sub' }, 'When the component is run again'), runLine, r.replay ? h('p', { class: 'pg-text' }, replayWords(r.replay)) : null) : null)
-      : h('p', { class: 'state' }, RATTLE_MISSING));
+      runLine || r.replay ? h('div', {}, runLine, r.replay ? h('p', { class: 'pg-text' }, replayWords(r.replay)) : null) : null))
+    : section('rattle', 'Proved in Rattle', h('p', { class: 'state' }, RATTLE_MISSING));
 
-  const dafny = kernel ? section('contract', 'Proved in Dafny',
-    h('div', { class: 'pg-cols pc-dafny' },
-      h('div', {},
-        h('p', { class: 'pg-text pg-text--serif pc-dafny__say' }, dafnyQuestion || kernel.statement),
-        dafnyQuestion ? h('p', { class: 'pg-text' }, h('strong', {}, 'The proved statement, as recorded. '), kernel.statement) : null,
-        h('div', { class: 'pg-actions' }, h('a', { class: 'btn btn--ink', href: `/proofs/${encodeURIComponent(kernel.id)}?${new URLSearchParams({ from: `${here}#s-contract` })}`, 'data-route': '' }, 'Open the Dafny proof page'))),
-      h('div', {},
-        h('p', { class: 'pg-text' }, withTerms('{dafny|Dafny} is a second kind of {prover}. One small computation in this component is checked by Dafny against written rules, and the component calls the Python that Dafny generated from it.')),
-        h('p', { class: 'pg-note' }, `Dafny reported ${count(kernel.verifiedTasks || 0, 'proof check')} verified, and rejected ${kernel.mutants.length === 1 ? 'the 1 copy' : `all ${kernel.mutants.length} copies`} made with a deliberate mistake.`)))) : null;
+  const dafny = kernel ? part('contract', ['Proved in Dafny', ': the statement and its proof'], '1 computation',
+    h('div', { class: 'pc-dafny' },
+      h('p', { class: 'pg-text pg-text--serif pc-dafny__say' }, dafnyQuestion || kernel.statement),
+      dafnyQuestion ? h('p', { class: 'pg-text' }, h('strong', {}, 'The proved statement, as recorded. '), kernel.statement) : null,
+      h('p', { class: 'pg-text' }, withTerms('{dafny|Dafny} is a second kind of {prover}. One small computation in this component is checked by Dafny against written rules, and the component calls the Python that Dafny generated from it.'),
+        ` Dafny reported ${count(kernel.verifiedTasks || 0, 'proof check')} verified, and rejected ${kernel.mutants.length === 1 ? 'the 1 copy' : `all ${kernel.mutants.length} copies`} made with a deliberate mistake.`),
+      h('div', { class: 'pg-actions' }, h('a', { class: 'btn btn--ink', href: `/proofs/${encodeURIComponent(kernel.id)}?${new URLSearchParams({ from: `${here}#s-contract` })}`, 'data-route': '' }, 'Open the Dafny proof page')))) : null;
 
   // ---- What is not proved, and what nobody has checked ----------------------
   const factWords = (facet, status) => { const [text, caution] = stateWords(facet, status).map(reworded); return caution ? `${text} ${caution}` : text; };
-  const notChecked = [
-    factWords('whole_claim', facets.whole_claim?.status),
-    factWords('requirements_review', facets.requirements_review?.status),
-    factWords('fresh_replay', detail.evidence_state?.fresh_replay?.status),
-    factWords('current_backend_binding', detail.evidence_state?.current_backend_binding?.status),
-  ].filter(Boolean);
   // Counted from the source text: what the functions do that no contract is about.
   const asks = Object.fromEntries(asksFor(r?.functions || []).map((a) => [a.id, a.keys.length]));
   const some = (n, one, many) => (n ? `${n === 1 ? '1 function' : `${n.toLocaleString('en-GB')} functions`} ${n === 1 ? one : many}` : null);
-  const uncovered = r ? ['The Python that reads the input, prepares the numbers for a contract and uses its answer.', some(asks.files, 'that reads or writes files.', 'that read or write files.'),
-    some(asks.loops, 'with a loop.', 'with a loop.'), some(asks.process, 'that starts another program.', 'that start another program.'), some(asks.clock, 'that reads the clock.', 'that read the clock.')].filter(Boolean) : [];
+  const uncovered = r ? [some(asks.files, 'that reads or writes files', 'that read or write files'),
+    some(asks.loops, 'with a loop', 'with a loop'), some(asks.process, 'that starts another program', 'that start another program'), some(asks.clock, 'that reads the clock', 'that read the clock')].filter(Boolean) : [];
   const without = r?.function_bodies != null ? r.function_bodies - calling : null;
   const writeup = renderGuide(detail.guide, model.links, { skipPlain: !!c.plain });
   const ceiling = claim.claim_ceiling_restated || claim.claim_ceiling || '';
   // The write-up often repeats the record's limit word for word; then the
   // page states it once, in the write-up.
   const repeated = ceiling && writeup.textContent.replace(/\s+/g, ' ').includes(ceiling.replace(/\s+/g, ' ').trim().slice(0, 120));
-  const limits = section('limits', rest ? 'What it does, and what is not proved' : 'What is not proved',
-    h('div', { class: 'pg-cols pg-cols--3' },
-      rest ? h('div', { id: 's-plain' }, h('p', { class: `pg-text pg-text--serif cp-rest${c.plain === rest ? ' cp-plain' : ''}` }, rest)) : null,
-      h('div', {},
-        h('div', { class: 'limit pc-limit' }, h('ul', {},
-          h('li', {}, 'The component as a whole is not proved.'),
-          without != null ? h('li', {}, `${without.toLocaleString('en-GB')} of its ${count(r.function_bodies, 'listed Python function')} ${without === 1 ? 'calls' : 'call'} no contract, and no Python function is itself proved.`) : null,
-          r ? h('li', {}, 'Python itself, and the Python code around each contract, are trusted without proof.') : null))),
-      uncovered.length ? h('div', {}, h('h3', { class: 'pg-sub' }, 'What these contracts do not cover'), h('ul', { class: 'pg-list' }, uncovered.map((t) => h('li', {}, t)))) : null,
-      h('div', { id: 's-unchecked' }, h('h3', { class: 'pg-sub' }, 'What has not been checked'), h('ul', { class: 'pg-list' }, notChecked.map((t) => h('li', {}, t))))),
-    // The project's own sentences, kept word for word under a name that says so.
-    r?.open?.length || r?.flow?.length || (ceiling && !repeated) ? h('div', { class: 'pc-recorded' },
-      r?.flow?.length ? h('div', { class: 'pc-flow' }, h('h3', { class: 'pg-sub' }, 'The order of its checks, as recorded'), flowList(r.flow)) : null,
-      r?.open?.length ? h('div', {}, h('h3', { class: 'pg-sub' }, 'What the contracts do not cover, as recorded'), h('ul', { class: 'pg-list' }, r.open.map((t) => h('li', {}, t)))) : null,
-      ceiling && !repeated ? h('div', { id: 's-claim' }, h('h3', { class: 'pg-sub' }, 'What the component claims, as recorded'), h('p', { class: 'pg-text' }, ceiling)) : null) : null);
+  const about = rest ? section('plain', 'What it does', h('p', { class: 'pg-text cp-rest' }, rest)) : null;
+  const limits = section('limits', 'What is not proved',
+    h('div', { class: 'limit pc-limit' }, h('ul', {},
+      h('li', {}, ['The component as a whole is not proved.', factWords('whole_claim', facets.whole_claim?.status)].filter(Boolean).join(' ')),
+      r ? h('li', {}, `No Python function in it is itself proved${without ? `, and ${without.toLocaleString('en-GB')} of the ${count(r.function_bodies, 'listed function')} ${without === 1 ? 'calls' : 'call'} no contract` : ''}. Python itself, and the Python that prepares a contract’s inputs and uses its answer, are trusted without proof.`) : null,
+      facets.requirements_review?.status ? h('li', {}, factWords('requirements_review', facets.requirements_review.status)) : null)),
+    h('p', { id: 's-unchecked', class: 'pg-note pc-unchecked' }, [r ? 'The Python that runs for each contract is generated from it by a program that is tested, not proved.' : '',
+      factWords('fresh_replay', detail.evidence_state?.fresh_replay?.status), factWords('current_backend_binding', detail.evidence_state?.current_backend_binding?.status)].filter(Boolean).join(' ')));
+  // The project's own sentences, kept word for word under a name that says so.
+  const inRecord = [r?.flow?.length ? 'the order of its checks' : '', r?.open?.length || uncovered.length ? 'what the contracts do not cover' : '', ceiling && !repeated ? 'what it claims' : ''].filter(Boolean);
+  const record = inRecord.length ? part('recorded', `As recorded: ${listWords(inRecord)}`, null, h('div', { class: 'pc-recorded' },
+    r?.flow?.length ? h('div', { class: 'pc-flow' }, h('h3', { class: 'pg-sub' }, 'The order of its checks'), flowList(r.flow)) : null,
+    r?.open?.length || uncovered.length ? h('div', {}, h('h3', { class: 'pg-sub' }, 'What the contracts do not cover'), r.open?.length ? h('ul', { class: 'pg-list' }, r.open.map((t) => h('li', {}, t))) : null,
+      uncovered.length ? h('p', { class: 'pg-note' }, `Counted from the source text: ${listWords(uncovered)}.`) : null) : null,
+    ceiling && !repeated ? h('div', { id: 's-claim' }, h('h3', { class: 'pg-sub' }, 'What the component claims'), h('p', { class: 'pg-text' }, ceiling)) : null)) : null;
 
   // ---- The records ------------------------------------------------------------
-  const detailSection = section('writeup', 'In detail', writeup);
+  const detailSection = part('writeup', 'The project’s write-up, with how to run it and its source files', null, writeup);
+  // A snapshot without the write-up says so in the open.
+  if (!writeup.matches('.writeup') && !writeup.querySelector('.writeup')) detailSection.open = true;
   const recorded = [...TRACKS].filter((t) => t.ink !== 'unknown' && c.checks[t.id]).length;
-  const checks = section('checks', h('span', {}, 'Checks recorded for it ', h('span', { class: 'pg-h__n' }, `${recorded} of ${[...TRACKS].filter((t) => t.ink !== 'unknown').length}`)),
+  const checks = part('checks', 'Which kinds of check are recorded for it', `${recorded} of ${[...TRACKS].filter((t) => t.ink !== 'unknown').length}`,
     h('p', { class: 'pg-note' }, 'Filled: the check is recorded for this component. Empty: it is not. Striped: unknown for every component.'),
     h('ul', { class: 'column' }, [...TRACKS].map((t) => {
       const has = t.ink === 'unknown' ? 'unknown' : c.checks[t.id] ? 'has' : 'empty';
@@ -168,7 +159,7 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
         ringSwatch(t, has),
         h('span', { class: 'column__title' }, t.name || t.title), h('span', { class: 'column__by' }, has === 'empty' ? 'not recorded' : t.checker));
     })));
-  const runs = section('records', h('span', {}, 'Past runs ', h('span', { class: 'pg-h__n' }, String(c.receipts.length))),
+  const runs = part('records', ['Past runs', ': the saved results'], count(c.receipts.length, 'result'),
     h('p', { class: 'pg-note' }, 'Saved results of earlier runs, newest first. They do not show whether today’s code would give the same results.'),
     runList(c, model.source),
     h('p', { class: 'pg-note pc-kindline' }, classDescription('evidence_class', c.evidenceClass),
@@ -178,15 +169,16 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
 
   const bar = sectionBar([
     program ? { id: 's-program', title: 'Its code' } : null,
+    about ? { id: 's-plain', title: 'What it does' } : null,
+    { id: 's-limits', title: 'Not proved' },
     { id: 's-rattle', title: 'Proved in Rattle', n: r?.contracts },
     kernel ? { id: 's-contract', title: 'Proved in Dafny', n: 1 } : null,
-    { id: 's-limits', title: 'Not proved' },
-    { id: 's-writeup', title: 'In detail' },
+    { id: 's-writeup', title: 'Write-up' },
     { id: 's-records', title: 'Past runs', n: c.receipts.length },
     { id: 's-checks', title: 'Checks', n: recorded },
-    linksSection ? { id: 's-links', title: 'Connections' } : null,
-    rulesSection ? { id: 's-rules', title: 'Design rules' } : null,
   ]);
+  // A link to a closed line opens it before the page goes there.
+  bar.el.addEventListener('click', (e) => { const to = document.getElementById(e.target.closest('a')?.dataset.sid); if (to?.tagName === 'DETAILS') to.open = true; }, { capture: true });
 
   page.className = 'page pc';
   const from = safeBack(url?.searchParams.get('from'));
@@ -202,8 +194,8 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
         h('a', { class: 'btn btn--small', href: `/#o=${encodeURIComponent(`comp:${id}`)}`, 'data-route': '' }, 'Show it on the map'),
         h('a', { class: 'btn btn--small', href: withQuery('/graph', { type: 'organ', id, from: here }), 'data-route': '' }, 'Linked records'))),
     hero, program, bar.el,
-    h('div', { class: 'pg-main pc-main' }, contracts, dafny, limits, detailSection,
-      h('div', { class: 'pc-records' }, h('div', { class: 'pg-stack' }, runs, linksSection), checks, rulesSection)));
+    h('div', { class: 'pc-main' }, about, limits,
+      h('div', { class: 'pc-folds' }, contracts, dafny, record, detailSection, runs, checks, linksSection, rulesSection)));
   figure?.mount();
   if (words && !inTime) words.then((texts) => {
     if (signal?.aborted || !figure.el.isConnected) return;
@@ -215,6 +207,21 @@ export async function mountComponent(root, { id, url, signal, memory = {} }) {
     if (held) document.getElementById(held)?.focus({ preventScroll: true });
   });
   return () => { figure?.destroy(); bar.destroy(); };
+}
+
+// The name of a closed line, as a heading. The first of two parts is the short name other pages use.
+const heading = (sid, title) => { const [name, more] = [title].flat(); return h('span', { role: 'heading', 'aria-level': '2' }, h('span', { id: `h-${sid}` }, name), more); };
+
+/**
+ * The opening words: the first sentence of the plain description, which says
+ * why such a program is needed, then what this one does. `rest` is the
+ * remainder of the description, which says how.
+ */
+function ledeOf(component, does) {
+  const { opening, rest } = openingWords(component, does || undefined);
+  const plain = (component.plain || '').trim(), said = plain.split(/(?<=[.?!]) +(?=[A-Z])/);
+  if (!does || opening !== does || said.length < 2) return { lede: opening, rest };
+  return { lede: `${said[0]} This component ${does[0].toLowerCase()}${does.slice(1)}`, rest: said.slice(1).join(' ') };
 }
 
 // The text of each Python file the drawing needs, by path. A file whose text
@@ -245,7 +252,7 @@ function runList(c, source) {
 function doctrineSection(model, c) {
   const rules = (c.ruleIds || []).map((id) => model.ruleById.get(id)).filter(Boolean);
   if (!rules.length) return null;
-  return h('section', { id: 's-rules', class: 'pg-section' }, h('h2', { class: 'pg-h' }, 'Design rules this component cites ', h('span', { class: 'pg-h__n' }, String(rules.length))),
+  return fold(heading('rules', 'Design rules it cites'), { id: 's-rules', note: count(rules.length, 'rule') },
     h('p', { class: 'pg-note' }, 'Axioms (basic assumptions) and principles (working rules) of the project. Each opens on the map.'),
     h('ul', { class: 'doctrine' }, rules.map((r) => h('li', {},
       h('a', { href: `/#o=${encodeURIComponent(`rule:${r.id}`)}`, 'data-route': '' }, ruleGlyph(r.kind), ' ', h('span', { class: `doc-id doc-id--${r.kind}` }, r.id), ' ', h('strong', {}, r.title)),
@@ -263,7 +270,7 @@ function connectionsSection(model, c) {
       h('ul', { class: 'pc-links' }, known.map((o) => h('li', {}, h('a', { href: `/components/${encodeURIComponent(o.id)}`, 'data-route': '' }, backingGlyph(o.backing, o.kernelId ? 'mark--proved' : 'mark'), o.title))))];
   };
   const n = wired.length + c.importsOut.length + c.importsIn.length;
-  return h('section', { id: 's-links', class: 'pg-section' }, h('h2', { class: 'pg-h' }, 'Connections ', h('span', { class: 'pg-h__n' }, String(n))),
+  return fold(heading('links', 'Connections to other components'), { id: 's-links', note: count(n, 'connection') },
     group('This component’s code imports', null, c.importsOut.map((e) => e.to)),
     group('Components whose code imports this one', null, c.importsIn.map((e) => e.from)),
     group('Declared connections', 'The source code says these components are meant to work together. That does not show that one calls the other.', wired));

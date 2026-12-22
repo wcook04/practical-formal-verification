@@ -39,8 +39,8 @@ export function functionBar({ components, families, asked, kindOf, hrefOf, memor
   const arrange = segmented({ value: how, label: 'Arrange the functions', options: [{ value: 'family', label: 'By family' }, { value: 'all', label: 'All together' }], onChange: (v) => { how = v; memory.bar = v; settle(true); } });
   const el = h('figure', { class: 'fbar', 'aria-label': 'The Python functions of the components' },
     h('figcaption', { class: 'fbar__top' },
-      h('p', { class: 'fbar__sum' }, h('b', { class: 'figures' }, number(lit)), h('span', {}, 'functions call a proved contract')),
-      h('p', { class: 'fbar__sum fbar__sum--none' }, h('b', { class: 'figures' }, number(total - lit)), h('span', {}, 'call none')),
+      h('h2', { class: 'fld__title' }, `${number(lit)} of the ${number(total)} Python functions call a proved contract`),
+      h('p', { class: 'fbar__none' }, `${number(total - lit)} call none`),
       h('div', { class: 'fbar__sort' }, arrange)),
     plot, names, line);
 
@@ -150,7 +150,7 @@ export function functionBar({ components, families, asked, kindOf, hrefOf, memor
   /* ---- Pointing, choosing, opening ------------------------------------------ */
   function rest() {
     if (plot.clientWidth < 700) { put(line, h('p', {}, 'One stroke, one function. The strong ones call a contract.'), h('p', { class: 'is-quiet' }, 'Press a stroke to read its function’s name.')); return; }
-    put(line, h('p', {}, h('span', { class: 'fbar__lead' }, 'One stroke, one function, in the colour of the contract it calls:'), KINDS.map((k) => h('span', { class: `fbar__kind kind--${k}` }, kindMark(k), kindTitle(k).toLowerCase().replace(/s$/, '')))),
+    put(line, h('p', {}, h('span', { class: 'fbar__lead' }, 'One stroke, one function. Its colour is the kind of contract it calls:'), KINDS.map((k) => h('span', { class: `fbar__kind kind--${k}` }, kindMark(k), kindTitle(k).toLowerCase().replace(/s$/, '')))),
       h('p', { class: 'is-quiet' }, 'Point at a stroke to read its function’s name. Press it to open the component it belongs to.'));
   }
   function hold(i) {

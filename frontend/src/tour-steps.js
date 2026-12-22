@@ -16,8 +16,8 @@ const nf = (v) => v.toLocaleString('en-GB');
 const known = (...values) => values.every((v) => Number.isFinite(v));
 const some = (v) => known(v) && v > 0;
 
-/** "Runs thirteen checks." as a sentence about a program: "It runs thirteen checks." */
-const runs = (does) => `It ${does[0].toLowerCase()}${does.slice(1)}`;
+/** "Runs thirteen checks." as a sentence about a named program: "The program “Name” runs thirteen checks." */
+const runs = (title, does) => `${title ? `The program “${title}”` : 'It'} ${does[0].toLowerCase()}${does.slice(1)}`;
 
 /** The dates "How it works" shows, as the program passes them: a cutoff nine days after the event has ended. */
 const DATES = { cutoff: START_NUMBER + LATE.cutoff, start: START_NUMBER, end: START_NUMBER + LATE.end };
@@ -35,7 +35,7 @@ export function missedMistake(rule) {
     const { change, contract: { text } } = model;
     const start = text.lastIndexOf('\n', change.at) + 1, end = text.indexOf('\n', change.at);
     return {
-      examples: model.examples.length, proved: written, changed,
+      examples: model.examples.length, marked: model.dots.length, proved: written, changed,
       code: { before: text.slice(start, change.at).trimStart(), from: change.from, to: change.to, after: text.slice(change.at + change.from.length, end).replace(/ \{ return.*$/, '') },
     };
   } catch { return null; }
@@ -91,14 +91,14 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       title: 'One program',
       caption: `${nf(own)} proved functions`,
       // What the program does is its own recorded sentence.
-      say: [home.does ? `${runs(home.does)} A` : 'This is its whole Python code, small: a', ' line joins each proved function to the place that uses it.'],
+      say: [home.does ? `${runs(home.title, home.does)} A` : `This is the whole Python code of ${home.title ? `“${home.title}”` : 'one program'}, small: a`, ' line joins each proved function to the place that uses it.'],
       light: [program], fly: program, ring: program, share: 0.9, level: 'program',
     },
     has && {
       id: 'contract',
       title: 'One of the functions',
       caption: 'are a forecast’s dates right?',
-      say: ['It takes the last day whose news a forecaster could use, and the first and last day of the event. It returns 0 if those dates are fine, or 1, 2 or 3 for the errors named in the picture.'],
+      say: ['It takes the cutoff (the last day whose news a forecaster could use) and the event’s first and last day. It returns 0 if those dates are fine, or 1, 2 or 3 for the errors named in the picture.'],
       picture: 'dates', look: 'written',
       light: [at], fly: at, ring: 'all', share: 0.9, level: 'contract', inputs: DATES,
     },
@@ -106,7 +106,7 @@ export function walkSteps(model, rule, { pending = false } = {}) {
       id: 'mistake',
       title: 'One word typed wrongly',
       caption: 'and every example still passes',
-      say: wrong ? ['Suppose someone types cutoff instead of start. All ', nf(wrong.examples), ' ', ['example', 'worked examples'], ' still give the right answer, but for the dates in red the function is wrong, and Rattle would reject it.'] : [],
+      say: wrong ? ['Suppose someone types cutoff instead of start. All ', nf(wrong.examples), ' ', ['example', 'worked examples'], `${some(wrong.marked) && wrong.marked < wrong.examples ? `, ${nf(wrong.marked)} of them marked here,` : ''} still give the right answer, but for the dates in red the function is wrong, and Rattle would reject it.`] : [],
       code: wrong?.code, inputs: DATES, picture: 'dates', look: 'changed',
       light: [at], fly: at, ring: 'all', share: 0.9, level: 'contract',
     },
@@ -129,8 +129,8 @@ export function walkSteps(model, rule, { pending = false } = {}) {
         whole === 0 ? 'no program is proved ' : `${nf(whole)} of the ${nf(components)} programs are proved `, ['endtoend', 'end to end'], '.'],
       light: ['components'], layer: 'limit', fly: 'all', ring: 'all', small: { picture: 'towers', look: 'limit' },
       doors: [
-        { href: '/guide', words: 'See how it works', main: true },
-        has && { href: contractHref(SHOWN.contract, '/'), words: 'Open the forecast function' },
+        { href: '/guide', words: 'How it works', main: true },
+        has && { href: contractHref(SHOWN.contract, '/'), words: 'The forecast function' },
       ].filter(Boolean),
     },
   ].filter(Boolean);

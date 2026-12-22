@@ -9,8 +9,10 @@ import { COLS, paintStrip } from '../programpaint.js';
 import { foldStrip, lineRows, markUnder } from '../strip-layout.js';
 import { drawThumb, whenReady } from '../thumbs.js';
 
-/** Lines to the full width: all but three of the 88 programs fit; those go on in another strip below. */
+/** Lines to the full width: all but three of the 88 programs fit; those go on in another strip below, which says from which line. */
 export const PER = 3700;
+// Between two strips of one program: room for the words that say it goes on.
+const BETWEEN = 30;
 
 /**
  * `programs` by component ID, `kindOf(name)` a contract's kind. `sizes()` gives
@@ -19,11 +21,12 @@ export const PER = 3700;
 export function programStrips({ programs, kindOf, sizes }) {
   let near = new Set(), inks = null, first = true;
   const pictures = new Map(), moving = new Set();
-  const heightOf = (p, s) => Math.max(1, Math.ceil(p.lines / PER)) * (s.strip + s.tie + s.size + 10) - 10;
+  const stepOf = (s) => s.strip + s.tie + s.size + BETWEEN;
+  const heightOf = (p, s) => Math.max(1, Math.ceil(p.lines / PER)) * stepOf(s) - BETWEEN;
 
   function colours(el) {
     const s = getComputedStyle(el), get = (n) => s.getPropertyValue(n).trim();
-    inks = { ink: get('--ink'), page: get('--page'), rule: get('--rule-strong'), dafny: get('--weave-red-glow') };
+    inks = { ink: get('--ink'), muted: get('--muted'), face: s.fontFamily, page: get('--page'), rule: get('--rule-strong'), dafny: get('--weave-red-glow') };
     for (const k of ['decisions', 'predicates', 'outcomes', 'values']) inks[k] = get(`--ct-${k}`);
     inks.dark = parseInt(inks.page.slice(1, 3), 16) < 128;
   }
@@ -45,7 +48,11 @@ export function programStrips({ programs, kindOf, sizes }) {
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     pen.clearRect(0, 0, width, tall);
     el.folds.forEach((f, i) => {
-      const top = i * (s.strip + s.tie + s.size + 10), foot = top + s.strip, upto = f.w * k;
+      const top = i * stepOf(s), foot = top + s.strip, upto = f.w * k;
+      if (i) {
+        pen.globalAlpha = 1; pen.fillStyle = inks.muted; pen.font = `13px ${inks.face}`; pen.textBaseline = 'alphabetic';
+        pen.fillText(`the same program, from line ${(f.from + 1).toLocaleString('en-GB')}`, 0, top - 8);
+      }
       // The text turned on its side: its first line at the left, each line reading upwards.
       pen.save();
       pen.beginPath(); pen.rect(0, top, upto, s.strip); pen.clip();
@@ -111,11 +118,11 @@ export function programStrips({ programs, kindOf, sizes }) {
     },
     /** What stands at a point of the window, on this drawing: a mark with the box of its picture, or null. */
     find(el, clientX, clientY) {
-      const box = el.getBoundingClientRect(), s = el.sizes, x = clientX - box.left, y = clientY - box.top, step = s.strip + s.tie + s.size + 10;
+      const box = el.getBoundingClientRect(), s = el.sizes, x = clientX - box.left, y = clientY - box.top, step = stepOf(s);
       const i = Math.floor(y / step), low = y - i * step, f = el.folds?.[i];
       if (!f || x < 0 || x > box.width || low < 0) return null;
       const m = markUnder(f, x, low > s.strip + s.tie / 2, s.size);
-      return m && { mark: m, x: m.dafny ? m.x : m.at, top: i * step, foot: (i + 1) * step - 10 };
+      return m && { mark: m, x: m.dafny ? m.x : m.at, top: i * step, foot: (i + 1) * step - BETWEEN };
     },
     light(el, mark) { if (el && el.now !== mark) { el.now = mark; paint(el); } },
     destroy() { watch.disconnect(); widths.disconnect(); themes.disconnect(); scheme.removeEventListener('change', swap); stop(); for (const t of moving) t.cancel(); },

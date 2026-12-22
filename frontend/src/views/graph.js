@@ -227,17 +227,20 @@ function landing(page, model) {
     none.hidden = left > 0;
   } });
   const part = (cls, title, note, list) => h('section', { class: cls }, h('h2', { class: 'pg-h' }, title), note, list);
+  // The bars count the links in one ink; the parts of each count are a press away.
+  const key = h('p', { class: 'ln-key ln-key--parts', hidden: true }, PARTS.map(([id, w]) => h('span', { class: `is-${id}` }, w)));
+  const list = h('ol', { class: 'ln-bars' }, bars);
+  const show = segmented({ value: 'number', label: 'What the bars show', options: [{ value: 'number', label: 'Number of links' }, { value: 'parts', label: 'What they lead to' }], onChange: (v) => { list.classList.toggle('has-parts', v === 'parts'); key.hidden = v !== 'parts'; } });
   put(page,
     h('div', { class: 'pg-top' }, h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' }, h('a', { href: '/', 'data-route': '' }, 'Map'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, 'Linked records'))),
-    h('header', { class: 'ln-head ln-head--start' }, h('div', {}, h('h1', { class: 'page-title' }, 'What each record is linked to'),
-      h('p', { class: 'cp-lede' }, 'Every component, proof and design rule is linked to files, saved results and other records. Choose one to see all of them drawn around it.')), find.el), none,
+    h('header', { class: 'ln-head ln-first' }, h('h1', { class: 'page-title' }, 'What each record is linked to'),
+      h('p', { class: 'ln-lede' }, 'A record is the project’s entry for one thing: a program, a proof, a design rule, a file or a saved result. Choose one to see every record it is linked to, drawn around it.'),
+      find.el), none,
     h('div', { class: 'ln-start' },
-      part('ln-start__bars', ['The ', String(all.length), ' components by number of links'],
-        [h('p', { class: 'pg-note' }, 'The length of a bar and the number at its end are the number of links, in the parts named here.'),
-        h('p', { class: 'ln-key ln-key--parts' }, PARTS.map(([id, w]) => h('span', { class: `is-${id}` }, w)))], h('ol', { class: 'ln-bars' }, bars)),
+      part('ln-start__bars', [String(all.length), ' components, most links first'], h('div', { class: 'ln-show' }, show, key), list),
       h('div', { class: 'ln-start__more' },
-        part('', ['Dafny proofs ', h('span', { class: 'pg-h__n' }, String(proofs.length))], null, h('ul', { class: 'ln-list' }, proofs)),
-        part('', ['Design rules ', h('span', { class: 'pg-h__n' }, String(rules.length))], h('p', { class: 'pg-note' }, 'The number is how many components cite the rule.'), h('ul', { class: 'ln-list' }, rules)))));
+        part('', [String(proofs.length), ' Dafny proofs'], null, h('ul', { class: 'ln-list' }, proofs)),
+        part('', [String(rules.length), ' design rules'], h('p', { class: 'pg-note' }, 'The number is how many components cite the rule.'), h('ul', { class: 'ln-list' }, rules)))));
   return () => find.stop();
 }
 

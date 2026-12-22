@@ -43,7 +43,9 @@ const within = (value, low, high) => Math.max(low, Math.min(value, Math.max(low,
  * canvas: the drawing's box in the window. card: { width, height }, with
  * `tallest` the height its bottom edge is set for, so the buttons stay put.
  *
- * An upright narrow window gets a sheet at the foot. Otherwise the card
+ * An upright narrow window gets a sheet at the foot, and one too narrow for
+ * the card and the whole map side by side a low, wide card there (isFoot).
+ * Otherwise the card
  * stands to the left of the drawing, over the panel where the panel is wide
  * enough, and over the canvas's own left edge where it is not. `insets` are
  * the sides of the canvas the camera must keep clear.
@@ -55,6 +57,10 @@ export function cardPlace(view, canvas, card) {
     const covered = Math.max(0, canvas.top + canvas.height - top);
     return { mode: 'sheet', left: Math.round((view.width - w) / 2), top: Math.round(top), insets: { top: 0, right: 0, bottom: Math.round(covered), left: 0 } };
   }
+  if (isFoot(view)) {
+    const top = view.height - EDGE - h; // the drawing ends above it where tour.js has made that room
+    return { mode: 'foot', left: Math.round((view.width - w) / 2), top: Math.round(top), insets: { top: 0, right: 0, bottom: Math.max(0, Math.round(canvas.top + canvas.height - (view.height - EDGE - tallest) + GAP / 2)), left: 0 } };
+  }
   const beside = canvas.left >= w + 2 * EDGE;
   const left = beside ? canvas.left - w - EDGE : canvas.left + EDGE;
   const foot = within((view.top + view.height + tallest) / 2, view.top + EDGE + h, view.height - EDGE);
@@ -65,6 +71,13 @@ export function cardPlace(view, canvas, card) {
 }
 /** An upright window too narrow for the panel and the drawing side by side. */
 export const isSheet = (view) => view.width < 900 && view.height > view.width;
+/**
+ * A window where a card at the side would leave the map less width than its
+ * families' names take, so that the programs would be squeezed to slivers and
+ * the last of them cut off: the card lies along the foot instead.
+ */
+export const isFoot = (view) => view.width >= 900 && view.width < FOOT_UNDER && view.height >= 600;
+const FOOT_UNDER = 1360;
 
 /** The light round a thing: `pad` outside its box, at least `least` across, kept inside `room`. */
 export function litBox(box, room, { pad = 10, least = 56 } = {}) {

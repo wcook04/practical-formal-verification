@@ -1,16 +1,16 @@
 // Coverage: what is proved, what is only run, and what is taken on trust.
-// First every Python function of the components on one scale, with the ones
-// that call a proved contract lit and the sentence that none of them is
-// itself proved. Then the four standings, each with its own number, mark and
-// picture: a filled mark is a proof, an outlined one something that was run,
-// a dashed one nothing at all. Then the contracts of each component on an
-// axis of their own, and the components that differ. What may be said is set
+// First the sentence that no Python body is proved and the five standings,
+// each with its own number, mark and picture: a filled mark is a proof, an
+// outlined one something that was run, a dashed one nothing at all. Then
+// every Python function of the components on one scale, with the ones that
+// call a proved contract lit. Then the contracts of each component on an axis
+// of their own, and, under closed lines, which components the counts mean. What may be said is set
 // down in docs/guides/what-is-proved.md; every number is counted from the
 // served records.
 
 import { segmented } from '../controls.js';
 import { getModel } from '../data.js';
-import { h, put, svg } from '../dom.js';
+import { fold, h, put, svg } from '../dom.js';
 import { count, setLabels } from '../evidence.js';
 import { withTerms } from '../glossary.js';
 import { byFamily, selectComponents } from '../lists.js';
@@ -65,47 +65,43 @@ export async function mountCoverage(root, { signal, memory = {} } = {}) {
   });
   const chart = contractChart({ all, families, reached, memory, n });
 
-  /* ---- The four standings ------------------------------------------------------ */
+  /* ---- The five standings: the page's answer ------------------------------------- */
   const way = (id, mark, name, figure, unit, words, picture) => h('li', { class: `way way--${id}` },
     h('span', { class: 'way__mark', 'aria-hidden': 'true' }, mark),
-    h('div', { class: 'way__name' }, h('h2', { class: 'way__title' }, name)),
-    h('p', { class: 'way__n' }, h('b', { class: 'figures' }, figure), h('span', {}, unit)),
+    h('h2', { class: 'way__title' }, name),
+    h('p', { class: 'way__n' }, h('b', { class: 'figures' }, figure), unit ? h('span', {}, unit) : null),
     words ? h('p', { class: 'way__words' }, words) : null, picture);
   const square = (cls) => h('i', { class: `covm ${cls}` });
   const ways = h('ol', { class: 'ways', 'aria-label': 'What is proved, what is run and what is trusted, with counts' },
     way('rattle', square('is-proof'), 'Proved in Rattle', number(n.contracts), 'contracts',
-      withTerms(`Each {contract} holds for every Boolean and every whole number up to 4,294,967,295 (u32) it can be given, with no {precondition}. ${number(n.component)} are in components, ${n.shared} in shared code.`),
-      dots(n.contracts, { split: n.component, cls: 'is-proof', label: '' })),
+      withTerms('Each {contract} is a small function, proved for every Boolean and every whole number up to 4,294,967,295 (u32) it can be given, with no {precondition}.'),
+      dots(n.contracts, { cls: 'is-proof' })),
     way('dafny', dafnyRing(18), 'Proved in Dafny', String(n.kernels + n.cores), 'computations',
-      withTerms(`Larger pieces of work, such as ranking or packing, proved in {dafny|Dafny}. ${n.kernels} are in components and ${n.cores} in shared code. Some have preconditions.`),
-      h('span', { class: 'way__rings', 'aria-hidden': 'true' }, Array.from({ length: n.kernels }, () => dafnyRing(18)), h('i', { class: 'way__gap' }), Array.from({ length: n.cores }, () => dafnyRing(18)))),
-    way('run', square('is-run'), 'Run and compared', String(twice), `of ${total} components`,
-      withTerms(`Each was {replay|rerun} twice, with the generated {generated|Python version} and with the {backend|compiled library}, and accepted both times. In one recorded run the public examples reached ${number(n.reached)} of the ${number(n.component)} contracts in components. Only tests reach the other ${number(n.component - n.reached)}.`),
-      h('span', { class: 'way__runs' }, dots(total, { split: total, cls: 'is-run', not: single.length }),
-        h('span', { class: 'way__share', role: 'img', 'aria-label': `${n.reached} contracts reached by the public examples, ${n.component - n.reached} only by tests` },
-          h('span', { style: `flex-grow:${n.reached}` }, `${number(n.reached)} by public examples`), h('span', { class: 'is-less', style: `flex-grow:${n.component - n.reached}` }, `${number(n.component - n.reached)} by tests`)))),
-    way('trust', square('is-none'), 'Trusted without proof', String(TRUSTED.length), 'parts of the system',
-      null,
+      withTerms('Larger pieces of work, such as ranking or packing, proved in {dafny|Dafny}. Some have preconditions.'),
+      h('span', { class: 'way__rings', 'aria-hidden': 'true' }, Array.from({ length: n.kernels + n.cores }, () => dafnyRing(18)))),
+    way('run', square('is-run'), 'Run and compared', String(twice), withTerms(`of ${total} {component|components}`),
+      withTerms('Each was {replay|rerun} twice, with the generated {generated|Python version} and with the {backend|compiled library}, and accepted both times.'),
+      h('span', { class: 'way__runs' }, dots(total, { split: total, cls: 'is-run', not: single.length }))),
+    way('trust', square('is-none'), 'Trusted without proof', String(TRUSTED.length), 'parts of the system', null,
       h('ul', { class: 'way__trust' }, TRUSTED.map((t) => h('li', {}, t)))),
-    h('li', { class: 'way way--whole' }, h('span', { class: 'way__mark', 'aria-hidden': 'true' }, square('is-none')), h('h2', { class: 'way__title' }, 'Proved end to end'), h('p', { class: 'way__none' }, h('b', {}, 'None.'), ' No component is proved from the files it opens to the result it writes.')));
+    way('whole', square('is-none'), 'Proved end to end', 'None', null, 'No component is proved from the files it opens to the result it writes.'));
 
-  /* ---- The components that differ ------------------------------------------------- */
+  /* ---- Which components the counts mean -------------------------------------------- */
   const names = (list) => h('ul', { class: 'cov-names' }, list.map((c) => h('li', {}, h('a', { href: hrefOf(c), 'data-route': '' }, c.title), does(c) ? h('span', { class: 'cov-names__does' }, does(c)) : null)));
-  const few = (id, title, words, list) => h('section', { class: 'cov-few', id }, h('h3', {}, title), h('p', {}, withTerms(words)), list);
+  const few = (id, title, words, list) => fold(title, { id }, h('p', { class: 'cov-few' }, withTerms(words)), list);
 
   put(page,
     h('header', { class: 'cov-head' },
       h('h1', { class: 'page-title' }, 'What is proved, what is run and what is trusted'),
-      h('p', { class: 'page-lede cov-lede' }, h('strong', {}, 'No Python function body is itself proved.'), ...[withTerms(` The ${total} {component|components} hold ${number(n.functions)} {function|Python functions}, and some of them call small functions that are {proved}.`)].flat())),
-    h('div', { class: 'cov-first' }, bar.el, ways),
-    chart.el,
-    h('p', { class: 'cov-shared' }, 'Shared code has ', h('a', { href: '/contracts?family=shared', 'data-route': '' }, `${n.shared} more contracts`), ` and ${n.cores} more Dafny proofs: `,
-      model.cores.map((c, i) => [i ? ', ' : '', h('a', { href: proofHref(c.proofId || c.id), 'data-route': '' }, CORES[c.id.split('::').at(-1)] || c.id.split('::').at(-1).replaceAll('_', ' '))]), '.'),
-    h('section', { class: 'cov-exceptions', 'aria-labelledby': 'h-few' }, h('h2', { class: 'pg-h', id: 'h-few' }, 'Where the components differ'),
-      h('div', { class: 'cov-fews' },
-        few('s-dafny', `${dafny.length} also contain a computation proved in Dafny`, 'The prover rejected every {mutant|broken copy} tried, and the component calls the Python that Dafny generated from the proof.', names(dafny)),
-        h('div', {}, few('s-not-both', `${single.length} were not rerun with both versions of Rattle`, `For these ${single.length}, the rerun covers only their recorded details or their build.`, names(single)),
-          few('s-lean', `${lean.length} ran Lean on example proofs`, '{lean|Lean} checks mathematical proofs. Its result is saved with the component. The proof is about the mathematics in the example, so it does not cover the component’s own code.', names(lean))))));
+      h('p', { class: 'page-lede' }, h('strong', {}, 'No Python function body is itself proved.'), ' The proofs are of small functions that the Python calls.')),
+    ways, bar.el, chart.el,
+    h('section', { class: 'cov-which', 'aria-labelledby': 'h-few' }, h('h2', { class: 'fld__title', id: 'h-few' }, 'What each count includes'),
+      few('s-dafny', `The ${dafny.length} components with a computation proved in Dafny`, 'The prover rejected every {mutant|broken copy} tried, and the component calls the Python that Dafny generated from the proof.', names(dafny)),
+      few('s-not-both', `The ${single.length} components that were not rerun with both versions of Rattle`, `For these ${single.length}, the rerun covers only their recorded details or their build.`, names(single)),
+      few('s-lean', `The ${lean.length} components that ran Lean on example proofs`, '{lean|Lean} checks mathematical proofs. Its result is saved with the component. The proof is about the mathematics in the example, so it does not cover the component’s own code.', names(lean)),
+      fold(`The ${n.shared} contracts and ${n.cores} Dafny proofs in shared code`, { id: 's-shared-code' },
+        h('p', { class: 'cov-few' }, 'Code that several components use has ', h('a', { href: '/contracts?family=shared', 'data-route': '' }, `${n.shared} contracts`), ` of its own. Its ${n.cores} Dafny proofs work out:`),
+        h('ul', { class: 'cov-names' }, model.cores.map((c) => h('li', {}, h('a', { href: proofHref(c.proofId || c.id), 'data-route': '' }, CORES[c.id.split('::').at(-1)] || c.id.split('::').at(-1).replaceAll('_', ' '))))))));
   bar.start();
   chart.start();
   return () => { bar.destroy(); chart.destroy(); };
@@ -203,7 +199,7 @@ function contractChart({ all, families, reached, memory, n }) {
     put(drawing, svg('rect', { class: 'cov-band' }), [10, 20].filter((v) => v <= most).map((v) => line(base - v * unit, 'is-grid')), line(base, 'is-base'), ROWS.map((r, k) => line(geo.marks + row * k, 'is-row')), columns);
     put(labels,
       h('div', { class: 'cov-label', style: 'top:0' }, h('span', { class: 'cov-label__name' }, 'Contracts in the component'),
-        h('span', { class: 'cov-key' }, h('span', {}, 'All are proved.'), h('span', {}, h('i', { class: 'cov-chip' }), `${number(n.reached)} reached by the public examples`), h('span', {}, h('i', { class: 'cov-chip is-tests' }), `${number(n.component - n.reached)} reached only by tests`))),
+        h('span', { class: 'cov-key' }, h('span', {}, 'All are proved. Reached:'), h('span', {}, h('i', { class: 'cov-chip' }), `${number(n.reached)} by public examples`), h('span', {}, h('i', { class: 'cov-chip is-tests' }), `${number(n.component - n.reached)} only by tests`))),
       ROWS.map((r, k) => h('div', { class: 'cov-label cov-label--row', style: `top:${geo.marks + row * k}px;height:${row}px` }, h('span', { class: 'cov-label__name' }, r.name), h('span', { class: 'cov-label__sub figures' }, `${all.filter(r.on).length} of ${total}`))),
       [0, 10, 20].filter((v) => v <= most).map((v) => h('span', { class: 'cov-tick figures', style: `top:${(base - v * unit).toFixed(1)}px` }, String(v))));
     plot.style.height = labels.style.height = `${geo.height}px`;
@@ -224,8 +220,8 @@ function contractChart({ all, families, reached, memory, n }) {
   }
 
   function rest() {
-    put(readout, h('p', { class: 'cov-read__title' }, 'One block, one contract. The marks under a column show what else its component has.'),
-      h('p', { class: 'cov-read__say' }, 'A ring is a proof and an outlined square is something that was run. Point at a column, or use the arrow keys, to read one component.'));
+    put(readout, h('p', { class: 'cov-read__title' }, 'One column, one component. One block, one of its contracts.'),
+      h('p', { class: 'cov-read__say' }, 'In one recorded run the public examples reached the strong blocks. Only tests reach the fainter ones. Point at a column to read it.'));
   }
   function hold(i) {
     if (i === now && i >= 0) return;

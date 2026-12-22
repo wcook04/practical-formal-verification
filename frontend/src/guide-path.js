@@ -9,7 +9,7 @@ import { codePane, linesOf } from './guide-code.js';
 import { callValues } from './guide-route.js';
 import { BECAME, EXCERPTS, GENERATED_FILE, PYTHON_FILE, RATTLE_FILE, ranAs } from './guide-source.js';
 import { makePlayer } from './motion.js';
-import { factSwitches, verdictOf } from './report.js';
+import { verdictOf } from './report.js';
 
 /** How each file stands: proved, generated from what is proved, or ordinary Python. */
 export function standMark(which) {
@@ -61,7 +61,7 @@ export function makePath({ report, sourceUrl, intro }) {
   let told = callFrames(report);
   const player = makePlayer({ count: told.frames.length, ms: 2600, show: (i) => draw(i), onState: (s) => bar?.sync(s) });
   const bar = playerBar(player, { label: 'the call' });
-  const words = h('div', { class: 'gd-path__words' }, intro, factSwitches(report), h('div', { class: 'gd-path__tell' }, bar, says));
+  const words = h('div', { class: 'gd-path__words' }, intro, h('div', { class: 'gd-path__tell' }, bar, says));
   const joins = svg('svg', { class: 'gd-path__joins', 'aria-hidden': 'true', focusable: 'false' });
   const root = h('div', { class: 'gd-path' }, words, top, left, right, joins);
 

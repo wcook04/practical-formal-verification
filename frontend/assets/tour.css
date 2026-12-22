@@ -13,7 +13,8 @@
 /* The frame stands a little over the legend's own line. */
 html.is-touring .mkey { border-top-color: transparent; }
 /* On a small window the drawing takes all of it for the length of the walk. */
-html.is-touring-wide .explorer__stage { position: fixed; inset: 0; z-index: 1000; background: var(--page); }
+html.is-touring-wide .explorer__stage { position: fixed; inset: 0 0 var(--tour-foot, 0px); z-index: 1000; background: var(--page); }
+html.is-touring-foot .explorer__stage { top: 14px; box-shadow: 0 0 0 14px var(--page); }
 
 /* From the card to what it is about. */
 .tour-lead { fill: none; stroke: var(--tour-line); stroke-width: 1.5; }
@@ -57,7 +58,7 @@ html.is-touring-wide .explorer__stage { position: fixed; inset: 0; z-index: 1000
 /* The line as proved and as changed, with the one symbol marked in each. */
 .tour__code { display: grid; margin: 0.75rem 0 0; padding: 0.4rem 0; border-radius: 8px; background: color-mix(in oklab, var(--ink) 7%, transparent); overflow-x: auto; }
 .tour__code[hidden] { display: none; }
-.tour__code code { padding: 0.1rem 0.75rem; background: none; font-family: var(--font-mono); font-size: 1rem; line-height: 1.5; color: var(--ink); white-space: pre; }
+.tour__code code { padding: 0.1rem 0.6rem; background: none; font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.5; color: var(--ink); white-space: pre; }
 .tour__code .is-del { color: var(--muted); }
 .tour__code .is-ins { background: color-mix(in oklab, var(--weave-red-glow) 20%, transparent); }
 .tour__side { display: inline-block; width: 1.4em; color: var(--muted); }
@@ -126,6 +127,23 @@ html.is-touring-wide .explorer__stage { position: fixed; inset: 0; z-index: 1000
 .tour[data-mode="sheet"] .tour__doors { grid-template-columns: 1fr 1fr; margin-top: 0.85rem; }
 .tour[data-mode="sheet"] .tour__door { justify-content: center; padding: 0 0.5rem; font-size: 0.95rem; white-space: nowrap; }
 .tour[data-mode="sheet"] .tour__door::after { content: none; }
+
+/* Along the foot of a window too narrow for the card and the map side by side:
+   what it is, what it says, and the buttons, in three columns. */
+.tour[data-mode="foot"] { display: grid; grid-template: "head say code" auto "cap say code" 1fr "cap say foot" auto / minmax(12rem, 0.62fr) minmax(0, 1.35fr) 18.5rem; column-gap: 2rem; width: calc(100vw - 24px); max-width: 88rem; padding: 1.1rem 1.4rem; }
+.tour[data-mode="foot"] .tour__head { grid-area: head; }
+.tour[data-mode="foot"] .tour__title { font-size: 1.75rem; }
+.tour[data-mode="foot"] .tour__close { position: absolute; top: 0.6rem; right: 0.6rem; margin: 0; }
+.tour[data-mode="foot"] .tour__text { display: contents; }
+.tour[data-mode="foot"] .tour__caption { grid-area: cap; margin: 0.35rem 0 0; font-size: 1.1875rem; }
+.tour[data-mode="foot"] .tour__say { grid-area: say; margin: 0.2rem 0 0; font-size: 1.0625rem; line-height: 1.45; }
+.tour[data-mode="foot"] .tour__code { grid-area: code; align-self: end; margin: 2rem 0 0; }
+.tour[data-mode="foot"] .tour__code code { padding: 0.1rem 0.6rem; font-size: 0.875rem; }
+.tour[data-mode="foot"] .tour__doors { grid-area: say; align-self: end; display: flex; flex-wrap: wrap; margin: 0; }
+.tour[data-mode="foot"] .tour__doors[hidden] { display: none; }
+.tour[data-mode="foot"] .tour__door { min-height: 2.5rem; gap: 0.5rem; padding: 0 0.9rem; font-size: 0.9688rem; white-space: nowrap; }
+.tour[data-mode="foot"]:has(.tour__doors:not([hidden])) .tour__say { margin-bottom: 3.2rem; }
+.tour[data-mode="foot"] .tour__foot { grid-area: foot; margin: 0.9rem 0 0; }
 
 /* A definition opened from the card stands above it. */
 html.is-touring .pop { z-index: 1110; }

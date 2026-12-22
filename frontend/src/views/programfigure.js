@@ -12,7 +12,7 @@ import { listbox } from '../controls.js';
 import { term } from '../glossary.js';
 import { codesNote } from '../instrument-plan.js';
 import { EASE, MS, reduced, tween, whenSeen } from '../motion.js';
-import { asksFor, asksWords, nameParts, partWords, predicateTest, programModel, sourceRules } from '../program.js';
+import { asksFor, asksWords, nameParts, partWords, programModel, sourceRules } from '../program.js';
 import { COLS, WEIGHT, paintStrip, spread, tieData } from '../programpaint.js';
 import { contractHref, kindOne } from '../rattle.js';
 import { thumbFor } from '../thumbs.js';
@@ -66,21 +66,13 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, c
   }));
 
   const kindWords = (it) => (it.kind === 'dafny' ? 'Dafny computation' : kindOne(it.kind));
-  // Text of a rule in editor colours, each number of a compiled predicate with what it stands for.
-  const inEditor = (text, it) => [...codeBlock(text, { name: it.name, rule: records.get(it.name) ?? null }).querySelectorAll('.dafny__text')].flatMap((l) => [...l.childNodes]);
   const clausesOf = (it) => (it.kind === 'dafny' ? (it.proof.rules || []).map((c) => `ensures ${c}`) : it.own?.clauses ?? []);
-  const fillRule = (it) => put(it.ruleEl, clausesOf(it).flatMap((c, i) => [i ? ' ' : null, h('span', { class: 'prog__clause' }, inEditor(c, it))]));
   const rows = h('ol', { class: 'prog__items', 'aria-label': 'What is proved, in the order of the lines that call it' }, items.map((it) => {
     const dafny = it.kind === 'dafny', text = contracts[it.name]?.text;
     it.own = !dafny && text ? sourceRules(text) : null;
     it.dot = h('span', { class: 'prog__pic' }, dafny ? dafnyMark() : thumbFor(it.name, { size: 128, label: false }));
-    // A compiled predicate is a Python test: where there is room, that test stands over its rule.
-    const test = it.kind === 'predicates' && it.file?.text ? predicateTest(it.file.text, it.line, it.file.facts) : null;
-    it.ruleEl = h('span', { class: 'prog__rule' });
-    fillRule(it);
     it.row = h('button', { type: 'button', class: 'prog__row', id: it.key, tabindex: '-1', 'aria-pressed': 'false', 'aria-label': `${it.question || it.title}. ${kindWords(it)}, line ${n0(it.line)}` }, it.dot,
       h('span', { class: 'prog__words' }, h('span', { class: 'prog__q' }, it.question || it.title),
-        test ? h('span', { class: 'prog__test' }, test) : null, it.ruleEl,
         h('span', { class: 'prog__sub' }, h('span', { class: 'prog__name' }, it.question ? it.title : ''), h('span', { class: 'prog__kind' }, kindWords(it)), h('span', { class: 'prog__at' }, `line ${n0(it.line)}`))));
     it.row.addEventListener('click', () => choose(it));
     it.el = h('li', { class: `prog__item kind--${it.kind}` }, it.row);
@@ -113,7 +105,7 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, c
     if (bare) nameW = -14;
     geo = columns();
     if (phone && pane.parentElement === stage) stage.after(pane); else if (!phone && pane.parentElement !== stage) stage.insertBefore(pane, tip);
-    figure.style.setProperty('--ix', `${geo.ix}px`);
+    ground();
     if (phone) {
       figure.dataset.rows = '2'; figure.style.setProperty('--pic', '40px');
       for (const it of items) { it.el.style.cssText = ''; }
@@ -126,7 +118,7 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, c
       const from = stage.getBoundingClientRect().top + window.scrollY;
       H = Math.round(clamp(window.innerHeight - from - 12, 400, Math.max(560, items.length * 150)));
       seatRows();
-      figure.style.setProperty('--ix', `${geo.ix}px`);
+      ground();
       rows.style.left = `${geo.ix}px`;
       pane.style.left = `${geo.cx}px`; pane.style.width = `${geo.cw}px`;
       stage.style.height = `${H}px`;
@@ -144,11 +136,13 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, c
     paint();
     label();
     if (figure.dataset.drawn !== figure.dataset.size && shownFn) { figure.dataset.drawn = figure.dataset.size; put(rulesBox, contractPart(chosen)); put(codeBox, pythonPart(shownFn)); }
+    wholeLines();
     showCall();
-    fade(rulesBox.querySelector('.prog__ens'));
     settle();
     frame();
   }
+  // Where the rows start: the words over them, and the counts at the head of the page, start there too.
+  function ground() { for (const el of [figure, figure.closest('.pc')]) el?.style.setProperty('--ix', `${geo.ix}px`); }
   // `share` is how much of the room beside the file the code takes; the rows take the rest.
   function columns(share = 0.5) {
     if (phone) return { nw: 0, sx: 0, sw: 40, cx: 0, cw: W, ix: 64, iw: W - 64 };
@@ -175,18 +169,36 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, c
     let y = 0;
     items.forEach((it, i) => { const tall = need[i] + more; it.el.style.transform = `translateY(${y.toFixed(2)}px)`; it.el.style.height = `${tall.toFixed(2)}px`; it.cy = y + tall / 2; y += tall; });
   }
-  // Beside a narrow code panel the text starts at the first clause, and at `fn` where there is room.
-  const textOf = (it) => { const text = it.own?.text ?? ''; if (wide) return text; const at = text.search(/^[ \t]*ensures\b/m); return at < 0 ? text : text.slice(at).replace(/^ {4}/gm, ''); };
+  // The rule as its file has it: every clause, without the function's body, and from the first clause where the panel is narrow.
+  const textOf = (it) => { const text = (it.own?.text ?? '').split(/\n\{/)[0]; if (wide) return text; const at = text.search(/^[ \t]*ensures\b/m); return at < 0 ? text : text.slice(at).replace(/^ {4}/gm, ''); };
   // Tall enough for every clause of the longest contract here, up to a share of the panel: the code under it keeps its place.
+  const lineOf = () => (wide ? 20 : 19);
   function rulesHeight() {
-    const letter = wide ? 7.85 : 7.25, row = wide ? 20 : 18.6, across = Math.max(20, Math.floor((geo.cw - 40) / letter));
-    const tall = items.map((it) => {
-      const lines = it.kind === 'dafny' ? clausesOf(it) : textOf(it).split(/\n\{/)[0].split('\n');
-      const code = lines.reduce((n, l) => n + Math.max(1, Math.ceil((l.length + (it.kind === 'predicates' ? 14 : 0)) / across)), 0) * row;
-      return code + (it.kind === 'predicates' && !phone ? Math.ceil(210 * 6.3 / (geo.cw - 28)) * 17 + 8 : 0);
+    const letter = wide ? 7.85 : 7.25, row = lineOf(), across = Math.max(20, Math.floor((geo.cw - 30) / letter));
+    const need = items.map((it) => {
+      const lines = it.kind === 'dafny' ? clausesOf(it) : textOf(it).split('\n');
+      // A number of a compiled predicate has what it stands for written after it.
+      const rule = lines.reduce((n, l) => n + Math.max(1, Math.ceil((l.length + (it.kind === 'predicates' ? 14 : 0)) / across)), 0);
+      return { rule, note: it.kind === 'predicates' && !phone ? Math.ceil(210 * 6.3 / (geo.cw - 28)) * 18 + 13 : 0 };
     });
-    const share = phone ? 0.42 : 0.4, room = phone ? pane.offsetHeight : H;
-    return Math.round(clamp(Math.max(...tall) + (phone ? 84 : 54), 96, room * share));
+    const share = phone ? 0.5 : 0.46, room = phone ? pane.offsetHeight : H, head = phone ? 84 : 38;
+    return Math.round(clamp(Math.max(...need.map((n) => n.rule * row + n.note)) + head + 14, 96, room * share));
+  }
+  // Each box of code is as tall as a whole number of its lines, so that none is cut through at its foot.
+  function wholeLines() {
+    rulesBox.classList.remove('has-more');
+    for (const box of [rulesBox.querySelector('.prog__ens'), box_()]) {
+      if (!box) continue;
+      box.style.maxHeight = '';
+      const row = lineOf(), room = box.clientHeight;
+      if (room > row) box.style.maxHeight = `${Math.floor(room / row) * row}px`;
+    }
+    const ens = rulesBox.querySelector('.prog__ens'), row = lineOf();
+    if (!ens || ens.scrollHeight - ens.clientHeight <= 4) return;
+    // A rule longer than its box says so in the place of its last line.
+    rulesBox.classList.add('has-more');
+    ens.style.maxHeight = '';
+    ens.style.maxHeight = `${Math.max(1, Math.floor(ens.clientHeight / row)) * row}px`;
   }
 
   // The file itself. Small lines are averaged from the one-pixel drawing; large ones are drawn as bars.
@@ -328,21 +340,19 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, c
   });
 
   // ---- The chosen contract and the code that calls it ------------------------------------------
-  // Text that runs on below its box fades out at the foot.
-  const fade = (el) => el?.classList.toggle('has-more', el.scrollHeight - el.scrollTop - el.clientHeight > 4);
   function contractPart(it) {
     if (!it) return h('p', { class: 'prog__none' }, `${nameParts(shownFn.name).own} calls no proved function.`);
     const dafny = it.kind === 'dafny', text = dafny ? clausesOf(it).join('\n') : textOf(it);
     const href = dafny ? it.proof.href : contractHref(it.name, `${here}#${it.key}`);
     const note = it.kind === 'predicates' && !phone ? codesNote(records.get(it.name)) : null;
     const block = text ? codeBlock(text, { name: it.name, rule: records.get(it.name) ?? null, label: `${dafny ? 'Rules' : 'Rattle text'} of ${it.title}` }) : h('p', { class: 'prog__none' }, 'Fetching the rule…');
-    if (text) { block.classList.add('prog__ens'); block.addEventListener('scroll', () => fade(block), { passive: true }); }
+    if (text) block.classList.add('prog__ens');
     return [h('header', { class: 'prog__codehead' },
       phone ? h('p', { class: 'prog__ask-now' }, it.question || it.title) : null,
       phone ? h('button', { type: 'button', class: 'textbtn prog__close', onclick: () => { figure.classList.remove('is-docked'); it.row.focus({ preventScroll: true }); } }, 'Close') : null,
       h('p', { class: `prog__which kind--${it.kind}` }, h('strong', {}, it.title), h('span', { class: 'prog__kind' }, dafny ? term('dafny', 'Dafny computation') : term(TERM_OF_KIND[it.kind], kindOne(it.kind))),
         it.rule?.in_ordinary_replay === false ? h('span', { class: 'prog__off' }, 'not called in the standard rerun') : null),
-      h('a', { class: 'prog__open', href, 'data-route': '' }, dafny ? 'Open the proof' : 'Open the contract')), block, note ? h('p', { class: 'prog__codes' }, note) : null];
+      h('a', { class: 'prog__open', href, 'data-route': '' }, dafny ? 'Open the proof' : 'Open the contract')), block, note ? h('p', { class: 'prog__codes' }, note) : null, h('p', { class: 'prog__more' }, 'Scroll the rule to read the rest of it.')];
   }
   let linesShown = [];
   function pythonPart(f) {
@@ -374,7 +384,9 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, c
     if (!box || !linesShown.length || !shownFn) return;
     const at = (l) => linesShown.find((x) => x.l === l)?.el, first = at(shownFn.line), call = at(chosen?.line ?? shownFn.line) ?? first, room = box.clientHeight;
     const middle = call.offsetTop + Math.min(call.offsetHeight, 40) / 2 - room * 0.42;
-    box.scrollTop = first && call.offsetTop - first.offsetTop < room * 0.62 ? Math.min(middle, first.offsetTop - 8) : middle;
+    const to = first && call.offsetTop - first.offsetTop < room * 0.62 ? Math.min(middle, first.offsetTop) : middle;
+    // The top of the box falls between two lines.
+    box.scrollTop = Math.round(Math.max(0, to) / lineOf()) * lineOf();
   }
   function lineInPane(it) {
     const box = box_(), el = linesShown.find((x) => x.l === it.line && x.file === it.file)?.el;
@@ -405,8 +417,8 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, c
     put(rulesBox, contractPart(it));
     put(codeBox, pythonPart(f));
     if (!geo) return;
+    wholeLines();
     showCall();
-    fade(rulesBox.querySelector('.prog__ens'));
     settle();
     if (from && thread && !quiet && !reduced() && !phone) {
       const to = thread;
@@ -425,7 +437,7 @@ export function programFigure(rattle, { componentId, source, here, texts = {}, c
   const figure = h('figure', { class: 'prog', 'aria-label': `${own.name}, drawn line by line, with the proved functions it calls` },
     h('figcaption', { class: 'prog__heads' },
       h('div', { class: 'prog__head prog__head--py' }, h('p', {}, h('strong', {}, `${n0(program.lines)} lines of Python`), files.length > 1 ? ` in ${files.length} files` : null, h('span', { class: 'prog__sayso' }, 'not itself proved')), picker),
-      h('div', { class: 'prog__head prog__head--rt' }, h('p', {}, h('strong', {}, asked ? asked.head : proved === 1 ? '1 contract' : `${proved} contracts`), asked ? asked.rest : ' proved in Rattle for every input'))),
+      h('div', { class: 'prog__head prog__head--rt' }, h('p', {}, h('strong', {}, asked ? asked.head : proved === 1 ? '1 contract' : `${proved} contracts`), asked ? [proved === 1 ? ', answered by the ' : ', one for each ', term('contract'), items.length > proved ? `, and ${items.length - proved} answered in Dafny` : null] : ' proved in Rattle for every input'))),
     stage);
 
   let size = null, unseen = null, width = 0, height = 0, theme = null;

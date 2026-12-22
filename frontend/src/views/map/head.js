@@ -1,4 +1,4 @@
-// The head of the page: at rest the heading, one sentence and the two doors;
+// The head of the page: at rest the heading, one sentence and the walk;
 // further in, the way back up, the name of the place and one line about it.
 // It keeps one height at every level, so the drawing under it never moves.
 
@@ -11,7 +11,7 @@ import { mapBack } from './state.js';
 
 // The records describe the families in the project's own shorthand; these
 // say the same in words a stranger can read.
-const FAMILY_PLAIN = {
+export const FAMILY_PLAIN = {
   entry_and_reveal: 'Programs behind the project’s first commands: the short guided path a newcomer runs, and what that path shows.',
   architecture_and_navigation: 'Programs that check how the project is put together: its patterns, its written rules, its standards and the routes between them.',
   agent_reliability_and_safety: 'Programs that check records of artificial intelligence agents at work: attempts to escape a sandbox, misuse of a tool, poisoned memory, a rigged benchmark.',
@@ -24,6 +24,9 @@ const FAMILY_PLAIN = {
 // A word and the full stop after it stay on one line.
 const stopped = (word) => h('span', { style: 'white-space:nowrap' }, word, '.');
 const link = (href, text, cls = null) => h('a', { class: cls, href, 'data-route': '' }, text);
+
+// One count, the same as the key's: the list it leads to holds only what is owned here.
+const proved = (href, own, shared) => (shared ? [`${count(own + shared, 'proved contract')}: `, link(href, `${nf(own)} of its own`), ` and ${nf(shared)} in shared code`] : link(href, count(own, 'proved contract')));
 
 // Every digit up to the trillions of millions, a power of two above.
 const large = (n) => (n < 10n ** 21n ? `all ${n.toLocaleString('en-GB')}` : `all 2${[...String(n.toString(2).length - 1)].map((d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('')}`);
@@ -41,8 +44,7 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
   const line = h('p', { class: 'mhead__line' });
   const acts = h('div', { class: 'mhead__acts' });
   const doors = [
-    h('button', { type: 'button', class: 'btn btn--ink', onclick: onWalk, onpointerenter: onWarm }, 'Take the walk'),
-    h('a', { class: 'btn', href: '/break', 'data-route': '', title: 'Change one symbol of a proved function and run its worked examples' }, 'Break a function')];
+    h('button', { type: 'button', class: 'btn btn--ink', onclick: onWalk, onpointerenter: onWarm }, 'Take the walk')];
   // Each arrow names what it goes to, and is dimmed at either end.
   const step = (by, word, arrow, to) => h('button', { type: 'button', class: 'mstep', 'aria-label': to ? `${word}: ${to}` : `Nothing ${word.toLowerCase()}`, title: to ? `${word}: ${to}` : '', 'aria-disabled': to ? null : 'true', onclick: () => to && onStep(by) }, arrow);
   const facts = h('p', { class: 'mhead__facts figures' });
@@ -57,8 +59,8 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
   function whole(model) {
     const { lines, lit } = model?.programs || {};
     put(title, `${count(model?.components.length ?? 88, 'Python program')}, drawn line by line`);
-    put(line, lines && lit ? [h('b', { class: 'figures' }, nf(lit)), ' of their ', h('b', { class: 'figures' }, nf(lines)), ' lines use a small function proved in ']
-      : 'The lit lines of Python use a small function proved in ', term('rattle', 'Rattle'), ' to follow its written rule for every input.', lines && lit ? ' Those lines are lit.' : null);
+    put(line, lines && lit ? ['The ', h('b', { class: 'figures' }, nf(lit)), ' lit lines, of ', h('b', { class: 'figures' }, nf(lines)), ', use a small function proved in ']
+      : 'The lit lines of Python use a small function proved in ', term('rattle', 'Rattle'), ' to follow its written rule for every input.');
     // The same doors stay where they are, so a door just pressed keeps the keyboard.
     if (doors[0].parentNode !== acts) put(acts, doors);
   }
@@ -91,7 +93,7 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
         const contracts = members.reduce((n, c) => n + (c.rattle?.contracts || 0), 0);
         const shared = countsAt(model, place).kinds.shared;
         put(title, familyName(place.family));
-        put(facts, link(`/catalogue?family=${encodeURIComponent(place.family)}`, count(members.length, 'program')), ', ', link(`/contracts?family=${encodeURIComponent(place.family)}`, count(contracts, 'proved contract')), shared ? ` and ${nf(shared)} in shared code` : null);
+        put(facts, link(`/catalogue?family=${encodeURIComponent(place.family)}`, count(members.length, 'program')), ', ', proved(`/contracts?family=${encodeURIComponent(place.family)}`, contracts, shared));
         put(line, FAMILY_PLAIN[place.family] || '');
         put(acts, steppers, link(`/catalogue?family=${encodeURIComponent(place.family)}`, 'Open the list', 'btn'));
         return;
@@ -132,8 +134,7 @@ export function makeHead({ onWalk, onWarm, onGo, onWhole, onStep }) {
       put(title, comp.title);
       title.classList.toggle('is-long', comp.title.length > 46);
       const used = model.programs?.of?.(comp.id)?.contracts || 0;
-      put(facts, r ? link(`/contracts?owner=${encodeURIComponent(comp.id)}`, count(r.contracts, 'proved contract')) : 'No recorded contract',
-        used > (r?.contracts || 0) ? ` and ${used - r.contracts} in shared code` : null,
+      put(facts, r ? proved(`/contracts?owner=${encodeURIComponent(comp.id)}`, r.contracts, Math.max(0, used - r.contracts)) : 'No recorded contract',
         comp.kernelId ? [', ', h('button', { type: 'button', class: 'linkish', onclick: () => onGo(`kernel:${comp.kernelId}`) }, '1 computation proved in Dafny')] : null,
         model.programs?.of?.(comp.id) ? `, ${count(model.programs.of(comp.id).lines, 'line')} of Python` : null);
       put(line, comp.does);

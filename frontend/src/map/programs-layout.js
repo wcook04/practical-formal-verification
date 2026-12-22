@@ -32,7 +32,7 @@ export function stack(want, tall, weight) {
 /** Lines in one column. A longer program goes on in the next column. */
 export const MAXN = 3700;
 /** Names above the strips are measured for slots this many pixels apart. */
-export const HEAD = 4;
+export const HEAD = 1;
 /** Characters across a program's strip. */
 export const COLUMNS = 92;
 
