@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does the report on which proof methods work agree with the test files behind it? · Practical Formal Verification</title>
   <meta name="description" content="admit_tactic_availability_report answers this, and is proved to follow its rule for every input. Selects PASS only when the independent tactic source, artifact, projection, body, row, environment, negative-case and…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does the report on which proof methods work agree with the test files behind it?</h1>
 <p>Selects PASS only when the independent tactic source, artifact, projection, body, row, environment, negative-case and exclusion checks all allow it.</p>
-<p>Function: <code>admit_tactic_availability_report</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/outcomes/formal_math_and_proof.rt#L374-L386">formal/rattle/outcomes/formal_math_and_proof.rt, lines 374 to 386</a>:</p>
+<p>Function: <code>admit_tactic_availability_report</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/outcomes/formal_math_and_proof.rt#L374-L386">formal/rattle/outcomes/formal_math_and_proof.rt, lines 374 to 386</a>:</p>
 <pre>// tactic_portfolio_availability_probe
 fn admit_tactic_availability_report(source_clear: bool, source_artifacts_clear: bool, projection_clear: bool, public_bodies_clear: bool, rows_clear: bool, environment_clear: bool, negative_coverage: bool, scan_clear: bool) -&gt; bool
     ensures { result ≡ (source_clear &amp;&amp; source_artifacts_clear &amp;&amp; projection_clear &amp;&amp; public_bodies_clear &amp;&amp; rows_clear &amp;&amp; environment_clear &amp;&amp; negative_coverage &amp;&amp; scan_clear) }

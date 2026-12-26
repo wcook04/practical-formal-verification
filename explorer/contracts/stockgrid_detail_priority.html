@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many detail points does this stock row earn, with 3 extra for a dollar flow figure? · Practical Formal Verification</title>
   <meta name="description" content="stockgrid_detail_priority answers this, and is proved to follow its rule for every input. Rank detail by the number of populated market fields with a three-point bonus for directly reported USD flow, saturating at the…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many detail points does this stock row earn, with 3 extra for a dollar flow figure?</h1>
 <p>Rank detail by the number of populated market fields with a three-point bonus for directly reported USD flow, saturating at the u32 limit.</p>
-<p>Function: <code>stockgrid_detail_priority</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/values.rt#L1065-L1075">formal/rattle/values.rt, lines 1065 to 1075</a>:</p>
+<p>Function: <code>stockgrid_detail_priority</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/values.rt#L1065-L1075">formal/rattle/values.rt, lines 1065 to 1075</a>:</p>
 <pre>// batch11_saturation_engines_capsule
 fn stockgrid_detail_priority(present: u32, direct_usd: bool) -&gt; u32
     ensures exact { result ≡ cond direct_usd (cond (leb present 4294967292) (present + 3) 4294967295) present }

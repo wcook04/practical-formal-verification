@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Are the benchmark files all present and unchanged since the last saved audit? · Practical Formal Verification</title>
   <meta name="description" content="benchmark_receipt_basis_reusable answers this, and is proved to follow its rule for every input. After validating the prior receipt shape, reuse it exactly when the freshness digest matches and no declared input path…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Are the benchmark files all present and unchanged since the last saved audit?</h1>
 <p>After validating the prior receipt shape, reuse it exactly when the freshness digest matches and no declared input path is missing.</p>
-<p>Function: <code>benchmark_receipt_basis_reusable</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/outcomes/agent_reliability_and_safety.rt#L15-L21">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 15 to 21</a>:</p>
+<p>Function: <code>benchmark_receipt_basis_reusable</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/outcomes/agent_reliability_and_safety.rt#L15-L21">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 15 to 21</a>:</p>
 <pre>// agent_benchmark_integrity_anti_gaming_replay
 fn benchmark_receipt_basis_reusable(digest_matches: bool, all_paths_present: bool) -&gt; bool
     ensures { result ≡ (digest_matches &amp;&amp; all_paths_present) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many bytes of this new output can still be kept? · Practical Formal Verification</title>
   <meta name="description" content="worker_capture_chunk_size answers this, and is proved to follow its rule for every input. The drainer appends precisely the incoming prefix that fits in the remaining per-stream byte allowance, with no bytes appended…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many bytes of this new output can still be kept?</h1>
 <p>The drainer appends precisely the incoming prefix that fits in the remaining per-stream byte allowance, with no bytes appended once the allowance is exhausted.</p>
-<p>Function: <code>worker_capture_chunk_size</code>. Kind: protocol. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/effects.rt#L109-L117">formal/rattle/effects.rt, lines 109 to 117</a>:</p>
+<p>Function: <code>worker_capture_chunk_size</code>. Kind: protocol. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/effects.rt#L109-L117">formal/rattle/effects.rt, lines 109 to 117</a>:</p>
 <pre>// worker
 fn worker_capture_chunk_size(retained: u32, incoming: u32, limit: u32) -&gt; u32
     ensures exact { result ≡ cond (leb limit retained) 0 (cond (leb incoming (limit - retained)) incoming (limit - retained)) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Was the direction right, but the price wrong by at least 10 units or 5 per cent? · Practical Formal Verification</title>
   <meta name="description" content="direction_hit_with_large_miss answers this, and is proved to follow its rule for every input. A direction hit counts as a large numeric miss exactly when the absolute error reaches 10 units or the absolute percentage…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Was the direction right, but the price wrong by at least 10 units or 5 per cent?</h1>
 <p>A direction hit counts as a large numeric miss exactly when the absolute error reaches 10 units or the absolute percentage error reaches 5 percent, for supplied whole-number magnitudes.</p>
-<p>Function: <code>direction_hit_with_large_miss</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/decisions/research_and_science_replays.rt#L56-L63">formal/rattle/decisions/research_and_science_replays.rt, lines 56 to 63</a>:</p>
+<p>Function: <code>direction_hit_with_large_miss</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/decisions/research_and_science_replays.rt#L56-L63">formal/rattle/decisions/research_and_science_replays.rt, lines 56 to 63</a>:</p>
 <pre>// prediction_oracle_reconciliation
 fn direction_hit_with_large_miss(direction_hit: bool, absolute_magnitude: u32, percent_magnitude: u32) -&gt; bool
     ensures { result ≡ (direction_hit &amp;&amp; (leb 10 absolute_magnitude || leb 5 percent_magnitude)) }

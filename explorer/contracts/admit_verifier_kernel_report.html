@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did the prover test pass: parts, problem set, plan, copied files and secret scan? · Practical Formal Verification</title>
   <meta name="description" content="admit_verifier_kernel_report answers this, and is proved to follow its rule for every input. Selects PASS only when the public verifier kernel&#x27;s component stack, packet and route pass, the scan is clear, and an…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did the prover test pass: parts, problem set, plan, copied files and secret scan?</h1>
 <p>Selects PASS only when the public verifier kernel&#x27;s component stack, packet and route pass, the scan is clear, and an exported bundle meets its import requirement.</p>
-<p>Function: <code>admit_verifier_kernel_report</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/outcomes/formal_math_and_proof.rt#L500-L509">formal/rattle/outcomes/formal_math_and_proof.rt, lines 500 to 509</a>:</p>
+<p>Function: <code>admit_verifier_kernel_report</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/outcomes/formal_math_and_proof.rt#L500-L509">formal/rattle/outcomes/formal_math_and_proof.rt, lines 500 to 509</a>:</p>
 <pre>// verifier_lab_kernel
 fn admit_verifier_kernel_report(scan_clear: bool, bundle_sources_valid: bool, components_pass: bool, packet_passes: bool, route_passes: bool) -&gt; bool
     ensures { result ≡ (scan_clear &amp;&amp; bundle_sources_valid &amp;&amp; components_pass &amp;&amp; packet_passes &amp;&amp; route_passes) }

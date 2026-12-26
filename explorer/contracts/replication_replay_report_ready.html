@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Did the whole record of the repeated study pass, with nothing secret in it? · Practical Formal Verification</title>
   <meta name="description" content="replication_replay_report_ready answers this, and is proved to follow its rule for every input. The research replication report passes exactly with covered negatives and a clear scan, and passing execution trace…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Did the whole record of the repeated study pass, with nothing secret in it?</h1>
 <p>The research replication report passes exactly with covered negatives and a clear scan, and passing execution trace, projection, replication policy, replay rows, source imports and execution-artifact checks.</p>
-<p>Function: <code>replication_replay_report_ready</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/outcomes/research_and_science_replays.rt#L197-L203">formal/rattle/outcomes/research_and_science_replays.rt, lines 197 to 203</a>:</p>
+<p>Function: <code>replication_replay_report_ready</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/outcomes/research_and_science_replays.rt#L197-L203">formal/rattle/outcomes/research_and_science_replays.rt, lines 197 to 203</a>:</p>
 <pre>// research_replication_rubric_artifact_replay
 fn replication_replay_report_ready(negatives_covered: bool, scan_clear: bool, trace_ok: bool, projection_ok: bool, policy_ok: bool, replays_ok: bool, source_imports_ok: bool, execution_ok: bool) -&gt; bool
     ensures { result ≡ (negatives_covered &amp;&amp; scan_clear &amp;&amp; trace_ok &amp;&amp; projection_ok &amp;&amp; policy_ok &amp;&amp; replays_ok &amp;&amp; source_imports_ok &amp;&amp; execution_ok) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Are these two paths the same, or is one inside the other? · Practical Formal Verification</title>
   <meta name="description" content="scoped_paths_overlap answers this, and is proved to follow its rule for every input. The concurrency guard finds an overlap when the paths are equal or either is a slash-delimited child of the other.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Are these two paths the same, or is one inside the other?</h1>
 <p>The concurrency guard finds an overlap when the paths are equal or either is a slash-delimited child of the other.</p>
-<p>Function: <code>scoped_paths_overlap</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/decisions/import_projection_and_drift.rt#L44-L51">formal/rattle/decisions/import_projection_and_drift.rt, lines 44 to 51</a>:</p>
+<p>Function: <code>scoped_paths_overlap</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/decisions/import_projection_and_drift.rt#L44-L51">formal/rattle/decisions/import_projection_and_drift.rt, lines 44 to 51</a>:</p>
 <pre>// batch6_unsurfaced_primitives_capsule
 fn scoped_paths_overlap(paths_equal: bool, left_below_right: bool, right_below_left: bool) -&gt; bool
     ensures { result ≡ (paths_equal || (left_below_right || right_below_left)) }

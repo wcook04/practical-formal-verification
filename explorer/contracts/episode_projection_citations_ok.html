@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does the record cite enough sources and list the private material not included? · Practical Formal Verification</title>
   <meta name="description" content="episode_projection_citations_ok answers this, and is proved to follow its rule for every input. The public episode projection meets its citation and omission floor exactly when it declares the expected source pattern…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does the record cite enough sources and list the private material not included?</h1>
 <p>The public episode projection meets its citation and omission floor exactly when it declares the expected source pattern and lists at least three source refs, two receipts, three public regression fixtures, and six private-material omission entries.</p>
-<p>Function: <code>episode_projection_citations_ok</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/behavior/agent_reliability_and_safety.rt#L41-L47">formal/rattle/behavior/agent_reliability_and_safety.rt, lines 41 to 47</a>:</p>
+<p>Function: <code>episode_projection_citations_ok</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/behavior/agent_reliability_and_safety.rt#L41-L47">formal/rattle/behavior/agent_reliability_and_safety.rt, lines 41 to 47</a>:</p>
 <pre>// agent_sabotage_scheming_monitor_replay
 fn episode_projection_citations_ok(pattern_present: bool, sources: u32, receipts: u32, fixtures: u32, omissions: u32) -&gt; bool
     ensures { result ≡ (pattern_present &amp;&amp; leb 3 sources &amp;&amp; leb 2 receipts &amp;&amp; leb 3 fixtures &amp;&amp; leb 6 omissions) }

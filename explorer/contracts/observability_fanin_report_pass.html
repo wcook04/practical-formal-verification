@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Was the work of at least two workers joined up, with no problem found? · Practical Formal Verification</title>
   <meta name="description" content="observability_fanin_report_pass answers this, and is proved to follow its rule for every input. The coordination report requires clean source and diagnostics, at least two packets and workers and at least one observed…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Was the work of at least two workers joined up, with no problem found?</h1>
 <p>The coordination report requires clean source and diagnostics, at least two packets and workers and at least one observed join.</p>
-<p>Function: <code>observability_fanin_report_pass</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/outcomes/agent_reliability_and_safety.rt#L147-L157">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 147 to 157</a>:</p>
+<p>Function: <code>observability_fanin_report_pass</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/outcomes/agent_reliability_and_safety.rt#L147-L157">formal/rattle/outcomes/agent_reliability_and_safety.rt, lines 147 to 157</a>:</p>
 <pre>// agent_route_observability_runtime
 fn observability_fanin_report_pass(clear_scan: bool, diagnostics_clear: bool, sources_pass: bool, enough_packets: bool, enough_workers: bool, join_present: bool) -&gt; bool
     ensures { result ≡ (clear_scan &amp;&amp; diagnostics_clear &amp;&amp; sources_pass &amp;&amp; enough_packets &amp;&amp; enough_workers &amp;&amp; join_present) }

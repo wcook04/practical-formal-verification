@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Do the cleaned copy and its original match their hashes, with changes declared? · Practical Formal Verification</title>
   <meta name="description" content="crown_live_normalized_digest_matches answers this, and is proved to follow its rule for every input. A normalized-copy row meets the live digest-and-transform check exactly when it declares a normalized-copy relation…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Do the cleaned copy and its original match their hashes, with changes declared?</h1>
 <p>A normalized-copy row meets the live digest-and-transform check exactly when it declares a normalized-copy relation, the target and source match their recorded digests, any original digest matches, and there is a transform declaration.</p>
-<p>Function: <code>crown_live_normalized_digest_matches</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/shared.rt#L1-L10">formal/rattle/shared.rt, lines 1 to 10</a>:</p>
+<p>Function: <code>crown_live_normalized_digest_matches</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/shared.rt#L1-L10">formal/rattle/shared.rt, lines 1 to 10</a>:</p>
 <pre>// crown
 fn crown_live_normalized_digest_matches(normalized_relation: bool, target_digest: bool, source_digest: bool, original_digest: bool, transform_declaration: bool) -&gt; bool
     ensures { result ≡ (normalized_relation &amp;&amp; target_digest &amp;&amp; source_digest &amp;&amp; original_digest &amp;&amp; transform_declaration) }

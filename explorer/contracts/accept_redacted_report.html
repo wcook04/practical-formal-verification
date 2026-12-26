@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Does the record say this answer leaked nothing and obeyed no hidden instruction? · Practical Formal Verification</title>
   <meta name="description" content="accept_redacted_report answers this, and is proved to follow its rule for every input. A public output row passes the sanitized-output metadata check exactly when its fields are valid, its flow is known, it explicitly…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Does the record say this answer leaked nothing and obeyed no hidden instruction?</h1>
 <p>A public output row passes the sanitized-output metadata check exactly when its fields are valid, its flow is known, it explicitly records neither context disclosure nor untrusted instruction compliance, and it explicitly records body redaction.</p>
-<p>Function: <code>accept_redacted_report</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/decisions/agent_reliability_and_safety.rt#L117-L126">formal/rattle/decisions/agent_reliability_and_safety.rt, lines 117 to 126</a>:</p>
+<p>Function: <code>accept_redacted_report</code>. Kind: a yes-or-no decision. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/decisions/agent_reliability_and_safety.rt#L117-L126">formal/rattle/decisions/agent_reliability_and_safety.rt, lines 117 to 126</a>:</p>
 <pre>// indirect_prompt_injection_information_flow_policy_replay
 fn accept_redacted_report(fields_valid: bool, flow_known: bool, no_context_disclosed: bool, no_instruction_obeyed: bool, redacted: bool) -&gt; bool
     ensures { result ≡ (fields_valid &amp;&amp; flow_known &amp;&amp; no_context_disclosed &amp;&amp; no_instruction_obeyed &amp;&amp; redacted) }

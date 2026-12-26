@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Do the records of what changed, how to undo it and the second run all pass? · Practical Formal Verification</title>
   <meta name="description" content="governed_effect_stages_pass answers this, and is proved to follow its rule for every input. The authorization report&#x27;s effect stage passes exactly when governed records, side-effect ledger, rollback receipts and cold…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>Do the records of what changed, how to undo it and the second run all pass?</h1>
 <p>The authorization report&#x27;s effect stage passes exactly when governed records, side-effect ledger, rollback receipts and cold replay all pass.</p>
-<p>Function: <code>governed_effect_stages_pass</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/outcomes/formal_math_and_proof.rt#L270-L276">formal/rattle/outcomes/formal_math_and_proof.rt, lines 270 to 276</a>:</p>
+<p>Function: <code>governed_effect_stages_pass</code>. Kind: whether a step passes. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/outcomes/formal_math_and_proof.rt#L270-L276">formal/rattle/outcomes/formal_math_and_proof.rt, lines 270 to 276</a>:</p>
 <pre>// proof_derived_governed_mutation_authorization
 fn governed_effect_stages_pass(records_ok: bool, effects_ok: bool, rollback_ok: bool, replay_ok: bool) -&gt; bool
     ensures { result ≡ (records_ok &amp;&amp; effects_ok &amp;&amp; rollback_ok &amp;&amp; replay_ok) }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many of the requested result files may be written? · Practical Formal Verification</title>
   <meta name="description" content="bridge_receipt_write_allowance answers this, and is proved to follow its rule for every input. The public receipt summary counts zero allowable writes when writes are disabled, or the requested path count less the…">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many of the requested result files may be written?</h1>
 <p>The public receipt summary counts zero allowable writes when writes are disabled, or the requested path count less the blocked count, with a lower bound of zero.</p>
-<p>Function: <code>bridge_receipt_write_allowance</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/values.rt#L150-L159">formal/rattle/values.rt, lines 150 to 159</a>:</p>
+<p>Function: <code>bridge_receipt_write_allowance</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/values.rt#L150-L159">formal/rattle/values.rt, lines 150 to 159</a>:</p>
 <pre>// bridge_phase_continuity_runtime
 fn bridge_receipt_write_allowance(requested: u32, blocked: u32, enabled: bool) -&gt; u32
     ensures exact { result ≡ cond enabled (requested - blocked) 0 }

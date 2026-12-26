@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-22T12:58:07+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;1c3af6ec087e2c8608685bce46fe58ea78b5c3bf&quot;,&quot;source_dirty&quot;:false}">
+  <meta name="plectis-static-export" content="{&quot;exported_at&quot;:&quot;2026-12-26T10:00:56+00:00&quot;,&quot;snapshot_revision&quot;:&quot;6a19a1be1068c4f759840df296a22a5fac6cd4ed084601c697551ae02ee8e8eb&quot;,&quot;source_commit&quot;:&quot;abde75a40a54dfcd6e4ffea73d04045fe269f3f7&quot;,&quot;source_dirty&quot;:false}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How many items is this group of evidence short of its minimum? · Practical Formal Verification</title>
   <meta name="description" content="verifier_packet_floor_deficit answers this, and is proved to follow its rule for every input. Computes the number of missing items in one evidence group as the nonnegative difference between required and observed counts.">
@@ -115,7 +115,7 @@
   <noscript><div class="page">
 <h1>How many items is this group of evidence short of its minimum?</h1>
 <p>Computes the number of missing items in one evidence group as the nonnegative difference between required and observed counts. The packet sums the seven deficits and emits its existing finding if any items are missing.</p>
-<p>Function: <code>verifier_packet_floor_deficit</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/1c3af6ec087e2c8608685bce46fe58ea78b5c3bf/formal/rattle/values.rt#L1222-L1232">formal/rattle/values.rt, lines 1222 to 1232</a>:</p>
+<p>Function: <code>verifier_packet_floor_deficit</code>. Kind: a computed value. The function and its rule, proved in Rattle for every input, from <a href="https://github.com/wcook04/practical-formal-verification/blob/e04945f9499ddb48207f8527af1114689cb3da3d/formal/rattle/values.rt#L1222-L1232">formal/rattle/values.rt, lines 1222 to 1232</a>:</p>
 <pre>// verifier_lab_kernel
 fn verifier_packet_floor_deficit(observed: u32, required: u32) -&gt; u32
     ensures exact { result ≡ required - observed }
