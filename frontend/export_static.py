@@ -347,7 +347,7 @@ def write_pages(out: Path, facts: dict, stamp: str) -> int:
     routes += [f"proofs/{i}" for i in sorted({*facts["proofs"], *facts["cores"], *facts["core_proofs"]})]
     heads = page_heads.Heads(out, file_id)
     scripts = page_scripts.Scripts(out / "src")
-    words = page_text.Texts(heads, facts, file_id, json.loads(stamp)["source_commit"])
+    words = page_text.Texts(heads, facts, file_id)
     for route in routes:
         target = out / (f"{route}.html" if route else "index.html")
         target.parent.mkdir(parents=True, exist_ok=True)
