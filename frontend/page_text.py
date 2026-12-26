@@ -10,11 +10,11 @@ follow them; ``sitemap.xml`` lists every page.
 from __future__ import annotations
 
 import html
+import re
 from urllib.parse import quote
 
 import page_heads
 
-REPOSITORY = "https://github.com/wcook04/practical-formal-verification/blob/"
 KIND_WORDS = {"decisions": "a yes-or-no decision", "predicates": "a test compiled from the Python",
               "outcomes": "whether a step passes", "values": "a computed value"}
 MAIN_PAGES = (("", "The map: every program drawn line by line"), ("guide", "How it works"), ("break", "Break it"),
@@ -26,9 +26,15 @@ def esc(value) -> str:
 
 
 class Texts:
-    def __init__(self, heads: page_heads.Heads, facts: dict, file_id, commit: str = "main"):
-        """``commit`` is the one the pages are exported from, so that a line number stays right."""
-        self.heads, self.facts, self.file_id, self.commit = heads, facts, file_id, commit
+    def __init__(self, heads: page_heads.Heads, facts: dict, file_id):
+        self.heads, self.facts, self.file_id = heads, facts, file_id
+        # Match the interactive explorer. The exporter's checkout may be unpublished.
+        source = facts["meta"]["data"].get("source_revision") or {}
+        self.source_base = None
+        if (source.get("status") == "recorded" and source.get("exact_source_links") is True
+                and re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+", source.get("repository") or "")
+                and re.fullmatch(r"[0-9a-f]{40}", source.get("commit") or "")):
+            self.source_base = f"{source['repository']}/blob/{source['commit']}"
         self.owners = {}
 
     def _link(self, up: str, route: str, words: str) -> str:
@@ -37,7 +43,9 @@ class Texts:
     def _source(self, path: str, first=None, last=None) -> str:
         lines = f"#L{first}-L{last}" if first else ""
         words = f"{path}, lines {first} to {last}" if first else path
-        return f'<a href="{REPOSITORY}{self.commit}/{quote(path, safe="/")}{lines}">{esc(words)}</a>'
+        if not self.source_base:
+            return esc(words)
+        return f'<a href="{self.source_base}/{quote(path, safe="/")}{lines}">{esc(words)}</a>'
 
     def _contract(self, up: str, name: str) -> list[str]:
         rule = self.heads._record("rattle/rules", name)
